@@ -26,11 +26,11 @@ import viva/infra/environments/environment.{
   type BenchmarkMetrics, BenchmarkMetrics,
 }
 import viva/infra/environments/pendulum
-import viva/utils/range.{range_inclusive}
 import viva/neural/glands
 import viva/neural/neat.{
   type FitnessResult, type Genome, type Population, FitnessResult,
 }
+import viva/utils/range.{range_inclusive}
 import viva_math/statistics
 import viva_telemetry/log
 

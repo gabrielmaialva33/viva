@@ -13,13 +13,13 @@ import gleamy/bench.{
   Warmup,
 }
 import viva/infra/gpu
-import viva/utils/range.{range_inclusive}
 import viva/lifecycle/bardo
 import viva/memory/memory
 import viva/soul/reflexivity
 import viva/soul/resonance
 import viva/soul/soul
 import viva/soul/soul_pool
+import viva/utils/range.{range_inclusive}
 import viva_emotion/pad
 import viva_glyph/glyph
 import viva_telemetry/log

@@ -10,12 +10,12 @@
 import gleam/float
 import gleam/int
 import gleam/list
-import viva/utils/range.{range_inclusive}
 import viva/neural/glands.{type GlandsHandle}
 import viva/neural/neat.{
   type FitnessResult, type Genome, type NeatConfig, type Population,
   FitnessResult,
 }
+import viva/utils/range.{range_inclusive}
 import viva_telemetry/log
 
 // =============================================================================

@@ -6,9 +6,9 @@ import gleam/float
 import gleam/int
 import gleam/io
 import gleam/list
-import viva/utils/range.{range_inclusive}
 import viva/memory/hrr
 import viva/memory/simd
+import viva/utils/range.{range_inclusive}
 
 // FFI for timing
 @external(erlang, "os", "timestamp")

@@ -11,9 +11,9 @@
 import gleam/float
 import gleam/int
 import gleam/list
-import viva/utils/range.{range_inclusive}
 import viva/neural/activation.{type ActivationType}
 import viva/neural/nx_backend.{type Backend, CUDA, Nx, Pure}
+import viva/utils/range.{range_inclusive}
 import viva_math/scalar
 import viva_tensor/core/error
 import viva_tensor/tensor.{type Tensor, type TensorError, Tensor}

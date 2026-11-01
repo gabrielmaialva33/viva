@@ -6,8 +6,8 @@
 import gleam/int
 import gleam/list
 import gleam/result
-import viva/utils/range.{range_inclusive}
 import viva/neural/utils
+import viva/utils/range.{range_inclusive}
 import viva_tensor/core/error
 import viva_tensor/tensor.{type Tensor, type TensorError, Tensor}
 

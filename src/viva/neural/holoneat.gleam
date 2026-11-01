@@ -20,12 +20,12 @@ import gleam/float
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
-import viva/utils/range.{range_inclusive}
 import viva/neural/glands.{type GlandsHandle}
 import viva/neural/neat.{
   type ConnectionGene, type Genome, type NodeGene, ConnectionGene, Genome,
   NodeGene,
 }
+import viva/utils/range.{range_inclusive}
 import viva_math/scalar
 
 // =============================================================================

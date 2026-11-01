@@ -6,8 +6,8 @@
 import gleam/float
 import gleam/list
 import gleam/result
-import viva/utils/range.{range_inclusive}
 import viva/neural/utils
+import viva/utils/range.{range_inclusive}
 import viva_tensor/tensor.{type Tensor, type TensorError, Tensor}
 
 /// Helper to extract data from tensor

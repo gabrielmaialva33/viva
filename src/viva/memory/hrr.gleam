@@ -15,8 +15,8 @@
 import gleam/float
 import gleam/int
 import gleam/list
-import viva/utils/range.{range_inclusive}
 import viva/memory/simd
+import viva/utils/range.{range_inclusive}
 import viva_math/complex
 import viva_math/fft
 import viva_tensor/tensor.{type Tensor}

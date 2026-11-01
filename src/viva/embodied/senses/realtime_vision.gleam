@@ -20,8 +20,8 @@ import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/string
-import viva/utils/range.{range_inclusive}
 import viva/memory/hrr.{type HRR}
+import viva/utils/range.{range_inclusive}
 import viva_emotion/stimulus.{type Stimulus}
 
 // =============================================================================
