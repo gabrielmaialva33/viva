@@ -12,10 +12,38 @@ import gleam/float
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/otp/actor
+import viva/soul/soul
 import viva/types.{type VivaConfig, type VivaId}
 import viva_emotion/pad.{type Pad}
 import viva_glyph/glyph.{type Glyph}
 import viva_math/common
+
+/// Complete souls executed sequentially in the calling process.
+/// The original lightweight momentum pool below retains its existing behavior.
+pub type SequentialPool =
+  Dict(VivaId, soul.SoulState)
+
+/// Build a sequential pool from the exact initial states used by actors.
+pub fn sequential(states: List(soul.SoulState)) -> SequentialPool {
+  dict.from_list(list.map(states, fn(state) { #(state.id, state) }))
+}
+
+/// Apply the full soul transition to one member without spawning an actor.
+pub fn sequential_input(
+  pool: SequentialPool,
+  id: VivaId,
+  input: soul.Input,
+) -> SequentialPool {
+  case dict.get(pool, id) {
+    Ok(state) -> dict.insert(pool, id, soul.advance(state, input))
+    Error(_) -> pool
+  }
+}
+
+/// Tick complete souls with the same dynamics as the per-soul OTP actor.
+pub fn sequential_tick(pool: SequentialPool, dt: Float) -> SequentialPool {
+  dict.map_values(pool, fn(_, state) { soul.advance(state, soul.Step(dt)) })
+}
 
 // =============================================================================
 // TYPES

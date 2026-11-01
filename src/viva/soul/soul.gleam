@@ -16,11 +16,13 @@ import viva/soul/inner_life.{type InnerLife}
 import viva/soul/reflexivity.{type SelfModel}
 import viva/types.{type VivaConfig, type VivaId, type VivaSnapshot}
 import viva_emotion
+import viva_emotion/dynamics
 import viva_emotion/emotion
 import viva_emotion/pad.{type Pad}
 import viva_emotion/stimulus.{type Stimulus}
 import viva_glyph/glyph.{type Glyph}
 import viva_math/common
+import viva_math/random.{type Seed}
 
 // =============================================================================
 // TYPES
@@ -59,6 +61,10 @@ pub type SoulState {
     last_sensation: SensationInput,
     /// Inner life (verbalized self-reflection)
     inner_life: InnerLife,
+    /// Diffusion amplitude; zero preserves the original deterministic path.
+    noise_sigma: Float,
+    /// Immutable PRNG stream, advanced only when noise is enabled.
+    noise_seed: Seed,
   )
 }
 
@@ -92,6 +98,9 @@ pub type Message {
 
   /// Die (initiates death process)
   Die
+
+  /// Stop the OTP process (distinct from the simulated death lifecycle).
+  Stop
 
   /// Rebirth with new config
   Rebirth(config: VivaConfig)
@@ -163,7 +172,13 @@ pub fn start_with_config(
   id: VivaId,
   config: VivaConfig,
 ) -> Result(Subject(Message), actor.StartError) {
-  let state = init(id, config)
+  start_from_state(init(id, config))
+}
+
+/// Resume a complete state, including its reproducible random stream.
+pub fn start_from_state(
+  state: SoulState,
+) -> Result(Subject(Message), actor.StartError) {
   let builder =
     actor.new(state)
     |> actor.on_message(handle_message)
@@ -367,7 +382,8 @@ pub fn get_monologue(soul: Subject(Message)) -> List(String) {
 // INTERNAL
 // =============================================================================
 
-fn init(id: VivaId, config: VivaConfig) -> SoulState {
+/// Initialize the same state for actor and sequential execution.
+pub fn init(id: VivaId, config: VivaConfig) -> SoulState {
   // Create initial emotional state
   let emotional = viva_emotion.new()
 
@@ -413,16 +429,52 @@ fn init(id: VivaId, config: VivaConfig) -> SoulState {
       entity: None,
     ),
     inner_life: inner_life.from_initial(initial_pad, initial_glyph),
+    noise_sigma: config.noise_sigma,
+    noise_seed: random.from_int(config.seed),
   )
 }
 
-fn handle_message(
-  state: SoulState,
-  message: Message,
-) -> actor.Next(SoulState, Message) {
-  case message {
+/// Inputs shared by the actor and the sequential soul pool.
+pub type Input {
+  Stimulate(stimulus: Stimulus, intensity: Float)
+  Step(dt: Float)
+  Delta(pleasure: Float, arousal: Float, dominance: Float)
+}
+
+/// Advance emotional dynamics with optional seeded Gaussian diffusion.
+/// sigma is the diffusion amplitude, not a multiplier of default volatility.
+/// Raw Pad construction deliberately avoids clipping the N(0,1) samples.
+pub fn evolve_emotional(
+  emotional: viva_emotion.EmotionalState,
+  sigma: Float,
+  seed: Seed,
+  dt: Float,
+) -> #(viva_emotion.EmotionalState, Seed) {
+  case sigma >. 0.0 {
+    False -> {
+      let #(next, _) = viva_emotion.tick(emotional, dt)
+      #(next, seed)
+    }
+    True -> {
+      let #(p, seed) = random.standard_normal(seed)
+      let #(a, seed) = random.standard_normal(seed)
+      let #(d, seed) = random.standard_normal(seed)
+      let noisy =
+        viva_emotion.EmotionalState(
+          ..emotional,
+          config: dynamics.DynamicsConfig(..emotional.config, volatility: sigma),
+        )
+      let #(next, _) = viva_emotion.tick_with_noise(noisy, dt, pad.Pad(p, a, d))
+      #(viva_emotion.EmotionalState(..next, config: emotional.config), seed)
+    }
+  }
+}
+
+/// Pure transition: actor and pool share the complete body/cognition dynamics.
+pub fn advance(state: SoulState, input: Input) -> SoulState {
+  case input {
     // === Commands ===
-    Feel(stimulus, intensity) -> {
+    Stimulate(stimulus, intensity) -> {
       // Apply stimulus
       let emotional = viva_emotion.feel(state.emotional, stimulus, intensity)
 
@@ -460,19 +512,23 @@ fn handle_message(
         False -> state.narrative
       }
 
-      actor.continue(
-        SoulState(
-          ..state,
-          emotional: emotional,
-          current_glyph: new_glyph,
-          karma_bank: karma_bank,
-          narrative: new_narrative,
-        ),
+      SoulState(
+        ..state,
+        emotional: emotional,
+        current_glyph: new_glyph,
+        karma_bank: karma_bank,
+        narrative: new_narrative,
       )
     }
 
-    Tick(dt) -> {
-      let #(emotional, _jumped) = viva_emotion.tick(state.emotional, dt)
+    Step(dt) -> {
+      let #(emotional, noise_seed) =
+        evolve_emotional(
+          state.emotional,
+          state.noise_sigma,
+          state.noise_seed,
+          dt,
+        )
 
       // Tick the body (decay needs, accumulate stress)
       let new_body = embodiment.tick(state.body)
@@ -542,11 +598,12 @@ fn handle_message(
           imprint: cog_result.imprint,
           inner_life: cog_result.inner_life,
           tick_count: state.tick_count + 1,
+          noise_seed: noise_seed,
         )
-      actor.continue(new_state)
+      new_state
     }
 
-    ApplyDelta(pleasure, arousal, dominance) -> {
+    Delta(pleasure, arousal, dominance) -> {
       // Apply interoception delta to PAD
       let current_pad = viva_emotion.get_pad(state.emotional)
       let new_pad =
@@ -561,11 +618,21 @@ fn handle_message(
         viva_emotion.EmotionalState(..state.emotional, pad: new_pad)
       let new_glyph = pad_to_glyph(new_pad)
 
-      actor.continue(
-        SoulState(..state, emotional: emotional, current_glyph: new_glyph),
-      )
+      SoulState(..state, emotional: emotional, current_glyph: new_glyph)
     }
+  }
+}
 
+fn handle_message(
+  state: SoulState,
+  message: Message,
+) -> actor.Next(SoulState, Message) {
+  case message {
+    Feel(stimulus, intensity) ->
+      actor.continue(advance(state, Stimulate(stimulus, intensity)))
+    Tick(dt) -> actor.continue(advance(state, Step(dt)))
+    ApplyDelta(p, a, d) -> actor.continue(advance(state, Delta(p, a, d)))
+    Stop -> actor.stop()
     SetContext(context) -> {
       actor.continue(SoulState(..state, context_glyph: context))
     }

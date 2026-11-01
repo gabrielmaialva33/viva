@@ -11,12 +11,13 @@ import gleam/io
 import gleam/list
 import gleam/string
 import glint
+import viva/infra/ablation
 import viva/infra/benchmark
 import viva/infra/supervisor
-import viva/utils/range.{range_inclusive}
 import viva/lifecycle/breath
 import viva/soul/reflexivity
 import viva/soul/soul
+import viva/utils/range.{range_inclusive}
 import viva_emotion/stimulus
 import viva_telemetry/log
 
@@ -46,12 +47,55 @@ pub fn main() {
   |> glint.add(at: ["bench"], do: bench_command())
   |> glint.add(at: ["metrics"], do: metrics_command())
   |> glint.add(at: ["compare"], do: compare_command())
-  |> glint.run(argv.load().arguments)
+  |> glint.add(at: ["ablation"], do: ablation_command())
+  |> glint.run(normalize_ablation_args(argv.load().arguments))
+}
+
+/// Accept the brief's `--flag value` syntax for ablation alongside glint's
+/// `--flag=value` syntax, without changing parsing of existing commands.
+pub fn normalize_ablation_args(args: List(String)) -> List(String) {
+  case args {
+    ["ablation", ..flags] -> ["ablation", ..normalize_ablation_flags(flags)]
+    _ -> args
+  }
+}
+
+fn normalize_ablation_flags(args: List(String)) -> List(String) {
+  case args {
+    [flag, value, ..rest]
+      if flag == "--souls" || flag == "--ticks" || flag == "--seed"
+    -> {
+      case int.parse(value) {
+        Ok(_) -> [flag <> "=" <> value, ..normalize_ablation_flags(rest)]
+        Error(_) -> [flag, ..normalize_ablation_flags([value, ..rest])]
+      }
+    }
+    [arg, ..rest] -> [arg, ..normalize_ablation_flags(rest)]
+    [] -> []
+  }
 }
 
 // =============================================================================
 // COMMANDS
 // =============================================================================
+
+fn ablation_command() -> glint.Command(Nil) {
+  use <- glint.command_help(
+    "Compare OTP souls and sequential pool, sigma=0 and 0.05",
+  )
+  use <- glint.unnamed_args(glint.EqArgs(0))
+  use souls <- glint.flag(glint.int_flag("souls") |> glint.flag_default(50))
+  use ticks <- glint.flag(glint.int_flag("ticks") |> glint.flag_default(200))
+  use seed <- glint.flag(glint.int_flag("seed") |> glint.flag_default(42))
+  use _, _, flags <- glint.command()
+  case souls(flags), ticks(flags), seed(flags) {
+    Ok(s), Ok(t), Ok(seed) -> ablation.print(ablation.run(s, t, seed))
+    _, _, _ ->
+      io.println(
+        "Invalid ablation flags: expected integer souls, ticks and seed",
+      )
+  }
+}
 
 /// Run simulation (default command)
 fn run_command() -> glint.Command(Nil) {

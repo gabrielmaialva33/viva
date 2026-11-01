@@ -76,6 +76,10 @@ pub type VivaConfig {
     relevant_archetypes: List(ArchetypeId),
     /// Recency decay rate (default 0.99, half-life ~69 ticks)
     recency_decay: Float,
+    /// Gaussian diffusion amplitude; zero keeps deterministic dynamics.
+    noise_sigma: Float,
+    /// Reproducible per-soul PRNG initialization.
+    seed: Int,
   )
 }
 
@@ -89,6 +93,8 @@ pub fn default_config(name: String) -> VivaConfig {
     inherited_glyphs: [],
     relevant_archetypes: [],
     recency_decay: 0.99,
+    noise_sigma: 0.0,
+    seed: 42,
   )
 }
 
@@ -109,6 +115,8 @@ pub fn config_from_seed(
     inherited_glyphs: inherited_glyphs,
     relevant_archetypes: relevant_archetypes,
     recency_decay: 0.99,
+    noise_sigma: 0.0,
+    seed: 42,
   )
 }
 

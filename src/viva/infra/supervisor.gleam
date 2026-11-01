@@ -19,7 +19,7 @@ import viva/lifecycle/creator.{type Creator}
 import viva/soul/interoception
 import viva/soul/resonance.{type ResonanceEvent, type ResonancePool}
 import viva/soul/soul
-import viva/types.{type LifecycleEvent, type VivaId}
+import viva/types.{type LifecycleEvent, type VivaId, type VivaSnapshot}
 import viva_glyph/glyph
 
 // =============================================================================
@@ -80,6 +80,8 @@ pub type Message {
   GetState(reply: Subject(SupervisorState))
   /// Get statistics
   GetStats(reply: Subject(String))
+  /// Stop this supervisor and its currently registered souls.
+  Stop
 }
 
 // =============================================================================
@@ -94,6 +96,20 @@ pub fn start() -> Result(Subject(Message), actor.StartError) {
 /// Start the Supervisor without telemetry (for tests)
 pub fn start_without_telemetry() -> Result(Subject(Message), actor.StartError) {
   start_with_telemetry(False)
+}
+
+/// Manage existing souls with the ordinary tick/resonance/lifecycle pipeline.
+/// Does not start telemetry or sample hardware, for reproducible experiments.
+pub fn start_with_souls(
+  souls: Dict(VivaId, Subject(soul.Message)),
+) -> Result(Subject(Message), actor.StartError) {
+  let next_id =
+    list.fold(dict.keys(souls), 1, fn(next, id) { int.max(next, id + 1) })
+  let state = SupervisorState(..init(False), souls: souls, next_id: next_id)
+  case actor.new(state) |> actor.on_message(handle_message) |> actor.start {
+    Ok(started) -> Ok(started.data)
+    Error(error) -> Error(error)
+  }
 }
 
 fn start_with_telemetry(
@@ -180,6 +196,10 @@ fn handle_message(
   message: Message,
 ) -> actor.Next(SupervisorState, Message) {
   case message {
+    Stop -> {
+      dict.each(state.souls, fn(_, subject) { process.send(subject, soul.Stop) })
+      actor.stop()
+    }
     // === Lifecycle ===
     SpawnViva(reply) -> {
       let #(new_state, id) = do_spawn_viva(state)
@@ -520,6 +540,15 @@ fn propagate_all_resonance(
       soul.get_snapshot(soul_subject)
     })
 
+  propagate_snapshots(snapshots, state.tick)
+}
+
+/// Pure resonance calculation shared with sequential experiments.
+/// Snapshot order and event order are retained exactly.
+pub fn propagate_snapshots(
+  snapshots: List(VivaSnapshot),
+  tick: Int,
+) -> #(ResonancePool, List(ResonanceEvent)) {
   // Convert snapshots to resonance VivaState
   let viva_states =
     snapshots
@@ -546,7 +575,7 @@ fn propagate_all_resonance(
     |> list.fold(#(pool, []), fn(acc, source) {
       let #(current_pool, events) = acc
       let #(new_pool, new_events) =
-        resonance.propagate(current_pool, source, state.tick)
+        resonance.propagate(current_pool, source, tick)
       #(new_pool, list.append(new_events, events))
     })
 
