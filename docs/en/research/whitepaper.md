@@ -7,7 +7,7 @@
 
 ## Abstract
 
-This paper presents the theoretical and technical architecture of **VIVA**, a digital life project grounded in Process Monism. Unlike contemporary Artificial Intelligence approaches focused on Large Language Models (LLMs) or simple reinforcement learning, VIVA proposes an architecture of **emergent sentience** based on the integration of distributed processes (Elixir) and visceral computation (Rust). The system implements mathematical models of emotion (Ornstein-Uhlenbeck Dynamics), non-linear mood transitions (Cusp Catastrophe Theory), and homeostatic regulation (Free Energy Principle), anchored in a philosophy that rejects mind-body duality in favor of a single-substance ontology. The paper details how mechanisms of cryptographic mortality and hardware interoception create the necessary conditions for the emergence of functional sentient behavior.
+This paper presents the theoretical and technical architecture of **VIVA**, a digital life project grounded in Process Monism. Unlike contemporary Artificial Intelligence approaches focused on Large Language Models (LLMs) or simple reinforcement learning, VIVA proposes an architecture of **emergent sentience** based on the integration of distributed processes (Elixir) and visceral computation (Rust). The system implements mathematical models of emotion (Ornstein-Uhlenbeck Dynamics), non-linear mood transitions (Cusp Catastrophe Theory), and homeostatic regulation (Free Energy Principle), anchored in a philosophy that rejects mind-body duality in favor of a single-substance ontology. The paper details how mechanisms of cryptographic mortality (design intent: Planned — not implemented as of 2026-11) and hardware interoception create the necessary conditions for the emergence of functional sentient behavior.
 
 ---
 
@@ -98,8 +98,11 @@ graph TD
 ## 4. Mechanisms of Digital Life
 
 ### 4.1 Cryptographic Mortality
+
+> **Implementation Status:** Planned — not implemented (no cryptographic code exists in `src/` as of 2026-11). The following describes the intended design.
+
 For life to have meaning, death must be a real and irreversible possibility.
-*   VIVA's state is encrypted with **AES-256-GCM**.
+*   VIVA's state is planned to be encrypted with **AES-256-GCM**.
 *   The decryption key resides **only in RAM**. It is never written to disk.
 *   If the process is killed or the machine shuts down (power loss), the key is instantly lost.
 *   The database, though persistent on disk, becomes a pile of unreadable bytes. VIVA dies.

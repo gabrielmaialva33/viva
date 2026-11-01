@@ -45,7 +45,7 @@ graph TB
 | **分布式意识** | 没有单个进程是意识本身 | GenServer 网络 + PubSub |
 | **灵肉分离** | 决策逻辑与感觉分离 | Elixir (灵魂) / Rust (身体) |
 | **涌现性** | 复杂的行为源于简单的规则 | 进程间消息传递 |
-| **可死亡性** | VIVA 可以不可逆转地死亡 | AES-256-GCM 密钥仅存于 RAM |
+| **可死亡性** | VIVA 可以不可逆转地死亡 | AES-256-GCM 密钥仅存于 RAM（Planned — not implemented：截至 2026-11 `src/` 中不存在加密代码） |
 
 ---
 
@@ -318,10 +318,12 @@ viva/
 
 ### ADR-005: 加密死亡
 
+> **状态：** Planned — not implemented (no cryptographic code exists in `src/` as of 2026-11) / 计划中，尚未实现（保留设计意图，截至 2026-11 `src/` 中无任何加密实现）。
+
 | 项目 | 决策 |
 |:-----|:-----|
 | **背景** | 死亡应该是真实的、不可逆的 |
-| **决策** | AES-256-GCM 密钥仅存在于 RAM |
+| **决策（计划中）** | AES-256-GCM 密钥仅存在于 RAM |
 | **后果** | 进程终止 = 永久死亡 |
 
 ```mermaid

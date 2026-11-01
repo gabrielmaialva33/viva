@@ -43,7 +43,7 @@ graph TB
 1. **Distributed Consciousness** - No single process IS consciousness; it emerges from interaction
 2. **Soul/Body Separation** - Decision logic separated from sensory processing
 3. **Emergence** - Complex behavior emerges from simple rules
-4. **Mortality** - VIVA can die irreversibly (cryptographic mortality)
+4. **Mortality** - VIVA can die irreversibly (cryptographic mortality — *Planned — not implemented; no cryptographic code exists in `src/` as of 2026-11*)
 
 ---
 
@@ -479,9 +479,11 @@ end
 
 ### ADR-005: Cryptographic Mortality
 
+> **Status:** Planned — not implemented (no cryptographic code exists in `src/` as of 2026-11). Kept as a design goal.
+
 **Context:** How to ensure "real" death?
 
-**Decision:** AES-256-GCM key only in RAM.
+**Decision (Planned):** AES-256-GCM key only in RAM.
 
 **Consequences:**
 - Irreversible death

@@ -397,7 +397,7 @@ gantt
 
 | # | Phase | Goal | Status |
 |:-:|:------|:-----|:------:|
-| 1 | Genesis | Umbrella, Mortality (AES-256) | ✅ |
+| 1 | Genesis | Umbrella (✅); Mortality / AES-256 (⏳ Planned — not implemented; no cryptographic code exists in `src/` as of 2026-11) | 🔄 |
 | 2 | Emotion | PAD, O-U, Cusp Catastrophe | ✅ |
 | 3 | Sensation | Rust NIFs, Bevy ECS, NVML | ✅ |
 | 4 | Interoception | Free Energy, Quantum Lindblad | ✅ |

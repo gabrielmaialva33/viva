@@ -134,7 +134,7 @@ gantt
 | 2. 情感 | ✅ | PAD, DynAffect, Cusp, 自由能, IIT Φ | 完整情感引擎 |
 | 3. Rust NIF | ✅ | 通过 Rustler 硬件感知 | sysinfo + nvml 集成 |
 | 4. 内感受 | ✅ | Bevy ECS, 感质映射, Lindblad量子屏障 | ECS, Sigmoid, 量子情感 |
-| 1. 起源 | ✅ | Umbrella, 死亡 (AES-256) | `mix.exs` |
+| 1. 起源 | 🔄 | Umbrella (✅), 死亡 AES-256 (⏳ Planned — not implemented; no cryptographic code exists in `src/` as of 2026-11) | `mix.exs` |
 | 2. 情感 | ✅ | PAD, O-U, Cusp 突变 | `emotional.ex` |
 | 3. 感觉 | ✅ | Rust NIFs, Bevy ECS, NVML | `viva_body/` |
 | 4. 内感受 | ✅ | 自由能, 量子 Lindblad | `interoception.ex` |
