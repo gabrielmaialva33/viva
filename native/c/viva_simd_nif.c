@@ -5,7 +5,7 @@
  * Falls back to scalar operations when SIMD not available.
  *
  * Compile with:
- *   gcc -O3 -mavx2 -mfma -fPIC -shared -o priv/viva_simd_nif.so c_src/viva_simd_nif.c -I$(ERL_INCLUDE_PATH)
+ *   gcc -O3 -mavx2 -mfma -fPIC -shared -o priv/viva_simd_nif.so native/c/viva_simd_nif.c -I$(ERL_INCLUDE_PATH)
  */
 
 #include <erl_nif.h>

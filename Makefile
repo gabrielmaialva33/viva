@@ -27,7 +27,7 @@ export CUDARC_CUDA_VERSION ?= 13040
 endif
 
 # Paths
-C_SRC := c_src
+C_SRC := native/c
 PRIV := priv
 
 # Default target

@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Each experiment has its own folder in `experiments/`, with criteria, report, raw output and command.
 - `module_ablation`, added after 1.0.101, lives in `src/viva/experiments/`. Commands and output are the same.
 - `test_distill_ollama` and `test_llm_real` moved from `src/` to `test/`, so they no longer ship with the package. `gleam run -m <name>` still runs them.
+- All native code lives in `native/`: the C SIMD NIF moved from `c_src/` to `native/c/`. `make` targets, NIF names and the files in `priv/` are the same.
 - The public site lives in `site/`. Every address published before still works, through `site/legacy-paths.json`.
 
 ## [1.0.101] - 2026-12-31

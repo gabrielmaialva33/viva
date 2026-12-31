@@ -17,8 +17,8 @@ that integrate the "soul" ODEs in real time.
 - **Emergence**: consciousness emerges from OTP actor conversations, not a single process
 
 The `viva_*` Hex packages are the "DNA": `viva_math`, `viva_emotion`,
-`viva_aion`, `viva_glyph`, `viva_tensor`, `viva_telemetry`. Rust/C NIFs under
-`native/` and `c_src/` provide GPU/SIMD acceleration.
+`viva_aion`, `viva_glyph`, `viva_tensor`, `viva_telemetry`. Rust and C NIFs
+under `native/` provide GPU/SIMD acceleration.
 
 ## Toolchain & environment
 
@@ -32,7 +32,7 @@ The `viva_*` Hex packages are the "DNA": `viva_math`, `viva_emotion`,
   `native/viva_glands` (`default = ["cuda", "avx2"]`). Build those crates on a
   CUDA host (the RTX 4090 workstation), not on laptops without NVIDIA. Check
   `Cargo.toml` features before building; `viva_burn` has a `cpu` feature.
-- The C SIMD NIF (`c_src/viva_simd_nif.c`) needs `gcc` with AVX2/FMA and the
+- The C SIMD NIF (`native/c/viva_simd_nif.c`) needs `gcc` with AVX2/FMA and the
   Erlang headers (`make nif`).
 
 ## Commands
@@ -107,8 +107,8 @@ compile the CUDA NIF first — on a non-CUDA machine use plain `gleam build` /
 ├─────────────────────────────────────────────────────────────┤
 │  THE SOUL (Gleam/OTP)               THE BODY                │
 │  ├── viva/soul/*            PAD     ├── viva/embodied/*     │
-│  ├── viva/memory/*          HRR     ├── native/* (Rust NIFs)│
-│  ├── viva/memory/narrative          ├── c_src/ (SIMD NIF)   │
+│  ├── viva/memory/*          HRR     ├── native/viva_* (Rust)│
+│  ├── viva/memory/narrative          ├── native/c (SIMD NIF) │
 │  ├── viva/lifecycle/bardo   ♾️       └── hardware sensing    │
 │  └── viva/infra/supervisor  ⚡           (src/ffi/*.erl)     │
 ├─────────────────────────────────────────────────────────────┤
@@ -140,8 +140,8 @@ src/viva/infra/       supervisor, cli, gpu, serial, hardware, telemetry, benchma
 src/viva/utils/       helpers (e.g. range)
 src/ffi/              Erlang FFI + NIF stubs: Elixir.Viva.{Burn,Glands,Jolt,Llm}.Native.erl,
                       viva_simd_nif.erl, viva_{gpu,hardware,perf,senses,serial,system,tensor,vision}_ffi.erl
-native/               Rust NIF crates: viva_burn (CUDA), viva_glands, viva_jolt (physics), viva_llm
-c_src/                viva_simd_nif.c (AVX2/FMA)
+native/               all native code. viva_*/: one Rust NIF crate each, viva_burn (CUDA), viva_glands,
+                      viva_jolt (physics), viva_llm. c/: viva_simd_nif.c (AVX2/FMA)
 services/             Python research (cortex, ultra) — NOT wired to the Gleam code
 test/                 gleeunit suite; native tests skip through nif_guard. test_distill_ollama and test_llm_real are
                       manual programs, not part of the suite
