@@ -11,6 +11,7 @@ import gleam/otp/actor
 import gleam/result
 import gleam/string
 import glint
+import viva/experiments/inheritance
 import viva/experiments/module_ablation
 import viva/infra/ablation
 import viva/infra/benchmark
@@ -57,6 +58,7 @@ pub fn main() {
   |> glint.add(at: ["modules"], do: modules_command())
   |> glint.add(at: ["healing"], do: healing_command())
   |> glint.add(at: ["lives"], do: lives_command())
+  |> glint.add(at: ["inheritance"], do: inheritance_command())
   |> glint.run(normalize_ablation_args(argv.load().arguments))
 }
 
@@ -196,6 +198,50 @@ fn lives_command() -> glint.Command(Nil) {
         legacies,
       )
     _, _, _, _ -> io.println("Invalid flags: expected --seconds of 600 or more")
+  }
+}
+
+/// Inheritance experiment: whose past helps, and which part of it?
+fn inheritance_command() -> glint.Command(Nil) {
+  use <- glint.command_help(
+    "Which part of an inherited past helps the next life? (CSV)",
+  )
+  use <- glint.unnamed_args(glint.EqArgs(0))
+  use seeds <- glint.flag(glint.int_flag("seeds") |> glint.flag_default(4))
+  use seconds <- glint.flag(
+    glint.int_flag("seconds") |> glint.flag_default(1800),
+  )
+  use first <- glint.flag(glint.int_flag("first-seed") |> glint.flag_default(1))
+  use margin <- glint.flag(
+    glint.float_flag("margin")
+    |> glint.flag_help(
+      "Test own against other for equivalence, with a margin fixed beforehand",
+    ),
+  )
+  use per_seed <- glint.flag(
+    glint.bool_flag("per-seed")
+    |> glint.flag_default(False)
+    |> glint.flag_help("Print every seed instead of means"),
+  )
+  use _, _, flags <- glint.command()
+  let report = case margin(flags), per_seed(flags) {
+    Error(_), Ok(True) -> Ok(inheritance.PerSeed)
+    Error(_), _ -> Ok(inheritance.Summary)
+    Ok(margin), Ok(False) if margin >. 0.0 -> Ok(inheritance.Equivalence(margin))
+    Ok(_), _ -> Error(Nil)
+  }
+  case seeds(flags), seconds(flags), first(flags), report {
+    _, _, _, Error(_) ->
+      io.println(
+        "Invalid flags: expected a positive --margin, without --per-seed",
+      )
+    Ok(seeds), Ok(seconds), Ok(first), Ok(report)
+      if seeds > 0 && seconds >= 600
+    -> inheritance.print(inheritance.plan(first, seeds, seconds), report)
+    _, _, _, _ ->
+      io.println(
+        "Invalid flags: expected --seeds of 1 or more and --seconds of 600 or more",
+      )
   }
 }
 
