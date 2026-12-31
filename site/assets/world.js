@@ -94,6 +94,10 @@ export function draw(canvas, { camera, her, trace, traceLength, calm, bolt, hear
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1], [-1, 2], [1, 2]]) pen.fillRect(x + dx, HEIGHT - 4 + dy, 1, 1);
   });
 
+  // Each time she went somewhere else, a short line on the row of the blows.
+  pen.fillStyle = INK;
+  trace.forEach((second, i) => second.moved && pen.fillRect(Math.floor((i / traceLength) * width), HEIGHT - 5, 1, 5));
+
   const face = SEED[her.face];
   const feet = her.face === "EGG" || her.face === "CRACK" ? SKY - 13 : SKY - 14;
   const left = Math.round(her.x - 7 - camera);
