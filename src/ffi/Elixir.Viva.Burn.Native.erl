@@ -36,6 +36,11 @@
     %% Tensor Physics (GPU)
     burn_tensor_physics_simulate/7,
     burn_tensor_physics_benchmark/3,
+    %% Custom CUDA kernels
+    burn_cuda_kernels_benchmark/2,
+    burn_cuda_fused_forward/6,
+    burn_cuda_physics_simulate/7,
+    burn_cuda_parallel_fitness/6,
     %% CMA-ES (Covariance Matrix Adaptation Evolution Strategy)
     burn_cma_es_init/3,
     burn_cma_es_init_auto/2,
@@ -231,6 +236,25 @@ burn_tensor_physics_simulate(_PositionsX, _PositionsZ, _VelocitiesX, _Velocities
 
 %% Benchmark tensor physics
 burn_tensor_physics_benchmark(_BatchSize, _MaxSteps, _Iterations) ->
+    erlang:nif_error(nif_not_loaded).
+
+%% =============================================================================
+%% CUSTOM CUDA KERNELS
+%% =============================================================================
+
+burn_cuda_kernels_benchmark(_BatchSize, _Iterations) ->
+    erlang:nif_error(nif_not_loaded).
+
+burn_cuda_fused_forward(_WeightsFlat, _InputsFlat, _PopSize, _InputSize,
+                        _HiddenSize, _OutputSize) ->
+    erlang:nif_error(nif_not_loaded).
+
+burn_cuda_physics_simulate(_PosX, _PosZ, _VelX, _VelZ, _Pocketed,
+                           _BatchSize, _MaxSteps) ->
+    erlang:nif_error(nif_not_loaded).
+
+burn_cuda_parallel_fitness(_InitialPocketed, _FinalPocketed, _FinalPosX,
+                           _FinalPosZ, _BatchSize, _TargetBallIdx) ->
     erlang:nif_error(nif_not_loaded).
 
 %% =============================================================================
