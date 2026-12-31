@@ -11,6 +11,7 @@ import viva/neural/layer.{DenseGradients}
 import viva/neural/network.{
   type MomentumState, type Network, type NetworkGradients,
 }
+import viva_tensor/core/error
 import viva_tensor/tensor.{type Tensor, type TensorError}
 
 /// Helper to extract data from tensor
@@ -197,11 +198,30 @@ fn cross_entropy_loss(
   Ok(LossResult(loss: loss, gradient: gradient))
 }
 
+fn validate_bce_inputs(
+  predicted: Tensor,
+  target: Tensor,
+) -> Result(Nil, TensorError) {
+  case predicted.shape == target.shape {
+    False ->
+      Error(error.ShapeMismatch(expected: predicted.shape, got: target.shape))
+    True ->
+      case tensor.size(predicted) > 0 {
+        True -> Ok(Nil)
+        False ->
+          Error(error.DimensionError(
+            "Binary cross entropy requires non-empty tensors",
+          ))
+      }
+  }
+}
+
 /// Binary Cross Entropy: -sum(target * log(pred) + (1-target) * log(1-pred))
 fn binary_cross_entropy_loss(
   predicted: Tensor,
   target: Tensor,
 ) -> Result(LossResult, TensorError) {
+  use _ <- result.try(validate_bce_inputs(predicted, target))
   let eps = 0.0000001
   let clipped = tensor.clamp(predicted, eps, 1.0 -. eps)
 

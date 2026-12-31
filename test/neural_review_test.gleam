@@ -206,3 +206,18 @@ pub fn momentum_training_applies_l2_regularization_test() {
     )
   should.equal(momentum, sgd)
 }
+
+pub fn binary_cross_entropy_rejects_shape_mismatch_test() {
+  let predicted = tensor.from_list([0.5, 0.5])
+  let target = tensor.from_list([1.0])
+  should.be_error(train.compute_loss(
+    predicted,
+    target,
+    train.BinaryCrossEntropy,
+  ))
+}
+
+pub fn binary_cross_entropy_rejects_empty_input_test() {
+  let empty = tensor.Tensor(data: [], shape: [0])
+  should.be_error(train.compute_loss(empty, empty, train.BinaryCrossEntropy))
+}
