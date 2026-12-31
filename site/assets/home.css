@@ -16,39 +16,39 @@
 .graph-label i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; background: conic-gradient(var(--blow) 0 0) 0 0/3px 3px no-repeat, conic-gradient(var(--blow) 0 0) 6px 0/3px 3px no-repeat, conic-gradient(var(--blow) 0 0) 3px 3px/3px 3px no-repeat, conic-gradient(var(--blow) 0 0) 0 6px/3px 3px no-repeat, conic-gradient(var(--blow) 0 0) 6px 6px/3px 3px no-repeat; }
 .graph-label i.exit { width: 3px; background: var(--ink); }
 html:not(.alive) #meadow-part { display: none; }
-html:not(.alive) :is(.graph-label, .time, .panel, #world) { display: none; }
+html:not(.alive) :is(.graph-label, .time, .panel, #world, #mode) { display: none; }
 .scene noscript { display: block; padding: 24px clamp(16px, 4vw, 64px); background: var(--sky); }
 
 /* What changes by itself keeps the room of its longest version (home.js, `reserve`), so no control moves under a finger. */
 .panel {
-  --feeling: 0px; --status: 0px; --page: 0px; --row: 0px;
-  position: relative; background: var(--soil); padding: 12px var(--edge) 40px; display: grid; gap: 0 48px; align-items: start;
+  --feeling: 0px; --status: 0px; --row: 0px;
+  position: relative; background: var(--soil); padding: 8px var(--edge) 40px; display: grid; gap: 0 48px; align-items: start;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 14em);
   grid-template-rows: auto auto auto auto auto 1fr auto;
-  grid-template-areas: "page feeling body" "page status body" "page do mood" "page go mood" "page exp mood" "page . mood" "diary diary diary";
+  grid-template-areas: "page feeling body" "page do body" "page status mood" "page go mood" "page exp mood" "page . mood" "diary diary diary";
 }
 #feeling { grid-area: feeling; min-height: var(--feeling); margin: 0; font: 500 1.5rem/1.2 var(--title); }
-.status { grid-area: status; min-height: var(--status); margin-top: 4px; }
+.status { grid-area: status; min-height: var(--status); margin-top: 10px; }
 .status p { margin: 0; max-width: 34em; line-height: 1.5; }
 #life { font-weight: 600; margin-top: 4px; }
 #alarm { border-left: 8px solid var(--blow); padding-left: 12px; font-weight: 600; }
 .panel h2 { font-size: 1.4rem; }
 
 /* The page of the notebook, and the card that takes its place when a life ends. */
-.card { grid-area: page; background: var(--shell); padding: 14px 20px 16px; margin: 4px; min-height: var(--page); box-shadow: 0 -4px 0 var(--ink), 0 4px 0 var(--ink), -4px 0 0 var(--ink), 4px 0 0 var(--ink); max-width: 44em; width: calc(100% - 8px); }
+.card { grid-area: page; background: var(--shell); padding: 12px 20px 14px; margin: 4px; min-height: var(--page); box-shadow: 0 -4px 0 var(--ink), 0 4px 0 var(--ink), -4px 0 0 var(--ink), 4px 0 0 var(--ink); max-width: 44em; width: calc(100% - 8px); }
 .card p { margin: 8px 0 0; max-width: 38em; line-height: 1.45; }
 .card h2:focus { outline: none; }
 .card h2:focus-visible { outline: 4px solid var(--ink); }
 .card .note { font-size: .89rem; line-height: 1.5; }
 #rebirth { margin-top: 18px; }
 .card .button.strong { font-size: 1rem; padding: 10px 18px; }
-.choices { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; }
+.choices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; }
 .card details { margin-top: 4px; }
 .quiet { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 10px 6px; min-height: 44px; cursor: pointer; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .quiet:hover { background: var(--sky); }
 .card :is(.calm-time, .scale) { max-width: none; }
 .calm-time { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 16px; font-weight: 600; font-size: .89rem; }
-.calm-time b { font: 500 1.7rem/1.1 var(--title); font-variant-numeric: tabular-nums; }
+.calm-time b { font: 500 1.4rem/1.1 var(--title); font-variant-numeric: tabular-nums; }
 /* Twenty minutes of her time. The guess is the part with the dark floor, and the bar never eases: it is a measurement. */
 .track { --at: 0%; position: relative; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 4px; height: 24px; margin-top: 6px; }
 .track i { background: var(--sky); }
@@ -124,7 +124,7 @@ footer p { grid-column: 1 / -1; margin: 32px 0 0; }
 :lang(zh) .intro h1 { font-size: clamp(32px, 4vw, 60px); }
 @media (max-width: 1099px) {
   .intro { grid-template-columns: minmax(0, 1fr); }
-  .panel { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 32px; grid-template-rows: auto auto auto auto auto 1fr auto auto auto; grid-template-areas: "page feeling" "page status" "page do" "page go" "page exp" "page ." "label label" "body mood" "diary diary"; }
+  .panel { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 32px; grid-template-rows: auto auto auto auto auto 1fr auto auto auto; grid-template-areas: "page feeling" "page do" "page status" "page go" "page exp" "page ." "label label" "body mood" "diary diary"; }
   .graph-label { grid-area: label; position: static; max-width: none; margin-top: 24px; }
   .numbers { margin-top: 14px; }
 }
@@ -139,7 +139,8 @@ footer p { grid-column: 1 / -1; margin: 32px 0 0; }
   .place > * { order: 2; }
   .place > .top { order: 0; }
   .intro { display: contents; }
-  .intro h1 { order: 1; padding: 0 var(--edge); background: var(--sky); font-size: 1.6rem; }
+  .place .top { padding-block: 4px; row-gap: 0; }
+  .intro h1 { order: 1; padding: 0 var(--edge); background: var(--sky); font-size: min(1.4rem, 5.8vw); }
   .intro p { order: 3; margin: 0; padding: 0 var(--edge) 28px; background: var(--soil); }
   .panel { padding: 2px var(--edge) 28px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; grid-template-rows: none; grid-template-areas: "feeling feeling" "status status" "do do" "page page" "go go" "time time" "exp exp" "history history" "label label" "body mood" "diary diary"; }
   #feeling { font-size: 1.2rem; }
@@ -151,7 +152,7 @@ footer p { grid-column: 1 / -1; margin: 32px 0 0; }
   .care { margin-top: 10px; }
   .do { margin-top: 4px; }
   .do > p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .card { padding: 8px 12px 10px; }
+  .card { padding: 8px 12px 10px; margin-top: 12px; }
   .card p { font-size: .94rem; line-height: 1.35; margin-top: 4px; }
   .card h2 { font-size: 1.2rem; }
   .card .choices { margin-top: 10px; gap: 4px 6px; }
@@ -167,19 +168,29 @@ footer p { grid-column: 1 / -1; margin: 32px 0 0; }
   .button { padding-inline: 12px; }
 }
 
-/* Game mode: the same page and the same life, with only the picture, how she is and the controls. What is put away keeps
-   its width, so the field below doesn't have to be measured again. */
-html.play { scrollbar-gutter: stable; }
+/* Game mode: the same page and the same life, with only the picture, how she is and the controls. The notebook opens over
+   the sky when there is something to decide. What is put away keeps its width, so the field below isn't measured again. */
+html.play { overflow-anchor: none; scroll-behavior: auto; }
 .play .place { min-height: 100dvh; display: flex; flex-direction: column; background: var(--soil); }
-.play .scene { flex: 1; display: flex; align-items: end; background: var(--sky); }
+.play .scene { flex: 1; min-height: calc(var(--page) + 80px + 22 * var(--art, 3px)); display: flex; align-items: end; background: var(--sky); }
 .play :is(.skip, .top, .intro h1, .intro p, main, footer) { visibility: hidden; position: absolute; left: 0; right: 0; height: 0; min-height: 0; padding-block: 0; margin-block: 0; overflow: clip; }
-.play .panel :is(.graph-label, .diary, #experiment, .mood, #history) { display: none; }
-.play .time { position: static; grid-area: time; margin-top: 14px; }
-.play .panel { padding-bottom: 12px; }
-@media (min-width: 720px) {
-  .play .panel { grid-template-rows: auto auto auto auto auto 1fr; grid-template-areas: "page feeling body" "page status body" "page do body" "page go body" "page time body" "page . body"; }
+.play .panel :is(.graph-label, .diary, #experiment, .mood, #history, .body small) { display: none; }
+.play .panel { padding-block: 10px 16px; grid-template: "feeling do time" auto "status go body" 1fr / minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr); }
+.play .card { grid-area: auto; position: absolute; top: calc(72px - var(--scene, 0px)); left: var(--edge); width: calc(100% - 2 * var(--edge) - 8px); max-width: 36em; min-height: 0; margin: 4px; }
+.play .waiting #notebook { display: none; }
+.play .care { margin-top: 8px; }
+.play .time { grid-area: time; position: static; margin-top: 8px; flex-wrap: wrap; }
+.play .time p { flex-basis: 100%; }
+.play .body { margin-top: 12px; grid-template-columns: 1fr 1fr; gap: 8px 20px; }
+@media (max-width: 1099px) {
+  .play .panel { grid-template: "feeling do" auto "status go" auto "time body" auto / minmax(0, 1fr) minmax(0, 1.2fr); }
 }
-@media (min-width: 720px) and (max-width: 1099px) {
-  .play .panel { grid-template-areas: "page feeling" "page status" "page do" "page go" "page time" "body body"; }
-  .play .body { grid-template-columns: repeat(4, 1fr); gap: 0 24px; }
+@media (max-width: 719px) {
+  .play .panel { padding-block: 4px 10px; grid-template: "feeling" auto "status" auto "do" auto "go" auto "time" auto "body" auto / minmax(0, 1fr); }
+  .play :is(.go > p, #time) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .play .time { flex-wrap: nowrap; }
+  .play .time p { flex: none; order: 1; }
+  .play .body { margin-top: 6px; gap: 4px 20px; }
+  .play .go small { display: none; }
+  .play #feeling { font-size: 1.1rem; }
 }

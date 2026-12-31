@@ -221,6 +221,7 @@ function writePage() {
   shownPhase = phase;
   put("page-text", pageText(page));
   document.querySelectorAll("[data-phase]").forEach((part) => (part.hidden = part.dataset.phase !== phase));
+  $("panel").classList.toggle("waiting", phase === "waiting" && !view.dead);
   const missing = notebook.missing(view, game);
   $("shelter").hidden = !(phase === "asking" || watching) || missing === "";
   $("rescue").hidden = phase !== "rescue";
@@ -254,8 +255,7 @@ function write(now, at_once = stale) {
   written = now;
   put("feeling", feeling());
   put("history", history());
-  $("life").hidden = view.dead;
-  put("life", fill(text.life, { life: view.life, age: span(view.age) }));
+  put("life", view.dead ? "" : fill(text.life, { life: view.life, age: span(view.age) }));
   for (const key of ["pleasure", "arousal", "dominance"]) {
     $(key).textContent = signed(view[key]);
     const bar = $(`${key}-bar`);
@@ -353,7 +353,8 @@ const phone = matchMedia("(max-width: 719px)");
 
 /**
  * Give what changes by itself the room of its longest version, so a storm or an alarm moves no button. Each one is
- * measured on a copy, laid out where the real one is and gone before the browser paints.
+ * measured on a copy, laid out where the real one is and gone before the browser paints. Returns the height of the
+ * question, which has to fit on the first screen.
  */
 function reserve() {
   const panel = $("panel");
@@ -395,13 +396,14 @@ function reserve() {
 
   const parts = ["guesses", "progress", "trust-part", "shelter", "rescue", "hasten", "again", "later", "why"];
   const page = (sentence, ...shown) => ({
-    ...Object.fromEntries(parts.map((id) => [id, shown.includes(id)])), "page-text": says(sentence),
+    ...Object.fromEntries(parts.map((id) => [id, shown.includes(id)])), "page-text": says(sentence), "calm-time": wide.time,
   });
   const { storm, elsewhere, loose, "": settled } = words.task;
+  const asking = page(join(words.retry, words.question), "guesses", "shelter", "later");
   const states = [
     ...["waiting", "waiting_calm", "waiting_quiet", "waiting_long", "waiting_marked", "rescued"].map((key) => page(words[key])),
     page(words.rescue, "rescue", "later"),
-    page(join(words.retry, words.question), "guesses", "shelter", "later"),
+    asking,
     page(storm, "shelter", "later"), page(elsewhere, "shelter", "later"),
     page(storm, "progress", "trust-part", "shelter"), page(loose, "progress", "trust-part", "shelter"),
     page(settled, "progress", "trust-part", "hasten"),
@@ -411,17 +413,20 @@ function reserve() {
   const why = $("why").open;
   $("why").open = false;
   const pages = measure($("notebook"), states);
+  const question = measure($("notebook"), [asking]);
   $("why").open = why;
   // On a phone the card of a death also takes the row of the buttons she no longer needs.
-  const row = phone.matches ? $("feed").parentElement.offsetHeight : 0;
+  const care = $("feed").parentElement;
+  const row = phone.matches ? care.offsetHeight + parseFloat(getComputedStyle(care).marginTop) : 0;
   const death = measure($("death"), [
     ...["body", "body_late"].map((key) => ({ cause: join(says(text.died[key]), text.died.blow), lapsed: true })),
     ...["despair", "age"].map((key) => ({ cause: says(text.died[key]), lapsed: true })),
   ]);
+  panel.parentElement.style.setProperty("--page", `${Math.max(pages, death - row)}px`);
   panel.style.setProperty("--feeling", `${feelings}px`);
   panel.style.setProperty("--status", `${status}px`);
   panel.style.setProperty("--row", `${row}px`);
-  panel.style.setProperty("--page", `${Math.max(pages, death - row)}px`);
+  return question;
 }
 
 let measured = "";
@@ -432,14 +437,19 @@ function fit() {
   const size = `${width} ${play} ${phone.matches ? innerWidth > innerHeight : innerHeight}`;
   if (size === measured) return;
   measured = size;
-  reserve();
+  canvas.height = 1; // out of the way of the measures
+  canvas.style.height = "1px";
+  const question = reserve();
   if (play) {
-    const free = innerHeight - $("panel").offsetHeight;
+    document.documentElement.style.setProperty("--art", "3px");
+    const free = document.querySelector(".scene").offsetHeight;
+    const card = parseFloat($("panel").parentElement.style.getPropertyValue("--page"));
     const most = Math.floor(width / (phone.matches ? 92 : 150));
-    scale = Math.max(3, Math.min(most, Math.floor(free / HORIZON)));
+    scale = Math.max(3, Math.min(most, Math.floor(free / HORIZON), Math.floor((free - card - 80) / 22)));
   } else if (phone.matches) scale = Math.max(3, Math.min(Math.floor(width / 92), Math.floor(innerHeight / 270)));
   else {
-    const free = innerHeight - 24.5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const under = Math.max(question, $("feed").getBoundingClientRect().bottom - $("panel").getBoundingClientRect().top) + 16;
+    const free = innerHeight - document.querySelector(".scene").offsetTop - under;
     scale = Math.max(4, Math.min(12, Math.floor(free / HEIGHT)));
   }
   canvas.width = Math.ceil(width / scale);
@@ -449,6 +459,7 @@ function fit() {
   redraw = true; // resizing clears the canvas
   drawn = "";
   document.documentElement.style.setProperty("--art", `${scale}px`);
+  $("panel").style.setProperty("--scene", `${document.querySelector(".scene").offsetHeight}px`);
 }
 
 /** Write what a control did before the next frame, so it answers under the finger. */
