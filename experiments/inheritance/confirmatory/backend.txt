@@ -1,0 +1,28 @@
+# escript closure.escript <shipment>: functions reachable from inheritance:run/2
+#!/usr/bin/env escript
+%% Functions reachable from the experiment, by xref over the compiled code.
+main([Ship]) ->
+  xref:start(x), xref:set_default(x,[{warnings,false},{verbose,false}]),
+  [xref:add_directory(x,D)||D<-filelib:wildcard(Ship++"/*/ebin")],
+  {ok,F}=xref:q(x,"closure E | 'viva@experiments@inheritance':run/2"),
+  R=lists:usort([T||{_,T}<-F]), M=lists:usort([element(1,T)||T<-R]),
+  io:format("reachable functions ~p, modules ~p~n~p~n",[length(R),length(M),M]),
+  G=[T||{Mo,_,_}=T<-R, re:run(atom_to_list(Mo),"(?i)nif|native|cuda|gpu|burn|nx|exla|tensor|glands|simd|jolt|llm")/=nomatch],
+  io:format("native or GPU functions reachable: ~p~n",[G]).
+
+# output
+reachable functions 307, modules 46
+['$M_EXPR',gleam@bool,gleam@dict,gleam@float,gleam@int,gleam@list,
+ gleam@option,gleam@result,gleam_stdlib,lists,maps,rand,
+ viva@embodied@embodiment,viva@experiments@inheritance,
+ viva@experiments@module_ablation,viva@infra@supervisor,viva@lifecycle@bardo,
+ viva@lifecycle@creator,viva@memory@hrr,viva@memory@imprint,
+ viva@memory@imprint@motor,viva@memory@imprint@sensory,
+ viva@memory@imprint@social,viva@memory@imprint@survival,viva@memory@memory,
+ viva@memory@narrative,viva@memory@safety,viva@soul@cognition,
+ viva@soul@inner_life,viva@soul@pad_glyph,viva@soul@reflexivity,
+ viva@soul@resonance,viva@soul@soul,viva@types,viva@utils@range,viva_emotion,
+ viva_emotion@dynamics,viva_emotion@emotion,viva_emotion@pad,
+ viva_emotion@stimulus,viva_glyph,viva_glyph@glyph,viva_math@common,
+ viva_math@cusp,viva_math@random,viva_math_random_ffi]
+native or GPU functions reachable: []
