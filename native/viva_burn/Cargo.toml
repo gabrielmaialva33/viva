@@ -9,31 +9,32 @@ description = "GPU-accelerated neural network batch operations for VIVA using bu
 name = "viva_burn"
 path = "src/lib.rs"
 crate-type = ["cdylib"]
+test = false
 
 [dependencies]
 # Burn ML Framework
-burn = { version = "0.16", default-features = false, features = ["std", "autodiff"] }
+burn = { version = "0.22", default-features = false, features = ["std", "autodiff", "ndarray"] }
 
 # CPU Backend (always available as fallback)
-burn-ndarray = { version = "0.16", default-features = false, features = ["std"] }
+burn-ndarray = { version = "0.22", default-features = false, features = ["std"] }
 
 # CUDA Backend - RTX 4090 optimized
-burn-cuda = { version = "0.16", optional = true }
+burn-cuda = { version = "0.22", optional = true }
 
 # NIF binding
-rustler = "0.35"
+rustler = "0.39"
 
 # Parallelism (fallback for CPU)
 rayon = "1.10"
 
 # Math
-rand = "0.8"
-rand_distr = "0.4"
+rand = "0.10"
+rand_distr = "0.6"
 
 [features]
 default = ["cuda"]
 cpu = []
-cuda = ["dep:burn-cuda"]
+cuda = ["dep:burn-cuda", "burn/cuda"]
 
 [profile.release]
 lto = true

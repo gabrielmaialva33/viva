@@ -14,17 +14,13 @@
 //!
 //! Created at GATO-PC, Brazil, 2026.
 
-use burn::tensor::backend::Backend;
 use burn::tensor::{Tensor, TensorData};
 
 #[cfg(feature = "cuda")]
-use burn_cuda::{Cuda, CudaDevice};
-
-#[cfg(not(feature = "cuda"))]
-use burn_ndarray::NdArray;
+use burn::tensor::Device;
 
 use rayon::prelude::*;
-use rand::{rngs::StdRng, SeedableRng, Rng};
+use rand::{rngs::StdRng, SeedableRng};
 use rand_distr::{Distribution, Normal, StandardNormal};
 
 // =============================================================================
@@ -183,27 +179,26 @@ pub fn sample_population_gpu(
     use burn::prelude::*;
     use burn::tensor::Distribution;
 
-    type B = Cuda<f32, i32>;
-    let device = CudaDevice::default();
+    let device = Device::cuda(0);
 
     let n = state.n;
     let lambda = state.lambda;
 
     // Mean tensor [n]
     let mean_data = TensorData::new(state.mean.clone(), [n]);
-    let mean_tensor: Tensor<B, 1> = Tensor::from_data(mean_data, &device);
+    let mean_tensor: Tensor<1> = Tensor::from_data(mean_data, &device);
 
     // Eigenvectors [n, n]
     let evec_data = TensorData::new(state.eigenvectors.clone(), [n, n]);
-    let b_matrix: Tensor<B, 2> = Tensor::from_data(evec_data, &device);
+    let b_matrix: Tensor<2> = Tensor::from_data(evec_data, &device);
 
     // Sqrt of eigenvalues (D matrix diagonal)
     let sqrt_evals: Vec<f32> = state.eigenvalues.iter().map(|e| e.sqrt()).collect();
     let d_data = TensorData::new(sqrt_evals, [n]);
-    let d_diag: Tensor<B, 1> = Tensor::from_data(d_data, &device);
+    let d_diag: Tensor<1> = Tensor::from_data(d_data, &device);
 
     // Sample standard normal [lambda, n]
-    let z: Tensor<B, 2> = Tensor::random(
+    let z: Tensor<2> = Tensor::random(
         [lambda, n],
         Distribution::Normal(0.0, 1.0),
         &device,
@@ -222,7 +217,7 @@ pub fn sample_population_gpu(
 
     // Convert to Vec<Vec<f32>>
     let samples_data = samples.into_data();
-    let samples_vec: Vec<f32> = samples_data.to_vec().unwrap();
+    let samples_vec: Vec<f32> = samples_data.try_to_vec().unwrap();
 
     samples_vec
         .chunks(n)
@@ -307,8 +302,7 @@ pub fn eigendecomposition_gpu(
 ) -> (Vec<f32>, Vec<f32>) {
     use burn::prelude::*;
 
-    type B = Cuda<f32, i32>;
-    let device = CudaDevice::default();
+    let device = Device::cuda(0);
 
     // For small matrices, use CPU
     if n < 64 {
@@ -317,7 +311,7 @@ pub fn eigendecomposition_gpu(
 
     // Convert to tensor
     let c_data = TensorData::new(covariance.to_vec(), [n, n]);
-    let c_matrix: Tensor<B, 2> = Tensor::from_data(c_data, &device);
+    let c_matrix: Tensor<2> = Tensor::from_data(c_data, &device);
 
     // Power iteration for eigenvalues/eigenvectors
     // This is a simplified approach - for production, use proper SVD/eigendecomp
@@ -335,7 +329,7 @@ pub fn eigendecomposition_gpu(
 
     for k in 0..n.min(10) {  // Compute top 10 eigenvalues for large n
         // Random starting vector
-        let mut v: Tensor<B, 1> = Tensor::random(
+        let mut v: Tensor<1> = Tensor::random(
             [n],
             burn::tensor::Distribution::Uniform(-1.0, 1.0),
             &device,
@@ -358,13 +352,13 @@ pub fn eigendecomposition_gpu(
         let cv = c_deflated.clone().matmul(v_2d.clone());  // [n, 1]
         let vtcv = v_2d.transpose().matmul(cv);  // [1, 1]
         let lambda_data = vtcv.into_data();
-        let lambda: f32 = lambda_data.to_vec::<f32>().unwrap()[0];
+        let lambda: f32 = lambda_data.try_to_vec::<f32>().unwrap()[0];
 
         eigenvalues[k] = lambda.abs().max(1e-10);
 
         // Store eigenvector
         let v_data = v.clone().into_data();
-        let v_vec: Vec<f32> = v_data.to_vec().unwrap();
+        let v_vec: Vec<f32> = v_data.try_to_vec().unwrap();
         for i in 0..n {
             eigenvectors[k * n + i] = v_vec[i];
         }
@@ -510,8 +504,7 @@ pub fn update_state_gpu(
 ) {
     use burn::prelude::*;
 
-    type B = Cuda<f32, i32>;
-    let device = CudaDevice::default();
+    let device = Device::cuda(0);
 
     let n = state.n;
     let mu = state.mu;
@@ -544,20 +537,20 @@ pub fn update_state_gpu(
 
     // Convert to tensors for GPU computation
     let shift_data = TensorData::new(mean_shift.clone(), [n]);
-    let shift_tensor: Tensor<B, 1> = Tensor::from_data(shift_data, &device);
+    let shift_tensor: Tensor<1> = Tensor::from_data(shift_data, &device);
 
     // 2. Update p_sigma (evolution path for sigma)
     // p_sigma = (1 - c_sigma) * p_sigma + sqrt(c_sigma * (2 - c_sigma) * mu_eff) * B * D^-1 * B^T * mean_shift
 
     // First compute C^(-1/2) * mean_shift = B * D^(-1) * B^T * mean_shift
     let evec_data = TensorData::new(state.eigenvectors.clone(), [n, n]);
-    let b_matrix: Tensor<B, 2> = Tensor::from_data(evec_data, &device);
+    let b_matrix: Tensor<2> = Tensor::from_data(evec_data, &device);
 
     let inv_sqrt_evals: Vec<f32> = state.eigenvalues.iter()
         .map(|e| 1.0 / e.sqrt().max(1e-10))
         .collect();
     let dinv_data = TensorData::new(inv_sqrt_evals, [n]);
-    let dinv_diag: Tensor<B, 1> = Tensor::from_data(dinv_data, &device);
+    let dinv_diag: Tensor<1> = Tensor::from_data(dinv_data, &device);
 
     // B^T * shift
     let shift_2d = shift_tensor.clone().unsqueeze_dim(1);  // [n, 1]
@@ -574,13 +567,13 @@ pub fn update_state_gpu(
 
     // Update p_sigma
     let ps_data = TensorData::new(state.ps.clone(), [n]);
-    let ps_tensor: Tensor<B, 1> = Tensor::from_data(ps_data, &device);
+    let ps_tensor: Tensor<1> = Tensor::from_data(ps_data, &device);
 
     let factor_ps = (state.csigma * (2.0 - state.csigma) * state.mu_eff).sqrt();
     let new_ps_tensor = ps_tensor * (1.0 - state.csigma) + invsqrt_c_shift_1d * factor_ps;
 
     let new_ps_data = new_ps_tensor.clone().into_data();
-    state.ps = new_ps_data.to_vec().unwrap();
+    state.ps = new_ps_data.try_to_vec().unwrap();
 
     // 3. Update p_c (evolution path for covariance)
     // p_c = (1 - c_c) * p_c + h_sigma * sqrt(c_c * (2 - c_c) * mu_eff) * mean_shift
@@ -593,13 +586,13 @@ pub fn update_state_gpu(
     let h_sigma = if ps_norm / state.chi_n < h_sigma_threshold { 1.0f32 } else { 0.0f32 };
 
     let pc_data = TensorData::new(state.pc.clone(), [n]);
-    let pc_tensor: Tensor<B, 1> = Tensor::from_data(pc_data, &device);
+    let pc_tensor: Tensor<1> = Tensor::from_data(pc_data, &device);
 
     let factor_pc = h_sigma * (state.cc * (2.0 - state.cc) * state.mu_eff).sqrt();
     let new_pc_tensor = pc_tensor * (1.0 - state.cc) + shift_tensor.clone() * factor_pc;
 
     let new_pc_data = new_pc_tensor.clone().into_data();
-    state.pc = new_pc_data.to_vec().unwrap();
+    state.pc = new_pc_data.try_to_vec().unwrap();
 
     // 4. Update sigma (step size)
     // sigma = sigma * exp((c_sigma / d_sigma) * (||p_sigma|| / chi_n - 1))
@@ -635,11 +628,11 @@ pub fn update_state_gpu(
     }
 
     let rank_mu_data = TensorData::new(rank_mu_flat, [n, n]);
-    let rank_mu_tensor: Tensor<B, 2> = Tensor::from_data(rank_mu_data, &device);
+    let rank_mu_tensor: Tensor<2> = Tensor::from_data(rank_mu_data, &device);
 
     // Old covariance
     let c_data = TensorData::new(state.covariance.clone(), [n, n]);
-    let c_tensor: Tensor<B, 2> = Tensor::from_data(c_data, &device);
+    let c_tensor: Tensor<2> = Tensor::from_data(c_data, &device);
 
     // Update: C = (1 - c1 - cmu) * C + c1 * pc * pc^T + cmu * rank_mu
     let decay = 1.0 - state.c1 - state.cmu;
@@ -649,7 +642,7 @@ pub fn update_state_gpu(
     let new_c_symmetric = (new_c_tensor.clone() + new_c_tensor.transpose()) * 0.5;
 
     let new_c_data = new_c_symmetric.into_data();
-    state.covariance = new_c_data.to_vec().unwrap();
+    state.covariance = new_c_data.try_to_vec().unwrap();
 
     // 6. Update eigendecomposition (every few generations)
     if state.generation % 5 == 0 {

@@ -10,7 +10,7 @@
 //! - i9-13900K (24 cores)
 
 use rayon::prelude::*;
-use rustler::{Env, NifResult, Term};
+use rustler::NifResult;
 
 mod batch_forward;
 mod batch_physics;
@@ -37,114 +37,7 @@ use batch_forward::{
 // BACKEND SELECTION
 // =============================================================================
 
-// Type alias - the actual backend is selected in batch_forward.rs
-#[cfg(feature = "cuda")]
-use burn_cuda::Cuda;
-
-#[cfg(feature = "cuda")]
-type B = Cuda<f32, i32>;
-
-#[cfg(not(feature = "cuda"))]
-use burn_ndarray::NdArray;
-
-#[cfg(not(feature = "cuda"))]
-type B = NdArray;
-
-// Explicit NIF registration for CUDA build (39 NIFs)
-#[cfg(feature = "cuda")]
-rustler::init!(
-    "Elixir.Viva.Burn.Native",
-    [
-        burn_check,
-        burn_batch_forward,
-        burn_batch_dense,
-        // NES auto-select
-        burn_perturb_weights,
-        burn_nes_gradient,
-        burn_update_weights,
-        burn_nes_step,
-        // NES GPU-explicit
-        burn_perturb_weights_gpu,
-        burn_nes_gradient_gpu,
-        burn_update_weights_gpu,
-        burn_batch_update_weights_gpu,
-        // Activations
-        burn_batch_sigmoid,
-        burn_batch_tanh,
-        burn_batch_relu,
-        // Benchmarks
-        burn_benchmark,
-        burn_benchmark_nes,
-        // Batch Physics (CPU Rayon)
-        burn_batch_physics_simulate,
-        burn_batch_physics_simulate_with_spin,
-        burn_batch_physics_create_tables,
-        burn_batch_physics_calculate_fitness,
-        burn_batch_physics_benchmark,
-        // Multi-shot Episodes
-        burn_batch_simulate_episodes,
-        burn_batch_evaluate_episodes,
-        // Tensor Physics (GPU)
-        burn_tensor_physics_simulate,
-        burn_tensor_physics_benchmark,
-        // Custom CUDA Kernels (NEW - Ultra Performance)
-        burn_cuda_kernels_benchmark,
-        burn_cuda_fused_forward,
-        burn_cuda_physics_simulate,
-        burn_cuda_parallel_fitness,
-        // CMA-ES
-        burn_cma_es_init,
-        burn_cma_es_init_auto,
-        burn_cma_es_sample,
-        burn_cma_es_update,
-        burn_cma_es_step,
-        burn_cma_es_get_mean,
-        burn_cma_es_get_sigma,
-        burn_cma_es_get_diagnostics,
-        burn_cma_es_benchmark,
-    ],
-    load = load
-);
-
-// Explicit NIF registration for CPU-only build (27 NIFs)
-#[cfg(not(feature = "cuda"))]
-rustler::init!(
-    "Elixir.Viva.Burn.Native",
-    [
-        burn_check,
-        burn_batch_forward,
-        burn_batch_dense,
-        burn_perturb_weights,
-        burn_nes_gradient,
-        burn_update_weights,
-        burn_nes_step,
-        burn_batch_sigmoid,
-        burn_batch_tanh,
-        burn_batch_relu,
-        burn_benchmark,
-        burn_benchmark_nes,
-        // Batch Physics
-        burn_batch_physics_simulate,
-        burn_batch_physics_simulate_with_spin,
-        burn_batch_physics_create_tables,
-        burn_batch_physics_calculate_fitness,
-        burn_batch_physics_benchmark,
-        // Multi-shot Episodes
-        burn_batch_simulate_episodes,
-        burn_batch_evaluate_episodes,
-        // CMA-ES
-        burn_cma_es_init,
-        burn_cma_es_init_auto,
-        burn_cma_es_sample,
-        burn_cma_es_update,
-        burn_cma_es_step,
-        burn_cma_es_get_mean,
-        burn_cma_es_get_sigma,
-        burn_cma_es_get_diagnostics,
-        burn_cma_es_benchmark,
-    ],
-    load = load
-);
+rustler::init!("Elixir.Viva.Burn.Native");
 
 // =============================================================================
 // NIF FUNCTIONS
@@ -157,11 +50,11 @@ fn burn_check() -> String {
 
     #[cfg(feature = "cuda")]
     {
-        use burn_cuda::CudaDevice;
+        use burn::tensor::Device;
 
         // Try to initialize CUDA
         match std::panic::catch_unwind(|| {
-            let _device = CudaDevice::default();
+            let _device = Device::cuda(0);
             "RTX 4090 Ready"
         }) {
             Ok(status) => format!(
@@ -213,7 +106,7 @@ fn burn_batch_forward(
         .par_iter()
         .zip(inputs_list.par_iter())
         .map(|(weights, inputs)| {
-            batch_network_forward::<B>(weights, inputs, &architecture)
+            batch_network_forward(weights, inputs, &architecture)
         })
         .collect();
 
@@ -232,7 +125,7 @@ fn burn_batch_dense(
     inputs_batch: Vec<Vec<f32>>,
     layer_sizes: Vec<usize>,
 ) -> NifResult<Vec<Vec<f32>>> {
-    let results = batch_dense_forward::<B>(&weights_batch, &inputs_batch, &layer_sizes);
+    let results = batch_dense_forward(&weights_batch, &inputs_batch, &layer_sizes);
     Ok(results)
 }
 
@@ -417,12 +310,12 @@ fn burn_benchmark(
         .collect();
 
     // Warmup
-    let _ = batch_dense_forward::<B>(&weights_batch, &inputs_batch, &architecture);
+    let _ = batch_dense_forward(&weights_batch, &inputs_batch, &architecture);
 
     // Benchmark
     let start = Instant::now();
     for _ in 0..iterations {
-        let _ = batch_dense_forward::<B>(&weights_batch, &inputs_batch, &architecture);
+        let _ = batch_dense_forward(&weights_batch, &inputs_batch, &architecture);
     }
     let elapsed = start.elapsed();
 
@@ -978,10 +871,8 @@ fn burn_cma_es_benchmark(
 }
 
 // Resource registration for CMA-ES
-fn load(env: Env, _info: Term) -> bool {
-    let _ = rustler::resource!(CmaEsResource, env);
-    true
-}
+#[rustler::resource_impl]
+impl rustler::Resource for CmaEsResource {}
 
 // =============================================================================
 // CUSTOM CUDA KERNELS - ULTRA PERFORMANCE

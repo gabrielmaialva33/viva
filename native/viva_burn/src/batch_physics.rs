@@ -10,13 +10,9 @@
 //! - Shared memory: ball states local for collision detection
 
 use burn::tensor::{Tensor, TensorData};
-use burn::tensor::backend::Backend;
 
 #[cfg(feature = "cuda")]
-use burn_cuda::{Cuda, CudaDevice};
-
-#[cfg(not(feature = "cuda"))]
-use burn_ndarray::NdArray;
+use burn::tensor::Device;
 
 // =============================================================================
 // PHYSICS CONSTANTS (from gleam simulation config)
@@ -346,8 +342,7 @@ pub fn batch_simulate_gpu_fast(
 ) -> (Vec<Vec<f32>>, Vec<Vec<f32>>, Vec<Vec<f32>>, Vec<usize>) {
     use burn::prelude::*;
 
-    type B = Cuda<f32, i32>;
-    let device = CudaDevice::default();
+    let device = Device::cuda(0);
 
     let batch_size = positions_x.len();
     if batch_size == 0 {
@@ -371,19 +366,19 @@ pub fn batch_simulate_gpu_fast(
     }
 
     // Create GPU tensors [batch, 8]
-    let mut pos_x: Tensor<B, 2> = Tensor::from_data(
+    let mut pos_x: Tensor<2> = Tensor::from_data(
         TensorData::new(px_flat, [batch_size, NUM_BALLS]), &device
     );
-    let mut pos_z: Tensor<B, 2> = Tensor::from_data(
+    let mut pos_z: Tensor<2> = Tensor::from_data(
         TensorData::new(pz_flat, [batch_size, NUM_BALLS]), &device
     );
-    let mut vel_x: Tensor<B, 2> = Tensor::from_data(
+    let mut vel_x: Tensor<2> = Tensor::from_data(
         TensorData::new(vx_flat, [batch_size, NUM_BALLS]), &device
     );
-    let mut vel_z: Tensor<B, 2> = Tensor::from_data(
+    let mut vel_z: Tensor<2> = Tensor::from_data(
         TensorData::new(vz_flat, [batch_size, NUM_BALLS]), &device
     );
-    let mut pckd: Tensor<B, 2> = Tensor::from_data(
+    let mut pckd: Tensor<2> = Tensor::from_data(
         TensorData::new(pck_flat, [batch_size, NUM_BALLS]), &device
     );
 
@@ -396,7 +391,7 @@ pub fn batch_simulate_gpu_fast(
             radii_sum[ii * NUM_BALLS + jj] = ri + rj;
         }
     }
-    let radii_sum_t: Tensor<B, 2> = Tensor::from_data(
+    let radii_sum_t: Tensor<2> = Tensor::from_data(
         TensorData::new(radii_sum, [NUM_BALLS, NUM_BALLS]), &device
     );
 
@@ -407,7 +402,7 @@ pub fn batch_simulate_gpu_fast(
             upper_tri[ii * NUM_BALLS + jj] = 1.0;
         }
     }
-    let upper_tri_t: Tensor<B, 2> = Tensor::from_data(
+    let upper_tri_t: Tensor<2> = Tensor::from_data(
         TensorData::new(upper_tri, [NUM_BALLS, NUM_BALLS]), &device
     );
 
@@ -486,10 +481,10 @@ pub fn batch_simulate_gpu_fast(
         let dv_x = impulse.clone().mul(nx.clone());
         let dv_z = impulse.clone().mul(nz.clone());
 
-        let delta_vi_x: Tensor<B, 2> = dv_x.clone().neg().sum_dim(2).squeeze(2);
-        let delta_vi_z: Tensor<B, 2> = dv_z.clone().neg().sum_dim(2).squeeze(2);
-        let delta_vj_x: Tensor<B, 2> = dv_x.sum_dim(1).squeeze(1);
-        let delta_vj_z: Tensor<B, 2> = dv_z.sum_dim(1).squeeze(1);
+        let delta_vi_x: Tensor<2> = dv_x.clone().neg().sum_dim(2).squeeze(2);
+        let delta_vi_z: Tensor<2> = dv_z.clone().neg().sum_dim(2).squeeze(2);
+        let delta_vj_x: Tensor<2> = dv_x.sum_dim(1).squeeze(1);
+        let delta_vj_z: Tensor<2> = dv_z.sum_dim(1).squeeze(1);
 
         vel_x = vel_x.add(delta_vi_x).add(delta_vj_x);
         vel_z = vel_z.add(delta_vi_z).add(delta_vj_z);
@@ -500,10 +495,10 @@ pub fn batch_simulate_gpu_fast(
         let sep_x = sep.clone().mul(nx);
         let sep_z = sep.mul(nz);
 
-        let delta_pi_x: Tensor<B, 2> = sep_x.clone().neg().sum_dim(2).squeeze(2);
-        let delta_pi_z: Tensor<B, 2> = sep_z.clone().neg().sum_dim(2).squeeze(2);
-        let delta_pj_x: Tensor<B, 2> = sep_x.sum_dim(1).squeeze(1);
-        let delta_pj_z: Tensor<B, 2> = sep_z.sum_dim(1).squeeze(1);
+        let delta_pi_x: Tensor<2> = sep_x.clone().neg().sum_dim(2).squeeze(2);
+        let delta_pi_z: Tensor<2> = sep_z.clone().neg().sum_dim(2).squeeze(2);
+        let delta_pj_x: Tensor<2> = sep_x.sum_dim(1).squeeze(1);
+        let delta_pj_z: Tensor<2> = sep_z.sum_dim(1).squeeze(1);
 
         pos_x = pos_x.add(delta_pi_x).add(delta_pj_x);
         pos_z = pos_z.add(delta_pi_z).add(delta_pj_z);
@@ -522,8 +517,8 @@ pub fn batch_simulate_gpu_fast(
             let check_speed_sq = vel_x.clone().powf_scalar(2.0).add(vel_z.clone().powf_scalar(2.0));
             let not_pckd = pckd.clone().neg().add_scalar(1.0);
             let active_speed = check_speed_sq.mul(not_pckd);
-            let max_speed: Tensor<B, 1> = active_speed.max_dim(1).squeeze(1);
-            let max_speed_vec: Vec<f32> = max_speed.into_data().to_vec().unwrap();
+            let max_speed: Tensor<1> = active_speed.max_dim(1).squeeze(1);
+            let max_speed_vec: Vec<f32> = max_speed.into_data().try_to_vec().unwrap();
 
             for sim in 0..batch_size {
                 if !settled[sim] && max_speed_vec[sim] < vel_thresh_sq {
@@ -544,9 +539,9 @@ pub fn batch_simulate_gpu_fast(
         }
     }
 
-    let px_vec: Vec<f32> = pos_x.into_data().to_vec().unwrap();
-    let pz_vec: Vec<f32> = pos_z.into_data().to_vec().unwrap();
-    let pckd_vec: Vec<f32> = pckd.into_data().to_vec().unwrap();
+    let px_vec: Vec<f32> = pos_x.into_data().try_to_vec().unwrap();
+    let pz_vec: Vec<f32> = pos_z.into_data().try_to_vec().unwrap();
+    let pckd_vec: Vec<f32> = pckd.into_data().try_to_vec().unwrap();
 
     let final_px: Vec<Vec<f32>> = px_vec.chunks(NUM_BALLS).map(|c| c.to_vec()).collect();
     let final_pz: Vec<Vec<f32>> = pz_vec.chunks(NUM_BALLS).map(|c| c.to_vec()).collect();
@@ -1260,27 +1255,26 @@ pub fn batch_simulate_tensors(
 ) -> (Vec<f32>, Vec<f32>, Vec<f32>, Vec<usize>) {
     use burn::prelude::*;
 
-    type B = Cuda<f32, i32>;
-    let device = CudaDevice::default();
+    let device = Device::cuda(0);
 
     // Create tensors [batch, 8]
-    let mut pos_x: Tensor<B, 2> = Tensor::from_data(
+    let mut pos_x: Tensor<2> = Tensor::from_data(
         TensorData::new(positions_x_flat, [batch_size, NUM_BALLS]),
         &device
     );
-    let mut pos_z: Tensor<B, 2> = Tensor::from_data(
+    let mut pos_z: Tensor<2> = Tensor::from_data(
         TensorData::new(positions_z_flat, [batch_size, NUM_BALLS]),
         &device
     );
-    let mut vel_x: Tensor<B, 2> = Tensor::from_data(
+    let mut vel_x: Tensor<2> = Tensor::from_data(
         TensorData::new(velocities_x_flat, [batch_size, NUM_BALLS]),
         &device
     );
-    let mut vel_z: Tensor<B, 2> = Tensor::from_data(
+    let mut vel_z: Tensor<2> = Tensor::from_data(
         TensorData::new(velocities_z_flat, [batch_size, NUM_BALLS]),
         &device
     );
-    let mut pckd: Tensor<B, 2> = Tensor::from_data(
+    let mut pckd: Tensor<2> = Tensor::from_data(
         TensorData::new(pocketed_flat, [batch_size, NUM_BALLS]),
         &device
     );
@@ -1308,11 +1302,11 @@ pub fn batch_simulate_tensors(
     // which Burn doesn't directly support
 
     // Convert back to vecs for CPU processing
-    let px_vec: Vec<f32> = pos_x.into_data().to_vec().unwrap();
-    let pz_vec: Vec<f32> = pos_z.into_data().to_vec().unwrap();
-    let vx_vec: Vec<f32> = vel_x.into_data().to_vec().unwrap();
-    let vz_vec: Vec<f32> = vel_z.into_data().to_vec().unwrap();
-    let pckd_vec: Vec<f32> = pckd.into_data().to_vec().unwrap();
+    let px_vec: Vec<f32> = pos_x.into_data().try_to_vec().unwrap();
+    let pz_vec: Vec<f32> = pos_z.into_data().try_to_vec().unwrap();
+    let vx_vec: Vec<f32> = vel_x.into_data().try_to_vec().unwrap();
+    let vz_vec: Vec<f32> = vel_z.into_data().try_to_vec().unwrap();
+    let pckd_vec: Vec<f32> = pckd.into_data().try_to_vec().unwrap();
 
     // Reshape to [batch][8]
     let px_batch: Vec<Vec<f32>> = px_vec.chunks(NUM_BALLS).map(|c| c.to_vec()).collect();

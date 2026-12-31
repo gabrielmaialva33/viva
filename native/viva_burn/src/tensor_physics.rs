@@ -18,7 +18,7 @@
 use burn::tensor::{Tensor, TensorData};
 
 #[cfg(feature = "cuda")]
-use burn_cuda::{Cuda, CudaDevice};
+use burn::tensor::Device;
 
 #[cfg(feature = "cuda")]
 use crate::cuda_kernels::{CudaKernelManager, GpuPhysicsSimulator, benchmark_cuda_kernels};

@@ -6,14 +6,10 @@
 //! CUDA: Batches all networks into single tensor ops on GPU
 //! CPU: Falls back to Rayon parallel processing
 
-use burn::tensor::backend::Backend;
 use burn::tensor::{Tensor, TensorData};
 
 #[cfg(feature = "cuda")]
-use burn_cuda::{Cuda, CudaDevice};
-
-#[cfg(not(feature = "cuda"))]
-use burn_ndarray::NdArray;
+use burn::tensor::Device;
 
 // =============================================================================
 // GPU BATCH FORWARD (True batched tensor operations)
@@ -34,8 +30,7 @@ pub fn batch_dense_forward_gpu(
 ) -> Vec<Vec<f32>> {
     use burn::prelude::*;
 
-    type B = Cuda<f32, i32>;
-    let device = CudaDevice::default();
+    let device = Device::cuda(0);
 
     if weights_batch.is_empty() || inputs_batch.is_empty() || layer_sizes.len() < 2 {
         return vec![];
@@ -48,7 +43,7 @@ pub fn batch_dense_forward_gpu(
     // Convert inputs to tensor [batch, input_size]
     let inputs_flat: Vec<f32> = inputs_batch.iter().flatten().copied().collect();
     let inputs_data = TensorData::new(inputs_flat, [batch_size, input_size]);
-    let mut current: Tensor<B, 2> = Tensor::from_data(inputs_data, &device);
+    let mut current: Tensor<2> = Tensor::from_data(inputs_data, &device);
 
     // Process each layer
     let mut weight_offset = 0;
@@ -85,10 +80,10 @@ pub fn batch_dense_forward_gpu(
 
         // Create tensors
         let weights_data = TensorData::new(weights_flat, [batch_size, out_size, in_size]);
-        let weights: Tensor<B, 3> = Tensor::from_data(weights_data, &device);
+        let weights: Tensor<3> = Tensor::from_data(weights_data, &device);
 
         let biases_data = TensorData::new(biases_flat, [batch_size, out_size]);
-        let biases: Tensor<B, 2> = Tensor::from_data(biases_data, &device);
+        let biases: Tensor<2> = Tensor::from_data(biases_data, &device);
 
         // Batched matrix multiply: [batch, out, in] @ [batch, in, 1] -> [batch, out, 1]
         // We reshape current from [batch, in] to [batch, in, 1]
@@ -109,7 +104,7 @@ pub fn batch_dense_forward_gpu(
 
     // Convert back to Vec<Vec<f32>>
     let result_data = current.into_data();
-    let result_vec: Vec<f32> = result_data.to_vec().unwrap();
+    let result_vec: Vec<f32> = result_data.try_to_vec().unwrap();
 
     result_vec
         .chunks(output_size)
@@ -230,7 +225,7 @@ fn fast_tanh(x: f32) -> f32 {
 // =============================================================================
 
 /// Forward pass for a single network (generic over backend)
-pub fn batch_network_forward<B: Backend>(
+pub fn batch_network_forward(
     weights: &[f32],
     inputs: &[f32],
     architecture: &[usize],
@@ -240,7 +235,7 @@ pub fn batch_network_forward<B: Backend>(
 
 /// Batch forward - uses GPU when available, CPU otherwise
 #[cfg(feature = "cuda")]
-pub fn batch_dense_forward<B: Backend>(
+pub fn batch_dense_forward(
     weights_batch: &[Vec<f32>],
     inputs_batch: &[Vec<f32>],
     layer_sizes: &[usize],
@@ -258,7 +253,7 @@ pub fn batch_dense_forward<B: Backend>(
 }
 
 #[cfg(not(feature = "cuda"))]
-pub fn batch_dense_forward<B: Backend>(
+pub fn batch_dense_forward(
     weights_batch: &[Vec<f32>],
     inputs_batch: &[Vec<f32>],
     layer_sizes: &[usize],
@@ -290,8 +285,7 @@ pub fn perturb_weights_gpu(
     use burn::prelude::*;
     use burn::tensor::Distribution;
 
-    type B = Cuda<f32, i32>;
-    let device = CudaDevice::default();
+    let device = Device::cuda(0);
 
     let weight_count = base_weights.len();
 
@@ -301,14 +295,14 @@ pub fn perturb_weights_gpu(
 
     // Create base weights tensor [1, weight_count]
     let base_data = TensorData::new(base_weights.to_vec(), [1, weight_count]);
-    let base_tensor: Tensor<B, 2> = Tensor::from_data(base_data, &device);
+    let base_tensor: Tensor<2> = Tensor::from_data(base_data, &device);
 
     // Broadcast to [num_perturbations, weight_count]
     let base_broadcast = base_tensor.repeat_dim(0, num_perturbations);
 
     // Generate Gaussian noise on GPU [num_perturbations, weight_count]
     // Burn uses device-native RNG (cuRAND on CUDA)
-    let noise: Tensor<B, 2> = Tensor::random(
+    let noise: Tensor<2> = Tensor::random(
         [num_perturbations, weight_count],
         Distribution::Normal(0.0, std_dev as f64),
         &device,
@@ -319,7 +313,7 @@ pub fn perturb_weights_gpu(
 
     // Convert back to Vec<Vec<f32>>
     let result_data = perturbed.into_data();
-    let result_vec: Vec<f32> = result_data.to_vec().unwrap();
+    let result_vec: Vec<f32> = result_data.try_to_vec().unwrap();
 
     result_vec
         .chunks(weight_count)
@@ -346,8 +340,7 @@ pub fn nes_gradient_gpu(
 ) -> Vec<f32> {
     use burn::prelude::*;
 
-    type B = Cuda<f32, i32>;
-    let device = CudaDevice::default();
+    let device = Device::cuda(0);
 
     if perturbations.is_empty() || fitnesses.is_empty() {
         return vec![];
@@ -371,10 +364,10 @@ pub fn nes_gradient_gpu(
 
     // Create tensors on GPU
     let adv_data = TensorData::new(advantages, [1, n]);
-    let adv_tensor: Tensor<B, 2> = Tensor::from_data(adv_data, &device);
+    let adv_tensor: Tensor<2> = Tensor::from_data(adv_data, &device);
 
     let pert_data = TensorData::new(pert_flat, [n, weight_count]);
-    let pert_tensor: Tensor<B, 2> = Tensor::from_data(pert_data, &device);
+    let pert_tensor: Tensor<2> = Tensor::from_data(pert_data, &device);
 
     // Matrix multiply: [1, n] @ [n, weights] -> [1, weights]
     // This uses Tensor Cores on RTX 4090 for FP32 GEMM
@@ -386,7 +379,7 @@ pub fn nes_gradient_gpu(
 
     // Reshape to [weights] and convert back
     let gradient_data = gradient_scaled.reshape([weight_count]).into_data();
-    gradient_data.to_vec().unwrap()
+    gradient_data.try_to_vec().unwrap()
 }
 
 /// GPU-accelerated weight update (SGD step)
@@ -403,8 +396,7 @@ pub fn update_weights_gpu(
 ) -> Vec<f32> {
     use burn::prelude::*;
 
-    type B = Cuda<f32, i32>;
-    let device = CudaDevice::default();
+    let device = Device::cuda(0);
 
     if weights.len() != gradient.len() || weights.is_empty() {
         return weights.to_vec();
@@ -414,15 +406,15 @@ pub fn update_weights_gpu(
 
     // Create tensors
     let w_data = TensorData::new(weights.to_vec(), [n]);
-    let w_tensor: Tensor<B, 1> = Tensor::from_data(w_data, &device);
+    let w_tensor: Tensor<1> = Tensor::from_data(w_data, &device);
 
     let g_data = TensorData::new(gradient.to_vec(), [n]);
-    let g_tensor: Tensor<B, 1> = Tensor::from_data(g_data, &device);
+    let g_tensor: Tensor<1> = Tensor::from_data(g_data, &device);
 
     // w + lr * g
     let updated = w_tensor + g_tensor * learning_rate;
 
-    updated.into_data().to_vec().unwrap()
+    updated.into_data().try_to_vec().unwrap()
 }
 
 /// Batch weight updates for multiple networks
@@ -437,8 +429,7 @@ pub fn batch_update_weights_gpu(
 ) -> Vec<Vec<f32>> {
     use burn::prelude::*;
 
-    type B = Cuda<f32, i32>;
-    let device = CudaDevice::default();
+    let device = Device::cuda(0);
 
     if weights_batch.is_empty() || gradients_batch.is_empty() {
         return vec![];
@@ -456,17 +447,17 @@ pub fn batch_update_weights_gpu(
     let g_flat: Vec<f32> = gradients_batch.iter().flatten().copied().collect();
 
     let w_data = TensorData::new(w_flat, [batch_size, weight_count]);
-    let w_tensor: Tensor<B, 2> = Tensor::from_data(w_data, &device);
+    let w_tensor: Tensor<2> = Tensor::from_data(w_data, &device);
 
     let g_data = TensorData::new(g_flat, [batch_size, weight_count]);
-    let g_tensor: Tensor<B, 2> = Tensor::from_data(g_data, &device);
+    let g_tensor: Tensor<2> = Tensor::from_data(g_data, &device);
 
     // Batch update
     let updated = w_tensor + g_tensor * learning_rate;
 
     // Convert back
     let result_data = updated.into_data();
-    let result_vec: Vec<f32> = result_data.to_vec().unwrap();
+    let result_vec: Vec<f32> = result_data.try_to_vec().unwrap();
 
     result_vec
         .chunks(weight_count)
@@ -739,8 +730,6 @@ pub fn benchmark_nes(weight_count: usize, num_perturbations: usize, iterations: 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use burn_ndarray::NdArray;
-    type B = NdArray<f32>;
 
     #[test]
     fn test_single_forward() {
@@ -753,7 +742,7 @@ mod tests {
         ];
         let inputs = vec![1.0, 1.0];
 
-        let output = batch_network_forward::<B>(&weights, &inputs, &architecture);
+        let output = batch_network_forward(&weights, &inputs, &architecture);
 
         assert_eq!(output.len(), 1);
         assert!(output[0] > 0.0 && output[0] < 1.0);

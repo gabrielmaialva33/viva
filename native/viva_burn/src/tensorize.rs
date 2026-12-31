@@ -70,7 +70,7 @@ pub fn unflatten_weights(
 
 /// Generate random weights for an architecture
 pub fn random_weights(architecture: &[usize], seed: u64) -> Vec<f32> {
-    use rand::{rngs::StdRng, Rng, SeedableRng};
+    use rand::{rngs::StdRng, RngExt, SeedableRng};
 
     let mut rng = StdRng::seed_from_u64(seed);
     let count = weight_count(architecture);
@@ -88,7 +88,7 @@ pub fn random_weights(architecture: &[usize], seed: u64) -> Vec<f32> {
 
         // Weights
         for _ in 0..in_size * out_size {
-            weights.push(rng.gen_range(-scale..scale));
+            weights.push(rng.random_range(-scale..scale));
         }
 
         // Biases (zero init)
