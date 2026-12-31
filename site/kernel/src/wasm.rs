@@ -8,6 +8,26 @@ use core::slice;
 use crate::protocol::{self, Arms, Dweller, GROUP, Metrics, Rules, Trace, View};
 use crate::soul::Modules;
 
+/// `ENGINE`. An older kernel does not have this export, and imports `Math`.
+#[cfg(feature = "portable-math")]
+#[unsafe(no_mangle)]
+extern "C" fn engine_version() -> u32 {
+    crate::ENGINE
+}
+
+/// For the tests, which also lend them to the Gleam build.
+#[cfg(feature = "portable-math")]
+#[unsafe(no_mangle)]
+extern "C" fn math_exp(x: f64) -> f64 {
+    crate::math::exp(x)
+}
+
+#[cfg(feature = "portable-math")]
+#[unsafe(no_mangle)]
+extern "C" fn math_log(x: f64) -> f64 {
+    crate::math::log(x)
+}
+
 #[unsafe(no_mangle)]
 extern "C" fn healing_run(world: u32, condition: u32, seed: f64, out: &mut Metrics) {
     *out = protocol::healing_run(world, condition, seed);

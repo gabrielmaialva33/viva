@@ -1,12 +1,17 @@
 [package]
 name = "viva_kernel"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "GPL-3.0-only"
 publish = false
 
 [lib]
 crate-type = ["cdylib"]
+
+[features]
+default = ["portable-math"]
+# The same bits on every machine. `native/viva_inheritance` leaves it out.
+portable-math = []
 
 [profile.dev]
 panic = "abort"

@@ -1,0 +1,30 @@
+# Digests of whole lives with this engine: node test/parity.mjs --write. The parity test ties them to the Gleam build.
+# If one changes, so did what a seed means: raise ENGINE in src/lib.rs before writing this file again.
+# In healing 0 1 211 and modules 10 3 the last bit tells this engine from V8 with engine 1.
+# healing: world, condition, seed. modules: condition, seed. lives: seed. twin: seed, healing, hurt.
+# field: seed, souls, seconds, legacy (-1 without rebirth), looking once a minute.
+engine 2
+healing 0 0 201 ebb4458bb00a2f23
+healing 0 1 7 88d890e929d7731c
+healing 1 2 222 c066df6211304e2b
+healing 2 1 240 d1c092d5d9a41669
+healing 3 1 207 f4c638b2e083aee4
+healing 3 0 1234567 a3d5e514f71b67e6
+healing 0 1 211 f2eb241053138408
+modules 0 1 3419dd3a8e5e86bb
+modules 7 13 d193e0d2218a3f49
+modules 8 4 a898a464175b28d2
+modules 15 20 b08172b08dd504e2
+modules 16 6 afbf3285a7c62d87
+modules 15 9007199254 7c3377a8a0479af5
+modules 10 3 a35e6844b6079014
+lives 301 5e22ebbbcff44602
+lives 77 349787fd735356e7
+twin 201 0 0 8a37a6399997d140
+twin 201 0 1 797375bf33c7fc3d
+twin 201 1 0 8a37a6399997d140
+twin 201 1 1 4afda8f07842d3e9
+field 301 8 86400 32 df971d218ab264d6
+field 77 64 14400 32 d9bf91d5b0eb0216
+field 11 8 43200 0 6324076b9e39be25
+field 5 19 7200 -1 a4fc52b8d0492a78

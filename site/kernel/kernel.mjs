@@ -17,6 +17,9 @@ function integer(name, value, min, max) {
   return value;
 }
 
+// Engine 1 imported these, and a cache may still have it. Engine 2 imports nothing.
+const old = { Math };
+
 async function instantiate(source) {
   if (typeof source === "string" || source instanceof URL) {
     const local = /^file:/i.test(source) || !/^[a-z][a-z0-9+.-]*:/i.test(source);
@@ -30,11 +33,11 @@ async function instantiate(source) {
   if (typeof Response !== "undefined" && source instanceof Response) {
     if (!source.ok) throw new Error(`Loading VIVA kernel: HTTP ${source.status}`);
     if (source.headers.get("Content-Type") === "application/wasm" && WebAssembly.instantiateStreaming) {
-      return WebAssembly.instantiateStreaming(source, { Math });
+      return WebAssembly.instantiateStreaming(source, old);
     }
     source = await source.arrayBuffer();
   }
-  return WebAssembly.instantiate(source, { Math });
+  return WebAssembly.instantiate(source, old);
 }
 
 /** Load one independent instance from a URL, Response, Wasm bytes or compiled module. */
@@ -67,6 +70,11 @@ export async function load(source) {
   }
 
   return {
+    /**
+     * Which numbers a seed gives: ENGINE in src/lib.rs. They are the same in every browser, and only with the same
+     * engine. Keep it next to anything saved or shared that will be replayed. 1 is a kernel from before this number.
+     */
+    engine: wasm.engine_version?.() ?? 1,
     /** Worlds: stays@.05, stays@.01, ends@.05, ends@.01. Conditions: whole, healed, blind. */
     healingRun(world, condition, seed) {
       wasm.healing_run(world, condition, seed, scratch);

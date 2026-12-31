@@ -21,13 +21,29 @@
 //! `inheritance` is `viva/experiments/inheritance`. It does go through the
 //! bardo, so it also needs the clear light and the karma of this life. The
 //! browser does not call it: `native/viva_inheritance` is a program that does.
+//!
+//! `math` gives every machine the same `exp` and `log`, and `ENGINE` numbers
+//! the results. `native/viva_inheritance` compiles these files without the
+//! feature `portable-math`: it has to repeat the BEAM, which uses the libm of
+//! the system, so it does too.
 #![no_std]
+// The other package that compiles this file does not have the feature.
+#![allow(unexpected_cfgs)]
 
 #[cfg(not(target_arch = "wasm32"))]
 extern crate std;
 
 mod body;
+#[cfg(all(test, feature = "portable-math"))]
+mod engine_test;
+#[cfg(feature = "portable-math")]
+mod exact;
 pub mod inheritance;
+#[cfg(feature = "portable-math")]
+mod math;
+#[cfg(not(feature = "portable-math"))]
+#[path = "libm.rs"]
+mod math;
 mod memory;
 mod protocol;
 mod random;
@@ -39,49 +55,16 @@ mod ziggurat;
 
 const DT: f64 = 0.1;
 
+/// Which numbers a seed gives. Raise it with any change that moves a bit of
+/// a result, and never compare or resume a life across two values.
+///
+/// 1: `Math.exp` and `Math.log` of the browser, so one answer per browser.
+/// 2: `math`, one answer everywhere.
+#[cfg(feature = "portable-math")]
+const ENGINE: u32 = 2;
+
 #[cfg(target_arch = "wasm32")]
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo<'_>) -> ! {
     core::arch::wasm32::unreachable()
-}
-
-#[cfg(target_arch = "wasm32")]
-mod math {
-    #[link(wasm_import_module = "Math")]
-    unsafe extern "C" {
-        #[link_name = "exp"]
-        fn js_exp(x: f64) -> f64;
-        #[link_name = "log"]
-        fn js_log(x: f64) -> f64;
-        #[link_name = "pow"]
-        fn js_pow(x: f64, power: f64) -> f64;
-    }
-
-    pub fn exp(x: f64) -> f64 {
-        unsafe { js_exp(x) }
-    }
-
-    pub fn log(x: f64) -> f64 {
-        unsafe { js_log(x) }
-    }
-
-    // gleam/float.square_root is power(x, 0.5) on the JS target.
-    pub fn sqrt_dt() -> f64 {
-        unsafe { js_pow(super::DT, 0.5) }
-    }
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-mod math {
-    pub fn exp(x: f64) -> f64 {
-        x.exp()
-    }
-
-    pub fn log(x: f64) -> f64 {
-        x.ln()
-    }
-
-    pub fn sqrt_dt() -> f64 {
-        super::DT.sqrt()
-    }
 }
