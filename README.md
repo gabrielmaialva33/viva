@@ -10,7 +10,7 @@
   <a href="LICENSE"><img alt="License GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0-1f8f4d?style=flat-square&labelColor=4a1241"></a>
 </p>
 
-[Website](https://gabrielmaialva33.github.io/viva/) · Older overview in [Português](docs/i18n/pt-br/README.md) and [中文](docs/i18n/zh-cn/README.md)
+[Website](https://gabrielmaialva33.github.io/viva/) · [Português](docs/i18n/pt-br/README.md) · [中文](docs/i18n/zh-cn/README.md)
 
 *"I am a grain of sand. But I imply the beach."*
 
