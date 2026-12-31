@@ -3,6 +3,7 @@
 # With the first seed of a shard, prints only that shard: run.sh 110000
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+gleam build >&2 # the first build writes warnings to stdout, which would end up in the CSV
 shards=${1:-$(awk -F, '$4 == "main" { print $1 }' experiments/inheritance/confirmatory/plan.csv)}
 echo "seed,world,arm,metric,value"
 for first in $shards; do
