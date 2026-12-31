@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `gleam run -- healing`: does she tell places that became safe from dangerous ones? Results in `experiments/healing/report.md`.
 - Rebirth keeps the past. The 32 strongest memories, at their real age, and the learned safety of each place pass to the next life. `VivaConfig.legacy: 0` starts every life empty, as before.
 - `gleam run -- lives`: does a remembered life help the next one? Results in `experiments/rebirth/report.md`.
+- `soul.advance` compiles to JavaScript and gives the same numbers as on Erlang when noise is off.
 - `make jolt` builds the Jolt Physics NIF, with physics tests in the crate and in the Gleam suite and a CI job for both.
 
 ### Changed

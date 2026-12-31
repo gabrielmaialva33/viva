@@ -10,6 +10,7 @@
 //// "Know thyself" - the VIVA watches itself change.
 
 import gleam/float
+import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import viva_emotion/pad.{type Pad}
@@ -689,12 +690,5 @@ pub fn last_insight(self_model: SelfModel) -> Option(Insight) {
 // =============================================================================
 
 fn to_float(n: Int) -> Float {
-  // Fix: O(1) instead of O(n) recursive
-  case n <= 0 {
-    True -> 0.0
-    False -> do_to_float(n)
-  }
+  int.to_float(int.max(n, 0))
 }
-
-@external(erlang, "erlang", "float")
-fn do_to_float(n: Int) -> Float

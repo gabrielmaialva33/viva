@@ -341,10 +341,13 @@ fn vector_norm_simd(v: List(Float)) -> Float {
 // =============================================================================
 
 @external(erlang, "rand", "normal")
+@external(javascript, "./hrr_ffi.mjs", "random_gaussian")
 fn random_gaussian() -> Float
 
 @external(erlang, "math", "sqrt")
+@external(javascript, "./hrr_ffi.mjs", "sqrt")
 fn float_sqrt(x: Float) -> Float
 
-@external(erlang, "erlang", "float")
-fn int_to_float(i: Int) -> Float
+fn int_to_float(i: Int) -> Float {
+  int.to_float(i)
+}
