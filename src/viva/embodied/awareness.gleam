@@ -200,7 +200,7 @@ fn calculate_intensity(percept: Percept) -> Float {
   }
 
   // Combine and clamp
-  float_min(1.0, base +. emotional *. 0.2 +. action_boost +. attention_boost)
+  float.min(1.0, base +. emotional *. 0.2 +. action_boost +. attention_boost)
 }
 
 // =============================================================================
@@ -438,13 +438,6 @@ pub fn attention_trend(state: AwarenessState) -> AttentionFocus {
 // =============================================================================
 // FFI HELPERS
 // =============================================================================
-
-fn float_min(a: Float, b: Float) -> Float {
-  case a <. b {
-    True -> a
-    False -> b
-  }
-}
 
 @external(erlang, "erlang", "trunc")
 fn float_to_int(f: Float) -> Int

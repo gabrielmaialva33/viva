@@ -8,7 +8,8 @@
 ////
 //// Returns unified Percept for integration with Soul.
 
-import gleam/option.{type Option, None, Some}
+import gleam/list
+import gleam/option.{type Option, None}
 import gleam/result
 import gleam/string
 import viva/embodied/awareness.{type AwarenessResult, type AwarenessState}
@@ -102,19 +103,19 @@ pub fn perceive_images(
   paths: List(String),
 ) -> List(Result(Percept, SenseError)) {
   // Process sequentially (NIMs may not handle parallel well)
-  list_map(paths, perceive_image)
+  list.map(paths, perceive_image)
 }
 
 /// Get the most salient percept from images
 pub fn perceive_most_salient(paths: List(String)) -> Option(Percept) {
   let percepts =
     paths
-    |> list_map(perceive_image)
-    |> list_filter_ok()
+    |> list.map(perceive_image)
+    |> result.values()
 
   case percepts {
     [] -> None
-    _ -> awareness.process_many(percepts) |> option_map(fn(r) { r.percept })
+    _ -> awareness.process_many(percepts) |> option.map(fn(r) { r.percept })
   }
 }
 
@@ -139,46 +140,8 @@ fn format_perception(vision: Vision, reading: Reading) -> String {
 }
 
 fn truncate(text: String, max_len: Int) -> String {
-  case string_length(text) > max_len {
-    True -> string_slice(text, 0, max_len) <> "..."
+  case string.length(text) > max_len {
+    True -> string.slice(text, 0, max_len) <> "..."
     False -> text
   }
-}
-
-// =============================================================================
-// LIST HELPERS (avoid stdlib dependency issues)
-// =============================================================================
-
-fn list_map(lst: List(a), f: fn(a) -> b) -> List(b) {
-  case lst {
-    [] -> []
-    [head, ..tail] -> [f(head), ..list_map(tail, f)]
-  }
-}
-
-fn list_filter_ok(lst: List(Result(a, e))) -> List(a) {
-  case lst {
-    [] -> []
-    [Ok(v), ..tail] -> [v, ..list_filter_ok(tail)]
-    [Error(_), ..tail] -> list_filter_ok(tail)
-  }
-}
-
-fn option_map(opt: Option(a), f: fn(a) -> b) -> Option(b) {
-  case opt {
-    Some(v) -> Some(f(v))
-    None -> None
-  }
-}
-
-// =============================================================================
-// STRING HELPERS
-// =============================================================================
-
-fn string_length(s: String) -> Int {
-  string.length(s)
-}
-
-fn string_slice(s: String, start: Int, len: Int) -> String {
-  string.slice(s, start, len)
 }

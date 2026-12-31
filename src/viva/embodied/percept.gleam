@@ -6,6 +6,7 @@
 ////
 //// Inspired by phenomenology: the "what it is like" of experience.
 
+import gleam/float
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
@@ -95,8 +96,8 @@ pub fn visual_percept(
     thought: thought,
     timestamp: now_timestamp(),
     attention: determine_visual_attention(vision, reading),
-    novelty: 1.0,
     // Will be calculated when added to memory
+    novelty: 1.0,
     salience: calculate_salience(thought),
     source: ImageFile(source),
   )
@@ -226,7 +227,7 @@ fn calculate_salience(thought: Thought) -> Float {
 
   // Combine (max 1.0)
   let combined = emotional_salience *. 0.6 +. action_salience *. 0.4
-  float_min(combined, 1.0)
+  float.min(combined, 1.0)
 }
 
 // =============================================================================
@@ -239,8 +240,8 @@ pub fn calculate_novelty(
   recent_history: List(Percept),
 ) -> Float {
   case recent_history {
-    [] -> 1.0
     // First percept is fully novel
+    [] -> 1.0
     history -> {
       // Compare with recent percepts
       let similarities =
@@ -288,7 +289,7 @@ pub fn percept_similarity(a: Percept, b: Percept) -> Float {
         *. diff.dominance,
       )
     // Convert distance to similarity (closer = more similar)
-    float_max(0.0, 0.4 -. dist *. 0.4)
+    float.max(0.0, 0.4 -. dist *. 0.4)
   }
 
   attention_sim +. scene_sim +. emotion_sim
@@ -511,20 +512,6 @@ fn pi() -> Float
 
 fn float_add(a: Float, b: Float) -> Float {
   a +. b
-}
-
-fn float_min(a: Float, b: Float) -> Float {
-  case a <. b {
-    True -> a
-    False -> b
-  }
-}
-
-fn float_max(a: Float, b: Float) -> Float {
-  case a >. b {
-    True -> a
-    False -> b
-  }
 }
 
 fn string_contains(haystack: String, needle: String) -> Bool {
