@@ -23,6 +23,7 @@
 
 import gleam/float
 import gleam/list
+import viva/infra/environments/deterministic_rng
 import viva/infra/environments/environment.{
   type Action, type EnvOps, type EnvSpec, type Environment, type Observation,
   type StepResult, Continuous, Discrete, EnvInfo, EnvOps, EnvSpec, Environment,
@@ -106,10 +107,10 @@ pub fn ops() -> EnvOps(CartPoleState) {
 /// Reset environment to initial state
 pub fn reset(seed: Int) -> Environment(CartPoleState) {
   // Initialize state with small random values
-  let r1 = pseudo_random(seed)
-  let r2 = pseudo_random(seed + 1)
-  let r3 = pseudo_random(seed + 2)
-  let r4 = pseudo_random(seed + 3)
+  let r1 = deterministic_rng.draw(seed)
+  let r2 = deterministic_rng.draw(seed + 1)
+  let r3 = deterministic_rng.draw(seed + 2)
+  let r4 = deterministic_rng.draw(seed + 3)
 
   let state =
     CartPoleState(
@@ -259,10 +260,10 @@ pub fn create_batch(n: Int, seed: Int) -> CartPoleBatch {
   let states =
     list.map(indices, fn(i) {
       let s = seed + i * 4
-      let r1 = pseudo_random(s)
-      let r2 = pseudo_random(s + 1)
-      let r3 = pseudo_random(s + 2)
-      let r4 = pseudo_random(s + 3)
+      let r1 = deterministic_rng.draw(s)
+      let r2 = deterministic_rng.draw(s + 1)
+      let r3 = deterministic_rng.draw(s + 2)
+      let r4 = deterministic_rng.draw(s + 3)
       #(
         { r1 -. 0.5 } *. 0.1,
         { r2 -. 0.5 } *. 0.1,
@@ -384,10 +385,10 @@ pub fn batch_reset(batch: CartPoleBatch, seed: Int) -> CartPoleBatch {
       case list_at_bool(batch.done, i) {
         True -> {
           let s = seed + i * 4
-          let r1 = pseudo_random(s)
-          let r2 = pseudo_random(s + 1)
-          let r3 = pseudo_random(s + 2)
-          let r4 = pseudo_random(s + 3)
+          let r1 = deterministic_rng.draw(s)
+          let r2 = deterministic_rng.draw(s + 1)
+          let r3 = deterministic_rng.draw(s + 2)
+          let r4 = deterministic_rng.draw(s + 3)
           #(
             { r1 -. 0.5 } *. 0.1,
             { r2 -. 0.5 } *. 0.1,
@@ -432,15 +433,6 @@ fn state_to_obs(state: CartPoleState) -> Observation {
   )
 }
 
-fn pseudo_random(seed: Int) -> Float {
-  let s = int_abs(seed) + 1
-  let x = int_xor(s, int_shl(s, 13))
-  let x = int_xor(x, int_shr(x, 17))
-  let x = int_xor(x, int_shl(x, 5))
-  let x = int_abs(x) % 1_000_000
-  int_to_float(x) /. 1_000_000.0
-}
-
 fn list_at_float(lst: List(Float), idx: Int) -> Float {
   lst |> list.drop(idx) |> list.first |> result_unwrap(0.0)
 }
@@ -459,37 +451,6 @@ fn result_unwrap(r: Result(a, e), default: a) -> a {
     Error(_) -> default
   }
 }
-
-@external(erlang, "erlang", "float")
-fn int_to_float(x: Int) -> Float
-
-fn int_abs(x: Int) -> Int {
-  case x < 0 {
-    True -> 0 - x
-    False -> x
-  }
-}
-
-fn int_xor(a: Int, b: Int) -> Int {
-  erlang_bxor(a, b)
-}
-
-fn int_shl(a: Int, b: Int) -> Int {
-  erlang_bsl(a, b)
-}
-
-fn int_shr(a: Int, b: Int) -> Int {
-  erlang_bsr(a, b)
-}
-
-@external(erlang, "erlang", "bxor")
-fn erlang_bxor(a: Int, b: Int) -> Int
-
-@external(erlang, "erlang", "bsl")
-fn erlang_bsl(a: Int, b: Int) -> Int
-
-@external(erlang, "erlang", "bsr")
-fn erlang_bsr(a: Int, b: Int) -> Int
 
 @external(erlang, "math", "cos")
 fn float_cos(x: Float) -> Float
