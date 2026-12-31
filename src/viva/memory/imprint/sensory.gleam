@@ -14,6 +14,7 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import viva/memory/hrr.{type HRR}
 import viva/memory/imprint/types.{type ImprintEvent, SensoryLearned}
+import viva_math/common
 
 // =============================================================================
 // TYPES
@@ -93,6 +94,9 @@ pub fn observe(
   intensity_multiplier: Float,
   tick: Int,
 ) -> #(SensoryImprint, List(ImprintEvent)) {
+  // Keep the EMA coefficient (0.1 * intensity) in [0, 1].
+  let intensity_multiplier = common.clamp(intensity_multiplier, 0.0, 10.0)
+  let pleasure = common.clamp(pleasure, -1.0, 1.0)
   let events = []
 
   // Observe light
@@ -178,7 +182,7 @@ fn observe_light(
         SensoryAssociation(
           stimulus: Light(bin * 100),
           hrr: hrr.random(hrr_dim),
-          valence: pleasure *. intensity,
+          valence: common.clamp(pleasure *. intensity, -1.0, 1.0),
           confidence: 0.1 *. intensity,
           observations: 1,
           first_seen: tick,
@@ -217,7 +221,7 @@ fn observe_sound(
         SensoryAssociation(
           stimulus: Sound(bin * 100),
           hrr: hrr.random(hrr_dim),
-          valence: pleasure *. intensity,
+          valence: common.clamp(pleasure *. intensity, -1.0, 1.0),
           confidence: 0.1 *. intensity,
           observations: 1,
           first_seen: tick,
@@ -261,7 +265,7 @@ fn observe_touch(
               Some(SensoryAssociation(
                 stimulus: Touch(True),
                 hrr: hrr.random(hrr_dim),
-                valence: pleasure *. intensity,
+                valence: common.clamp(pleasure *. intensity, -1.0, 1.0),
                 confidence: 0.1 *. intensity,
                 observations: 1,
                 first_seen: tick,
@@ -287,7 +291,7 @@ fn observe_touch(
               Some(SensoryAssociation(
                 stimulus: Touch(True),
                 hrr: hrr.random(hrr_dim),
-                valence: pleasure *. intensity,
+                valence: common.clamp(pleasure *. intensity, -1.0, 1.0),
                 confidence: 0.1 *. intensity,
                 observations: 1,
                 first_seen: tick,

@@ -2,6 +2,7 @@
 ////
 //// Testa o sistema de imprinting (período crítico de aprendizado).
 
+import gleam/list
 import gleam/option.{None, Some}
 import gleeunit/should
 import viva/memory/imprint
@@ -83,6 +84,18 @@ pub fn sensory_observe_creates_association_test() {
 
   // Should emit events for new associations
   events |> should.not_equal([])
+}
+
+/// Critical-period amplification cannot create valences outside the PAD range.
+pub fn sensory_learning_stays_bounded_test() {
+  let #(s, _) = sensory.observe(sensory.new(4), 200, 200, True, 0.8, 3.0, 1)
+  let assert Some(v) = sensory.query_valence(s, 200, 200, True)
+  assert v >. 0.0 && v <=. 1.0
+  let #(s, _) = sensory.observe(s, 200, 200, True, -0.8, 30.0, 2)
+  list.each(sensory.all_associations(s), fn(a) {
+    assert a.valence >=. -1.0 && a.valence <=. 1.0
+    assert a.confidence >=. 0.0 && a.confidence <=. 1.0
+  })
 }
 
 pub fn sensory_query_valence_returns_learned_test() {
