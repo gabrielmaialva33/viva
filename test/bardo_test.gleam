@@ -117,6 +117,29 @@ pub fn seed_glyphs_from_samsara_test() {
     }
   }
 }
+pub fn samsara_cycle_preserves_selected_seeds_and_tendency_test() {
+  let final_glyph = glyph.new([200, 200, 200, 200])
+  let strongest = glyph.new([190, 190, 190, 190])
+  let weaker = glyph.new([170, 170, 170, 170])
+  let ctx = glyph.neutral()
+  let bank =
+    memory.new(1)
+    |> memory.store(strongest, ctx, None, 1.0)
+    |> memory.store(weaker, ctx, None, 0.9)
+    |> memory.store(ctx, ctx, None, 0.5)
+
+  let assert #(bardo.ContinuedSamsara(seeds, tendency) as outcome, [
+    chikhai,
+    bardo.ChonyidBardo(..),
+    sidpa,
+  ]) = bardo.run_bardo_cycle(final_glyph, bank)
+
+  seeds |> should.equal([strongest, weaker])
+  outcome |> should.equal(bardo.process_chikhai(chikhai, bank))
+  sidpa |> should.equal(bardo.process_sidpa(bank))
+  sidpa |> should.equal(bardo.SidpaBardo(seeds, tendency, bank.total_karma))
+}
+
 
 // =============================================================================
 // BARDO PHASES

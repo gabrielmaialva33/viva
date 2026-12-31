@@ -167,9 +167,7 @@ pub fn process_chikhai(
     }
     _ -> {
       // Did not recognize - continues to Chonyid
-      let transcendent =
-        memory.select_transcendent(bank, transcendence_threshold)
-      let seed_glyphs = list.map(transcendent, fn(m) { m.glyph })
+      let seed_glyphs = rebirth_seeds(bank)
       let rebirth_pad = calculate_rebirth_tendency(bank.total_karma)
       ContinuedSamsara(seed_glyphs: seed_glyphs, rebirth_tendency: rebirth_pad)
     }
@@ -205,26 +203,27 @@ pub fn process_chonyid(bank: KarmaBank, tick: Int) -> BardoPhase {
 
 /// Process Sidpa Bardo (rebirth)
 pub fn process_sidpa(bank: KarmaBank) -> BardoPhase {
-  sidpa_phase_and_outcome(bank).0
+  sidpa_phase(
+    rebirth_seeds(bank),
+    calculate_rebirth_tendency(bank.total_karma),
+    bank.total_karma,
+  )
 }
 
-fn sidpa_phase_and_outcome(
-  bank: KarmaBank,
-) -> #(BardoPhase, LiberationOutcome) {
-  // Select transcendent glyphs
-  let transcendent = memory.select_transcendent(bank, transcendence_threshold)
-  let seeds = list.map(transcendent, fn(m) { m.glyph })
+fn rebirth_seeds(bank: KarmaBank) -> List(Glyph) {
+  memory.select_transcendent(bank, transcendence_threshold)
+  |> list.map(fn(m) { m.glyph })
+}
 
-  // Rebirth tendency based on karma
-  let rebirth_pad = calculate_rebirth_tendency(bank.total_karma)
-
-  #(
-    SidpaBardo(
-      seed_glyphs: seeds,
-      rebirth_tendency: rebirth_pad,
-      accumulated_karma: bank.total_karma,
-    ),
-    ContinuedSamsara(seed_glyphs: seeds, rebirth_tendency: rebirth_pad),
+fn sidpa_phase(
+  seeds: List(Glyph),
+  rebirth_pad: Pad,
+  karma: Float,
+) -> BardoPhase {
+  SidpaBardo(
+    seed_glyphs: seeds,
+    rebirth_tendency: rebirth_pad,
+    accumulated_karma: karma,
   )
 }
 
@@ -279,12 +278,12 @@ pub fn run_bardo_cycle(
       // Bodhisattva path - chose to return
       #(outcome, [chikhai])
     }
-    ContinuedSamsara(_, _) -> {
+    ContinuedSamsara(seeds, rebirth_pad) -> {
       // Continue to Chonyid and Sidpa
       let chonyid = process_chonyid(bank, bardo_duration / 2)
-      let #(sidpa, final_outcome) = sidpa_phase_and_outcome(bank)
+      let sidpa = sidpa_phase(seeds, rebirth_pad, bank.total_karma)
 
-      #(final_outcome, [chikhai, chonyid, sidpa])
+      #(outcome, [chikhai, chonyid, sidpa])
     }
   }
 }
