@@ -13,6 +13,24 @@
 #include <stdlib.h>
 #include <math.h>
 
+static int get_number(ErlNifEnv* env, ERL_NIF_TERM term, double* out) {
+    if (enif_get_double(env, term, out)) return 1;
+    int value;
+    if (!enif_get_int(env, term, &value)) return 0;
+    *out = (double)value;
+    return 1;
+}
+
+static int read_double_list(ErlNifEnv* env, ERL_NIF_TERM list, unsigned int len, double* out) {
+    ERL_NIF_TERM head, tail = list;
+    for (unsigned int i = 0; i < len; i++) {
+        if (!enif_get_list_cell(env, tail, &head, &tail) || !get_number(env, head, &out[i])) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 /* Check for AVX support */
 #if defined(__AVX__) || defined(__AVX2__)
 #include <immintrin.h>
@@ -93,12 +111,11 @@ static ERL_NIF_TERM simd_dot(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[]
     }
 
     /* Convert Erlang lists to C arrays */
-    ERL_NIF_TERM head, tail_a = argv[0], tail_b = argv[1];
-    for (unsigned int i = 0; i < len_a; i++) {
-        enif_get_list_cell(env, tail_a, &head, &tail_a);
-        enif_get_double(env, head, &a[i]);
-        enif_get_list_cell(env, tail_b, &head, &tail_b);
-        enif_get_double(env, head, &b[i]);
+    if (!read_double_list(env, argv[0], len_a, a) ||
+        !read_double_list(env, argv[1], len_b, b)) {
+        enif_free(a);
+        enif_free(b);
+        return enif_make_badarg(env);
     }
 
     /* Compute dot product */
@@ -166,12 +183,12 @@ static ERL_NIF_TERM simd_mul(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[]
         return enif_make_badarg(env);
     }
 
-    ERL_NIF_TERM head, tail_a = argv[0], tail_b = argv[1];
-    for (unsigned int i = 0; i < len_a; i++) {
-        enif_get_list_cell(env, tail_a, &head, &tail_a);
-        enif_get_double(env, head, &a[i]);
-        enif_get_list_cell(env, tail_b, &head, &tail_b);
-        enif_get_double(env, head, &b[i]);
+    if (!read_double_list(env, argv[0], len_a, a) ||
+        !read_double_list(env, argv[1], len_a, b)) {
+        enif_free(a);
+        enif_free(b);
+        enif_free(c);
+        return enif_make_badarg(env);
     }
 
 #if HAS_AVX
@@ -182,6 +199,12 @@ static ERL_NIF_TERM simd_mul(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[]
 
     /* Convert back to Erlang list */
     ERL_NIF_TERM* terms = (ERL_NIF_TERM*)enif_alloc(len_a * sizeof(ERL_NIF_TERM));
+    if (!terms) {
+        enif_free(a);
+        enif_free(b);
+        enif_free(c);
+        return enif_make_badarg(env);
+    }
     for (unsigned int i = 0; i < len_a; i++) {
         terms[i] = enif_make_double(env, c[i]);
     }
@@ -215,13 +238,20 @@ static ERL_NIF_TERM simd_matmul(ErlNifEnv* env, int argc, const ERL_NIF_TERM arg
         return enif_make_badarg(env);
     }
 
-    if ((unsigned int)(M * K) != len_a || (unsigned int)(K * N) != len_b) {
+    if (M <= 0 || K <= 0 || N <= 0) {
+        return enif_make_badarg(env);
+    }
+    size_t mk = (size_t)M * (size_t)K;
+    size_t kn = (size_t)K * (size_t)N;
+    size_t mn = (size_t)M * (size_t)N;
+    if (mk / (size_t)M != (size_t)K || kn / (size_t)K != (size_t)N ||
+        mn / (size_t)M != (size_t)N || mk != len_a || kn != len_b) {
         return enif_make_badarg(env);
     }
 
     double* A = (double*)enif_alloc(len_a * sizeof(double));
     double* B = (double*)enif_alloc(len_b * sizeof(double));
-    double* C = (double*)enif_alloc(M * N * sizeof(double));
+    double* C = (double*)enif_alloc(mn * sizeof(double));
 
     if (!A || !B || !C) {
         if (A) enif_free(A);
@@ -231,15 +261,12 @@ static ERL_NIF_TERM simd_matmul(ErlNifEnv* env, int argc, const ERL_NIF_TERM arg
     }
 
     /* Load matrices */
-    ERL_NIF_TERM head, tail = argv[0];
-    for (unsigned int i = 0; i < len_a; i++) {
-        enif_get_list_cell(env, tail, &head, &tail);
-        enif_get_double(env, head, &A[i]);
-    }
-    tail = argv[1];
-    for (unsigned int i = 0; i < len_b; i++) {
-        enif_get_list_cell(env, tail, &head, &tail);
-        enif_get_double(env, head, &B[i]);
+    if (!read_double_list(env, argv[0], len_a, A) ||
+        !read_double_list(env, argv[1], len_b, B)) {
+        enif_free(A);
+        enif_free(B);
+        enif_free(C);
+        return enif_make_badarg(env);
     }
 
     /* Matrix multiply with optional SIMD for inner loop */
@@ -281,9 +308,15 @@ static ERL_NIF_TERM simd_matmul(ErlNifEnv* env, int argc, const ERL_NIF_TERM arg
     }
 
     /* Convert result to list */
-    unsigned int result_len = M * N;
+    size_t result_len = mn;
     ERL_NIF_TERM* terms = (ERL_NIF_TERM*)enif_alloc(result_len * sizeof(ERL_NIF_TERM));
-    for (unsigned int i = 0; i < result_len; i++) {
+    if (!terms) {
+        enif_free(A);
+        enif_free(B);
+        enif_free(C);
+        return enif_make_badarg(env);
+    }
+    for (size_t i = 0; i < result_len; i++) {
         terms[i] = enif_make_double(env, C[i]);
     }
     ERL_NIF_TERM result = enif_make_list_from_array(env, terms, result_len);
@@ -334,10 +367,9 @@ static ERL_NIF_TERM simd_sum(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[]
     double* a = (double*)enif_alloc(len * sizeof(double));
     if (!a) return enif_make_badarg(env);
 
-    ERL_NIF_TERM head, tail = argv[0];
-    for (unsigned int i = 0; i < len; i++) {
-        enif_get_list_cell(env, tail, &head, &tail);
-        enif_get_double(env, head, &a[i]);
+    if (!read_double_list(env, argv[0], len, a)) {
+        enif_free(a);
+        return enif_make_badarg(env);
     }
 
     double result;
@@ -366,7 +398,7 @@ static ERL_NIF_TERM simd_scale(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv
     double scalar;
 
     if (!enif_get_list_length(env, argv[0], &len) ||
-        !enif_get_double(env, argv[1], &scalar) ||
+        !get_number(env, argv[1], &scalar) ||
         len == 0) {
         return enif_make_badarg(env);
     }
@@ -379,10 +411,10 @@ static ERL_NIF_TERM simd_scale(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv
         return enif_make_badarg(env);
     }
 
-    ERL_NIF_TERM head, tail = argv[0];
-    for (unsigned int i = 0; i < len; i++) {
-        enif_get_list_cell(env, tail, &head, &tail);
-        enif_get_double(env, head, &a[i]);
+    if (!read_double_list(env, argv[0], len, a)) {
+        enif_free(a);
+        enif_free(b);
+        return enif_make_badarg(env);
     }
 
 #if HAS_AVX
@@ -403,6 +435,11 @@ static ERL_NIF_TERM simd_scale(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv
 #endif
 
     ERL_NIF_TERM* terms = (ERL_NIF_TERM*)enif_alloc(len * sizeof(ERL_NIF_TERM));
+    if (!terms) {
+        enif_free(a);
+        enif_free(b);
+        return enif_make_badarg(env);
+    }
     for (unsigned int i = 0; i < len; i++) {
         terms[i] = enif_make_double(env, b[i]);
     }
@@ -420,11 +457,11 @@ static ERL_NIF_TERM simd_scale(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv
  * ============================================================================ */
 
 static ErlNifFunc nif_funcs[] = {
-    {"simd_dot", 2, simd_dot, 0},
-    {"simd_mul", 2, simd_mul, 0},
-    {"simd_matmul", 5, simd_matmul, 0},
-    {"simd_sum", 1, simd_sum, 0},
-    {"simd_scale", 2, simd_scale, 0}
+    {"simd_dot", 2, simd_dot, ERL_NIF_DIRTY_JOB_CPU_BOUND},
+    {"simd_mul", 2, simd_mul, ERL_NIF_DIRTY_JOB_CPU_BOUND},
+    {"simd_matmul", 5, simd_matmul, ERL_NIF_DIRTY_JOB_CPU_BOUND},
+    {"simd_sum", 1, simd_sum, ERL_NIF_DIRTY_JOB_CPU_BOUND},
+    {"simd_scale", 2, simd_scale, ERL_NIF_DIRTY_JOB_CPU_BOUND}
 };
 
 ERL_NIF_INIT(viva_simd_nif, nif_funcs, NULL, NULL, NULL, NULL)
