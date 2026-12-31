@@ -91,7 +91,7 @@ function told({ before, after, by, lines, was, page }) {
   // Read aloud what the visitor caused, a death, a crisis, a page that opens or ends and a change of trust. One of
   // them, the most important, and never every second.
   if (after.dead && !before.dead) say(join(ending(), cause()));
-  else if (page.phase !== was.phase && page.phase !== "waiting") say(pageText(page));
+  else if (page.phase !== was.phase && page.phase !== "waiting") say(join(alarmed ? warning() : "", pageText(page)));
   else if (alarmed) say(warning());
   else if (lines.length && by !== "world") say(lines.map(sentence).join(text.space));
   else if (lines.some((line) => line.kind === "trust")) say(join(history(), game.truce ? words.truce : words.freed));
@@ -154,7 +154,8 @@ const exact = (seconds) =>
 
 const ending = () => fill(words.ended, { life: view.life, age: span(view.age) });
 /** The needs under 30%, which are what makes stress grow. */
-const lack = () => lacking(view).map((need) => fill(words.short, { need: words.needs[need], level: percent(view[need]) })).join(words.and);
+// Rounded down: "food at 30%" would not look like a danger that starts under 30%.
+const lack = () => lacking(view).map((need) => fill(words.short, { need: words.needs[need], level: Math.floor(view[need] * 100) })).join(words.and);
 
 // She dies right past a limit, so these round away from it: "70.0%, over 70%" would explain nothing.
 function cause() {
@@ -396,7 +397,7 @@ function paint(passed, now) {
     if (compact() && !playing()) {
       const pen = graph.getContext("2d");
       pen.clearRect(0, 0, graph.width, graph.height);
-      pen.drawImage(canvas, 0, HORIZON.small - HEIGHT); // the same drawing, from the ground down
+      pen.drawImage(canvas, 0, -HORIZON.small); // the same drawing, from the ground down
     }
   }
   drawn = key;
@@ -468,10 +469,11 @@ function reserve() {
     ...Object.fromEntries(parts.map((id) => [id, shown.includes(id)])), "page-text": says(sentence), "calm-time": wide.time,
   });
   const { storm, elsewhere, loose, "": settled } = words.task;
-  const asking = page(brief ? words.question_short : join(words.retry, words.question), "guesses", "shelter", "later");
+  const [asking, retrying] = [words.question, join(words.retry, words.question_short)].map((question) =>
+    page(brief ? words.question_short : question, "guesses", "shelter", "later"));
   // Everything the shelter button can be under. It stays put when a storm brings the question back.
   const sheltering = [
-    page(storm, "shelter", "later"), page(elsewhere, "shelter", "later"),
+    retrying, page(storm, "shelter", "later"), page(elsewhere, "shelter", "later"),
     page(storm, "progress", "trust-part", "shelter"), page(loose, "progress", "trust-part", "shelter"),
   ];
   const states = [

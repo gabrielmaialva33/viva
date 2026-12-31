@@ -150,7 +150,9 @@ footer p { grid-column: 1 / -1; margin: 32px 0 0; }
   .place > * { order: 2; }
   .place > .top { order: 0; }
   .intro { display: contents; }
-  .place .top { padding-block: 4px; row-gap: 0; }
+  .place .top { padding-block: 4px; gap: 0 12px; }
+  .place .top .languages { order: -1; flex: none; font-size: .89rem; }
+  .place .top .mark { order: -2; }
   .intro h1 { order: 1; padding: 0 var(--edge); background: var(--sky); font-size: min(1.4rem, 5.8vw); }
   :lang(zh) .intro h1 { font-size: min(1.6rem, 6.4vw); }
   .intro p { order: 3; margin: 0; padding: 0 var(--edge) 28px; background: var(--soil); }
@@ -217,8 +219,8 @@ html.play { overflow-anchor: none; scroll-behavior: auto; }
 .compact [data-place="2"] { grid-area: 7 / 10 / 8 / span 3; }
 .compact .go small { display: block; font-size: min(.7rem, 3.1vw); }
 .compact .time { grid-area: 8 / 1 / 9 / -1; position: static; margin-top: 8px; flex-wrap: nowrap; align-items: center; gap: 0 4px; }
-.compact .time p { flex: 1; }
-.compact .time .button { min-width: 52px; }
+.compact .time p { flex: 1; min-width: 0; line-height: 1.2; white-space: normal; }
+.compact .time .button { flex: none; min-width: 52px; }
 .compact #experiment { grid-area: 9 / 1 / 10 / -1; }
 .compact .panel #history { grid-area: 10 / 1 / 11 / -1; display: block; min-height: var(--history); margin-top: 14px; font-size: .89rem; line-height: 1.35; }
 .compact .graph-label { grid-area: 11 / 1 / 12 / -1; position: static; max-width: none; margin-top: 24px; }
@@ -284,7 +286,7 @@ html.play { overflow-anchor: none; scroll-behavior: auto; }
   .play.compact #now { margin: 0; }
   .play.compact #now:not(:empty) { position: absolute; left: calc(var(--edge) + var(--side) + 16px); bottom: 8px; margin: 0; padding: 0 8px; background: var(--shell); }
   .play.compact #guesses { display: grid; grid-template-columns: repeat(3, minmax(44px, max-content)); }
-  .play.compact .card :is(.button, .quiet) { padding: 4px min(10px, .9vw); line-height: 1.2; }
+  .play.compact .card :is(.button, .quiet) { padding: 4px min(10px, .9vw); font-size: min(.82rem, 2.1vw); line-height: 1.2; }
   .play.compact #feeling { grid-area: 2 / 1 / 3 / 3; font-size: 1rem; }
   .play.compact #life { grid-area: 3 / 1 / 4 / 3; align-self: end; min-height: 0; }
   .play.compact #alarm { grid-area: 2 / 1 / 4 / 3; font-size: .82rem; }
