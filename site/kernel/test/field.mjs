@@ -12,7 +12,7 @@ async function transitions() {
       const result = next(path, context);
       if (path !== url.href) return result;
       const source = Buffer.from(result.source).toString();
-      return { ...result, source: `${source}\nexport { settlers, field_second, rebirth, settle };` };
+      return { ...result, source: `${source}\nexport { field_second, rebirth, settle };` };
     },
   });
   try {
