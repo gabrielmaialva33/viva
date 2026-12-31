@@ -525,6 +525,7 @@ pub fn update_state_gpu(
 
     // Old mean
     let old_mean = state.mean.clone();
+    let old_sigma = state.sigma;
 
     // 1. Update mean: weighted average of selected individuals
     let mut new_mean = vec![0.0f32; n];
@@ -622,7 +623,7 @@ pub fn update_state_gpu(
     for (i, indiv) in selected.iter().enumerate() {
         let y: Vec<f32> = indiv.iter()
             .zip(old_mean.iter())
-            .map(|(x, m)| (x - m) / state.sigma)
+            .map(|(x, m)| (x - m) / old_sigma)
             .collect();
 
         // Outer product
@@ -675,6 +676,7 @@ pub fn update_state_cpu(
 
     let selected: Vec<&Vec<f32>> = indices.iter().take(mu).map(|&i| &population[i]).collect();
     let old_mean = state.mean.clone();
+    let old_sigma = state.sigma;
 
     // 1. Update mean
     let mut new_mean = vec![0.0f32; n];
@@ -751,7 +753,7 @@ pub fn update_state_cpu(
     for (k, indiv) in selected.iter().enumerate() {
         let y: Vec<f32> = indiv.iter()
             .zip(old_mean.iter())
-            .map(|(x, m)| (x - m) / state.sigma)
+            .map(|(x, m)| (x - m) / old_sigma)
             .collect();
 
         for i in 0..n {
@@ -936,6 +938,23 @@ mod tests {
         for ev in eigenvalues {
             assert!((ev - 1.0).abs() < 0.1);
         }
+    }
+
+    #[test]
+    fn test_rank_mu_uses_sampling_sigma() {
+        let mut state = CmaEsState::new(vec![0.0], 1.0);
+        state.c1 = 0.0;
+        state.cmu = 1.0;
+        state.cc = 0.0;
+        state.csigma = 0.5;
+        state.dsigma = 0.1;
+        let population = vec![vec![1.0], vec![3.0]];
+        let fitnesses = vec![0.0, 1.0];
+        let expected = 9.0 * state.weights[0] + state.weights[1];
+
+        update_state_cpu(&mut state, &population, &fitnesses);
+
+        assert!((state.covariance[0] - expected).abs() < 1e-4);
     }
 
     #[test]
