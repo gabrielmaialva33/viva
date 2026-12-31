@@ -390,7 +390,7 @@ pub fn init(id: VivaId, config: VivaConfig) -> SoulState {
   // Initial glyph neutral or from first inherited
   let initial_glyph = case config.inherited_glyphs {
     [first, ..] -> first
-    [] -> glyph.neutral()
+    [] -> pad_to_glyph(emotional.pad)
   }
 
   // Initial KarmaBank

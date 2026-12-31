@@ -208,10 +208,14 @@ pub fn select_transcendent(
   |> list.sort(fn(a, b) { float.compare(b.karma_weight, a.karma_weight) })
 }
 
+/// The soul encodes a zero PAD component as trunc(255 / 2), including
+/// the magnitude token. The RVQ empty glyph is not a neutral PAD state.
+@internal
+pub const neutral_pad_tokens = [127, 127, 127, 127]
+
 /// Update clear light proximity
 pub fn update_clear_light(bank: KarmaBank, current_g: Glyph) -> KarmaBank {
-  // Clear light = Glyph[0,0,0,0] (pure consciousness)
-  let clear_light = glyph.neutral()
+  let clear_light = glyph.new(neutral_pad_tokens)
   // similarity goes from 0 to 1, where 1 = identical
   let proximity = viva_glyph.similarity(current_g, clear_light)
 

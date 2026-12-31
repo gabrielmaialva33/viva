@@ -89,8 +89,7 @@ pub fn recall_empty_bank_returns_empty_test() {
 // =============================================================================
 
 pub fn clear_light_glyph_is_neutral_test() {
-  // [0,0,0,0] = luz clara
-  let clear_light = glyph.new([0, 0, 0, 0])
+  let clear_light = glyph.new([127, 127, 127, 127])
   let bank = memory.new(1)
 
   let bank = memory.update_clear_light(bank, clear_light)

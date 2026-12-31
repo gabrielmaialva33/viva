@@ -7,6 +7,8 @@ import gleam/option.{None}
 import gleeunit/should
 import viva/lifecycle/bardo
 import viva/memory/memory
+import viva/soul/soul
+import viva/types
 import viva_emotion/pad
 import viva_glyph/glyph
 
@@ -24,21 +26,15 @@ pub fn bardo_cycle_returns_3_phases_test() {
   list.length(phases) |> should.equal(3)
 }
 
+/// Clear light is reachable with the soul's actual neutral PAD encoding.
 pub fn bardo_with_clear_light_glyph_test() {
-  // Glyph próximo da luz clara [0,0,0,0]
-  let clear_light_glyph = glyph.new([0, 0, 0, 0])
-
-  // Karma bank vazio (sem apegos)
-  let bank = memory.new(1)
-
-  let #(outcome, _phases) = bardo.run_bardo_cycle(clear_light_glyph, bank)
-
-  // Verifica que o ciclo completa (pode ou não liberar dependendo da lógica)
-  case outcome {
-    bardo.FullLiberation(..) -> should.be_true(True)
-    bardo.BodhisattvaPath(..) -> should.be_true(True)
-    bardo.ContinuedSamsara(..) -> should.be_true(True)
-  }
+  let initial = soul.init(1, types.default_config("test"))
+  let neutral = soul.advance(initial, soul.Delta(0.0, 0.0, 0.0)).current_glyph
+  assert initial.current_glyph == neutral
+  let assert #(bardo.FullLiberation(..), [_]) =
+    bardo.run_bardo_cycle(neutral, memory.new(1))
+  let assert #(bardo.ContinuedSamsara(..), _) =
+    bardo.run_bardo_cycle(glyph.neutral(), memory.new(1))
 }
 
 pub fn bardo_with_heavy_karma_continues_samsara_test() {

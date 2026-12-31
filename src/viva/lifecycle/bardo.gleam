@@ -108,7 +108,7 @@ pub type LiberationOutcome {
 }
 
 /// Clear Light Glyph - pure consciousness
-pub const clear_light_glyph_tokens = [0, 0, 0, 0]
+pub const clear_light_glyph_tokens = memory.neutral_pad_tokens
 
 // =============================================================================
 // BARDO PROCESS
