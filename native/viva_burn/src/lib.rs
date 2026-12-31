@@ -10,7 +10,7 @@
 //! - i9-13900K (24 cores)
 
 use rayon::prelude::*;
-use rustler::NifResult;
+use rustler::{Env, NifResult, Term};
 
 mod batch_forward;
 mod batch_physics;
@@ -102,7 +102,8 @@ rustler::init!(
         burn_cma_es_get_sigma,
         burn_cma_es_get_diagnostics,
         burn_cma_es_benchmark,
-    ]
+    ],
+    load = load
 );
 
 // Explicit NIF registration for CPU-only build (27 NIFs)
@@ -141,7 +142,8 @@ rustler::init!(
         burn_cma_es_get_sigma,
         burn_cma_es_get_diagnostics,
         burn_cma_es_benchmark,
-    ]
+    ],
+    load = load
 );
 
 // =============================================================================
@@ -976,7 +978,10 @@ fn burn_cma_es_benchmark(
 }
 
 // Resource registration for CMA-ES
-impl rustler::Resource for CmaEsResource {}
+fn load(env: Env, _info: Term) -> bool {
+    let _ = rustler::resource!(CmaEsResource, env);
+    true
+}
 
 // =============================================================================
 // CUSTOM CUDA KERNELS - ULTRA PERFORMANCE
