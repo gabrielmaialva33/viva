@@ -1,0 +1,17 @@
+EXPLORATORY. No criterion was fixed before this run, so it supports no conclusion.
+
+Run on 2026-12-31, 16:55-16:58 -03:00, on one machine (i9-13900K, Gleam 1.20.0, OTP 28.5), CPU only.
+Code: commit ae57afb (the same files, committed while the run was in progress).
+
+  gleam run -- inheritance --seeds=160 --first-seed=9500             > summary.csv
+  gleam run -- inheritance --seeds=160 --first-seed=9500 --per-seed  > seeds.csv
+
+run.sh repeats the first command, and run.sh --per-seed the second.
+Eight souls, a first life of 1800 s and a second one of 1800 s per seed and arm, through bardo and Creator.
+No equivalence margin was given and no verdict was printed.
+
+sha256
+4300cbe0c1db15ec0387a1a04d95efb36c5e10311f65281118cf026b8c893988  summary.csv
+17a103dc83e6d8114c34e590606c1b2178cd6cc220619d1424e3c4897e90e2ee  seeds.csv
+
+Seeds 9500-9659 are used up. So are 9400-9403, from a four-seed check of the --margin flag at 600 s.
