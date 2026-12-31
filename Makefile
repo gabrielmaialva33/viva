@@ -19,6 +19,13 @@ CC := gcc
 CFLAGS := -O3 -mavx2 -mfma -fPIC -Wall -Wextra
 LDFLAGS := -shared
 
+# cudarc 0.19 has no CUDA 13.5 bindings yet; the 13.4 ones work with it.
+CUDA_PATH ?= /opt/cuda
+CUDA_TOOLKIT := $(shell sed -n 's/^\#define CUDA_VERSION *//p' $(CUDA_PATH)/include/cuda.h 2>/dev/null)
+ifeq ($(CUDA_TOOLKIT),13050)
+export CUDARC_CUDA_VERSION ?= 13040
+endif
+
 # Paths
 C_SRC := c_src
 PRIV := priv
@@ -55,9 +62,9 @@ burn:
 ## Build viva_glands Rust NIF without CUDA dependencies
 glands-cpu:
 	@echo "$(CYAN)[GLANDS]$(RESET) Compiling Rust NIF (CPU)..."
-	@cd native/viva_glands && cargo build --no-default-features --features avx2 -j 4
+	@cd native/viva_glands && cargo build --release --no-default-features --features avx2 -j 4
 	@mkdir -p $(PRIV)/native
-	@cp native/viva_glands/target/debug/libviva_glands.so $(PRIV)/native/libviva_glands.so
+	@cp native/viva_glands/target/release/libviva_glands.so $(PRIV)/native/libviva_glands.so
 	@echo "$(GREEN)[GLANDS]$(RESET) libviva_glands.so ready"
 
 ## Copy NIFs to build output

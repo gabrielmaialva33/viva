@@ -308,7 +308,7 @@ extern "C" __global__ void complex_mul(
 
 /// GPU-accelerated HRR using cuFFT + custom CUDA kernel
 /// ZERO intermediate copies - everything stays on GPU!
-struct HrrWorkspaceGPU {
+pub(crate) struct HrrWorkspaceGPU {
     dim: usize,
     plan: cufft_sys::cufftHandle,
     d_a: cuda_sys::CUdeviceptr,
@@ -316,10 +316,11 @@ struct HrrWorkspaceGPU {
     d_result: cuda_sys::CUdeviceptr,
     kernel_func: cuda_sys::CUfunction,
     _module: cuda_sys::CUmodule,
+    ctx: cuda_sys::CUcontext,
 }
 
 impl HrrWorkspaceGPU {
-    fn new(dim: usize) -> Result<Self, String> {
+    pub(crate) fn new(dim: usize) -> Result<Self, String> {
         // Initialize CUDA driver
         cuda::init().map_err(|e| format!("CUDA init failed: {:?}", e))?;
 
@@ -376,7 +377,15 @@ impl HrrWorkspaceGPU {
             d_result,
             kernel_func,
             _module: module,
+            ctx,
         })
+    }
+
+    /// The current CUDA context belongs to a thread, and the BEAM may run each
+    /// NIF call on a different scheduler thread than the one that created it.
+    fn make_current(&self) -> Result<(), String> {
+        unsafe { cuda::ctx::set_current(self.ctx) }
+            .map_err(|e| format!("Set context failed: {:?}", e))
     }
 
     fn complex_mul_kernel(&self, conjugate_b: bool) -> Result<(), String> {
@@ -406,7 +415,8 @@ impl HrrWorkspaceGPU {
         Ok(())
     }
 
-    fn bind(&self, a: &[f32], b: &[f32]) -> Result<Vec<f32>, String> {
+    pub(crate) fn bind(&self, a: &[f32], b: &[f32]) -> Result<Vec<f32>, String> {
+        self.make_current()?;
         let n = self.dim;
 
         // Convert to complex interleaved
@@ -452,7 +462,8 @@ impl HrrWorkspaceGPU {
         Ok((0..n).map(|i| result[i * 2] * scale).collect())
     }
 
-    fn unbind(&self, trace: &[f32], key: &[f32]) -> Result<Vec<f32>, String> {
+    pub(crate) fn unbind(&self, trace: &[f32], key: &[f32]) -> Result<Vec<f32>, String> {
+        self.make_current()?;
         let n = self.dim;
 
         let mut trace_complex: Vec<f32> = Vec::with_capacity(n * 2);
@@ -496,6 +507,7 @@ impl HrrWorkspaceGPU {
 
 impl Drop for HrrWorkspaceGPU {
     fn drop(&mut self) {
+        let _ = self.make_current();
         unsafe {
             let _ = cufft::destroy(self.plan);
             let _ = cuda::memory_free(self.d_a);
@@ -513,7 +525,7 @@ impl Drop for HrrWorkspaceGPU {
 // GPU PROJECTION (Candle CUDA)
 // ============================================================================
 
-struct ProjectionGPU {
+pub(crate) struct ProjectionGPU {
     weights: Tensor,
     device: Device,
     llm_dim: usize,
@@ -521,7 +533,7 @@ struct ProjectionGPU {
 }
 
 impl ProjectionGPU {
-    fn new(llm_dim: usize, hrr_dim: usize, seed: u64, device: &Device) -> Result<Self, String> {
+    pub(crate) fn new(llm_dim: usize, hrr_dim: usize, seed: u64, device: &Device) -> Result<Self, String> {
         use std::hash::{Hash, Hasher};
         use std::collections::hash_map::DefaultHasher;
 
@@ -548,7 +560,7 @@ impl ProjectionGPU {
         })
     }
 
-    fn project(&self, embedding: &[f32]) -> Result<Vec<f32>, String> {
+    pub(crate) fn project(&self, embedding: &[f32]) -> Result<Vec<f32>, String> {
         let input = Tensor::from_vec(embedding.to_vec(), (1, self.llm_dim), &self.device)
             .map_err(|e| format!("{:?}", e))?;
 

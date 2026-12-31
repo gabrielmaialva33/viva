@@ -340,7 +340,7 @@ pub fn eigendecomposition_gpu(
             // v = C * v
             let v_2d = v.clone().unsqueeze_dim(1);  // [n, 1]
             let av = c_deflated.clone().matmul(v_2d);  // [n, 1]
-            let av_1d = av.squeeze(1);  // [n]
+            let av_1d = av.squeeze_dim(1);  // [n]
 
             // Normalize
             let norm = av_1d.clone().powf_scalar(2.0).sum().sqrt();
@@ -557,13 +557,13 @@ pub fn update_state_gpu(
     let bt_shift = b_matrix.clone().transpose().matmul(shift_2d.clone());  // [n, 1]
 
     // D^-1 * (B^T * shift)
-    let bt_shift_1d = bt_shift.clone().squeeze(1);  // [n]
+    let bt_shift_1d = bt_shift.clone().squeeze_dim(1);  // [n]
     let dinv_bt_shift = bt_shift_1d * dinv_diag;  // [n]
 
     // B * D^-1 * B^T * shift
     let dinv_bt_shift_2d = dinv_bt_shift.unsqueeze_dim(1);  // [n, 1]
     let invsqrt_c_shift = b_matrix.clone().matmul(dinv_bt_shift_2d);  // [n, 1]
-    let invsqrt_c_shift_1d = invsqrt_c_shift.squeeze(1);  // [n]
+    let invsqrt_c_shift_1d = invsqrt_c_shift.squeeze_dim(1);  // [n]
 
     // Update p_sigma
     let ps_data = TensorData::new(state.ps.clone(), [n]);

@@ -481,10 +481,10 @@ pub fn batch_simulate_gpu_fast(
         let dv_x = impulse.clone().mul(nx.clone());
         let dv_z = impulse.clone().mul(nz.clone());
 
-        let delta_vi_x: Tensor<2> = dv_x.clone().neg().sum_dim(2).squeeze(2);
-        let delta_vi_z: Tensor<2> = dv_z.clone().neg().sum_dim(2).squeeze(2);
-        let delta_vj_x: Tensor<2> = dv_x.sum_dim(1).squeeze(1);
-        let delta_vj_z: Tensor<2> = dv_z.sum_dim(1).squeeze(1);
+        let delta_vi_x: Tensor<2> = dv_x.clone().neg().sum_dim(2).squeeze_dim(2);
+        let delta_vi_z: Tensor<2> = dv_z.clone().neg().sum_dim(2).squeeze_dim(2);
+        let delta_vj_x: Tensor<2> = dv_x.sum_dim(1).squeeze_dim(1);
+        let delta_vj_z: Tensor<2> = dv_z.sum_dim(1).squeeze_dim(1);
 
         vel_x = vel_x.add(delta_vi_x).add(delta_vj_x);
         vel_z = vel_z.add(delta_vi_z).add(delta_vj_z);
@@ -495,10 +495,10 @@ pub fn batch_simulate_gpu_fast(
         let sep_x = sep.clone().mul(nx);
         let sep_z = sep.mul(nz);
 
-        let delta_pi_x: Tensor<2> = sep_x.clone().neg().sum_dim(2).squeeze(2);
-        let delta_pi_z: Tensor<2> = sep_z.clone().neg().sum_dim(2).squeeze(2);
-        let delta_pj_x: Tensor<2> = sep_x.sum_dim(1).squeeze(1);
-        let delta_pj_z: Tensor<2> = sep_z.sum_dim(1).squeeze(1);
+        let delta_pi_x: Tensor<2> = sep_x.clone().neg().sum_dim(2).squeeze_dim(2);
+        let delta_pi_z: Tensor<2> = sep_z.clone().neg().sum_dim(2).squeeze_dim(2);
+        let delta_pj_x: Tensor<2> = sep_x.sum_dim(1).squeeze_dim(1);
+        let delta_pj_z: Tensor<2> = sep_z.sum_dim(1).squeeze_dim(1);
 
         pos_x = pos_x.add(delta_pi_x).add(delta_pj_x);
         pos_z = pos_z.add(delta_pi_z).add(delta_pj_z);
@@ -517,7 +517,7 @@ pub fn batch_simulate_gpu_fast(
             let check_speed_sq = vel_x.clone().powf_scalar(2.0).add(vel_z.clone().powf_scalar(2.0));
             let not_pckd = pckd.clone().neg().add_scalar(1.0);
             let active_speed = check_speed_sq.mul(not_pckd);
-            let max_speed: Tensor<1> = active_speed.max_dim(1).squeeze(1);
+            let max_speed: Tensor<1> = active_speed.max_dim(1).squeeze_dim(1);
             let max_speed_vec: Vec<f32> = max_speed.into_data().try_to_vec().unwrap();
 
             for sim in 0..batch_size {

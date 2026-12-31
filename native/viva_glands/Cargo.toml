@@ -59,7 +59,6 @@ avx512 = []
 [profile.release]
 lto = "fat"
 codegen-units = 1
-panic = "abort"
 strip = true
 opt-level = 3
 debug = false
