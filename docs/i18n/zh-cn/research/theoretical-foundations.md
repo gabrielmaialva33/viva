@@ -207,7 +207,7 @@ $$\tau(x) = \tau_0 + \Delta\tau \cdot \sigma(W_\tau x + b_\tau)$$
 pub type LiquidNeuron {
   LiquidNeuron(
     hidden: Float,
-    tau_base: Float,      // τ₀
+    tau_base: Float,      // tau_0
     tau_delta: Float,     // Δτ
     w_tau: Float,         // τ(x)的权重
     b_tau: Float,         // τ(x)的偏置

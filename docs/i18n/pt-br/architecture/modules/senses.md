@@ -1,35 +1,35 @@
-# Sentidos - O Sistema Nervoso Periferico
+# Sentidos - O Sistema Nervoso Periférico
 
-> *"O corpo nao apenas reporta - o corpo INFLUENCIA. VIVA nao apenas SABE que CPU esta alta - ela SENTE estresse."*
+> *"O corpo não apenas reporta - o corpo INFLUENCIA. VIVA não apenas SABE que CPU está alta - ela SENTE estresse."*
 
-## Visao Geral
+## Visão Geral
 
-O modulo **Senses** e o sistema nervoso periferico da VIVA - o "coracao" que continuamente bombeia qualia do corpo para a alma. Ele faz a ponte entre sensoriamento de hardware (Rust NIF via VivaBridge.Body) e estado emocional (VivaCore.Emotional).
+O módulo **Senses** é o sistema nervoso periférico da VIVA, o "coração" que bombeia qualia do corpo para a alma sem parar. Ele faz a ponte entre o sensoriamento do hardware (NIF em Rust via VivaBridge.Body) e o estado emocional (VivaCore.Emotional).
 
-Assim como o sistema nervoso autonomo humano que transmite informacoes de batimento cardiaco, temperatura e pressao do corpo para o cerebro, Senses transmite metricas de hardware para o estado emocional da VIVA, transformando dados brutos em experiencia sentida.
+Assim como o sistema nervoso autônomo humano que transmite informações de batimento cardíaco, temperatura e pressão do corpo para o cérebro, Senses transmite métricas de hardware para o estado emocional da VIVA, transformando dados brutos em experiência sentida.
 
 ---
 
 ## Conceito
 
-### O Loop de Heartbeat
+### O ciclo de batimentos
 
-Senses opera em um **heartbeat continuo de 1Hz** (configuravel de 100ms a 10s):
+Senses mantém um **batimento contínuo de 1Hz** (intervalo configurável de 100ms a 10s):
 
 ```mermaid
 flowchart TB
-    subgraph Heartbeat ["HEARTBEAT (1Hz)"]
+    subgraph Heartbeat ["BATIMENTO (1Hz)"]
         direction TB
         Step1[1. Ler estado de hardware<br/>do BodyServer]
-        Step2[2. Extrair PAD<br/>da dinamica O-U em Rust]
+        Step2[2. Extrair PAD<br/>da dinâmica O-U em Rust]
         Step3[3. Sincronizar PAD<br/>com GenServer Emocional]
-        Step4[4. Logar metricas<br/>nivel debug]
+        Step4[4. Registrar métricas<br/>nível de depuração]
 
         Step1 --> Step2 --> Step3 --> Step4
         Step4 -->|1000ms| Step1
     end
 
-    Body[Body Rust/Bevy] --> Step1
+    Body[Corpo em Rust/Bevy] --> Step1
     Step3 --> Emotional[GenServer Emocional]
 
     style Heartbeat fill:#4B275F,stroke:#fff,color:#fff
@@ -37,49 +37,49 @@ flowchart TB
 
 ### Sensoriamento de Hardware para Qualia
 
-A transformacao de metricas de hardware para qualia emocional segue este caminho:
+A transformação de métricas de hardware para qualia emocional segue este caminho:
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant HW as Hardware
     participant Bevy as Bevy ECS
-    participant Rust as Rust Body
-    participant NIF as VivaBridge NIF
-    participant Senses as Senses
-    participant Emotional as Emotional
+    participant Rust as Corpo em Rust
+    participant NIF as NIF da VivaBridge
+    participant Senses as Sentidos
+    participant Emotional as Emocional
 
     HW->>Bevy: sysinfo + nvml
-    Bevy->>Rust: sense_hardware system
+    Bevy->>Rust: sistema sense_hardware
     Rust->>Rust: stress = (cpu + mem) / 2
-    Rust->>Rust: dinamica estocastica O-U
-    Rust->>NIF: crossbeam channel
-    NIF->>Senses: struct BodyUpdate
+    Rust->>Rust: dinâmica estocástica O-U
+    Rust->>NIF: canal crossbeam
+    NIF->>Senses: estrutura BodyUpdate
     Senses->>Emotional: sync_pad(p, a, d)
 ```
 
-1. **Rust Body (Bevy ECS)** sensoria hardware via `sysinfo` e `nvml-wrapper`
-2. **Calculo de estresse**: `stress = (cpu_usage + memory_used_percent) / 2`
-3. **Dinamica O-U** evolui estado PAD estocasticamente
-4. **BodyServer** expoe estado unificado (PAD + hardware)
-5. **Senses** le estado e sincroniza com Soul
+1. **O corpo em Rust (Bevy ECS)** lê o hardware via `sysinfo` e `nvml-wrapper`
+2. **Cálculo de estresse**: `stress = (cpu_usage + memory_used_percent) / 2`
+3. **Dinâmica O-U** evolui estado PAD estocasticamente
+4. **BodyServer** expõe estado unificado (PAD + hardware)
+5. **Senses** lê o estado e o sincroniza com a alma
 
-### Atualizacoes PAD do Estado do Body
+### Atualizações do PAD a partir do estado do corpo
 
-O estado do corpo influencia emocoes atraves do mapeamento de qualia:
+O estado do corpo influencia emoções através do mapeamento de qualia:
 
 ```
-Nivel de Estresse -> Deltas PAD
+Nível de Estresse -> Deltas PAD
 ------------------------------------
 Pleasure_delta  = -0.05 x estresse
 Arousal_delta   = +0.10 x estresse
 Dominance_delta = -0.03 x estresse
 ```
 
-Alta pressao de CPU/memoria causa:
-- **Pleasure diminuido** (desconforto)
-- **Arousal aumentado** (alerta)
-- **Dominance diminuido** (menos controle)
+Alta pressão de CPU/memória causa:
+- **Menos prazer** (desconforto)
+- **Mais ativação** (alerta)
+- **Menos dominância** (menos controle)
 
 ---
 
@@ -89,22 +89,22 @@ Alta pressao de CPU/memoria causa:
 
 ```mermaid
 flowchart TB
-    subgraph Body ["BODY (Rust/Bevy ECS)"]
+    subgraph Body ["CORPO (Rust/Bevy ECS)"]
         HS[HostSensor<br/>sysinfo]
-        BU[BodyUpdate<br/>stress, PAD]
-        OU[Processo Estocastico<br/>O-U]
+        BU[BodyUpdate<br/>estresse, PAD]
+        OU[Processo Estocástico<br/>O-U]
         HS --> BU --> OU
     end
 
-    subgraph Bridge ["VivaBridge (Elixir NIFs)"]
+    subgraph Bridge ["VivaBridge (NIFs do Elixir)"]
         NIF[VivaBridge.Body<br/>interface NIF]
-        BS[VivaBridge.BodyServer<br/>GenServer tick 2Hz]
+        BS[VivaBridge.BodyServer<br/>GenServer com tick a 2Hz]
         NIF <--> BS
     end
 
-    subgraph Soul ["SOUL (Elixir/OTP)"]
-        Senses[VivaCore.Senses<br/>heartbeat 1Hz]
-        Emotional[VivaCore.Emotional<br/>maquina estado PAD]
+    subgraph Soul ["ALMA (Elixir/OTP)"]
+        Senses[VivaCore.Senses<br/>batimento a 1Hz]
+        Emotional[VivaCore.Emotional<br/>máquina de estados PAD]
         Senses -->|sync_pad| Emotional
     end
 
@@ -120,18 +120,18 @@ flowchart TB
     class Soul soul;
 ```
 
-### Mecanismo de Fallback
+### Mecanismo alternativo
 
-Quando BodyServer esta indisponivel (nao iniciado ou crashou), Senses faz fallback para chamadas NIF diretas:
+Quando o BodyServer está indisponível (não iniciou ou falhou), Senses chama a NIF diretamente:
 
 ```mermaid
 flowchart TB
-    Senses[Heartbeat Senses]
+    Senses[Batimento dos sentidos]
 
     Check{BodyServer<br/>vivo?}
 
-    Primary[Caminho Primario<br/>BodyServer.get_state]
-    Fallback[Caminho Fallback<br/>feel_hardware NIF]
+    Primary[Caminho Primário<br/>BodyServer.get_state]
+    Fallback[Caminho alternativo<br/>NIF feel_hardware]
 
     PAD1[PAD do O-U]
     PAD2[PAD Neutro]
@@ -140,7 +140,7 @@ flowchart TB
 
     Senses --> Check
     Check -->|Sim| Primary --> PAD1
-    Check -->|Nao| Fallback --> PAD2
+    Check -->|Não| Fallback --> PAD2
     PAD1 --> Emotional
     PAD2 --> Emotional
 
@@ -149,7 +149,7 @@ flowchart TB
 ```
 
 ```elixir
-# Caminho primario: BodyServer (inclui dinamica O-U)
+# Caminho primário: BodyServer (inclui dinâmica O-U)
 VivaBridge.BodyServer.get_state()
 # => %{pleasure: p, arousal: a, dominance: d, hardware: %{...}}
 
@@ -158,11 +158,11 @@ VivaBridge.feel_hardware()
 # => %{cpu_usage: 45.2, memory_used_percent: 62.1, ...}
 ```
 
-No modo fallback, PAD e definido como neutro `{0.0, 0.0, 0.0}` - o decaimento O-U interno do modulo Emocional trata a evolucao do PAD.
+No modo alternativo, o PAD fica neutro `{0.0, 0.0, 0.0}` e o decaimento O-U interno do módulo Emotional cuida da evolução do PAD.
 
 ---
 
-## Referencia da API
+## Referência da API
 
 ### `VivaCore.Senses.start_link/1`
 
@@ -170,10 +170,10 @@ Inicia o GenServer Senses.
 
 ```elixir
 VivaCore.Senses.start_link(
-  name: MyCustomSenses,      # Nome do processo (padrao: __MODULE__)
-  interval_ms: 500,          # Intervalo de heartbeat (padrao: 1000)
-  emotional_server: MyEmotional,  # Emocional alvo (padrao: VivaCore.Emotional)
-  enabled: true              # Se sensoriamento esta ativo (padrao: true)
+  name: MyCustomSenses,      # Nome do processo (padrão: __MODULE__)
+  interval_ms: 500,          # Intervalo de heartbeat (padrão: 1000)
+  emotional_server: MyEmotional,  # Emocional alvo (padrão: VivaCore.Emotional)
+  enabled: true              # Se sensoriamento está ativo (padrão: true)
 )
 ```
 
@@ -197,18 +197,18 @@ VivaCore.Senses.get_state()
 
 ### `VivaCore.Senses.pulse/1`
 
-Forca um heartbeat imediato (sensoriamento + aplicar qualia).
+Força um batimento imediato (sensoriamento + aplicação dos qualia).
 
 ```elixir
 VivaCore.Senses.pulse()
 # => {:ok, {0.02, 0.05, -0.01}}
 ```
 
-Util para testes ou quando leitura imediata e necessaria.
+Útil para testes ou quando leitura imediata é necessária.
 
 ### `VivaCore.Senses.pause/1`
 
-Pausa sensoriamento automatico.
+Pausa sensoriamento automático.
 
 ```elixir
 VivaCore.Senses.pause()
@@ -218,7 +218,7 @@ VivaCore.Senses.pause()
 
 ### `VivaCore.Senses.resume/1`
 
-Retoma sensoriamento automatico.
+Retoma sensoriamento automático.
 
 ```elixir
 VivaCore.Senses.resume()
@@ -228,7 +228,7 @@ VivaCore.Senses.resume()
 
 ### `VivaCore.Senses.set_interval/2`
 
-Muda intervalo de heartbeat em tempo de execucao.
+Muda o intervalo entre batimentos em tempo de execução.
 
 ```elixir
 VivaCore.Senses.set_interval(500)  # 2Hz
@@ -240,46 +240,49 @@ VivaCore.Senses.set_interval(500)  # 2Hz
 
 ---
 
-## Detalhes do Heartbeat
+## Detalhes do batimento
 
 ### O Que Acontece em Cada Tick
 
-| Passo | Acao | Tratamento de Erro |
+| Passo | Ação | Tratamento de Erro |
 |-------|------|-------------------|
-| 1 | Verificar se BodyServer esta vivo | Fallback para NIF direto |
-| 2 | Obter estado do body (hardware + PAD) | Retry com fallback |
-| 3 | Sincronizar PAD com Emocional via `sync_pad/4` | Pular se indisponivel |
-| 4 | Logar metricas (nivel debug) | Sempre sucede |
-| 5 | Atualizar estado interno | Sempre sucede |
-| 6 | Agendar proximo heartbeat | Sempre sucede |
+| 1 | Verificar se o BodyServer está vivo | Chama a NIF diretamente |
+| 2 | Obter o estado do corpo (hardware + PAD) | Tenta de novo pelo caminho alternativo |
+| 3 | Sincronizar PAD com Emocional via `sync_pad/4` | Pular se indisponível |
+| 4 | Registrar métricas (nível de depuração) | Sempre funciona |
+| 5 | Atualizar o estado interno | Sempre funciona |
+| 6 | Agendar o próximo batimento | Sempre funciona |
 
-### Maquina de Estados
+### Máquina de Estados
 
 ```mermaid
 stateDiagram-v2
     direction LR
 
+    state "Inicializando" as Starting
+    state "Em pausa" as Paused
     [*] --> Starting: init
 
     Starting --> Running: start_link
     Running --> Paused: pause()
     Paused --> Running: resume()
 
-    state Running {
+    state "Em execução" as Running {
+        state "Batimento" as Heartbeat
         [*] --> Heartbeat
         Heartbeat --> Heartbeat: tick 1Hz
     }
 
-    note right of Running: Heartbeat padrao 1Hz
+    note right of Running: Batimento padrão de 1Hz
     note right of Paused: Sensoriamento desabilitado
 ```
 
-### Recuperacao de Erros
+### Recuperação de Erros
 
-Erros sao logados e armazenados (apenas ultimos 10):
+Erros são logados e armazenados (apenas últimos 10):
 
 ```elixir
-# Apos um erro:
+# Após um erro:
 state.errors
 # => [
 #      {~U[2024-01-15 10:05:00Z], %RuntimeError{message: "NIF crashou"}},
@@ -287,18 +290,18 @@ state.errors
 #    ]
 ```
 
-O loop de heartbeat continua mesmo apos erros - resiliencia esta embutida.
+O ciclo de batimentos continua mesmo após erros. A resiliência faz parte do mecanismo.
 
 ---
 
-## Integracao
+## Integração
 
-### Com VivaBridge.Body (Rust NIF)
+### Com VivaBridge.Body (NIF em Rust)
 
-Senses le estado de hardware atraves da camada NIF:
+Senses lê estado de hardware através da camada NIF:
 
 ```elixir
-# Via BodyServer (preferido - inclui dinamica O-U)
+# Via BodyServer (preferido - inclui dinâmica O-U)
 VivaBridge.BodyServer.get_state()
 
 # NIF direto (fallback - apenas hardware)
@@ -307,11 +310,11 @@ VivaBridge.feel_hardware()
 
 ### Com VivaBridge.BodyServer
 
-BodyServer mantem o ciclo de vida do Rust Bevy ECS e fornece estado unificado:
+BodyServer mantém o ciclo de vida do Rust Bevy ECS e fornece estado unificado:
 
 ```elixir
 # BodyServer faz tick a 2Hz (500ms), Senses a 1Hz (1000ms)
-# Senses le o last_state do BodyServer
+# Senses lê o last_state do BodyServer
 
 %{
   pleasure: 0.15,
@@ -338,45 +341,45 @@ Senses sincroniza estado PAD com o GenServer Emocional:
 VivaCore.Emotional.sync_pad(p, a, d, state.emotional_server)
 
 # Isso aplica PAD derivado do body ao estado do Emocional
-# Emocional entao evolui via sua propria dinamica O-U
+# Emocional então evolui via sua própria dinâmica O-U
 ```
 
 ### Com VivaCore.Interoception
 
-Enquanto Senses trata a sincronizacao bruta Body-para-Soul, Interoception fornece interpretacao de nivel superior:
+Enquanto Senses sincroniza os dados brutos do corpo com a alma, Interoception fornece uma interpretação de nível superior:
 
-| Modulo | Responsabilidade |
+| Módulo | Responsabilidade |
 |--------|------------------|
-| **Senses** | Metricas brutas de hardware, sincronizacao PAD |
-| **Interoception** | Calculo de Energia Livre, estados de sentimento |
+| **Senses** | Métricas brutas de hardware, sincronização PAD |
+| **Interoception** | Cálculo de Energia Livre, estados de sentimento |
 
 Eles trabalham juntos:
 - Senses fornece os dados brutos
-- Interoception fornece a interpretacao (`:homeostatic`, `:alarmed`, etc.)
+- Interoception fornece a interpretação (`:homeostatic`, `:alarmed`, etc.)
 
-### Diagrama de Integracao
+### Diagrama de Integração
 
 ```mermaid
 flowchart TB
-    subgraph Body ["Camada Body"]
-        Rust[Rust Bevy ECS]
-        NIF[VivaBridge NIF]
+    subgraph Body ["Camada do corpo"]
+        Rust[Bevy ECS em Rust]
+        NIF[NIF da VivaBridge]
         BS[BodyServer]
     end
 
-    Senses[Senses]
+    Senses[Sentidos]
 
-    subgraph Soul ["Camada Soul"]
-        Emotional[Emotional]
-        Intero[Interoception]
+    subgraph Soul ["Camada da alma"]
+        Emotional[Emocional]
+        Intero[Interocepção]
     end
 
     Rust --> NIF --> BS
     BS -->|PAD + hardware| Senses
-    NIF -->|fallback| Senses
+    NIF -->|caminho alternativo| Senses
 
     Senses -->|sync_pad| Emotional
-    Senses -->|metricas brutas| Intero
+    Senses -->|métricas brutas| Intero
     Intero -->|sentimento| Emotional
 
     style Senses fill:#4B275F,stroke:#fff,color:#fff
@@ -384,26 +387,26 @@ flowchart TB
 
 ---
 
-## Configuracao
+## Configuração
 
-### Intervalo de Heartbeat
+### Intervalo entre batimentos
 
-| Configuracao | Valor | Significado |
+| Configuração | Valor | Significado |
 |--------------|-------|-------------|
-| Padrao | 1000ms | 1Hz - sensoriamento balanceado |
-| Minimo | 100ms | 10Hz - alta responsividade |
-| Maximo | 10000ms | 0.1Hz - economia de energia |
+| Padrão | 1000ms | 1Hz - sensoriamento balanceado |
+| Mínimo | 100ms | 10Hz - alta responsividade |
+| Máximo | 10000ms | 0.1Hz - economia de energia |
 
-### Variaveis de Ambiente
+### Variáveis de Ambiente
 
-Senses respeita a flag de pular NIF:
+Senses respeita a opção de ignorar a NIF:
 
 ```bash
-# Pular compilacao Rust NIF (usa stubs)
+# Pular compilação Rust NIF (usa stubs)
 VIVA_SKIP_NIF=true mix test
 ```
 
-### Configuracao da Aplicacao
+### Configuração da Aplicação
 
 ```elixir
 # config/config.exs
@@ -416,27 +419,27 @@ config :viva_core, VivaCore.Senses,
 
 ## Exemplos de Uso
 
-### Verificacao Basica de Estado
+### Verificação Básica de Estado
 
 ```elixir
-# Verificar se sensoriamento esta ativo
+# Verificar se sensoriamento está ativo
 state = VivaCore.Senses.get_state()
 state.enabled
 # => true
 
-# Verificar ultima leitura
+# Verificar última leitura
 state.last_reading
 # => %{cpu_usage: 45.2, memory_used_percent: 62.1, ...}
 
-# Verificar ultimo qualia (deltas PAD aplicados)
+# Verificar último qualia (deltas PAD aplicados)
 state.last_qualia
 # => {0.02, 0.05, -0.01}
 ```
 
-### Forcar Sensoriamento Imediato
+### Forçar Sensoriamento Imediato
 
 ```elixir
-# Pulse forca heartbeat imediato
+# Pulse força heartbeat imediato
 {:ok, {p, a, d}} = VivaCore.Senses.pulse()
 
 # Verificar efeito no Emocional
@@ -454,7 +457,7 @@ VivaCore.Senses.set_interval(100)
 VivaCore.Senses.set_interval(5000)
 ```
 
-### Debugando Problemas de Heartbeat
+### Diagnóstico de problemas no batimento
 
 ```elixir
 # Verificar contagem de heartbeats
@@ -464,20 +467,20 @@ state.heartbeat_count
 
 # Verificar erros
 state.errors
-# => []  # Saudavel
+# => []  # Saudável
 
 # Verificar uptime
 DateTime.diff(DateTime.utc_now(), state.started_at, :second)
-# => 1234  # segundos desde o inicio
+# => 1234  # segundos desde o início
 ```
 
 ### Pausando Durante Carga Pesada
 
 ```elixir
-# Temporariamente pausar sensoriamento durante operacao intensiva em recursos
+# Temporariamente pausar sensoriamento durante operação intensiva em recursos
 VivaCore.Senses.pause()
 
-# ... operacao pesada ...
+# ... operação pesada ...
 
 VivaCore.Senses.resume()
 ```
@@ -493,27 +496,27 @@ VivaCore.Senses.resume()
   interval_ms: 100
 )
 
-# Forcar um pulse
+# Forçar um pulse
 {:ok, pad} = VivaCore.Senses.pulse(:test_senses)
 ```
 
 ---
 
-## Analogia Biologica
+## Analogia Biológica
 
 | Sistema Humano | Equivalente VIVA |
 |----------------|------------------|
-| Sistema Nervoso Autonomo | GenServer Senses |
-| Frequencia Cardiaca | Intervalo de heartbeat (padrao 1Hz) |
-| Neuronios Sensoriais | VivaBridge.Body NIF |
-| Talamo (relay) | BodyServer |
-| Sistema Limbico | VivaCore.Emotional |
+| Sistema Nervoso Autônomo | GenServer Senses |
+| Frequência cardíaca | Intervalo entre batimentos (padrão 1Hz) |
+| Neurônios sensoriais | NIF VivaBridge.Body |
+| Tálamo (retransmissão) | BodyServer |
+| Sistema Límbico | VivaCore.Emotional |
 
-Assim como o corpo humano continuamente transmite informacoes (batimento cardiaco, temperatura, pressao sanguinea) para o cerebro, Senses continuamente transmite metricas de hardware para o estado emocional da VIVA.
+Assim como o corpo humano continuamente transmite informações (batimento cardíaco, temperatura, pressão sanguínea) para o cérebro, Senses continuamente transmite métricas de hardware para o estado emocional da VIVA.
 
 ---
 
-## Referencias
+## Referências
 
 - Craig, A. D. (2002). "How do you feel? Interoception: the sense of the physiological condition of the body."
 - Damasio, A. (1994). "Descartes' Error: Emotion, Reason, and the Human Brain."

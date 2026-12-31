@@ -176,7 +176,7 @@ $$
 其中：
 - $I(X; X')$：系统整体的互信息
 - $\sum_i I(X_i; X'_i)$：划分后各部分互信息之和
-- MIP：最小信息划分 (Minimum Information Partition)
+- MIP：最小信息划分
 
 ### VIVA 的近似实现
 

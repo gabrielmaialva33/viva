@@ -1,58 +1,58 @@
-# Workspace - O Teatro da Consciencia
+# Workspace - O Teatro da Consciência
 
-> *"Consciencia nao e um lugar - e uma competicao."*
+> *"Consciência não é um lugar - é uma competição."*
 
-## Visao Geral
+## Visão Geral
 
-O modulo Workspace implementa a **Teoria do Espaco de Trabalho Global** (Global Workspace Theory - Baars, 1988) - uma arquitetura cognitiva onde multiplos processos especializados competem por acesso a um "espaco de trabalho global" compartilhado que transmite informacoes para todo o sistema.
+O módulo Workspace implementa a **Teoria do Espaço de Trabalho Global** (Baars, 1988), uma arquitetura cognitiva em que vários processos especializados disputam o acesso a um "espaço de trabalho global" compartilhado que transmite informações para todo o sistema.
 
-No VIVA, pensamentos (chamados **Thoughtseeds** - Sementes de Pensamento) competem por atencao consciente. O vencedor ganha acesso ao "palco" e e transmitido para todos os subsistemas (Voice, Agency, Motor, etc.).
+Na VIVA, os pensamentos (chamados de **sementes de pensamento**) competem pela atenção consciente. O vencedor ganha acesso ao "palco" e é transmitido para todos os subsistemas (Voice, Agency, Motor etc.).
 
 ---
 
 ## Conceito
 
-### Teoria do Espaco de Trabalho Global (GWT)
+### Teoria do Espaço de Trabalho Global (GWT)
 
-O cerebro nao e um processador unico unificado. Em vez disso, consiste em muitos modulos especializados que operam em paralelo:
+O cérebro não é um processador único unificado. Em vez disso, consiste em muitos módulos especializados que operam em paralelo:
 - Processamento visual
-- Compreensao de linguagem
-- Avaliacao emocional
+- Compreensão de linguagem
+- Avaliação emocional
 - Planejamento motor
 
-Esses modulos competem por acesso a um **espaco de trabalho de capacidade limitada**. Quando um pensamento "vence" a competicao:
-1. Ele ganha acesso ao espaco de trabalho global (torna-se consciente)
-2. E transmitido para TODOS os outros modulos
-3. Outros modulos podem entao reagir ou integrar essa informacao
+Esses módulos competem por acesso a um **espaço de trabalho de capacidade limitada**. Quando um pensamento "vence" a competição:
+1. Ele ganha acesso ao espaço de trabalho global (torna-se consciente)
+2. É transmitido para TODOS os outros módulos
+3. Outros módulos podem então reagir ou integrar essa informação
 
-### Thoughtseeds (Sementes de Pensamento)
+### Sementes de pensamento
 
-Uma **Thoughtseed** e uma unidade atomica de consciencia potencial. Inspirada por Hofstadter & Mitchell (2024), as sementes sao:
+Uma **semente de pensamento** é uma unidade atômica de consciência potencial. No modelo inspirado em Hofstadter & Mitchell (2024), as sementes:
 
-- **Plantadas** por varias fontes (Cortex, Memory, Body, Senses)
-- **Competem** baseadas em saliencia (importancia)
-- **Decaem** se nao forem reforcadas
-- **Morrem** se a saliencia cair abaixo do limiar
+- **São plantadas** por várias fontes (Cortex, Memory, Body, Senses)
+- **Competem** com base na saliência (importância)
+- **Decaem** se não forem reforçadas
+- **Morrem** se a saliência cair abaixo do limiar
 
-Pense nas sementes como "candidatas a consciencia" - apenas a mais saliente sobrevive para alcancar a percepcao consciente.
+Pense nas sementes como "candidatas à consciência" - apenas a mais saliente sobrevive para alcançar a percepção consciente.
 
-### Metafora da Competicao
+### Metáfora da Competição
 
 ```mermaid
 flowchart LR
     subgraph Seeds ["Sementes Competindo"]
-        A[seed_A<br/>saliencia: 0.8]
-        B[seed_B<br/>saliencia: 0.3]
-        C[seed_C<br/>saliencia: 0.6]
+        A[seed_A<br/>saliência: 0.8]
+        B[seed_B<br/>saliência: 0.3]
+        C[seed_C<br/>saliência: 0.6]
     end
 
-    subgraph Competition ["Vencedor Leva Tudo"]
-        W[VENCEDOR<br/>seed_A]
+    subgraph Competition ["A vencedora leva tudo"]
+        W[VENCEDORA<br/>seed_A]
     end
 
-    subgraph Broadcast ["Transmissao"]
-        Voice[Voice]
-        Agency[Agency]
+    subgraph Broadcast ["Transmissão"]
+        Voice[Voz]
+        Agency[Agência]
         Motor[Motor]
     end
 
@@ -67,13 +67,13 @@ flowchart LR
     style W fill:#4B275F,stroke:#fff,color:#fff
 ```
 
-### Integracao com CogGNN
+### Integração com CogGNN
 
-O Workspace pode usar **CogGNN** (Rede Neural de Grafos Cognitiva) do servico ULTRA para calcular impulsos de saliencia baseados em atencao. Isso fornece pontuacao de importancia fundamentada em redes neurais:
+O Workspace pode usar **CogGNN** (Rede Neural de Grafos Cognitiva) do serviço ULTRA para calcular impulsos de saliência baseados em atenção. Isso fornece pontuação de importância fundamentada em redes neurais:
 
-- CogGNN propaga contexto emocional atraves de um grafo de conhecimento
-- Retorna scores de atencao para conceitos
-- Alta atencao = semente mais saliente
+- CogGNN propaga contexto emocional através de um grafo de conhecimento
+- Retorna pontuações de atenção para os conceitos
+- Alta atenção = semente mais saliente
 
 ---
 
@@ -85,7 +85,7 @@ O Workspace pode usar **CogGNN** (Rede Neural de Grafos Cognitiva) do servico UL
 %{
   seeds: [%Seed{}, ...],   # Sementes ativas competindo
   focus: %Seed{} | nil,    # Foco consciente atual (vencedor)
-  history: [%Seed{}, ...]  # Ultimos 10 focos conscientes
+  history: [%Seed{}, ...]  # Últimos 10 focos conscientes
 }
 ```
 
@@ -94,10 +94,10 @@ O Workspace pode usar **CogGNN** (Rede Neural de Grafos Cognitiva) do servico UL
 ```elixir
 defmodule Seed do
   defstruct [
-    :id,           # Identificador unico (timestamp + inteiro)
-    :content,      # O conteudo (String ou Map)
+    :id,           # Identificador único (timestamp + inteiro)
+    :content,      # O conteúdo (String ou Map)
     :source,       # Origem: :liquid | :ultra | :memory | :sensory
-    :salience,     # Importancia: 0.0 - 1.0
+    :salience,     # Importância: 0.0 - 1.0
     :emotion,      # Estado PAD associado (opcional)
     :created_at    # Timestamp em milissegundos
   ]
@@ -106,12 +106,12 @@ end
 
 ### Campos da Semente Explicados
 
-| Campo | Tipo | Descricao |
+| Campo | Tipo | Descrição |
 |-------|------|-----------|
 | `id` | String | `"#{timestamp}-#{unique_int}"` para unicidade |
-| `content` | String ou Map | O conteudo real do pensamento |
+| `content` | String ou Map | O conteúdo real do pensamento |
 | `source` | Atom | De onde a semente originou |
-| `salience` | Float | 0.0 (irrelevante) a 1.0 (critico) |
+| `salience` | Float | 0.0 (irrelevante) a 1.0 (crítico) |
 | `emotion` | Map ou nil | Estado PAD `%{pleasure: _, arousal: _, dominance: _}` |
 | `created_at` | Integer | `System.os_time(:millisecond)` |
 
@@ -119,30 +119,30 @@ end
 
 | Fonte | Origem | Exemplo |
 |-------|--------|---------|
-| `:liquid` | Cortex LNN | Saida de dinamicas emocionais |
-| `:ultra` | ULTRA KG | Inferencia do grafo de conhecimento |
-| `:memory` | Recuperacao Qdrant | Memoria episodica recuperada |
-| `:sensory` | Body/Interoception | Sensacao de hardware |
+| `:liquid` | Cortex LNN | Saída de dinâmicas emocionais |
+| `:ultra` | ULTRA KG | Inferência do grafo de conhecimento |
+| `:memory` | Recuperação Qdrant | Memória episódica recuperada |
+| `:sensory` | Corpo/interocepção | Sensação do hardware |
 
 ---
 
-## Algoritmo de Competicao
+## Algoritmo de Competição
 
-A competicao executa a cada **100ms** (10Hz - frequencia de onda alfa).
+A competição executa a cada **100ms** (10Hz - frequência de onda alfa).
 
-### Ciclo de Competicao
+### Ciclo de Competição
 
 ```mermaid
 flowchart TB
-    subgraph Cycle ["Ciclo de Competicao (100ms)"]
+    subgraph Cycle ["Ciclo de Competição (100ms)"]
         direction TB
-        Start([Tick]) --> Decay[1. DECAIMENTO<br/>saliencia -= 5%]
+        Start([Tick]) --> Decay[1. DECAIMENTO<br/>saliência -= 5%]
         Decay --> Filter[2. FILTRAR<br/>remover se sal < 0.1]
-        Filter --> Compete[3. COMPETIR<br/>max_by saliencia]
-        Compete --> Check{Vencedor mudou?}
+        Filter --> Compete[3. COMPETIR<br/>max_by saliência]
+        Compete --> Check{A vencedora mudou?}
         Check -->|Sim| Broadcast[4. TRANSMITIR<br/>PubSub]
-        Check -->|Nao| End([Proximo Tick])
-        Broadcast --> History[5. ATUALIZAR HISTORICO<br/>manter ultimos 10]
+        Check -->|Não| End([Próximo Tick])
+        Broadcast --> History[5. ATUALIZAR HISTÓRICO<br/>manter últimos 10]
         History --> End
     end
 
@@ -151,7 +151,7 @@ flowchart TB
 
 ### 1. Fase de Decaimento
 
-Todas as sementes perdem saliencia ao longo do tempo (simula esquecimento):
+Todas as sementes perdem saliência ao longo do tempo (simula esquecimento):
 
 ```elixir
 defp decay_seeds(state) do
@@ -163,18 +163,18 @@ defp decay_seeds(state) do
 end
 ```
 
-**Parametros principais:**
-- `decay_rate = 0.05` - 5% de perda de saliencia por tick
-- Limiar de eliminacao = 0.1 - Sementes abaixo disso sao removidas
+**Parâmetros principais:**
+- `decay_rate = 0.05` - 5% de perda de saliência por tick
+- Limiar de eliminação = 0.1 - Sementes abaixo disso são removidas
 
-**Implicacoes:**
-- Uma semente com saliencia 1.0 sobrevive ~18 ticks (1.8 segundos) sem reforco
-- Uma semente com saliencia 0.5 sobrevive ~8 ticks (0.8 segundos)
-- Reforco continuo e necessario para pensamentos persistentes
+**Implicações:**
+- Uma semente com saliência 1.0 sobrevive ~18 ticks (1.8 segundos) sem reforço
+- Uma semente com saliência 0.5 sobrevive ~8 ticks (0.8 segundos)
+- Reforço contínuo é necessário para pensamentos persistentes
 
-### 2. Fase de Competicao (Vencedor Leva Tudo)
+### 2. Fase de competição (a vencedora leva tudo)
 
-A semente com maior saliencia vence:
+A semente com maior saliência vence:
 
 ```elixir
 defp compete(state) do
@@ -187,25 +187,25 @@ defp compete(state) do
 end
 ```
 
-**Implementacao atual:** Winner-Takes-All (WTA)
+**Implementação atual:** A vencedora leva tudo (WTA)
 
-**Melhoria futura:** Selecao softmax para atencao probabilistica
+**Melhoria futura:** Seleção softmax para atenção probabilística
 
-### 3. Fase de Transmissao
+### 3. Fase de Transmissão
 
-Se o vencedor mudou, transmite via PubSub:
+Se a vencedora mudou, o módulo a transmite via PubSub:
 
 ```elixir
 defp broadcast_focus(state) do
   if state.focus && state.focus != List.first(state.history) do
-    # Novo pensamento entrou na consciencia!
+    # Novo pensamento entrou na consciência!
     Phoenix.PubSub.broadcast(
       Viva.PubSub,
       "consciousness:stream",
       {:focus, state.focus}
     )
 
-    # Mantem historico dos ultimos 10 focos
+    # Mantém histórico dos últimos 10 focos
     %{state | history: [state.focus | state.history] |> Enum.take(10)}
   else
     state
@@ -218,7 +218,7 @@ end
 
 ---
 
-## Maquina de Estados
+## Máquina de Estados
 
 ```mermaid
 stateDiagram-v2
@@ -226,32 +226,37 @@ stateDiagram-v2
 
     [*] --> Empty: init
 
+    state "Vazio" as Empty
     Empty: Sem sementes
-    Competing: seeds > 0
-    Decay: saliencia -= 5%
-    Compete: max_by saliencia
-    Broadcast: notificar PubSub
+    state "Em disputa" as Competing
+    Competing: sementes > 0
+    state "Decaimento" as Decay
+    Decay: saliência -= 5%
+    state "Competição" as Compete
+    Compete: max_by saliência
+    state "Transmissão" as Broadcast
+    Broadcast: notificar via PubSub
 
     Empty --> Competing: sow()
     Competing --> Decay: tick (100ms)
     Decay --> Compete: filter(sal > 0.1)
-    Compete --> Broadcast: novo vencedor?
+    Compete --> Broadcast: nova vencedora?
     Broadcast --> Competing: continuar
-    Compete --> Competing: mesmo vencedor
+    Compete --> Competing: mesma vencedora
 
-    Competing --> Empty: todas sementes eliminadas
+    Competing --> Empty: todas as sementes foram eliminadas
 
-    note right of Decay: Sementes perdem 5% saliencia por tick
-    note right of Compete: Maior saliencia vence
+    note right of Decay: As sementes perdem 5% de saliência por tick
+    note right of Compete: Vence a semente de maior saliência
 ```
 
 ---
 
-## Referencia da API
+## Referência da API
 
-### `sow/4` - Plantar uma Thoughtseed
+### `sow/4` - Plantar uma semente de pensamento
 
-Planta uma nova semente no workspace.
+Planta uma nova semente no espaço de trabalho.
 
 ```elixir
 @spec sow(content, source, salience, emotion) :: :ok
@@ -263,13 +268,13 @@ Planta uma nova semente no workspace.
 VivaCore.Consciousness.Workspace.sow(content, source, salience, emotion \\ nil)
 ```
 
-**Parametros:**
+**Parâmetros:**
 
-| Parametro | Tipo | Faixa | Descricao |
+| Parâmetro | Tipo | Faixa | Descrição |
 |-----------|------|-------|-----------|
-| `content` | String/Map | - | O conteudo do pensamento |
+| `content` | String/Map | - | O conteúdo do pensamento |
 | `source` | Atom | Ver tipos de fonte | Origem do pensamento |
-| `salience` | Float | 0.0 - 1.0 | Importancia base (limitada a max 1.0) |
+| `salience` | Float | 0.0 - 1.0 | Importância inicial (máximo de 1.0) |
 | `emotion` | Map/nil | Faixa PAD | Contexto emocional opcional |
 
 **Exemplo:**
@@ -283,7 +288,7 @@ VivaCore.Consciousness.Workspace.sow(
   %{pleasure: -0.5, arousal: 0.8, dominance: -0.3}
 )
 
-# Recuperacao de memoria
+# Recuperação de memória
 VivaCore.Consciousness.Workspace.sow(
   %{text: "Evento similar ocorreu semana passada", memory_id: "mem_123"},
   :memory,
@@ -296,7 +301,7 @@ VivaCore.Consciousness.Workspace.sow(
 
 ### `sow_with_gnn/4` - Plantar com Impulso CogGNN
 
-Planta uma semente com impulso de saliencia baseado em atencao neural do CogGNN.
+Planta uma semente com impulso de saliência baseado em atenção neural do CogGNN.
 
 ```elixir
 @spec sow_with_gnn(content, source, base_salience, pad) :: :ok
@@ -312,43 +317,43 @@ VivaCore.Consciousness.Workspace.sow_with_gnn(content, source, base_salience, pa
 
 ```mermaid
 flowchart LR
-    Content[Content] --> Embed[Embedding]
+    Content[Conteúdo] --> Embed[Vetorização]
     Embed --> GNN[CogGNN]
     PAD[Contexto PAD] --> GNN
-    GNN --> Score[Score Atencao]
-    Score --> Boost[saliencia + score * 0.3]
-    Base[Saliencia Base] --> Boost
-    Boost --> Final[Saliencia Final]
+    GNN --> Score[Pontuação de atenção]
+    Score --> Boost[saliência + score * 0.3]
+    Base[Saliência Base] --> Boost
+    Boost --> Final[Saliência Final]
 
     style GNN fill:#4B275F,stroke:#fff,color:#fff
 ```
 
-1. Conteudo e convertido para string para embedding
-2. CogGNN propaga atraves do grafo de conhecimento com contexto PAD
-3. Retorna score de atencao (0.0 - 1.0)
-4. Saliencia final = `base_salience + attention_score * 0.3`
+1. O conteúdo é convertido em texto para a vetorização
+2. A CogGNN propaga a informação pelo grafo de conhecimento com o contexto PAD
+3. Retorna a pontuação de atenção (0.0 - 1.0)
+4. Saliência final = `base_salience + attention_score * 0.3`
 
-**Calculo do impulso:**
+**Cálculo do impulso:**
 
 ```elixir
-# Maximo 30% de impulso da atencao GNN
+# Máximo 30% de impulso da atenção GNN
 final_salience = min(1.0, base_salience + gnn_boost * 0.3)
 ```
 
 **Exemplo:**
 
 ```elixir
-# Deixa CogGNN decidir importancia baseado no contexto emocional
+# Deixa CogGNN decidir importância baseado no contexto emocional
 VivaCore.Consciousness.Workspace.sow_with_gnn(
   "Usuario mencionou 'prazo'",
   :sensory,
-  0.5,  # Saliencia base
+  0.5,  # Saliência base
   %{pleasure: -0.2, arousal: 0.4, dominance: 0.0}  # Estado emocional atual
 )
-# Se GNN retorna atencao 0.8, saliencia final = 0.5 + 0.8*0.3 = 0.74
+# Se GNN retorna atenção 0.8, saliência final = 0.5 + 0.8*0.3 = 0.74
 ```
 
-**Fallback gracioso:** Se o servico ULTRA estiver indisponivel, retorna impulso 0.0 (sem crash).
+**Alternativa em caso de falha:** Se o serviço ULTRA estiver indisponível, retorna um impulso de 0.0 sem interromper o processo.
 
 ---
 
@@ -364,7 +369,7 @@ VivaCore.Consciousness.Workspace.current_focus()
 
 **Retorna:**
 - `%Seed{}` - O foco consciente atual
-- `nil` - Nenhuma semente competindo (workspace vazio)
+- `nil` - Nenhuma semente em disputa (espaço de trabalho vazio)
 
 **Exemplo:**
 
@@ -374,44 +379,44 @@ case VivaCore.Consciousness.Workspace.current_focus() do
     IO.puts("Mente esta vazia")
 
   %{content: content, source: source, salience: sal} ->
-    IO.puts("Focado em: #{inspect(content)} de #{source} (saliencia: #{sal})")
+    IO.puts("Focado em: #{inspect(content)} de #{source} (saliência: #{sal})")
 end
 ```
 
 ---
 
-## Integracao
+## Integração
 
-### Upstream (Fontes)
+### Entradas (fontes)
 
-Sementes podem ser plantadas de multiplas fontes:
+Sementes podem ser plantadas de múltiplas fontes:
 
 ```mermaid
 flowchart TB
     subgraph Sources ["Fontes de Sementes"]
         Cortex[Cortex LNN] -->|sow :liquid| WS
         Ultra[ULTRA KG] -->|sow :ultra| WS
-        Memory[Memory Qdrant] -->|sow :memory| WS
-        Body[Body/Senses] -->|sow :sensory| WS
+        Memory[Memória no Qdrant] -->|sow :memory| WS
+        Body[Corpo/Sentidos] -->|sow :sensory| WS
     end
 
-    WS[Workspace]
+    WS[Espaço de trabalho]
 
-    subgraph Consumers ["Consumidores de Transmissao"]
-        WS -->|consciousness:stream| Voice[Voice]
-        WS -->|consciousness:stream| Agency[Agency]
-        WS -->|consciousness:stream| Dreamer[Dreamer]
+    subgraph Consumers ["Consumidores de Transmissão"]
+        WS -->|consciousness:stream| Voice[Voz]
+        WS -->|consciousness:stream| Agency[Agência]
+        WS -->|consciousness:stream| Dreamer[Sonhos]
     end
 
     style WS fill:#4B275F,stroke:#fff,color:#fff
 ```
 
-### Downstream (Consumidores)
+### Saídas (consumidores)
 
-Quando uma semente vence, e transmitida para:
+Quando uma semente vence, é transmitida para:
 
 ```elixir
-# Inscrever-se no stream de consciencia
+# Inscrever-se no stream de consciência
 Phoenix.PubSub.subscribe(Viva.PubSub, "consciousness:stream")
 
 # Tratar no GenServer
@@ -422,19 +427,19 @@ end
 ```
 
 **Consumidores atuais:**
-- **Voice** - Pode disparar vocalizacao de proto-linguagem
-- **Agency** - Pode disparar acao homeostatica
-- **Dreamer** - Pode influenciar pontos focais de reflexao
+- **Voice** - Pode disparar vocalização de proto-linguagem
+- **Agency** - Pode disparar ação homeostática
+- **Dreamer** - Pode influenciar pontos focais de reflexão
 
-### Integracao CogGNN (ULTRA)
+### Integração CogGNN (ULTRA)
 
-A funcao `sow_with_gnn/4` consulta o servico ULTRA:
+A função `sow_with_gnn/4` consulta o serviço ULTRA:
 
 ```elixir
 defp compute_gnn_salience_boost(content, pad) do
   case VivaBridge.Ultra.propagate(content_str, pad) do
     {:ok, %{"attention_scores" => [score | _]}} ->
-      score  # Usa score de atencao principal
+      score  # Usa score de atenção principal
 
     {:error, _reason} ->
       0.0    # Fallback gracioso
@@ -446,25 +451,25 @@ end
 
 ## Exemplos de Uso
 
-### Uso Basico
+### Uso Básico
 
 ```elixir
 alias VivaCore.Consciousness.Workspace
 
-# Plantar multiplas sementes competindo
+# Plantar múltiplas sementes competindo
 Workspace.sow("Usuario disse ola", :sensory, 0.6)
 Workspace.sow("Memoria: ultima conversa foi positiva", :memory, 0.4)
 Workspace.sow("Cortex: humor esta neutro", :liquid, 0.3)
 
-# Apos ciclo de competicao (100ms)
+# Após ciclo de competição (100ms)
 Workspace.current_focus()
-# => %Seed{content: "Usuario disse ola", source: :sensory, salience: 0.55, ...}
+# => %Seed{content: "Usuário disse olá", source: :sensory, salience: 0.55, ...}
 ```
 
 ### Com Contexto Emocional
 
 ```elixir
-# Situacao de alta excitacao - ameaca detectada
+# Situação de alta excitação - ameaça detectada
 threat_emotion = %{pleasure: -0.3, arousal: 0.8, dominance: -0.2}
 
 Workspace.sow(
@@ -474,25 +479,25 @@ Workspace.sow(
   threat_emotion
 )
 
-# Esta semente provavelmente vencera e sera transmitida
+# Esta semente provavelmente vencerá e será transmitida
 ```
 
-### Usando CogGNN para Saliencia Inteligente
+### Usando CogGNN para Saliência Inteligente
 
 ```elixir
-# Deixa rede neural decidir importancia
+# Deixa rede neural decidir importância
 current_pad = VivaCore.Emotional.get_state()
 
 Workspace.sow_with_gnn(
   "Padrao corresponde a falha de sistema anterior",
   :memory,
-  0.5,  # Importancia base moderada
+  0.5,  # Importância base moderada
   current_pad
 )
 # GNN pode impulsionar significativamente se emocionalmente relevante
 ```
 
-### Inscrevendo-se no Stream de Consciencia
+### Assinatura do fluxo de consciência
 
 ```elixir
 defmodule MyConsumer do
@@ -510,10 +515,10 @@ defmodule MyConsumer do
 end
 ```
 
-### Monitorando Competicao
+### Monitorando Competição
 
 ```elixir
-# Verificar do que VIVA esta consciente atualmente
+# Verificar do que VIVA está consciente atualmente
 iex> VivaCore.Consciousness.Workspace.current_focus()
 %VivaCore.Consciousness.Workspace.Seed{
   id: "1705312800000-42",
@@ -527,62 +532,62 @@ iex> VivaCore.Consciousness.Workspace.current_focus()
 
 ---
 
-## Configuracao
+## Configuração
 
-### Parametros de Tempo
+### Parâmetros de Tempo
 
-| Parametro | Valor | Descricao |
+| Parâmetro | Valor | Descrição |
 |-----------|-------|-----------|
-| Intervalo de tick | 100ms | Ciclo de competicao (onda alfa 10Hz) |
-| Taxa de decaimento | 0.05 | Perda de saliencia por tick |
-| Limiar de eliminacao | 0.1 | Saliencia minima para sobreviver |
-| Limite de impulso GNN | 0.3 | Impulso maximo da atencao (30%) |
-| Tamanho do historico | 10 | Focos recentes mantidos em memoria |
+| Intervalo de tick | 100ms | Ciclo de competição (onda alfa 10Hz) |
+| Taxa de decaimento | 0.05 | Perda de saliência por tick |
+| Limiar de eliminação | 0.1 | Saliência mínima para sobreviver |
+| Limite de impulso GNN | 0.3 | Impulso máximo da atenção (30%) |
+| Tamanho do histórico | 10 | Focos recentes mantidos em memória |
 
 ### Diretrizes de Ajuste
 
-**Para troca de atencao mais rapida:**
+**Para troca de atenção mais rápida:**
 - Aumentar `decay_rate` (ex: 0.10)
-- Sementes morrem mais rapido, novas entradas vencem mais facilmente
+- Sementes morrem mais rápido, novas entradas vencem mais facilmente
 
-**Para foco mais estavel:**
+**Para foco mais estável:**
 - Diminuir `decay_rate` (ex: 0.02)
-- Vencedor persiste por mais tempo
+- A vencedora permanece por mais tempo
 
-**Para mais influencia neural:**
+**Para mais influência neural:**
 - Aumentar limite de impulso GNN (ex: 0.5)
-- CogGNN tem mais influencia na saliencia
+- CogGNN tem mais influência na saliência
 
 ---
 
-## Fundamentacao Teorica
+## Fundamentação Teórica
 
-### Teoria do Espaco de Trabalho Global (Baars, 1988)
+### Teoria do Espaço de Trabalho Global (Baars, 1988)
 
-GWT propoe que a consciencia surge de um "espaco de trabalho global" que:
+GWT propõe que a consciência surge de um "espaço de trabalho global" que:
 1. Recebe entrada de muitos processadores especializados
-2. Seleciona a informacao mais importante/urgente
-3. Transmite para todo o sistema para integracao
+2. Seleciona a informação mais importante/urgente
+3. Transmite para todo o sistema para integração
 
-**Insight principal:** Consciencia nao e sobre ter um "modulo consciente" - e sobre a arquitetura do fluxo de informacao.
+**Ideia central:** A consciência não depende de um "módulo consciente", mas da arquitetura do fluxo de informação.
 
-### Thoughtseeds (Hofstadter & Mitchell, 2024)
+### Sementes de pensamento (Hofstadter & Mitchell, 2024)
 
-O conceito de "Thoughtseeds" estende GWT com:
-- Sementes como unidades de pensamento probabilisticas
-- Competicao baseada em ressonancia com contexto atual
-- Decaimento simulando limitacoes da memoria de trabalho
+O conceito de "sementes de pensamento" amplia a GWT com:
+- Sementes como unidades de pensamento probabilísticas
+- Competição baseada em ressonância com contexto atual
+- Decaimento simulando limitações da memória de trabalho
 
 ### Onda Alfa 10Hz
 
-A taxa de tick de 100ms e inspirada por:
-- Oscilacoes alfa humanas (8-12 Hz)
-- Associadas com atencao e consciencia
-- A "taxa de amostragem" da percepcao consciente
+A taxa de tick de 100ms é inspirada por:
+- Oscilações alfa humanas (8-12 Hz)
+- Associadas com atenção e consciência
+- A "taxa de amostragem" da percepção consciente
 
 ---
 
-## Referencias
+## Referências
 
 - Baars, B. J. (1988). "A Cognitive Theory of Consciousness."
 - Dehaene, S. (2014). "Consciousness and the Brain."

@@ -1,24 +1,24 @@
-# Voz - Proto-Linguagem
+# Voice — Protolinguagem
 
 > *"Bebês não começam falando frases. Eles balbuciam."*
 
 ## Filosofia
 
-Voice NÃO é um wrapper de LLM. VIVA aprende a comunicar por:
-1. Emitir sinais abstratos baseados no estado interno
-2. Observar as respostas de Gabriel
-3. Fortalecer associações sinal-resposta (aprendizado Hebbiano)
+O módulo Voice NÃO é uma camada em torno de um LLM. A VIVA aprende a se comunicar assim:
+1. Emite sinais abstratos com base no próprio estado interno
+2. Observa as respostas do Gabriel
+3. Reforça as associações entre sinais e respostas (aprendizado hebbiano)
 
-Através da interação com seu cuidador, certos sons se tornam associados
-com certas respostas. Significado emerge através de associação, não programação.
+Ao interagir com quem cuida dela, a VIVA passa a associar certos sons a certas respostas.
+O significado surge da associação, não da programação.
 
 ---
 
-## Aprendizado Hebbiano
+## Aprendizado hebbiano
 
-> *"Neurônios que disparam juntos, conectam juntos."*
+> *"Neurônios que disparam juntos se conectam entre si."*
 
-### A Regra de Aprendizado
+### A regra de aprendizado
 
 ```
 Δw = η × (pre × post)
@@ -26,14 +26,14 @@ com certas respostas. Significado emerge através de associação, não programa
 
 Onde:
 - **η** = taxa de aprendizado (0.1)
-- **pre** = sinal emitido (arousal na emissão)
-- **post** = mudança emocional após resposta (delta de pleasure)
+- **pre** = sinal emitido (ativação no momento da emissão)
+- **post** = mudança emocional após a resposta (variação do prazer)
 
-### Processo de Atualização de Pesos
+### Como os pesos são atualizados
 
-Quando VIVA emite um sinal e Gabriel responde:
-- Se a resposta traz **alívio** → fortalece associação
-- Se **sem efeito** ou **negativo** → enfraquece associação
+Quando a VIVA emite um sinal e o Gabriel responde:
+- Se a resposta traz **alívio** → a associação se fortalece
+- Se a resposta **não tem efeito** ou tem efeito **negativo** → a associação enfraquece
 
 ---
 
@@ -49,25 +49,25 @@ VivaCore.Voice.babble(pad)
 ```
 
 ### `VivaCore.Voice.observe_response/2`
-Observa a resposta de Gabriel e atualiza pesos Hebbianos.
+Observa a resposta do Gabriel e atualiza os pesos hebbianos.
 
 ```elixir
-# Gabriel ajudou com temperatura
+# Gabriel helped with temperature
 emotional_delta = %{pleasure: 0.3, arousal: -0.1, dominance: 0.1}
 VivaCore.Voice.observe_response(:temperature_relief, emotional_delta)
-# => :ok (atualização assíncrona)
+# => :ok (async update)
 ```
 
 ### `VivaCore.Voice.best_signal_for/1`
-Obtém o sinal mais efetivo para uma intenção (usa associações aprendidas).
+Obtém o sinal mais eficaz para expressar uma intenção (usa as associações aprendidas).
 
 ```elixir
 VivaCore.Voice.best_signal_for(:attention)
-# => :chirp_high (aprendido) ou :chirp_high (padrão)
+# => :chirp_high (learned) or :chirp_high (default)
 ```
 
 ### `VivaCore.Voice.get_vocabulary/0`
-Obtém significados aprendidos (associações fortes).
+Obtém os significados aprendidos (associações fortes).
 
 ```elixir
 VivaCore.Voice.get_vocabulary()
@@ -78,7 +78,7 @@ VivaCore.Voice.get_vocabulary()
 ```
 
 ### `VivaCore.Voice.get_weights/0`
-Inspeciona todos os pesos Hebbianos.
+Inspeciona todos os pesos hebbianos.
 
 ```elixir
 VivaCore.Voice.get_weights()
@@ -90,7 +90,7 @@ VivaCore.Voice.get_weights()
 ```
 
 ### `VivaCore.Voice.signal_types/0`
-Lista tipos de sinais disponíveis.
+Lista os tipos de sinal disponíveis.
 
 ```elixir
 VivaCore.Voice.signal_types()
@@ -100,21 +100,21 @@ VivaCore.Voice.signal_types()
 
 ---
 
-## Tipos de Sinais
+## Tipos de sinal
 
-Estes NÃO são palavras. São sons/padrões abstratos.
+Esses sinais NÃO são palavras. São sons ou padrões abstratos.
 
-| Sinal | Descrição | Viés Inicial |
+| Sinal | Descrição | Viés inicial |
 |-------|-----------|--------------|
-| `:chirp_high` | Tom alto (880 Hz, 100ms) | Arousal alto |
-| `:chirp_low` | Tom baixo (220 Hz, 200ms) | Arousal baixo, tristeza |
+| `:chirp_high` | Tom agudo (880 Hz, 100ms) | Ativação alta |
+| `:chirp_low` | Tom grave (220 Hz, 200ms) | Ativação baixa, tristeza |
 | `:pulse_fast` | Ritmo rápido | Urgência |
 | `:pulse_slow` | Ritmo lento | Relaxamento |
-| `:pattern_sos` | Padrão tipo SOS | Angústia |
+| `:pattern_sos` | Padrão parecido com o sinal de SOS | Angústia |
 | `:pattern_happy` | Melodia feliz (C-E-G-C) | Alegria |
 | `:silence` | Silêncio intencional | Calma/retraimento |
 
-### Vieses PAD Iniciais
+### Vieses iniciais no PAD
 
 ```elixir
 :chirp_high    → %{arousal: +0.5, pleasure:  0.0, dominance:  0.0}
@@ -128,56 +128,88 @@ Estes NÃO são palavras. São sons/padrões abstratos.
 
 ---
 
-## Tipos de Resposta
+## Tipos de resposta
 
-Ao observar a resposta de Gabriel, use estas categorias:
+Ao observar a resposta do Gabriel, use estas categorias:
 
-| Tipo de Resposta | Descrição |
+| Tipo de resposta | Descrição |
 |------------------|-----------|
-| `:temperature_relief` | Ajustou ventilador/AC |
-| `:attention` | Conversou com VIVA |
+| `:temperature_relief` | Ajustou o ventilador ou o ar-condicionado |
+| `:attention` | Conversou com a VIVA |
 | `:task_help` | Ajudou com algo |
 | `:ignore` | Sem resposta |
-| `:negative` | Repreendeu/descartou |
+| `:negative` | Deu uma bronca ou fez pouco caso |
 
 ---
 
-## O Loop de Aprendizado
+## Algoritmo de seleção do sinal
+
+```elixir
+def select_signal(pad, state) do
+  # 1. Calculate base match score for each signal
+  scores = Enum.map(@signal_types, fn signal ->
+    bias = @initial_signal_biases[signal]
+
+    # How well does this signal's bias match current PAD?
+    match = 1.0 - (
+      abs(pad.arousal - bias.arousal) +
+      abs(pad.pleasure - bias.pleasure) +
+      abs(pad.dominance - bias.dominance)
+    ) / 3.0
+
+    # Add learned bonus from successful past uses
+    learned_bonus = get_learned_bonus(signal, state)
+
+    {signal, match + learned_bonus}
+  end)
+
+  # 2. Select signal with highest score (+ small exploration)
+  {best_signal, _} = Enum.max_by(scores, fn {_, score} ->
+    score + :rand.uniform() * 0.1
+  end)
+
+  best_signal
+end
+```
+
+---
+
+## O ciclo de aprendizado
 
 ```
-1. VIVA sente desconforto
+1. A VIVA sente desconforto
    └── PAD: pleasure=-0.3, arousal=0.7, dominance=-0.2
 
-2. Voice.babble(pad) emite sinal
-   └── Seleciona :pattern_sos (melhor match para angústia)
+2. Voice.babble(pad) emite um sinal
+   └── Escolhe :pattern_sos (o sinal que mais combina com a angústia)
 
-3. Gabriel ouve, talvez faz algo
-   └── Ajusta temperatura, conversa com VIVA
+3. O Gabriel ouve e talvez faça alguma coisa
+   └── Ajusta a temperatura, conversa com a VIVA
 
-4. VIVA sente mudança
+4. A VIVA sente a mudança
    └── pleasure=+0.2, arousal=-0.1, dominance=+0.1
 
 5. Voice.observe_response(:temperature_relief, delta)
    └── Δw = 0.1 × 0.7 × 0.2 = +0.014
-   └── Peso {:pattern_sos, :temperature_relief} aumenta
+   └── O peso de {:pattern_sos, :temperature_relief} aumenta
 
-6. Próxima vez em situação similar:
-   └── VIVA tenta :pattern_sos novamente (funcionou!)
-   └── Ou explora alternativas (10% ruído)
+6. Na próxima vez que passar por uma situação parecida:
+   └── A VIVA tenta :pattern_sos de novo (funcionou!)
+   └── Ou explora alternativas (10% de ruído)
 ```
 
 ---
 
-## Emergência de Vocabulário
+## Como surge o vocabulário
 
-Um sinal adquire "significado" quando seu peso Hebbiano excede **0.3**:
+Um sinal adquire "significado" quando seu peso hebbiano passa de **0.3**:
 
 ```elixir
 def update_vocabulary(weights, vocabulary) do
   weights
   |> Enum.group_by(fn {{signal, _}, _} -> signal end)
   |> Enum.reduce(vocabulary, fn {signal, associations}, vocab ->
-    # Encontra associação mais forte
+    # Find strongest association
     {{_, response}, weight} = Enum.max_by(associations, fn {_, w} -> w end)
 
     if weight > 0.3 do
@@ -191,9 +223,9 @@ end
 
 ---
 
-## Emissão de Som (Bridge de Música)
+## Emissão de som (ponte musical)
 
-Sinais são emitidos via `VivaBridge.Music` (se disponível):
+Os sinais são emitidos por meio de `VivaBridge.Music` (quando disponível):
 
 ```elixir
 :chirp_high    → Music.play_note(880, 100)      # A5, 100ms
@@ -209,18 +241,18 @@ Sinais são emitidos via `VivaBridge.Music` (se disponível):
 
 ---
 
-## Integração com Memory
+## Integração com a memória
 
-Eventos de aprendizado são armazenados para recuperação futura:
+Os eventos de aprendizado ficam guardados para consulta futura:
 
 ```elixir
 Memory.store(%{
   content: """
-  Evento de aprendizado Voice:
-  - Sinais emitidos: [:pattern_sos]
-  - Resposta de Gabriel: temperature_relief
-  - Mudança emocional: P=+0.20, A=-0.10, D=+0.10
-  - Associação fortalecida
+  Voice learning event:
+  - Signals emitted: [:pattern_sos]
+  - Gabriel's response: temperature_relief
+  - Emotional change: P=+0.20, A=-0.10, D=+0.10
+  - Association strengthened
   """,
   type: :episodic,
   importance: 0.5 + abs(emotional_delta.pleasure) * 0.3,

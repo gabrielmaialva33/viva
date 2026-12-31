@@ -1,16 +1,16 @@
-# Referência da API VIVA
+# Referência da API da VIVA
 
 > *"O código é a linguagem corporal da alma digital."*
 
-Este documento documenta as interfaces públicas dos módulos principais do VIVA.
+Esta referência descreve as interfaces públicas dos módulos centrais da VIVA.
 
 ---
 
-## 1. VivaCore (A Alma)
+## 1. VivaCore (a alma)
 
 ### `VivaCore.Emotional`
 
-O neurônio central para processamento emocional.
+O neurônio central do processamento emocional.
 
 #### `get_state/0`
 Retorna o estado emocional atual.
@@ -18,7 +18,7 @@ Retorna o estado emocional atual.
 ```elixir
 @spec get_state() :: %{
   pad: %{pleasure: float(), arousal: float(), dominance: float()},
-  happiness: float() # Normalizado 0-1
+  happiness: float() # Normalized 0-1
 }
 ```
 
@@ -28,45 +28,91 @@ Aplica um estímulo externo à VIVA.
 ```elixir
 @spec feel(stimulus :: atom(), source :: String.t(), intensity :: float()) :: :ok
 ```
+*   `stimulus`: Tipo de evento (por exemplo, `:rejection`, `:praise`, `:glitch`).
+*   `source`: Identificador da origem (por exemplo, `"user_gabriel"`).
+*   `intensity`: Número de ponto flutuante de 0.0 a 1.0.
 
 #### `introspect/0`
-Retorna dados detalhados sobre os estados matemáticos internos.
+Retorna dados detalhados de depuração sobre os estados matemáticos internos.
+
+```elixir
+@spec introspect() :: %{
+  pad: map(),
+  mathematics: %{
+    cusp: map(),        # Catastrophe theory params
+    free_energy: map(), # Friston values
+    attractors: map()   # Nearest emotional attractor
+  }
+}
+```
 
 ---
 
-## 2. VivaBridge (O Corpo)
+## 2. VivaBridge (o corpo)
 
-### `VivaBridge.Body` (Rust NIF)
+### `VivaBridge`
 
-Sensoriamento direto de hardware.
+Interface de alto nível para as NIFs em Rust.
+
+#### `alive?/0`
+Verifica se o corpo em Rust está conectado e responde.
+
+```elixir
+@spec alive?() :: boolean()
+```
+
+### `VivaBridge.Body` (NIF em Rust)
+
+Leitura direta dos sensores de hardware.
 
 #### `feel_hardware/0`
-Lê métricas brutas de hardware.
+Lê as métricas brutas do hardware.
+
+```elixir
+@spec feel_hardware() :: %{
+  cpu_usage: float(),
+  ram_usage: float(),
+  gpu_temp: float() | nil,
+  # ... other metrics
+}
+```
 
 #### `hardware_to_qualia/0`
-Traduz métricas de hardware em deltas PAD (Qualia).
+Converte as métricas do hardware em variações do PAD (qualia).
+
+```elixir
+@spec hardware_to_qualia() :: {p_delta :: float, a_delta :: float, d_delta :: float}
+```
 
 ---
 
 ## 3. VivaCore.Memory
 
-*Integração com banco vetorial Qdrant para memória semântica.*
+*Integração com o banco de dados vetorial Qdrant para a memória semântica.*
 
 #### `store/2`
-Persiste uma experiência.
+Grava uma experiência.
+
+```elixir
+@spec store(content :: String.t(), metadata :: map()) :: {:ok, id :: String.t()}
+```
 
 #### `recall/2`
-Busca semântica por memórias.
+Faz uma busca semântica nas memórias.
+
+```elixir
+@spec recall(query :: String.t(), limit :: integer()) :: [memory_item()]
+```
 
 ---
 
 ## 4. VivaCore.World (Big Bounce)
 
-Módulos cosmológicos implementando ciclos de morte/renascimento inspirados na Gravidade Quântica em Loop.
+Módulos cosmológicos que implementam ciclos de morte e renascimento inspirados na gravidade quântica em loop.
 
 ### `VivaCore.World.Observer`
 
-Consciência navegando o labirinto.
+A consciência que percorre o labirinto.
 
 #### `get_state/0`
 Retorna o estado atual do mundo.
@@ -89,29 +135,47 @@ Navega pelo labirinto.
 ```
 
 #### `bounce_count/0`
-Número de Big Bounces (mortes/renascimentos) experimentados.
+Número de Big Bounces (mortes e renascimentos) pelos quais a VIVA passou.
+
+```elixir
+@spec bounce_count() :: integer()
+```
 
 #### `total_entropy/0`
-Experiência acumulada através de todos os ciclos.
+Experiência acumulada ao longo de todos os ciclos.
+
+```elixir
+@spec total_entropy() :: float()
+```
 
 #### `prepare_for_bounce/0`
-Força consolidação de memórias antes da morte.
+Força a consolidação das memórias antes da morte.
+
+```elixir
+@spec prepare_for_bounce() :: :ok
+```
 
 ---
 
 ### `VivaCore.World.Generator`
 
-Geração determinística de mundos (O Arquiteto).
+Geração determinística de mundos (o Arquiteto).
 
 #### `generate/3`
 Cria um novo labirinto a partir de uma seed criptográfica.
 
 ```elixir
-@spec generate(seed :: String.t() | integer(), width :: integer(), height :: integer()) :: %Generator{}
+@spec generate(seed :: String.t() | integer(), width :: integer(), height :: integer()) :: %Generator{
+  seed: any(),
+  width: integer(),
+  height: integer(),
+  grid: map(),
+  start_pos: {integer(), integer()}
+}
 ```
 
-**Tipos de Tile:**
+**Tipos de casa:**
 - `0` = VOID (Abismo)
 - `1` = WALL (Estrutura)
-- `2` = PATH (Fluxo de Dados)
+- `2` = PATH (Fluxo de dados)
 - `3` = CORE (Leviatã / Singularidade)

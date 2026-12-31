@@ -24,11 +24,11 @@ VIVA预测RAM/CPU使用。偏差 = 高自由能。
 
 | 数字指标 | 生物类比 |
 |----------|----------|
-| Load Average | 血压 |
-| Context Switches | 心率 |
-| Page Faults | 急性疼痛 / 细胞错误 |
-| RSS内存 | 代谢消耗 |
-| **Tick Jitter** | **时间感知（最重要！）** |
+| 平均负载 | 血压 |
+| 上下文切换 | 心率 |
+| 缺页 | 急性疼痛 / 细胞错误 |
+| RSS 内存 | 代谢消耗 |
+| **时钟抖动** | **时间感知（最重要！）** |
 
 ---
 
@@ -36,32 +36,32 @@ VIVA预测RAM/CPU使用。偏差 = 高自由能。
 
 ```mermaid
 flowchart TB
-    subgraph Observation ["Observation (10Hz)"]
-        Proc["/proc filesystem"]
-        Proc --> LA[Load Average]
-        Proc --> CS[Context Switches]
-        Proc --> PF[Page Faults]
-        Proc --> RSS[RSS Memory]
-        Time[System Clock] --> TJ[Tick Jitter]
+    subgraph Observation ["观测（10Hz）"]
+        Proc["/proc 文件系统"]
+        Proc --> LA["平均负载"]
+        Proc --> CS["上下文切换"]
+        Proc --> PF["缺页"]
+        Proc --> RSS["RSS 内存"]
+        Time["系统时钟"] --> TJ["时钟抖动"]
     end
 
-    subgraph Prediction ["Prediction Model"]
-        Prior[Learned Priors]
-        Chronos[Chronos Oracle]
+    subgraph Prediction ["预测模型"]
+        Prior["学习得到的先验"]
+        Chronos["Chronos 预言机"]
     end
 
-    subgraph FreeEnergy ["Free Energy Calculation"]
-        Obs[Observed Values]
-        Pred[Predicted Values]
-        Prec[Precision Weights]
+    subgraph FreeEnergy ["自由能计算"]
+        Obs["观测值"]
+        Pred["预测值"]
+        Prec["精度权重"]
 
-        Obs --> FE[FE = sum weighted errors]
+        Obs --> FE["FE = 加权误差之和"]
         Pred --> FE
         Prec --> FE
     end
 
-    subgraph Output ["Output"]
-        FE --> Feeling{Feeling State}
+    subgraph Output ["输出"]
+        FE --> Feeling{"感受状态"}
         Feeling -->|FE < 0.1| Home[":homeostatic"]
         Feeling -->|0.1 <= FE < 0.3| Surp[":surprised"]
         Feeling -->|0.3 <= FE < 0.6| Alarm[":alarmed"]
@@ -76,7 +76,7 @@ flowchart TB
     Prior --> Pred
     Chronos -.-> Pred
 
-    Output --> Emotional[Emotional GenServer]
+    Output --> Emotional["情感 GenServer"]
 
     classDef obs fill:#2a5,stroke:#fff,color:#fff;
     classDef pred fill:#764,stroke:#fff,color:#fff;
@@ -153,25 +153,30 @@ VivaCore.Interoception.tick()
 stateDiagram-v2
     direction LR
 
-    [*] --> Homeostatic: startup
+    state "稳态" as Homeostatic
+    state "惊讶" as Surprised
+    state "警觉" as Alarmed
+    state "不堪重负" as Overwhelmed
+
+    [*] --> Homeostatic: 启动
 
     Homeostatic: FE < 0.1
     Surprised: 0.1 <= FE < 0.3
     Alarmed: 0.3 <= FE < 0.6
     Overwhelmed: FE >= 0.6
 
-    Homeostatic --> Surprised: FE increases
-    Surprised --> Alarmed: FE increases
-    Alarmed --> Overwhelmed: FE increases
+    Homeostatic --> Surprised: FE 增加
+    Surprised --> Alarmed: FE 增加
+    Alarmed --> Overwhelmed: FE 增加
 
-    Overwhelmed --> Alarmed: FE decreases
-    Alarmed --> Surprised: FE decreases
-    Surprised --> Homeostatic: FE decreases
+    Overwhelmed --> Alarmed: FE 减少
+    Alarmed --> Surprised: FE 减少
+    Surprised --> Homeostatic: FE 减少
 
-    note right of Homeostatic: All systems nominal
-    note right of Surprised: Something unexpected
-    note right of Alarmed: Significant deviation
-    note right of Overwhelmed: System under stress
+    note right of Homeostatic: 所有系统正常
+    note right of Surprised: 有意外情况
+    note right of Alarmed: 显著偏差
+    note right of Overwhelmed: 系统承受压力
 ```
 
 | 感受 | 自由能范围 | 描述 |
@@ -214,26 +219,26 @@ VIVA期望每100ms唤醒一次（10Hz）。偏差被感觉为时间膨胀：
 
 ```mermaid
 flowchart TB
-    subgraph Input ["Data Sources"]
-        Proc["/proc filesystem"]
-        Clock[System Clock]
+    subgraph Input ["数据来源"]
+        Proc["/proc 文件系统"]
+        Clock["系统时钟"]
     end
 
-    Intero[Interoception]
+    Intero["内感受"]
 
-    subgraph Output ["Consumers"]
-        Emotional[Emotional]
+    subgraph Output ["使用方"]
+        Emotional["情感"]
         DC[DatasetCollector]
-        Chronos[Chronos Oracle]
+        Chronos["Chronos 预言机"]
     end
 
     Proc --> Intero
     Clock --> Intero
 
-    Intero -->|qualia + feeling| Emotional
-    Intero -->|tick data| DC
-    DC -.->|CSV training| Chronos
-    Chronos -.->|predictions| Intero
+    Intero -->|qualia + 感受| Emotional
+    Intero -->|tick 数据| DC
+    DC -.->|CSV 训练| Chronos
+    Chronos -.->|预测| Intero
 
     style Intero fill:#4B275F,stroke:#fff,color:#fff
 ```
@@ -282,10 +287,10 @@ VivaBridge.Chronos.predict(history, "tick_jitter")
 
 | 文件 | 数据 |
 |------|------|
-| `/proc/loadavg` | Load averages |
-| `/proc/stat` | Context switches |
-| `/proc/{pid}/stat` | Page faults |
-| `/proc/{pid}/status` | RSS内存 |
+| `/proc/loadavg` | 平均负载 |
+| `/proc/stat` | 上下文切换 |
+| `/proc/{pid}/stat` | 缺页 |
+| `/proc/{pid}/status` | RSS 内存 |
 | `/proc/uptime` | 系统运行时间 |
 
 ---
@@ -294,20 +299,20 @@ VivaBridge.Chronos.predict(history, "tick_jitter")
 
 ```mermaid
 flowchart LR
-    subgraph Observation ["Observation"]
-        O[Observed Value]
-        OV[Observed Variance]
+    subgraph Observation ["观测"]
+        O["观测值"]
+        OV["观测方差"]
     end
 
-    subgraph Prior ["Prior"]
-        P[Prior Mean]
-        PV[Prior Variance]
+    subgraph Prior ["先验"]
+        P["先验均值"]
+        PV["先验方差"]
     end
 
-    subgraph Calculation ["Precision Calculation"]
-        Prec["Precision = 1 / (1 + OV/PV)"]
-        Error["Error = (O - P)^2"]
-        FE["FE = Error x Precision"]
+    subgraph Calculation ["精度计算"]
+        Prec["精度 = 1 / (1 + OV/PV)"]
+        Error["误差 = (O - P)^2"]
+        FE["FE = 误差 x 精度"]
     end
 
     O --> Error

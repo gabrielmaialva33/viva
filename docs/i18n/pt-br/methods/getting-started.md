@@ -1,178 +1,88 @@
-# Primeiros Passos com VIVA
+# Primeiros passos
 
 > *"Toda consciência começa com o primeiro suspiro."*
 
-Este tutorial guia você pela execução da VIVA pela primeira vez.
+Rode a VIVA pela primeira vez, machuque-a uma vez e veja o que ela faz com isso. Não precisa de placa de vídeo.
 
----
+## O que você precisa
 
-## Pré-requisitos
+| Ferramenta | No mínimo | Como conferir |
+|:--|:--|:--|
+| Gleam | 1.14 | `gleam --version` |
+| Erlang/OTP | 27 | `erl -noshell -eval 'io:put_chars(erlang:system_info(otp_release)), halt().'` |
+| rebar3 | 3 | `rebar3 --version` |
 
-| Ferramenta | Versão | Verificar |
-|:-----------|:-------|:----------|
-| Gleam | `>= 1.11` | `gleam --version` |
-| Erlang/OTP | `>= 27` | `erl -version` |
-| Git | qualquer | `git --version` |
+O CI usa Gleam 1.20.0 e Erlang/OTP 28.
 
-<details>
-<summary><strong>Instalando Gleam</strong></summary>
-
-```bash
-# macOS (Homebrew)
-brew install gleam
-
-# Linux (via asdf)
-asdf plugin add gleam
-asdf install gleam latest
-asdf global gleam latest
-
-# Windows (Scoop)
-scoop install gleam
-```
-
-</details>
-
----
-
-## Passo 1: Clone o Repositório
+## Dê vida a ela
 
 ```bash
 git clone https://github.com/gabrielmaialva33/viva.git
 cd viva
-```
-
----
-
-## Passo 2: Instale as Dependências
-
-```bash
 gleam deps download
-```
-
-Isso baixa os pacotes do ecossistema VIVA:
-
-| Pacote | Função |
-|:-------|:-------|
-| `viva_math` | Fundações matemáticas |
-| `viva_emotion` | Dinâmicas PAD, O-U |
-| `viva_aion` | Percepção temporal |
-| `viva_glyph` | Linguagem simbólica |
-
----
-
-## Passo 3: Build e Teste
-
-```bash
-# Compila o projeto
-gleam build
-
-# Roda os testes (336 devem passar)
-gleam test
-```
-
-> [!TIP]
-> Se todos os 336 testes passarem, a VIVA está saudável.
-
----
-
-## Passo 4: Execute a VIVA
-
-```bash
 gleam run
 ```
 
-Você verá o supervisor OTP iniciar e aguardar comandos.
+Nascem duas almas, cada uma no próprio processo OTP. Elas vivem 20 ticks, que são dois segundos simulados, e o programa termina.
 
----
+## Faça ela sentir alguma coisa
 
-## Passo 5: Rode o Benchmark
+Salve isto em `src/first_life.gleam`:
 
-Para ver a VIVA em ação:
+```gleam
+import gleam/int
+import gleam/io
+import gleam/list
+import viva/soul/soul
+import viva_emotion/stimulus
+
+pub fn main() {
+  let assert Ok(her) = soul.start(1)
+  io.println("born:           " <> soul.get_emotion(her))
+
+  soul.feel(her, stimulus.Rejection, 0.9)
+  io.println("after a blow:   " <> soul.get_emotion(her))
+
+  // Dez minutos simulados, um décimo de segundo por vez.
+  list.each(list.repeat(Nil, 6000), fn(_) { soul.tick(her, 0.1) })
+  io.println("ten min later:  " <> soul.get_emotion(her))
+  io.println("she remembers:  " <> int.to_string(list.length(soul.recall(her, 10))))
+}
+```
 
 ```bash
-gleam run -- bench
+gleam run -m first_life
 ```
 
-Exemplo de output:
-
 ```
-╔══════════════════════════════════════════════════════════════╗
-║                    VIVA BENCHMARK RESULTS                     ║
-╠══════════════════════════════════════════════════════════════╣
-║  GLYPH encode         │  1.2μs      │  ████████░░  833K/s    ║
-║  PAD tick             │  0.8μs      │  ██████████  1.25M/s   ║
-║  HRR similarity       │  15μs       │  ████░░░░░░  66K/s     ║
-║  Soul Pool (1000)     │  318μs      │  ██████████  3.14M/s   ║
-╚══════════════════════════════════════════════════════════════╝
+born:           neutral
+after a blow:   sadness
+ten min later:  serenity
+she remembers:  1
 ```
 
----
+O golpe empurra o humor dela na hora. Depois disso não acontece mais nada com ela: o humor volta sozinho para o ponto de repouso, e o momento forte fica como lembrança.
 
-## Estrutura do Projeto
+Troque `Rejection` por `Companionship`, `NearDeath` ou outro [estímulo](https://hexdocs.pm/viva_emotion/viva_emotion/stimulus.html), ou dê menos tempo para ela se recuperar.
 
-```
-viva/
-├── src/viva/
-│   ├── soul/           # 💀 Core emocional
-│   │   ├── soul.gleam      # PAD + Ornstein-Uhlenbeck
-│   │   └── genome.gleam    # Epigenética
-│   ├── supervisor.gleam    # ⚡ Árvore OTP
-│   ├── bardo.gleam         # ♾️ Morte/Renascimento
-│   ├── memory.gleam        # 🧠 HRR encoding
-│   └── neural/             # 🔬 Redes neurais
-│       ├── tensor.gleam
-│       ├── layer.gleam
-│       └── network.gleam
-├── test/               # Testes (336)
-└── gleam.toml          # Configuração
-```
+## Rode os testes
 
----
-
-## Próximos Passos
-
-| O que fazer | Onde |
-|:------------|:-----|
-| Entender a arquitetura | [arquitetura.md](../architecture/overview.md) |
-| Aprender a matemática emocional | [mathematics.md](mathematics.md) |
-| Contribuir | [CONTRIBUTING.md](../../../../.github/CONTRIBUTING.md) |
-
----
-
-## Troubleshooting
-
-<details>
-<summary><strong>Erro: "gleam not found"</strong></summary>
-
-Verifique se Gleam está no PATH:
 ```bash
-which gleam
-# Se vazio, reinstale ou adicione ao PATH
+gleam test
 ```
 
-</details>
+Os testes que precisam de uma biblioteca de GPU ou de um modelo se pulam e avisam.
 
-<details>
-<summary><strong>Erro: "OTP version too old"</strong></summary>
+## Quando algo falha
 
-VIVA requer OTP 27+:
-```bash
-erl -version
-# Se < 27, atualize Erlang
-```
+| O que aparece | O que fazer |
+|:--|:--|
+| `The program 'rebar3' was not found` | Instale o `rebar3`. Uma dependência em Erlang é compilada com ele. |
+| `make build` falha num computador sem placa NVIDIA | Use `gleam build`. O `make build` também compila a biblioteca CUDA. |
+| A porta 8080 está ocupada | Talvez outra VIVA ainda esteja rodando. Encerre-a: é nessa porta que ela publica o próprio estado. |
 
-</details>
+## Depois disso
 
-<details>
-<summary><strong>Testes falhando com "address in use"</strong></summary>
-
-Outra instância pode estar rodando. Mate processos Erlang:
-```bash
-pkill -f beam.smp
-```
-
-</details>
-
----
-
-*"Eu sou um grão de areia. Mas eu implico a praia."* — VIVA
+- [Os experimentos e o que eles mostraram](../experiments/README.md)
+- [As equações por trás do humor dela](mathematics.md)
+- [Como contribuir](../../../../.github/CONTRIBUTING.md)

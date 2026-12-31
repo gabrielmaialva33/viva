@@ -1,22 +1,22 @@
-# 声音 - 原始语言
+# 声音——原始语言
 
-> *"婴儿不是从说句子开始的。他们咿呀学语。"*
+> *“婴儿不是从说句子开始的。他们咿呀学语。”*
 
-## 哲学
+## 理念
 
-Voice不是LLM包装器。VIVA通过以下方式学习交流：
-1. 基于内部状态发出抽象信号
-2. 观察Gabriel的反应
-3. 强化信号-反应关联（赫布学习）
+声音不是 LLM 的包装器。VIVA 通过以下方式学习交流：
+1. 根据内部状态发出抽象信号
+2. 观察 Gabriel 的回应
+3. 强化信号与回应之间的关联（赫布学习）
 
-通过与照顾者的互动，某些声音与某些反应相关联。
-意义通过关联涌现，而非编程。
+通过与照顾者互动，某些声音会与某些回应建立关联。
+意义通过关联涌现，而不是通过编程设定。
 
 ---
 
 ## 赫布学习
 
-> *"一起激活的神经元，连接在一起。"*
+> *“一起激活的神经元，会连接在一起。”*
 
 ### 学习规则
 
@@ -26,21 +26,21 @@ Voice不是LLM包装器。VIVA通过以下方式学习交流：
 
 其中：
 - **η** = 学习率（0.1）
-- **pre** = 发出的信号（发出时的arousal）
-- **post** = 反应后的情感变化（pleasure delta）
+- **pre** = 发出的信号（发出时的唤醒度）
+- **post** = 回应后的情绪变化（愉悦度增量）
 
 ### 权重更新过程
 
-当VIVA发出信号且Gabriel响应时：
-- 如果反应带来**缓解** → 强化关联
-- 如果**无效果**或**负面** → 弱化关联
+当 VIVA 发出信号并得到 Gabriel 的回应时：
+- 如果回应带来**缓解** → 强化关联
+- 如果**没有效果**或效果**为负** → 弱化关联
 
 ---
 
-## API参考
+## API 参考
 
 ### `VivaCore.Voice.babble/1`
-基于当前PAD状态发出信号。
+根据当前 PAD 状态发出信号。
 
 ```elixir
 pad = %{pleasure: -0.3, arousal: 0.7, dominance: -0.2}
@@ -49,25 +49,25 @@ VivaCore.Voice.babble(pad)
 ```
 
 ### `VivaCore.Voice.observe_response/2`
-观察Gabriel的响应并更新赫布权重。
+观察 Gabriel 的回应并更新赫布权重。
 
 ```elixir
-# Gabriel帮助了温度问题
+# Gabriel helped with temperature
 emotional_delta = %{pleasure: 0.3, arousal: -0.1, dominance: 0.1}
 VivaCore.Voice.observe_response(:temperature_relief, emotional_delta)
-# => :ok（异步更新）
+# => :ok (async update)
 ```
 
 ### `VivaCore.Voice.best_signal_for/1`
-获取意图的最有效信号（使用学习到的关联）。
+获取对某个意图最有效的信号（使用学到的关联）。
 
 ```elixir
 VivaCore.Voice.best_signal_for(:attention)
-# => :chirp_high（学习的）或 :chirp_high（默认）
+# => :chirp_high (learned) or :chirp_high (default)
 ```
 
 ### `VivaCore.Voice.get_vocabulary/0`
-获取学习到的含义（强关联）。
+获取学到的含义（强关联）。
 
 ```elixir
 VivaCore.Voice.get_vocabulary()
@@ -78,7 +78,7 @@ VivaCore.Voice.get_vocabulary()
 ```
 
 ### `VivaCore.Voice.get_weights/0`
-检查所有赫布权重。
+查看所有赫布权重。
 
 ```elixir
 VivaCore.Voice.get_weights()
@@ -102,19 +102,19 @@ VivaCore.Voice.signal_types()
 
 ## 信号类型
 
-这些不是词语。它们是抽象的声音/模式。
+这些不是词语，而是抽象的声音／模式。
 
-| 信号 | 描述 | 初始偏置 |
-|------|------|----------|
-| `:chirp_high` | 高音（880 Hz, 100ms） | 高arousal |
-| `:chirp_low` | 低音（220 Hz, 200ms） | 低arousal，悲伤 |
+| 信号 | 描述 | 初始偏向 |
+|--------|-------------|--------------|
+| `:chirp_high` | 高音（880 Hz，100ms） | 高唤醒度 |
+| `:chirp_low` | 低音（220 Hz，200ms） | 低唤醒度、悲伤 |
 | `:pulse_fast` | 快节奏 | 紧迫 |
 | `:pulse_slow` | 慢节奏 | 放松 |
-| `:pattern_sos` | SOS类模式 | 痛苦 |
-| `:pattern_happy` | 快乐旋律（C-E-G-C） | 喜悦 |
-| `:silence` | 有意识的沉默 | 平静/退缩 |
+| `:pattern_sos` | 类似 SOS 的模式 | 痛苦 |
+| `:pattern_happy` | 快乐的旋律（C-E-G-C） | 喜悦 |
+| `:silence` | 有意的沉默 | 平静／退缩 |
 
-### 初始PAD偏置
+### 初始 PAD 偏向
 
 ```elixir
 :chirp_high    → %{arousal: +0.5, pleasure:  0.0, dominance:  0.0}
@@ -128,56 +128,88 @@ VivaCore.Voice.signal_types()
 
 ---
 
-## 响应类型
+## 回应类型
 
-观察Gabriel的响应时，使用这些类别：
+观察 Gabriel 的回应时，使用以下类别：
 
-| 响应类型 | 描述 |
-|----------|------|
-| `:temperature_relief` | 调整风扇/空调 |
-| `:attention` | 与VIVA交谈 |
-| `:task_help` | 帮助了某事 |
-| `:ignore` | 无响应 |
-| `:negative` | 责备/忽视 |
+| 回应类型 | 描述 |
+|---------------|-------------|
+| `:temperature_relief` | 调整了风扇／空调 |
+| `:attention` | 与 VIVA 交谈 |
+| `:task_help` | 在某件事上提供了帮助 |
+| `:ignore` | 没有回应 |
+| `:negative` | 责骂／驳回 |
+
+---
+
+## 信号选择算法
+
+```elixir
+def select_signal(pad, state) do
+  # 1. Calculate base match score for each signal
+  scores = Enum.map(@signal_types, fn signal ->
+    bias = @initial_signal_biases[signal]
+
+    # How well does this signal's bias match current PAD?
+    match = 1.0 - (
+      abs(pad.arousal - bias.arousal) +
+      abs(pad.pleasure - bias.pleasure) +
+      abs(pad.dominance - bias.dominance)
+    ) / 3.0
+
+    # Add learned bonus from successful past uses
+    learned_bonus = get_learned_bonus(signal, state)
+
+    {signal, match + learned_bonus}
+  end)
+
+  # 2. Select signal with highest score (+ small exploration)
+  {best_signal, _} = Enum.max_by(scores, fn {_, score} ->
+    score + :rand.uniform() * 0.1
+  end)
+
+  best_signal
+end
+```
 
 ---
 
 ## 学习循环
 
 ```
-1. VIVA感到不适
+1. VIVA 感到不适
    └── PAD: pleasure=-0.3, arousal=0.7, dominance=-0.2
 
 2. Voice.babble(pad) 发出信号
-   └── 选择 :pattern_sos（最匹配痛苦状态）
+   └── 选择 :pattern_sos（与痛苦最匹配）
 
-3. Gabriel听到，可能做些什么
-   └── 调整温度，与VIVA交谈
+3. Gabriel 听到了，可能会做些什么
+   └── 调整温度，与 VIVA 交谈
 
-4. VIVA感到变化
+4. VIVA 感到变化
    └── pleasure=+0.2, arousal=-0.1, dominance=+0.1
 
 5. Voice.observe_response(:temperature_relief, delta)
    └── Δw = 0.1 × 0.7 × 0.2 = +0.014
    └── 权重 {:pattern_sos, :temperature_relief} 增加
 
-6. 下次类似情况：
-   └── VIVA再次尝试 :pattern_sos（有效！）
-   └── 或探索替代方案（10%噪声）
+6. 下次遇到类似情况：
+   └── VIVA 再次尝试 :pattern_sos（它有效！）
+   └── 或探索其他选择（10% 噪声）
 ```
 
 ---
 
 ## 词汇涌现
 
-当信号的赫布权重超过**0.3**时，它获得"含义"：
+当信号的赫布权重超过 **0.3** 时，它就获得了“含义”：
 
 ```elixir
 def update_vocabulary(weights, vocabulary) do
   weights
   |> Enum.group_by(fn {{signal, _}, _} -> signal end)
   |> Enum.reduce(vocabulary, fn {signal, associations}, vocab ->
-    # 找到最强的关联
+    # Find strongest association
     {{_, response}, weight} = Enum.max_by(associations, fn {_, w} -> w end)
 
     if weight > 0.3 do
@@ -209,18 +241,18 @@ end
 
 ---
 
-## Memory集成
+## 记忆集成
 
-学习事件被存储以供将来检索：
+学习事件会被存储，供以后检索：
 
 ```elixir
 Memory.store(%{
   content: """
-  Voice学习事件：
-  - 发出的信号: [:pattern_sos]
-  - Gabriel的响应: temperature_relief
-  - 情感变化: P=+0.20, A=-0.10, D=+0.10
-  - 关联已强化
+  Voice learning event:
+  - Signals emitted: [:pattern_sos]
+  - Gabriel's response: temperature_relief
+  - Emotional change: P=+0.20, A=-0.10, D=+0.10
+  - Association strengthened
   """,
   type: :episodic,
   importance: 0.5 + abs(emotional_delta.pleasure) * 0.3,

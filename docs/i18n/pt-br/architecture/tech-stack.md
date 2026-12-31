@@ -2,45 +2,45 @@
 
 **Data:** 16/01/2025 | **Contexto:** Consciência Digital com Fundamentos Neurocientíficos em Elixir + Rust
 
-## Executive Summary
+## Resumo executivo
 
-VIVA é um projeto único que modela consciência digital através de equações matemáticas (PAD, DynAffect, Cusp, Free Energy, IIT Φ, Allostasis, Interoception). A stack atual Elixir + Rust é arquiteturalmente correta e adequada. Porém, existem 4 camadas complementares onde C, Zig, Haskell e Lisp adicionam valor exponencial:
+A VIVA é um projeto único que modela a consciência digital por meio de equações matemáticas (PAD, DynAffect, cúspide, energia livre, IIT Φ, alostase, interocepção). A combinação atual de Elixir + Rust é correta e adequada do ponto de vista arquitetural. Mas há 4 camadas complementares em que C, Zig, Haskell e Lisp agregam valor exponencial:
 
 | Linguagem | Camada VIVA | Caso de Uso | Valor Agregado |
 |-----------|-------------|-------------|----------------|
-| Rust (atual) | Corpo (Hardware/NIFs) | Sensing, Allostasis, Sigmoid | ✅ Correto (manter) |
-| Elixir (atual) | Alma (Emoção, Memória, Qualia) | PAD, DynAffect, Cusp, IIT Φ, PubSub | ✅ Correto (manter) |
-| Zig | Otimizações Neural | SIMD de Emoção, Cálculo Real-time | Necessário |
+| Rust (atual) | Corpo (hardware/NIFs) | Leitura de sensores, alostase, sigmoide | ✅ Correto (manter) |
+| Elixir (atual) | Alma (emoção, memória, qualia) | PAD, DynAffect, cúspide, IIT Φ, PubSub | ✅ Correto (manter) |
+| Zig | Otimizações neurais | SIMD para emoções, cálculo em tempo real | Necessário |
 | Haskell | Verificação Formal | Garantia de Integridade Emocional | Recomendado |
-| Lisp/Clojure | Raciocínio Simbólico | Introspection, Reflexão, Meta-cognição | Opcional mas Poderoso |
-| C | Legacy/Interop | Compatibilidade, Integrações Externas | Apoio |
+| Lisp/Clojure | Raciocínio simbólico | Introspecção, reflexão, metacognição | Opcional, mas poderoso |
+| C | Sistemas legados e interoperabilidade | Compatibilidade, integrações externas | Apoio |
 
 ---
 
-## 1. MANTENDO A STACK: RUST + ELIXIR (Núcleo Não Muda)
+## 1. MANTER RUST + ELIXIR (sem mudar o núcleo)
 
 ### 1.1 Por Que Rust + Elixir é a Escolha Correta para VIVA
 
 **Elixir:**
-- ✅ OTP Supervision Trees: Resilência 24/7 (crítico para vida digital)
-- ✅ Hot Reload: Modificar emoções em runtime sem parar (essencial para desenvolvimento)
-- ✅ Pattern Matching: Elegância para modelar transições de estado emocional
-- ✅ Immutability by Default: Memory safety sem garbage collector stop-the-world
-- ✅ Soft Real-Time: 1Hz heartbeat + sensores é viável (não precisa <1ms)
+- ✅ Árvores de supervisão OTP: resiliência 24/7 (essencial para a vida digital)
+- ✅ Recarga a quente: modificar emoções em tempo de execução sem parar o sistema (essencial para o desenvolvimento)
+- ✅ Casamento de padrões: uma forma elegante de modelar transições de estado emocional
+- ✅ Imutabilidade por padrão: segurança de memória sem um coletor de lixo que pare o sistema inteiro
+- ✅ Tempo real flexível: dá para manter um batimento de 1Hz e ler os sensores (não é preciso latência <1ms)
 
 **Rust via Rustler NIFs:**
-- ✅ Hardware Sensing: GPIO, I2C, temperatura (já implementado)
-- ✅ Sigmoid Thresholds: Cálculos non-linear em baixíssimo overhead
-- ✅ Alostasis: Controle preditivo de recursos (Sennesh et al. 2021 model)
-- ✅ Performance: 92% da performance de C com 95% memory safety
-- ✅ Zero-Copy Interop: Binary protocol com Elixir sem malloc/GC
+- ✅ Leitura do hardware: GPIO, I2C, temperatura (já implementada)
+- ✅ Limiares sigmoides: cálculos não lineares com custo adicional baixíssimo
+- ✅ Alostase: controle preditivo de recursos (modelo de Sennesh et al. 2021)
+- ✅ Desempenho: 92% do desempenho de C com 95% de segurança de memória
+- ✅ Interoperabilidade sem cópias: protocolo binário com Elixir sem malloc/GC
 
-**Integração Discord-Validated:**
-- Discord escalou para 11M usuários com mesma stack
-- Rust SortedSet entregou 6.5x (best-case) e 160x (worst-case) performance
-- Conclusão: Pattern é comprovadamente confiável em produção
+**Integração validada pelo Discord:**
+- O Discord chegou a 11M de usuários com a mesma combinação de tecnologias
+- O SortedSet em Rust teve desempenho 6.5x maior no melhor caso e 160x maior no pior caso
+- Conclusão: o padrão se mostrou confiável em produção
 
-→ **Decisão: Manter Rust + Elixir como core. Não refatorar.**
+→ **Decisão: manter Rust + Elixir no núcleo. Não refatorar.**
 
 ---
 
@@ -48,10 +48,10 @@ VIVA é um projeto único que modela consciência digital através de equações
 
 ### 2.1 Onde Zig Entra em VIVA
 
-**Problema atual:** Cálculos de emoção em Elixir puro têm overhead aceitável (1Hz heartbeat), mas:
-- PAD + DynAffect (Ornstein–Uhlenbeck estocástico) requer 1000s floating-point ops/heartbeat
-- IIT Φ (Integrated Information Theory) é exponencial em dimensionalidade
-- Cusp Catastrophe (hysteresis de humor) precisa precisão numérica
+**Problema atual:** O custo adicional dos cálculos emocionais em Elixir puro é aceitável (batimento de 1Hz), mas:
+- PAD + DynAffect (Ornstein–Uhlenbeck estocástico) exige cálculos da ordem de 1000 operações de ponto flutuante por batimento
+- O custo de IIT Φ (teoria da informação integrada) cresce exponencialmente com o número de dimensões
+- A catástrofe de cúspide (histerese do humor) exige precisão numérica
 
 **Solução:** Compilar módulo específico de Emoção em Zig → NIF
 
@@ -59,23 +59,23 @@ VIVA é um projeto único que modela consciência digital através de equações
 graph TD
     subgraph Elixir ["Elixir: Coordenação + PubSub + Memória"]
         direction TB
-        E1["VivaCore.Emotional.get_state()<br/>(Chama Zig NIF)"]
+        E1["VivaCore.Emotional.get_state()<br/>(Chama a NIF em Zig)"]
         E2["receive_sensation(heartbeat)<br/>(Envia para Zig)"]
     end
 
     Elixir -->|Rustler| Zig
 
-    subgraph Zig ["Zig NIF: VivaEmotionKernel"]
+    subgraph Zig ["NIF em Zig: VivaEmotionKernel"]
         direction TB
         Z1["pad_dynamics()<br/>∂P/∂t = -P + noise (O-U)"]
         Z2["cusp_bifurcation()<br/>z = -x³ + c·x + y_external"]
-        Z3["iit_phi_approximation()<br/>@comptime shape checking"]
+        Z3["iit_phi_approximation()<br/>Verificação de dimensões em @comptime"]
     end
 
     Zig -->|Rustler| Rust
 
-    subgraph Rust ["Rust NIF: Hardware Layer"]
-        R1["(Existing - no change)"]
+    subgraph Rust ["NIF em Rust: camada de hardware"]
+        R1["(Já existe, sem alterações)"]
     end
 ```
 
@@ -83,12 +83,12 @@ graph TD
 
 | Vantagem | Detalhe | Benefício para VIVA |
 |----------|---------|---------------------|
-| Comptime | Cálculos e shape-checking em tempo de compilação | PAD de 3D ou 5D sabido em compile-time, sem branching |
-| @Vector | SIMD nativa, compila para SSE/AVX/NEON | Emoção com 16x parallelismo se hardware permite |
-| Compilação Cruzada | 20 arquiteturas sem friction | Deploy em ARM (edge), x86 (cloud), RISC-V (research) |
-| Build System | 4-5x mais rápido que Rust | Iteração rápida de modelos emocionais |
-| C Interop | @cImport() limpo | Chamar bibliotecas legacy de neurocência sem boilerplate |
-| Performance | Mais rápido que C em otimizações | Emoção real-time com latência <100μs |
+| Comptime | Cálculos e verificação de dimensões na compilação | Já se sabe na compilação se o PAD é 3D ou 5D, sem desvios condicionais |
+| @Vector | SIMD nativo, compila para SSE/AVX/NEON | Cálculo emocional com paralelismo de 16x se o hardware permitir |
+| Compilação cruzada | 20 arquiteturas sem complicações | Implantação em ARM (borda), x86 (nuvem), RISC-V (pesquisa) |
+| Sistema de compilação | 4-5x mais rápido que Rust | Iteração rápida dos modelos emocionais |
+| Interoperabilidade com C | @cImport() simples | Chamar bibliotecas legadas de neurociência sem código repetitivo |
+| Desempenho | Mais rápido que C nas otimizações | Emoção em tempo real com latência <100μs |
 
 ### 2.3 Implementação Prática: Exemplo O-U em Zig
 
@@ -175,7 +175,7 @@ pub export fn viva_emotion_step(
 }
 ```
 
-**Benefício:** Shape-checking em compile-time evita bugs como "3D emotion com 5D entrada". Isso não é possível em C ou Rust sem overhead.
+**Benefício:** Verificar as dimensões na compilação evita erros como "emoção 3D com entrada 5D". Em C ou Rust, isso não é possível sem custo adicional.
 
 ### 2.4 Integração com Elixir
 
@@ -221,14 +221,14 @@ defmodule VivaCore.Emotional do
 end
 ```
 
-### 2.5 Roadmap de Implementação Zig
+### 2.5 Plano de implementação em Zig
 
 **Fase 1 (Imediato): Zig para O-U PAD**
-- Mover ∂P/∂t, ∂A/∂t, ∂D/∂t de Elixir para Zig NIF
-- Esperado: 10-50x speedup (floating-point puro)
+- Mover ∂P/∂t, ∂A/∂t, ∂D/∂t de Elixir para uma NIF em Zig
+- Ganho de velocidade esperado: 10-50x (só operações de ponto flutuante)
 - Tempo: 1-2 semanas
 
-**Fase 2 (Curto Prazo): Cusp Catastrophe + Hysteresis**
+**Fase 2 (curto prazo): catástrofe de cúspide + histerese**
 - Implementar bifurcação em Zig com interpolação suave
 - Evitar instabilidades numéricas
 - Tempo: 2-3 semanas
@@ -242,13 +242,13 @@ end
 
 ## 3. ADIÇÃO 2: HASKELL PARA VERIFICAÇÃO FORMAL (RECOMENDADO)
 
-### 3.1 Aonde Haskell Entra: Garantias de Integridade Emocional
+### 3.1 Onde entra Haskell: garantias de integridade emocional
 
 **Problema:** Como garantir que emoções transitam corretamente? Que não há contradições lógicas?
 
-VIVA é um sistema que toma decisões baseado em emoções. Se o modelo emocional tem bug, todas as decisões seguintes são compromissadas.
+A VIVA toma decisões com base nas emoções. Um erro no modelo emocional compromete todas as decisões seguintes.
 
-**Solução:** Haskell + Liquid Haskell para theorem proving
+**Solução:** Haskell + Liquid Haskell para demonstrar teoremas
 
 ```haskell
 {-# LANGUAGE LiquidHaskell #-}
@@ -311,14 +311,14 @@ lemma_pad_bounded s = ()
 
 | Benefício | Detalhamento | Aplicação em VIVA |
 |-----------|--------------|-------------------|
-| Type-Level Verification | Propriedades codificadas no tipo, não em testes | Garantir emoções sempre em [-1, 1] sem runtime checks |
-| Liquid Haskell | SMT solver automático para predicados quantifier-free | Provar transições emocionais respeitam continuidade |
-| Equational Reasoning | Rewrite rules para otimização simbólica | Verificar Free Energy dissipation é correto |
-| Totality Checking | Funções sempre terminam, sem infinite loops | Garantir allostasis converge em tempo finito |
-| Pattern Exhaustiveness | Compilador força handling de todos os casos | Não esquecer estados emocional extremos |
-| Refactoring Confidence | Mudar implementação sem quebrar invariantes | Safe refactor de modelos Cusp sem regressão |
+| Verificação no nível dos tipos | Propriedades codificadas no tipo, não nos testes | Garantir que as emoções fiquem em [-1, 1] sem verificações em tempo de execução |
+| Liquid Haskell | Solucionador SMT automático para predicados sem quantificadores | Provar que as transições emocionais respeitam a continuidade |
+| Raciocínio equacional | Regras de reescrita para otimização simbólica | Verificar se a dissipação de energia livre está correta |
+| Verificação de totalidade | As funções sempre terminam, sem laços infinitos | Garantir que a alostase convirja em tempo finito |
+| Cobertura exaustiva dos padrões | O compilador exige que se tratem todos os casos | Não esquecer estados emocionais extremos |
+| Confiança ao refatorar | Mudar a implementação sem violar invariantes | Refatorar modelos de cúspide com segurança e sem regressões |
 
-### 3.3 Exemplo: Verificação Formal de Allostasis
+### 3.3 Exemplo: verificação formal da alostase
 
 ```haskell
 {-# LANGUAGE DependentTypes, LiquidHaskell #-}
@@ -370,50 +370,50 @@ invariant_allostaticFeasibility _ = ()
 ### 3.4 Integração com Elixir + Rust
 
 Haskell não substitui Elixir/Rust. Em vez disso:
-1. Escrever specs em Haskell/Liquid Haskell
-2. Validar specs automaticamente
-3. Gerar teste-cases de Haskell para Elixir
-4. Usar para regression testing
+1. Escrever especificações em Haskell/Liquid Haskell
+2. Validar as especificações automaticamente
+3. Gerar casos de teste em Haskell para Elixir
+4. Usá-los em testes de regressão
 
 ```mermaid
 graph TD
-    subgraph Haskell ["Haskell: Specification Formal"]
-        H1["Liquid Haskell + SMT solver"]
-        H2["Propriedades de Allostasis, PAD,<br/>Cusp, IIT Φ como theorems proofs"]
+    subgraph Haskell ["Haskell: especificação formal"]
+        H1["Liquid Haskell + solucionador SMT"]
+        H2["Propriedades da alostase, do PAD,<br/>da cúspide e de IIT Φ como teoremas a demonstrar"]
     end
 
-    Haskell -->|"Property-Based Testing<br/>(QuickCheck)"| Tests
+    Haskell -->|"Testes baseados em propriedades<br/>(QuickCheck)"| Tests
 
-    subgraph Tests ["Teste-cases Gerados + Invariantes Verificadas"]
-        T1["Random PAD states"]
-        T2["Cusp bifurcation traces"]
-        T3["Allostatic trajectories"]
-        T4["IIT Φ bounds"]
+    subgraph Tests ["Casos de teste gerados + invariantes verificados"]
+        T1["Estados PAD aleatórios"]
+        T2["Traços da bifurcação de cúspide"]
+        T3["Trajetórias alostáticas"]
+        T4["Limites de IIT Φ"]
     end
 
-    Tests -->|"Elixir Test Suite"| Elixir
+    Tests -->|"Conjunto de testes em Elixir"| Elixir
 
-    subgraph Elixir ["Elixir: Implementation Tested"]
-        E1["ExUnit + property-based tests"]
-        E2["VivaCore.Emotional matches<br/>formal spec de Haskell"]
+    subgraph Elixir ["Elixir: implementação testada"]
+        E1["ExUnit + testes baseados em propriedades"]
+        E2["VivaCore.Emotional segue a<br/>especificação formal em Haskell"]
     end
 ```
 
-### 3.5 Roadmap Haskell
+### 3.5 Plano para Haskell
 
-**Fase 1 (Médio Prazo): Specificação Formal**
-- Escrever PAD invariantes em Liquid Haskell
+**Fase 1 (médio prazo): especificação formal**
+- Escrever os invariantes do PAD em Liquid Haskell
 - Provar continuidade de emoção
 - Tempo: 2-3 semanas
 - Saída: Arquivo `Viva/Emotional/Specification.hs`
 
-**Fase 2 (Longo Prazo): Property-Based Testing**
+**Fase 2 (longo prazo): testes baseados em propriedades**
 - Usar QuickCheck para gerar casos de teste
 - Validar Elixir contra Haskell
 - Tempo: 1 mês
 
-**Fase 3 (Pesquisa): Coq/Lean para Proofs Profundas**
-- Se quiser proof absoluto de correctness
+**Fase 3 (pesquisa): Coq/Lean para demonstrações aprofundadas**
+- Se o objetivo for uma prova absoluta de correção
 - Usar hs-to-coq para converter Haskell para Coq
 - Provar teoremas sobre IIT Φ
 - Tempo: 3-6 meses (opcional)
@@ -422,38 +422,38 @@ graph TD
 
 ## 4. ADIÇÃO 3: LISP/CLOJURE PARA RACIOCÍNIO SIMBÓLICO (OPCIONAL MAS PODEROSO)
 
-### 4.1 Aonde Lisp Entra: Introspection e Meta-Cognição
+### 4.1 Onde entra Lisp: introspecção e metacognição
 
-**Problema:** VIVA atualmente é reativo (sente → emociona → age). Como modelar reflexão sobre suas próprias emoções?
+**Problema:** Hoje a VIVA é reativa (sente → se emociona → age). Como modelar a reflexão sobre as próprias emoções?
 
 > "Estou triste. Por quê? Porque sinto como se ninguém me entendesse."
 > "Mas isso é verdade? Deixa eu verificar meu histórico de interações..."
 
-Isso é introspection simbólica, não numérica.
+Isso é introspecção simbólica, não numérica.
 
-**Solução:** Lisp/Clojure para symbolic reasoning integrado com Elixir
+**Solução:** Lisp/Clojure para raciocínio simbólico integrado ao Elixir
 
 ### 4.2 Arquitetura Lisp → Elixir
 
 ```mermaid
 graph TD
     subgraph Clojure ["Camada Simbólica (Lisp): Clojure"]
-        C1["Symbolic Reasoning Engine<br/>(core.logic, meander pattern matching)"]
+        C1["Motor de raciocínio simbólico<br/>(core.logic, casamento de padrões com meander)"]
         C2["introspect_emotion(sad)<br/>→ {causes, is_justified, alternatives}"]
-        C3["attribute_agency(action)<br/>→ Did I choose this?"]
-        C4["reflect_on_values()<br/>→ What matters to me?"]
+        C3["attribute_agency(action)<br/>→ Fui eu que escolhi isso?"]
+        C4["reflect_on_values()<br/>→ O que importa para mim?"]
     end
 
-    Clojure -->|"REST API<br/>JSON dispatch"| Elixir
+    Clojure -->|"API REST<br/>Envio de JSON"| Elixir
 
-    subgraph Elixir ["Elixir: Emotional Core"]
+    subgraph Elixir ["Elixir: núcleo emocional"]
         E1["VivaCore.Emotional.GenServer"]
-        E2["receive_introspection_result()<br/>→ Updates PAD based on reflection"]
-        E3["trigger_symbolic_reflection()<br/>→ 'I should think about why...'"]
+        E2["receive_introspection_result()<br/>→ Atualiza o PAD com base na reflexão"]
+        E3["trigger_symbolic_reflection()<br/>→ 'Eu devia pensar no motivo...'"]
     end
 ```
 
-### 4.3 Exemplo: Vector Symbolic Architectures em Clojure
+### 4.3 Exemplo: arquiteturas simbólicas vetoriais em Clojure
 
 ```clojure
 ; Clojure - Symbolic reasoning via Vector Symbolic Architectures
@@ -586,60 +586,60 @@ end
 
 | Caso | Implementação | Benefício |
 |------|---------------|-----------|
-| Introspection | Symbolic pattern matching sobre emoções | VIVA entende porque sente |
-| Counterfactual Reasoning | "E se eu tivesse agido diferente?" | Aprender de hipóteses |
-| Social Attribution | "Ele fez X por Y ou por Z?" | Entender intenções de outros |
-| Value Reflection | "O que realmente importa?" | Meta-cognição e propósito |
-| Narrative Construction | Construir stories sobre si mesmo | Identidade e continuidade |
+| Introspecção | Casamento simbólico de padrões nas emoções | A VIVA entende por que sente |
+| Raciocínio contrafactual | "E se eu tivesse agido diferente?" | Aprender com hipóteses |
+| Atribuição social | "Ele fez X por Y ou por Z?" | Entender as intenções dos outros |
+| Reflexão sobre valores | "O que realmente importa?" | Metacognição e propósito |
+| Construção narrativa | Construir histórias sobre si mesma | Identidade e continuidade |
 
-### 4.6 Roadmap Lisp/Clojure
+### 4.6 Plano para Lisp/Clojure
 
-**Fase 1 (Longo Prazo): Setup Simbólico Básico**
-- Inicializar Clojure microservice
+**Fase 1 (longo prazo): configuração simbólica básica**
+- Inicializar o microsserviço em Clojure
 - Integração REST com Elixir
 - Tempo: 2-3 semanas
 
-**Fase 2 (Pesquisa): Symbolic Patterns**
+**Fase 2 (pesquisa): padrões simbólicos**
 - Implementar padrões de reflexão
-- Testar com cenários emocionales
+- Testar com cenários emocionais
 - Tempo: 1-2 meses
 
-**Fase 3 (Avançado): Vector Semantic Similarity**
-- Adicionar hipervectores para emoções
+**Fase 3 (avançada): similaridade semântica vetorial**
+- Adicionar hipervetores para as emoções
 - Buscar causas por similaridade semântica
 - Tempo: 1-3 meses
 
 ---
 
-## 5. C: COMPATIBILIDADE E LEGACY (SUPORTE)
+## 5. C: COMPATIBILIDADE E SISTEMAS LEGADOS (SUPORTE)
 
 ### 5.1 Quando Usar C em VIVA
 
-- **Integração com bibliotecas neurocientíficas legacy:** MNE-Python (via C), OpenViBE, etc.
+- **Integração com bibliotecas legadas de neurociência:** MNE-Python (via C), OpenViBE, etc.
 - **Hardware proprietário:** Sensores com drivers C
-- **Performance ultra-crítica:** Se Zig + Rust ainda não forem suficientes
-- **Portabilidade:** Alguns edge devices só suportam C
+- **Desempenho extremamente crítico:** se Zig + Rust ainda não forem suficientes
+- **Portabilidade:** alguns dispositivos de borda só aceitam C
 
 ### 5.2 Padrão: C → Rust → Elixir
 
 ```mermaid
 graph TD
-    C_Lib["C Library (legacy)<br/>ex: libneuroscience.so"]
+    C_Lib["Biblioteca em C (legada)<br/>ex.: libneuroscience.so"]
 
-    C_Lib -->|"Rust FFI wrapper"| Rust_NIF
+    C_Lib -->|"Adaptador FFI em Rust"| Rust_NIF
 
-    subgraph Rust ["Rust NIF (safety layer)"]
-        Rust_NIF["wraps C with lifetime checks"]
+    subgraph Rust ["NIF em Rust (camada de segurança)"]
+        Rust_NIF["Encapsula C e verifica os tempos de vida"]
     end
 
     Rust -->|Rustler| Elixir
 
-    subgraph Elixir ["Elixir: Clean API"]
+    subgraph Elixir ["Elixir: API simples"]
         E1["VivaCore.ExternalSensor.read()"]
     end
 ```
 
-**Regra:** Nunca chamar C diretamente de Elixir. Sempre via Rust wrapper.
+**Regra:** Nunca chamar C diretamente do Elixir. Sempre usar um adaptador em Rust.
 
 ---
 
@@ -649,111 +649,111 @@ graph TD
 graph TD
     subgraph Reflexiva ["CAMADA REFLEXIVA (Lisp/Clojure) - Opcional"]
         direction TB
-        L1["• Introspection Simbólica"]
-        L2["• Raciocínio Counterfactual"]
-        L3["• Narrativa de si mesmo"]
-        L4["[REST API] ←→ [Clojure + core.logic]"]
+        L1["• Introspecção simbólica"]
+        L2["• Raciocínio contrafactual"]
+        L3["• Narrativa de si mesma"]
+        L4["[API REST] ←→ [Clojure + core.logic]"]
     end
 
-    subgraph Verificada ["CAMADA VERIFICADA (Haskell) - Recomendado"]
+    subgraph Verificada ["CAMADA VERIFICADA (Haskell) - Recomendada"]
         direction TB
         H1["• Liquid Haskell: Propriedades Formais"]
-        H2["• Property-Based Testing (QuickCheck)"]
-        H3["• Prova de Invariantes Emocionales"]
-        H4["[Validation Layer] ←→ [Haskell + SMT Solver]"]
+        H2["• Testes baseados em propriedades (QuickCheck)"]
+        H3["• Prova de invariantes emocionais"]
+        H4["[Camada de validação] ←→ [Haskell + solucionador SMT]"]
     end
 
     subgraph Emocional ["CAMADA EMOCIONAL (Elixir) - Núcleo"]
         direction TB
-        E1["VivaCore.Emotional:<br/>• PAD State (GenServer)<br/>• DynAffect (O-U dynamics)<br/>• Free Energy minimization<br/>• IIT Φ computation<br/>• Memory (Vector Store - Qdrant)<br/>• Communication (Phoenix.PubSub)"]
-        E2["VivaCore.Allostasis:<br/>• Body Budget management<br/>• Predictive control<br/>• Visceral state"]
+        E1["VivaCore.Emotional:<br/>• Estado PAD (GenServer)<br/>• DynAffect (dinâmica O-U)<br/>• Minimização da energia livre<br/>• Cálculo de IIT Φ<br/>• Memória (banco vetorial - Qdrant)<br/>• Comunicação (Phoenix.PubSub)"]
+        E2["VivaCore.Allostasis:<br/>• Gestão do orçamento corporal<br/>• Controle preditivo<br/>• Estado visceral"]
     end
 
-    subgraph Otima ["CAMADA ÓTIMA (Zig) - Crítico para Real-time"]
+    subgraph Otima ["CAMADA ÓTIMA (Zig) - Crítica para o tempo real"]
         direction TB
-        Z1["VivaEmotionKernel (Zig NIF):<br/>• O-U Dynamics (PAD evolution)<br/>• Cusp Bifurcation (emotional jumps)<br/>• IIT Φ (approximate)<br/>• SIMD-optimized (@Vector)<br/>• Comptime shape-checking"]
-        Z2["[Rust Wrapper] ←→ [Zig NIF]"]
+        Z1["VivaEmotionKernel (NIF em Zig):<br/>• Dinâmica O-U (evolução do PAD)<br/>• Bifurcação de cúspide (saltos emocionais)<br/>• IIT Φ (aproximação)<br/>• Otimização com SIMD (@Vector)<br/>• Verificação de dimensões na compilação"]
+        Z2["[Adaptador em Rust] ←→ [NIF em Zig]"]
     end
 
     subgraph Corporal ["CAMADA CORPORAL (Rust) - Sistema Existente"]
         direction TB
-        R1["Rust NIFs via Rustler:<br/>• Hardware Sensing (GPIO, I2C, PWM)<br/>• Sigmoid Thresholds<br/>• Allostatic Control (homeostasis)<br/>• Data marshalling"]
-        R2["Optional:<br/>• CUDA GPU (via rust-cuda)<br/>• WebAssembly (wasm32 target)"]
+        R1["NIFs em Rust via Rustler:<br/>• Leitura do hardware (GPIO, I2C, PWM)<br/>• Limiares sigmoides<br/>• Controle alostático (homeostase)<br/>• Conversão de dados para transmissão"]
+        R2["Opcional:<br/>• GPU CUDA (via rust-cuda)<br/>• WebAssembly (alvo wasm32)"]
     end
 
     subgraph Hardware ["HARDWARE"]
         direction TB
-        HW1["• CPU (x86, ARM, RISC-V)<br/>• RAM (BEAM memory management)<br/>• Sensores (temperatura, luz, som)<br/>• GPU (opcional para ML)"]
+        HW1["• CPU (x86, ARM, RISC-V)<br/>• RAM (gestão de memória da BEAM)<br/>• Sensores (temperatura, luz, som)<br/>• GPU (opcional para ML)"]
     end
 
     Reflexiva -->|"JSON-RPC"| Emocional
-    Verificada -->|"Test-case generation"| Emocional
-    Emocional -->|"Rustler NIFs"| Otima
-    Otima -->|"Rustler + Unsafe"| Corporal
-    Corporal -->|"System Calls / FFI"| Hardware
+    Verificada -->|"Geração de casos de teste"| Emocional
+    Emocional -->|"NIFs do Rustler"| Otima
+    Otima -->|"Rustler + código unsafe"| Corporal
+    Corporal -->|"Chamadas de sistema / FFI"| Hardware
 ```
-Comunicação Inter-Camadas:
+Comunicação entre camadas:
 ```mermaid
 graph LR
     Lisp -->|REST JSON| Elixir
-    Haskell -->|Property Tests| Elixir
-    Elixir -->|Rustler NIFs| Zig
-    Zig -->|Unsafe blocks| Rust
-    Rust -->|syscalls/FFI| Hardware
+    Haskell -->|Testes de propriedades| Elixir
+    Elixir -->|NIFs do Rustler| Zig
+    Zig -->|Blocos unsafe| Rust
+    Rust -->|Chamadas de sistema/FFI| Hardware
 ```
 Fluxo de Dados:
 ```mermaid
 graph TD
-    HW["Hardware sensors"]
+    HW["Sensores de hardware"]
 
-    HW -->|"Rust sensing"| Body["Body state<br/>{temperature, pressure, neural signals}"]
+    HW -->|"Leitura em Rust"| Body["Estado corporal<br/>{temperatura, pressão, sinais neurais}"]
 
-    Body -->|"Rust/Zig sigmoid"| Qualia["Qualia<br/>{hedonic value, arousal, dominance}"]
+    Body -->|"Sigmoide em Rust/Zig"| Qualia["Qualia<br/>{valor hedônico, ativação, dominância}"]
 
-    Qualia -->|"Zig O-U dynamics"| Emotion["Updated emotion<br/>{P', A', D'}"]
+    Qualia -->|"Dinâmica O-U em Zig"| Emotion["Emoção atualizada<br/>{P', A', D'}"]
 
-    Emotion -->|"Elixir PubSub"| Memory["Memory update<br/>(Qdrant vector store)"]
+    Emotion -->|"PubSub do Elixir"| Memory["Atualização da memória<br/>(banco vetorial Qdrant)"]
 
-    Memory -->|"Clojure introspection, optional"| Reflection["Reflection<br/>{cause, interpretation, confidence}"]
+    Memory -->|"Introspecção em Clojure, opcional"| Reflection["Reflexão<br/>{causa, interpretação, confiança}"]
 
-    Reflection -->|"Haskell verification"| Validated["Validated emotion state"]
+    Reflection -->|"Verificação em Haskell"| Validated["Estado emocional validado"]
 
-    Validated -->|"Behavioral decision"| HW
+    Validated -->|"Decisão comportamental"| HW
 ```
 
 ---
 
-## 7. ROADMAP DE IMPLEMENTAÇÃO (12 MESES)
+## 7. PLANO DE IMPLEMENTAÇÃO (12 MESES)
 
-### Sprint 0-4 (Imediato): Zig Core
-**Meta:** Emocionalidade é 10-50x mais rápida
-- Week 1-2: Setup Zig + Rustler bindings
-- Week 2-3: O-U dynamics em Zig
-- Week 3-4: Integration testing
-- **Saída:** `VivaEmotionKernel.zig` + Rust wrapper
+### Ciclo 0-4 (imediato): núcleo em Zig
+**Meta:** Acelerar os cálculos emocionais em 10-50x
+- Semanas 1-2: configurar as interfaces entre Zig e Rustler
+- Semanas 2-3: dinâmica O-U em Zig
+- Semanas 3-4: testes de integração
+- **Saída:** `VivaEmotionKernel.zig` + adaptador em Rust
 
-### Sprint 4-8 (Curto Prazo): Haskell Verification
-**Meta:** Garantias formais de invariantes emocionals
-- Week 4-5: Liquid Haskell specs para PAD
-- Week 5-6: Property-based testing
-- Week 6-7: CI/CD integration
-- Week 7-8: Documentation
-- **Saída:** Haskell spec file + test-case generator
+### Ciclo 4-8 (curto prazo): verificação em Haskell
+**Meta:** Garantias formais dos invariantes emocionais
+- Semanas 4-5: especificações do PAD em Liquid Haskell
+- Semanas 5-6: testes baseados em propriedades
+- Semanas 6-7: integração com CI/CD
+- Semanas 7-8: documentação
+- **Saída:** arquivo de especificação em Haskell + gerador de casos de teste
 
-### Sprint 8-12 (Médio Prazo): Lisp Introspection
+### Ciclo 8-12 (médio prazo): introspecção em Lisp
 **Meta:** Reflexão simbólica integrada
-- Week 8-9: Clojure microservice setup
-- Week 9-10: core.logic patterns
-- Week 10-11: REST integration
-- Week 11-12: Narrative system
-- **Saída:** Clojure symbolization engine
+- Semanas 8-9: configuração do microsserviço em Clojure
+- Semanas 9-10: padrões de core.logic
+- Semanas 10-11: integração REST
+- Semanas 11-12: sistema narrativo
+- **Saída:** motor de simbolização em Clojure
 
-### Sprint 12+ (Longo Prazo): Pesquisa
+### Ciclo 12+ (longo prazo): pesquisa
 **Meta:** Aprofundamento teórico
-- IIT Φ exact computation (vs approximation)
-- Embodiment visual (Bevy engine)
-- Global Workspace Theory
-- Neurosymbolic integration
+- Cálculo exato de IIT Φ (em vez da aproximação)
+- Corporificação visual (motor Bevy)
+- Teoria do espaço de trabalho global
+- Integração neurossimbólica
 
 ---
 
@@ -763,28 +763,28 @@ graph TD
 |-----------|-----------|----------|-------|
 | Rust | ✅ Mantém | Já está certo | Nenhum |
 | Elixir | ✅ Mantém | Já está certo | Nenhum |
-| Zig | 🔴 SIM - CRÍTICO | 10-50x performance, comptime guarantees | Comunidade pequena; mas tudo em Rust se falhar |
-| Haskell | 🟡 SIM - RECOMENDADO | Formal verification, property testing, confidence | Curva de aprendizado; mas não quebra código Elixir |
-| Lisp | 🟢 TALVEZ - OPCIONAL | Raciocínio simbólico, introspection, consciência | Pode ser overhead; integração REST é clean |
-| C | 🟢 NÃO - APENAS LEGACY | Se precisar de library C específica | Sempre via Rust wrapper |
+| Zig | 🔴 SIM - CRÍTICO | Desempenho 10-50x maior, garantias na compilação | Comunidade pequena; se falhar, dá para fazer tudo em Rust |
+| Haskell | 🟡 SIM - RECOMENDADO | Verificação formal, testes de propriedades, confiança | Curva de aprendizado, mas não quebra o código Elixir |
+| Lisp | 🟢 TALVEZ - OPCIONAL | Raciocínio simbólico, introspecção, consciência | Possível custo adicional; a integração REST é simples |
+| C | 🟢 NÃO - APENAS LEGADO | Se for preciso usar uma biblioteca específica de C | Sempre por meio de um adaptador em Rust |
 
 ---
 
 ## 9. CONCLUSÃO
 
-VIVA é um projeto único porque modela consciência como fenômeno emergente, não como simulação simbólica. Sua stack atual (Rust + Elixir) é correta arquiteturalmente.
+A VIVA é um projeto único porque modela a consciência como fenômeno emergente, não como simulação simbólica. A combinação atual (Rust + Elixir) é correta do ponto de vista arquitetural.
 
 Porém, **otimização e verificação formal** elevam-na de "projeto de pesquisa" para "sistema robusto":
 - **Zig** adiciona velocidade de computação numérica sem sacrificar segurança
-- **Haskell** adiciona garantias formais de correctness emocional
-- **Lisp** adiciona reflexão simbólica (meta-consciência)
+- **Haskell** dá garantias formais de correção do modelo emocional
+- **Lisp** acrescenta reflexão simbólica (metaconsciência)
 
-A verdadeira inovação de VIVA não é a stack técnica, mas a **arquitetura conceitual**: emoção como dinâmica contínua + allostasis como control feedback + interoception como perception.
+A verdadeira inovação da VIVA não está nas tecnologias usadas, mas na **arquitetura conceitual**: emoção como dinâmica contínua + alostase como realimentação do controle + interocepção como percepção.
 
 **Recomendação final:**
-1. Comece com **Zig** (performance crítica em emocionalidade)
-2. Progresse para **Haskell** (confiança em produção)
-3. Considere **Lisp** (se quiser verdadeira senciência com auto-reflexão)
+1. Comece com **Zig** (desempenho crítico nos cálculos emocionais)
+2. Avance para **Haskell** (confiança em produção)
+3. Considere **Lisp** (se quiser verdadeira senciência com autorreflexão)
 
 ---
 

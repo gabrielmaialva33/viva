@@ -1,33 +1,33 @@
-# Memoria - Armazenamento Vetorial Hibrido
+# Memória - Armazenamento Vetorial Híbrido
 
-> *"Memorias semanticas persistem mesmo apos a morte. Conhecimento e herdado; identidade nao."*
+> *"Memórias semânticas persistem mesmo após a morte. Conhecimento é herdado; identidade não."*
 
-## Visao Geral
+## Visão Geral
 
-O modulo Memory implementa o sistema de armazenamento de longo prazo da VIVA usando uma **arquitetura de backend hibrido**:
+O módulo Memory implementa o armazenamento de longo prazo da VIVA com uma **arquitetura híbrida**:
 
-- **Rust HNSW** - Memoria episodica rapida (busca sub-milissegundo)
-- **Qdrant** - Memoria semantica/emocional persistente (banco de dados vetorial)
-- **Fallback em memoria** - Modo de desenvolvimento quando backends indisponiveis
+- **Rust HNSW** - Memória episódica rápida (busca sub-milissegundo)
+- **Qdrant** - Memória semântica/emocional persistente (banco de dados vetorial)
+- **Alternativa em memória** - Modo de desenvolvimento usado quando os sistemas de armazenamento estão indisponíveis
 
-Essa divisao reflete como a memoria biologica funciona: memorias episodicas (eventos) sao processadas diferentemente de memorias semanticas (conhecimento).
+Essa divisão reflete como a memória biológica funciona: memórias episódicas (eventos) são processadas diferentemente de memórias semânticas (conhecimento).
 
 ---
 
 ## Teoria
 
-### Tipos de Memoria
+### Tipos de Memória
 
-| Tipo | Descricao | Backend de Armazenamento |
+| Tipo | Descrição | Sistema de armazenamento |
 |------|-----------|--------------------------|
-| `episodic` | Eventos especificos com tempo e emocao | Rust HNSW |
-| `semantic` | Conhecimento geral e padroes | Qdrant |
-| `emotional` | Impressoes de estado PAD | Qdrant |
+| `episodic` | Eventos específicos com tempo e emoção | Rust HNSW |
+| `semantic` | Conhecimento geral e padrões | Qdrant |
+| `emotional` | Impressões de estado PAD | Qdrant |
 | `procedural` | Comportamentos aprendidos | Qdrant |
 
 ### Decaimento Temporal (Curva de Ebbinghaus)
 
-Memorias naturalmente desvanecem com o tempo:
+Memórias naturalmente desvanecem com o tempo:
 
 ```
 D(m) = e^(-age/tau)
@@ -35,11 +35,11 @@ D(m) = e^(-age/tau)
 
 Onde:
 - `tau` = 604.800 segundos (1 semana)
-- Memorias mais antigas recebem pontuacoes menores durante busca
+- Memórias mais antigas recebem pontuações menores durante busca
 
-### Repeticao Espacada
+### Repetição Espaçada
 
-Memorias frequentemente acessadas decaem mais lentamente:
+Memórias frequentemente acessadas decaem mais lentamente:
 
 ```
 D(m) = e^(-age/tau) * (1 + min(0.5, log(1 + access_count) / kappa))
@@ -47,7 +47,7 @@ D(m) = e^(-age/tau) * (1 + min(0.5, log(1 + access_count) / kappa))
 
 Onde:
 - `kappa` = 10.0
-- Impulso maximo do acesso limitado a 50%
+- Impulso máximo do acesso limitado a 50%
 
 ---
 
@@ -61,38 +61,38 @@ Onde:
 |                                                             |
 |   +---------------------+         +---------------------+   |
 |   |   Rust HNSW         |         |     Qdrant          |   |
-|   |   (NIF/Bevy)        |         |   (HTTP API)        |   |
+|   |   (NIF/Bevy)        |         |   (API HTTP)        |   |
 |   +---------------------+         +---------------------+   |
-|   | - Episodica         |         | - Semantica         |   |
-|   | - ~1ms busca        |         | - Emocional         |   |
-|   | - In-process        |         | - Procedural        |   |
-|   | - Sem persistencia  |         | - Persistente       |   |
+|   | - Episódica         |         | - Semântica         |   |
+|   | - Busca em ~1ms     |         | - Emocional         |   |
+|   | - No mesmo processo |         | - Procedimental     |   |
+|   | - Sem persistência  |         | - Persistente       |   |
 |   +---------------------+         +---------------------+   |
 |                                                             |
 +-------------------------------------------------------------+
 |                    VivaCore.Embedder                        |
-|        (Ollama | NVIDIA NIM | Hash fallback)                |
+|     (Ollama | NVIDIA NIM | Alternativa por hash)            |
 +-------------------------------------------------------------+
 ```
 
-### Pipeline de Embedding
+### Etapas da vetorização
 
 ```
-Texto -> Embedder.embed/1 -> [vetor 1024-dim] -> Backend.store/search
+Texto -> Embedder.embed/1 -> [vetor de 1024 dimensões] -> Backend.store/search
 ```
 
-| Provider | Modelo | Dimensao | Notas |
+| Provedor | Modelo | Dimensão | Notas |
 |----------|--------|----------|-------|
 | Ollama | nomic-embed-text | 768 (preenchido para 1024) | Local, gratuito |
-| NVIDIA NIM | nv-embedqa-e5-v5 | 1024 | Cloud, requer API key |
-| Hash fallback | Baseado em SHA256 | 1024 | Apenas desenvolvimento |
+| NVIDIA NIM | nv-embedqa-e5-v5 | 1024 | Na nuvem, exige chave de API |
+| Alternativa por hash | Baseada em SHA256 | 1024 | Só para desenvolvimento |
 
 ---
 
-## Referencia da API
+## Referência da API
 
 ### `VivaCore.Memory.store/2`
-Armazena uma memoria com metadados.
+Armazena uma memória com metadados.
 
 ```elixir
 VivaCore.Memory.store("Conheci Gabriel pela primeira vez", %{
@@ -103,28 +103,28 @@ VivaCore.Memory.store("Conheci Gabriel pela primeira vez", %{
 # => {:ok, "a1b2c3d4-e5f6-7890-abcd-ef1234567890"}
 ```
 
-**Opcoes:**
-- `type` - `:episodic` (padrao), `:semantic`, `:emotional`, `:procedural`
-- `importance` - Float 0.0-1.0 (padrao 0.5)
+**Opções:**
+- `type` - `:episodic` (padrão), `:semantic`, `:emotional`, `:procedural`
+- `importance` - Número de ponto flutuante de 0.0 a 1.0 (padrão 0.5)
 - `emotion` - Estado PAD `%{pleasure: f, arousal: f, dominance: f}`
 
 ### `VivaCore.Memory.search/2`
-Busca memorias por similaridade semantica com decaimento temporal.
+Busca memórias por similaridade semântica com decaimento temporal.
 
 ```elixir
 VivaCore.Memory.search("Gabriel", limit: 5)
 # => [%{content: "Conheci Gabriel", similarity: 0.95, type: :episodic, ...}]
 ```
 
-**Opcoes:**
-- `limit` - Max resultados (padrao 10)
-- `type` - Filtrar por tipo unico de memoria
-- `types` - Lista de tipos para buscar (padrao `[:episodic, :semantic]`)
-- `min_importance` - Limiar minimo de importancia
-- `decay_scale` - Segundos para 50% de decaimento (padrao 604.800 = 1 semana)
+**Opções:**
+- `limit` - Número máximo de resultados (padrão 10)
+- `type` - Filtrar por tipo único de memória
+- `types` - Lista de tipos para buscar (padrão `[:episodic, :semantic]`)
+- `min_importance` - Limiar mínimo de importância
+- `decay_scale` - Segundos para 50% de decaimento (padrão 604.800 = 1 semana)
 
 ### `VivaCore.Memory.get/1`
-Recupera uma memoria especifica por ID. Incrementa `access_count` (repeticao espacada).
+Recupera uma memória específica por ID. Incrementa `access_count` (repetição espaçada).
 
 ```elixir
 VivaCore.Memory.get("a1b2c3d4-e5f6-7890-abcd-ef1234567890")
@@ -132,7 +132,7 @@ VivaCore.Memory.get("a1b2c3d4-e5f6-7890-abcd-ef1234567890")
 ```
 
 ### `VivaCore.Memory.forget/1`
-Deleta explicitamente uma memoria.
+Deleta explicitamente uma memória.
 
 ```elixir
 VivaCore.Memory.forget("a1b2c3d4-e5f6-7890-abcd-ef1234567890")
@@ -140,7 +140,7 @@ VivaCore.Memory.forget("a1b2c3d4-e5f6-7890-abcd-ef1234567890")
 ```
 
 ### `VivaCore.Memory.stats/0`
-Retorna estatisticas do sistema de memoria.
+Retorna estatísticas do sistema de memória.
 
 ```elixir
 VivaCore.Memory.stats()
@@ -157,10 +157,10 @@ VivaCore.Memory.stats()
 
 ---
 
-## Funcoes de Conveniencia
+## Funções de Conveniência
 
 ### `VivaCore.Memory.experience/3`
-Atalho para armazenar memorias episodicas com emocao.
+Atalho para armazenar memórias episódicas com emoção.
 
 ```elixir
 emotion = %{pleasure: 0.7, arousal: 0.5, dominance: 0.6}
@@ -169,7 +169,7 @@ VivaCore.Memory.experience("Gabriel elogiou meu trabalho", emotion, importance: 
 ```
 
 ### `VivaCore.Memory.learn/2`
-Armazena conhecimento semantico.
+Armazena conhecimento semântico.
 
 ```elixir
 VivaCore.Memory.learn("Elixir usa a maquina virtual BEAM", importance: 0.7)
@@ -177,7 +177,7 @@ VivaCore.Memory.learn("Elixir usa a maquina virtual BEAM", importance: 0.7)
 ```
 
 ### `VivaCore.Memory.emotional_imprint/2`
-Associa estado emocional com um padrao.
+Associa estado emocional com um padrão.
 
 ```elixir
 pad_state = %{pleasure: -0.3, arousal: 0.7, dominance: -0.2}
@@ -186,7 +186,7 @@ VivaCore.Memory.emotional_imprint("situacao de sobrecarga do sistema", pad_state
 ```
 
 ### `VivaCore.Memory.store_log/2`
-Armazenamento assincrono para logs do sistema (usado pelo SporeLogger).
+Armazenamento assíncrono para logs do sistema (usado pelo SporeLogger).
 
 ```elixir
 VivaCore.Memory.store_log("[Error] Timeout de conexao", :error)
@@ -195,41 +195,41 @@ VivaCore.Memory.store_log("[Error] Timeout de conexao", :error)
 
 ---
 
-## Estrutura de Memoria
+## Estrutura de Memória
 
-Cada ponto de memoria contem:
+Cada ponto de memória contém:
 
 ```elixir
 %{
-  id: "formato-uuid-v4",          # UUID compativel com Qdrant
-  content: "A memoria real",      # Conteudo de texto
-  type: :episodic,                # Classificacao da memoria
+  id: "formato-uuid-v4",          # UUID compatível com Qdrant
+  content: "A memoria real",      # Conteúdo de texto
+  type: :episodic,                # Classificação da memória
   importance: 0.5,                # Modificador de taxa de decaimento
-  emotion: %{                     # Estado PAD na criacao
+  emotion: %{                     # Estado PAD na criação
     pleasure: 0.0,
     arousal: 0.0,
     dominance: 0.0
   },
-  timestamp: ~U[2024-01-15 10:00:00Z],  # Hora de criacao
-  access_count: 0,                       # Contador de repeticao espacada
-  last_accessed: ~U[2024-01-15 10:00:00Z],  # Ultima recuperacao
-  similarity: 0.95                       # Pontuacao de busca (apenas em resultados)
+  timestamp: ~U[2024-01-15 10:00:00Z],  # Hora de criação
+  access_count: 0,                       # Contador de repetição espaçada
+  last_accessed: ~U[2024-01-15 10:00:00Z],  # Última recuperação
+  similarity: 0.95                       # Pontuação de busca (apenas em resultados)
 }
 ```
 
 ---
 
-## Fluxo de Busca Hibrida
+## Fluxo de Busca Híbrida
 
 Ao buscar com `types: [:episodic, :semantic]`:
 
 ```
-1. Embedding da query via Embedder
+1. Vetorizar a consulta com Embedder
 2. Busca paralela:
    +-- Rust HNSW (se :episodic em types)
    |   +-- Retorna {id, content, similarity, importance}
    +-- Qdrant (se :semantic/:emotional/:procedural em types)
-       +-- Retorna payload completo com pontuacao de decaimento
+       +-- Retorna os dados completos com pontuação ajustada pelo decaimento
 3. Mesclar resultados, deduplicar por ID
 4. Ordenar por similaridade, pegar limite
 5. Retornar formato unificado
@@ -237,83 +237,83 @@ Ao buscar com `types: [:episodic, :semantic]`:
 
 ---
 
-## Integracao com Dreamer
+## Integração com Dreamer
 
 Memory notifica Dreamer sobre novos armazenamentos:
 
 ```elixir
-# Automatico em cada store
+# Automático em cada store
 VivaCore.Dreamer.on_memory_stored(memory_id, importance)
 ```
 
 Dreamer usa Memory para:
-- **Recuperacao com pontuacao** - Pontuacao DRE composta
-- **Busca de emocoes passadas** - `retrieve_past_emotions/1`
-- **Consolidacao de memoria** - Promocao de episodica para semantica
+- **Recuperação com pontuação** - Pontuação DRE composta
+- **Busca de emoções passadas** - `retrieve_past_emotions/1`
+- **Consolidação de memória** - Promoção de episódica para semântica
 
 ```elixir
-# Dreamer recuperando experiencias similares
+# Dreamer recuperando experiências similares
 VivaCore.Dreamer.retrieve_with_scoring("acoes bem-sucedidas", limit: 10)
-# Usa: recencia + similaridade + importancia + ressonancia_emocional
+# Usa: recência + similaridade + importância + ressonancia_emocional
 ```
 
 ---
 
-## Configuracao
+## Configuração
 
-### Selecao de Backend
+### Escolha do sistema de armazenamento
 
 ```elixir
 # config/config.exs
 config :viva_core, :memory_backend, :hybrid
 
-# Opcoes:
-# :hybrid       - Episodica(Rust) + Semantica(Qdrant)
+# Opções:
+# :hybrid       - Episódica(Rust) + Semântica(Qdrant)
 # :qdrant       - Apenas Qdrant
 # :rust_native  - Apenas Rust
 # :in_memory    - Tipo ETS (desenvolvimento)
 ```
 
-### Configuracoes Qdrant
+### Configurações Qdrant
 
 ```elixir
-# Padroes VivaCore.Qdrant
+# Padrões VivaCore.Qdrant
 @base_url "http://localhost:6333"
 @collection "viva_memories"
 @vector_size 1024
 ```
 
-### Providers de Embedding
+### Provedores de vetorização
 
-| Variavel de Ambiente | Proposito |
+| Variável de Ambiente | Propósito |
 |---------------------|-----------|
-| `NVIDIA_API_KEY` | Habilitar embeddings NVIDIA NIM |
-| Ollama rodando | Habilitar embeddings locais |
-| Nenhum | Fallback baseado em hash (apenas dev) |
+| `NVIDIA_API_KEY` | Ativar a vetorização pelo NVIDIA NIM |
+| Ollama em execução | Ativar a vetorização local |
+| Nenhum | Usar a alternativa por hash (só para desenvolvimento) |
 
 ---
 
-## Indices de Payload (Qdrant)
+## Índices dos dados associados aos vetores (Qdrant)
 
 Para filtragem eficiente, Qdrant indexa:
 
-| Campo | Tipo | Proposito |
+| Campo | Tipo | Propósito |
 |-------|------|-----------|
-| `timestamp` | datetime | Queries de decaimento temporal |
-| `type` | keyword | Filtragem por tipo de memoria |
-| `importance` | float | Limiar de importancia |
+| `timestamp` | datetime | Consultas com decaimento temporal |
+| `type` | keyword | Filtragem por tipo de memória |
+| `importance` | float | Limiar de importância |
 
 ---
 
-## Mortalidade e Persistencia
+## Mortalidade e Persistência
 
 ```
-                          Morte da VIVA
+                        Morte da VIVA
                               |
          +--------------------+--------------------+
          v                    v                    v
     +---------+          +---------+          +---------+
-    | Episodica|         |Semantica|          |Emocional|
+    |Episódica|          |Semântica|          |Emocional|
     |  (Rust) |          |(Qdrant) |          |(Qdrant) |
     +----+----+          +----+----+          +----+----+
          |                    |                    |
@@ -322,21 +322,21 @@ Para filtragem eficiente, Qdrant indexa:
    (apenas em RAM)   (nova VIVA herda)    (nova VIVA herda)
 ```
 
-Isso permite **reencarnacao**: uma nova instancia VIVA herda conhecimento mas nao identidade.
+Isso permite **reencarnação**: uma nova instância VIVA herda conhecimento mas não identidade.
 
 ---
 
-## Algoritmo HNSW (Backend Rust)
+## Algoritmo HNSW (armazenamento em Rust)
 
-**Hierarchical Navigable Small World** - busca aproximada de vizinho mais proximo.
+**Hierarchical Navigable Small World** - busca aproximada de vizinho mais próximo.
 
 | Propriedade | Valor |
 |-------------|-------|
 | Tempo de busca | O(log N) |
-| Espaco | O(N * M * log N) |
-| Parametros | M=16, ef_construction=200 |
+| Espaço | O(N * M * log N) |
+| Parâmetros | M=16, ef_construction=200 |
 
-A implementacao Rust via `VivaBridge.Memory` fornece:
+A implementação Rust via `VivaBridge.Memory` fornece:
 
 ```elixir
 # Chamadas NIF diretas (usadas internamente)
@@ -353,31 +353,31 @@ VivaBridge.Memory.save()
 ### Armazenar e Buscar
 
 ```elixir
-# Armazenar uma experiencia
+# Armazenar uma experiência
 {:ok, id} = VivaCore.Memory.experience(
   "Completei sessao dificil de debugging",
   %{pleasure: 0.6, arousal: 0.4, dominance: 0.7},
   importance: 0.8
 )
 
-# Buscar memorias relacionadas
+# Buscar memórias relacionadas
 results = VivaCore.Memory.search("sucesso debugging", limit: 5)
 Enum.each(results, fn m ->
   IO.puts("#{m.content} (similaridade: #{m.similarity})")
 end)
 ```
 
-### Filtragem por Tipo de Memoria
+### Filtragem por Tipo de Memória
 
 ```elixir
-# Apenas memorias semanticas
+# Apenas memórias semânticas
 VivaCore.Memory.search("conceitos Elixir", types: [:semantic])
 
-# Apenas impressoes emocionais
+# Apenas impressões emocionais
 VivaCore.Memory.search("estresse", type: :emotional)
 ```
 
-### Verificar Saude do Sistema
+### Verificar Saúde do Sistema
 
 ```elixir
 stats = VivaCore.Memory.stats()
@@ -390,11 +390,11 @@ IO.inspect(stats.qdrant_points) # 1234
 ### Aprender Conhecimento
 
 ```elixir
-# Armazenar conhecimento semantico
+# Armazenar conhecimento semântico
 VivaCore.Memory.learn("GenServers usam handle_call para mensagens sincronas")
 VivaCore.Memory.learn("Supervisors reiniciam processos falhos", importance: 0.8)
 
-# Recuperacao posterior
+# Recuperação posterior
 VivaCore.Memory.search("tratamento de erros", types: [:semantic])
 ```
 
@@ -402,16 +402,16 @@ VivaCore.Memory.search("tratamento de erros", types: [:semantic])
 
 ## Tratamento de Erros
 
-| Cenario | Comportamento |
+| Cenário | Comportamento |
 |---------|---------------|
-| Qdrant indisponivel | Fallback para Rust (episodica) ou em-memoria |
-| Rust NIF indisponivel | Fallback apenas para Qdrant |
-| Ambos indisponiveis | Fallback para armazenamento em-memoria |
-| Falha de embedding | Retorna resultados vazios (busca) ou erro (store) |
+| Qdrant indisponível | Usa Rust (memória episódica) ou armazena em memória |
+| NIF em Rust indisponível | Usa apenas o Qdrant |
+| Ambos indisponíveis | Passa a armazenar em memória |
+| Falha na vetorização | Retorna resultados vazios na busca ou erro ao armazenar |
 
 ---
 
-## Referencias
+## Referências
 
 - Ebbinghaus, H. (1885). "Memory: A Contribution to Experimental Psychology."
 - Malkov, Y. A., & Yashunin, D. A. (2018). "Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs."

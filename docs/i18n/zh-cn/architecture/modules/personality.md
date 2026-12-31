@@ -301,10 +301,10 @@ end
 ### 情绪流程
 
 ```
-Stimulus -> Raw PAD -> Personality.apply/2 -> Modified PAD -> Emotional State
-                              |
-                      与基线混合
-                      应用反应性
+刺激 -> 原始 PAD -> Personality.apply/2 -> 修改后的 PAD -> 情感状态
+                                  |
+                          与基线混合
+                          应用反应性
 ```
 
 ---

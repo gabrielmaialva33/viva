@@ -64,26 +64,26 @@ Mood[t] = alpha * Mood[t-1] + (1 - alpha) * Emotion[t]
 
 ```mermaid
 flowchart TB
-    subgraph Context ["Context Input"]
-        CTX[Context<br/>arousal, confidence, novelty]
+    subgraph Context ["上下文输入"]
+        CTX["上下文<br/>arousal、confidence、novelty"]
     end
 
-    subgraph Sources ["Three PAD Sources"]
-        Need[Interoception<br/>NeedPAD]
-        Past[Memory<br/>PastPAD]
-        Pers[Personality<br/>Baseline]
+    subgraph Sources ["三个 PAD 来源"]
+        Need["内感受<br/>NeedPAD"]
+        Past["记忆<br/>PastPAD"]
+        Pers["个性<br/>基线"]
     end
 
-    subgraph Fusion ["EmotionFusion Pipeline"]
+    subgraph Fusion ["EmotionFusion 管道"]
         CW[calculate_weights]
         WF[weighted_fusion]
         AR[apply_reactivity]
         CP[clamp_pad]
     end
 
-    subgraph Output ["Output"]
+    subgraph Output ["输出"]
         FP[FusedPAD]
-        UM[update_mood<br/>EMA]
+        UM["update_mood<br/>EMA"]
         PAA[PreActionAffect]
     end
 
@@ -114,15 +114,15 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    subgraph Weights ["Adaptive Weights"]
+    subgraph Weights ["自适应权重"]
         direction TB
-        A[High Arousal] -->|increases| WN[w_need]
-        C[High Confidence] -->|increases| WP[w_past]
-        N[High Novelty] -->|increases| WPers[w_personality]
+        A["高唤醒度"] -->|增加| WN[w_need]
+        C["高置信度"] -->|增加| WP[w_past]
+        N["高新颖性"] -->|增加| WPers[w_personality]
     end
 
-    subgraph Normalize ["Normalization"]
-        WN --> Norm[sum = 1.0]
+    subgraph Normalize ["归一化"]
+        WN --> Norm["sum = 1.0"]
         WP --> Norm
         WPers --> Norm
     end
@@ -149,26 +149,35 @@ flowchart LR
 stateDiagram-v2
     direction TB
 
-    [*] --> Neutral: startup
+    state "中性" as Neutral
+    [*] --> Neutral: 启动
 
-    state "Positive Valence" as positive {
+    state "正效价" as positive {
+        state "欣喜" as Exuberant
         Exuberant: P>0.2 A>0.2 D>0.2
+        state "依赖型喜悦" as DependentJoy
         DependentJoy: P>0.2 A>0.2 D<=0.2
+        state "放松" as Relaxed
         Relaxed: P>0.2 A<=0.2 D>0.2
+        state "温顺" as Docile
         Docile: P>0.2 A<=0.2 D<=0.2
     }
 
-    state "Negative Valence" as negative {
+    state "负效价" as negative {
+        state "敌意" as Hostile
         Hostile: P<=0.2 A>0.2 D>0.2
+        state "焦虑" as Anxious
         Anxious: P<=0.2 A>0.2 D<=0.2
+        state "轻蔑" as Disdainful
         Disdainful: P<=0.2 A<=0.2 D>0.2
+        state "厌倦" as Bored
         Bored: P<=0.2 A<=0.2 D<=0.2
     }
 
-    Neutral --> positive: pleasure increases
-    Neutral --> negative: pleasure decreases
-    positive --> Neutral: decay
-    negative --> Neutral: decay
+    Neutral --> positive: 愉悦度增加
+    Neutral --> negative: 愉悦度降低
+    positive --> Neutral: 衰减
+    negative --> Neutral: 衰减
 ```
 
 ---
@@ -341,7 +350,7 @@ IO.inspect(result.weights)
 ### 快速融合（无上下文）
 
 ```elixir
-# 使用默认权重的简单双源融合
+# 使用默认权重的简单 2 源融合
 need_pad = %{pleasure: -0.2, arousal: 0.4, dominance: 0.0}
 past_pad = %{pleasure: 0.3, arousal: 0.1, dominance: 0.2}
 
@@ -411,18 +420,18 @@ IO.inspect(final_mood)
 
 ```mermaid
 flowchart TB
-    subgraph Upstream ["Upstream Dependencies"]
-        Intero[Interoception] -->|need_pad| EF
-        Memory[Memory] -->|past_pad| EF
-        Pers[Personality] -->|baseline| EF
+    subgraph Upstream ["上游依赖"]
+        Intero["内感受"] -->|need_pad| EF
+        Memory["记忆"] -->|past_pad| EF
+        Pers["个性"] -->|baseline| EF
     end
 
     EF[EmotionFusion]
 
-    subgraph Downstream ["Downstream Consumers"]
-        EF -->|PreActionAffect| Agency[Agency]
-        EF -->|PreActionAffect| Voice[Voice]
-        EF -->|PreActionAffect| Workspace[Workspace]
+    subgraph Downstream ["下游使用方"]
+        EF -->|PreActionAffect| Agency["能动性"]
+        EF -->|PreActionAffect| Voice["声音"]
+        EF -->|PreActionAffect| Workspace["工作空间"]
     end
 
     style EF fill:#4B275F,stroke:#fff,color:#fff

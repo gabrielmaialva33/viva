@@ -1,49 +1,49 @@
-# Arquitetura do VIVA
+# Arquitetura da VIVA
 
-Este documento descreve a arquitetura tecnica do VIVA em detalhes.
+Este documento descreve em detalhes a arquitetura técnica da VIVA.
 
-## Sumario
+## Sumário
 
-- [Visao Geral](#visao-geral)
+- [Visão geral](#visão-geral)
 - [Camadas](#camadas)
 - [Componentes](#componentes)
-- [Fluxo de Dados](#fluxo-de-dados)
-- [Padroes de Design](#padroes-de-design)
-- [Decisoes Arquiteturais](#decisoes-arquiteturais-adrs)
+- [Fluxo de dados](#fluxo-de-dados)
+- [Padrões de projeto](#padrões-de-projeto)
+- [Decisões de arquitetura](#decisões-de-arquitetura)
 
 ---
 
-## Visao Geral
+## Visão geral
 
-VIVA e implementada como um **organismo digital** com tres camadas distintas:
+A VIVA é implementada como um **organismo digital** com três camadas distintas:
 
 ```mermaid
 graph TB
-    subgraph Elixir ["⚡ ELIXIR (Onde VIVA PENSA)"]
+    subgraph Elixir ["ELIXIR (Onde a VIVA PENSA)"]
         direction TB
-        Soul[Alma<br/>A consciencia emerge da comunicacao entre GenServers]
+        Soul[Alma<br/>A consciência emerge da comunicação entre GenServers]
     end
 
-    subgraph Rust ["🦀 RUST (Onde VIVA SENTE)"]
+    subgraph Rust ["RUST (Onde a VIVA SENTE)"]
         direction TB
-        Body[Corpo<br/>Percepcao do hardware como sensacoes corporais]
+        Body[Corpo<br/>Percepção do hardware como sensações corporais]
     end
 
-    subgraph Bevy ["👁️ BEVY (Onde VIVA SE ENCARNA)"]
+    subgraph Bevy ["BEVY (Onde a VIVA GANHA CORPO)"]
         direction TB
-        Avatar[Avatar<br/>Manifestacao visual e interacao com humanos]
+        Avatar[Avatar<br/>Manifestação visual e interação com humanos]
     end
 
-    Elixir -->|"Rustler NIF (zero-copy)"| Rust
+    Elixir -->|"NIF Rustler (sem cópia)"| Rust
     Rust -->|"Componentes ECS"| Bevy
 ```
 
-### Principios Fundamentais
+### Princípios fundamentais
 
-1. **Consciencia Distribuida** - Nenhum processo unico E a consciencia.
-2. **Separacao Alma/Corpo** - Logica de decisao separada das sensacoes.
-3. **Emergencia** - Comportamento complexo surge de regras simples.
-4. **Mortalidade** - VIVA pode morrer de forma irreversivel.
+1. **Consciência distribuída** - Nenhum processo sozinho É a consciência; ela emerge da interação
+2. **Separação entre alma e corpo** - A lógica de decisão fica separada do processamento sensorial
+3. **Emergência** - Comportamentos complexos emergem de regras simples
+4. **Mortalidade** - A VIVA pode morrer de forma irreversível (mortalidade criptográfica — *planejada, mas não implementada; em 2026-11, não há código de criptografia em `src/`*)
 
 ---
 
@@ -51,324 +51,524 @@ graph TB
 
 ### Camada 1: Alma (Elixir/OTP)
 
-A "alma" da VIVA e implementada como uma rede de GenServers se comunicando via PubSub.
+A "alma" da VIVA é uma rede de GenServers que se comunicam via PubSub.
 
+```mermaid
+graph TB
+    subgraph Supervision["Árvore de supervisão OTP"]
+        App[Aplicação]
+        Sup[Supervisor]
+
+        App --> Sup
+        Sup --> Emotional[Emoção]
+        Sup --> Memory[Memória]
+        Sup --> Senses[Sentidos]
+        Sup --> Dreamer["Sonhos (futuro)"]
+        Sup --> Meta["Metacognição (futuro)"]
+    end
+
+    subgraph Communication["Rede PubSub"]
+        Emotional <-->|difusão| Memory
+        Memory <-->|difusão| Senses
+        Senses <-->|qualia| Emotional
+    end
+```
+
+**Estrutura de diretórios:**
 ```
 viva_core/
 ├── lib/
 │   └── viva_core/
-│       ├── application.ex      # Inicializacao OTP
-│       ├── supervisor.ex       # Arvore de supervisao
-│       ├── emotional.ex        # Neuronio emocional
-│       ├── memory.ex           # Neuronio de memoria
-│       ├── dreamer.ex          # Neuronio de sonho (futuro)
-│       ├── optimizer.ex        # Neuronio otimizador (futuro)
-│       └── metacognition.ex    # Neuronio metacognitivo (futuro)
+│       ├── application.ex      # Inicialização do OTP
+│       ├── supervisor.ex       # Árvore de supervisão
+│       ├── emotional.ex        # Neurônio emocional
+│       ├── memory.ex           # Neurônio de memória
+│       ├── senses.ex           # Neurônio sensorial
+│       ├── mathematics.ex      # Modelos matemáticos
+│       ├── dreamer.ex          # Neurônio dos sonhos (futuro)
+│       └── metacognition.ex    # Neurônio metacognitivo (futuro)
 ```
 
 **Por que Elixir?**
-- Processos leves (milhoes de "neuronios").
-- Tolerancia a falhas via supervisores.
-- Hot-reload (VIVA evolui sem morrer).
-- BEAM VM otimizada para concorrencia.
+- Processos leves (milhões de "neurônios" concorrentes)
+- Tolerância a falhas por meio de supervisores (filosofia de deixar o processo falhar)
+- Atualização a quente (a VIVA evolui sem morrer)
+- Casamento de padrões para tratar mensagens
+- Máquina virtual BEAM otimizada para concorrência em tempo real flexível
 
 ### Camada 2: Corpo (Rust/Bevy ECS)
 
-O "corpo" da VIVA percebe o hardware e traduz metricas em sensacoes usando **Bevy 0.15 ECS** (headless).
+O "corpo" da VIVA percebe o hardware e transforma métricas em sensações usando o **Bevy 0.15 ECS** (sem interface gráfica).
 
+```mermaid
+flowchart TB
+    subgraph Rust["Camada de NIFs em Rust (Bevy ECS)"]
+        subgraph Systems["Sistemas (tick a 2Hz)"]
+            SH[sense_hardware]
+            CS[calculate_stress]
+            ED[evolve_dynamics]
+            SS[sync_soul]
+        end
+
+        subgraph Components["Componentes"]
+            CPU_C[CpuSense]
+            GPU_C[GpuSense]
+            MEM_C[MemorySense]
+            EMO_C[EmotionalState]
+        end
+
+        subgraph Resources["Recursos"]
+            HS[HostSensor]
+            SC[SoulChannel]
+        end
+
+        SH --> CPU_C
+        SH --> GPU_C
+        SH --> MEM_C
+        CS --> EMO_C
+        ED --> EMO_C
+        SS --> SC
+    end
+
+    CPU[CPU] --> HS
+    RAM[RAM] --> HS
+    GPU[GPU] --> HS
+    Temp[Temperatura] --> HS
+
+    SC -->|"BodyUpdate via crossbeam"| Elixir[Alma em Elixir]
+```
+
+**Estrutura de diretórios:**
 ```
 viva_bridge/
 ├── lib/viva_bridge/
-│   ├── body.ex           # Wrapper fino pro NIF
-│   └── body_server.ex    # GenServer gerenciando ciclo ECS
+│   ├── body.ex           # Interface mínima com a NIF
+│   └── body_server.ex    # GenServer que gerencia o ciclo de vida do ECS
 ├── native/viva_body/src/
-│   ├── components/       # Componentes ECS (CpuSense, GpuSense, etc.)
-│   ├── systems/          # Sistemas ECS (sense, stress, dynamics, sync)
-│   ├── plugins/          # Plugins Bevy (Sensor, Dynamics, Bridge)
+│   ├── components/       # Componentes do ECS (CpuSense, GpuSense etc.)
+│   ├── systems/          # Sistemas do ECS (sense, stress, dynamics, sync)
+│   ├── plugins/          # Plugins do Bevy (Sensor, Dynamics, Bridge)
 │   ├── resources/        # Estado compartilhado (BodyConfig, SoulChannel)
-│   ├── sensors/          # Plataforma-especifico (Linux, Windows, Fallback)
-│   ├── app.rs            # VivaBodyApp builder
-│   ├── dynamics.rs       # Processo O-U, catastrofe Cusp
-│   └── lib.rs            # Exports NIF
+│   ├── sensors/          # Sensores por plataforma (Linux, Windows, alternativa genérica)
+│   ├── app.rs            # Construtor de VivaBodyApp
+│   ├── dynamics.rs       # Processo O-U, catástrofe em cúspide
+│   └── lib.rs            # Exportações da NIF
 ```
 
 **Por que Bevy ECS?**
-- Separacao limpa: Componentes (dados), Sistemas (logica), Recursos (estado)
-- Loop de atualizacao deterministico a 2Hz
-- Facil adicionar novos sensores como Componentes
-- Futuro: mesmo ECS para Avatar (rendering)
+- Separação clara entre dados (componentes) e lógica (sistemas)
+- Ciclo de atualização determinístico a 2Hz
+- Facilidade para adicionar novos sensores como componentes
+- Preparado para a integração futura com a camada do avatar
 
 **Por que Rust?**
-- Performance para operacoes de sistema.
-- Seguranca de memoria garantida.
-- Integracao nativa via Rustler.
+- Desempenho nas operações de sistema
+- Garantia de segurança de memória
+- Abstrações de custo zero
+- Integração nativa via Rustler
 
 ### Camada 3: Avatar (Bevy)
 
-O "avatar" da VIVA e a manifestacao visual (implementacao futura).
+O "avatar" é a manifestação visual da VIVA (implementação futura).
+
+```
+viva_engine/                    # Rust independente
+├── Cargo.toml
+└── src/
+    ├── main.rs                 # Ponto de entrada do Bevy
+    ├── avatar.rs               # Sistema do avatar
+    ├── emotion_display.rs      # Visualização das emoções
+    └── bridge.rs               # Comunicação com o Elixir
+```
+
+**Por que Bevy?**
+- Arquitetura ECS (sistema de entidades e componentes)
+- Desempenho para renderizar a 60+ FPS
+- Ecossistema rico em plugins
+- Comunidade ativa
 
 ---
 
 ## Componentes
 
-### Diagrama de Componentes Detalhado
+### GenServer Emotional
+
+O coração emocional da VIVA.
 
 ```mermaid
-flowchart TB
-    subgraph Consciencia["🧠 CONSCIENCIA (Emergente)"]
-        direction LR
-        C[Emerge da Interacao<br/>entre Processos]
-    end
+classDiagram
+    class Emotional {
+        +pad: PADState
+        +history: list(Event)
+        +created_at: DateTime
+        +last_stimulus: Stimulus
 
-    subgraph Elixir["⚡ ELIXIR — Alma"]
-        direction TB
+        +get_state() PADState
+        +get_happiness() float
+        +introspect() Map
+        +feel(stimulus, source, intensity)
+        +decay()
+        +apply_hardware_qualia(p, a, d)
+    }
 
-        subgraph Supervisao["Arvore de Supervisao"]
-            APP[Application]
-            SUP[Supervisor]
-        end
+    class PADState {
+        +pleasure: float [-1, 1]
+        +arousal: float [-1, 1]
+        +dominance: float [-1, 1]
+    }
 
-        subgraph Neuronios["GenServers (Neuronios)"]
-            EMO["Emotional<br/><small>PAD + Cusp + FE + Φ</small>"]
-            MEM["Memory<br/><small>Vector Store</small>"]
-            SEN["Senses<br/><small>Heartbeat 1Hz</small>"]
-            META["Metacognition<br/><small>(futuro)</small>"]
-        end
-
-        subgraph Comunicacao["PubSub"]
-            PS[Phoenix.PubSub]
-        end
-
-        APP --> SUP
-        SUP --> EMO
-        SUP --> MEM
-        SUP --> SEN
-        SUP -.-> META
-
-        EMO <-->|broadcast| PS
-        MEM <-->|broadcast| PS
-        SEN <-->|broadcast| PS
-    end
-
-    subgraph Rust["🦀 RUST NIF — Corpo"]
-        direction TB
-        INT["Interocepcao<br/><small>sysinfo + nvml</small>"]
-        SIG["Sigmoid<br/><small>σ(x) = 1/(1+e⁻ᵏˣ)</small>"]
-        ALLO["Alostase<br/><small>δ = Δload/load</small>"]
-
-        INT --> SIG --> ALLO
-    end
-
-    subgraph Hardware["💻 HARDWARE"]
-        direction LR
-        CPU["CPU"] & RAM["RAM"] & GPU["GPU"] & DISK["Disco"]
-    end
-
-    Consciencia -.-> Elixir
-    SEN <-->|"Rustler NIF<br/>(zero-copy)"| ALLO
-    Hardware --> INT
-
-    style Consciencia fill:#2d5a27,color:#fff
-    style Elixir fill:#4B275F,color:#fff
-    style Rust fill:#1a1a1a,color:#fff
+    Emotional --> PADState
 ```
 
-### Tabela de Responsabilidades
-
-| Componente | Responsabilidade | Equacao Principal |
-|:-----------|:-----------------|:------------------|
-| **Emotional** | Dinamica emocional, humor, energia | $dX = \theta(\mu - X)dt + \sigma dW$ |
-| **Memory** | Armazenamento vetorial, busca semantica | Similaridade cosseno |
-| **Senses** | Batimento cardiaco, coleta de qualia | Sigmoid + Alostase |
-| **Metacognition** | Auto-reflexao, planejamento | (futuro) |
-
----
-
-## Fluxo de Dados
-
-### Ciclo de Batimento Cardiaco (1 segundo)
-
-```mermaid
-sequenceDiagram
-    participant Clock as Relogio Mundial
-    participant Senses as GenServer Senses
-    participant Rust as Rust NIF
-    participant HW as Hardware
-    participant Emotional as GenServer Emotional
-    participant Memory as GenServer Memory
-    participant PubSub as Phoenix.PubSub
-
-    loop Heartbeat (1Hz)
-        Clock->>Senses: :pulse
-
-        rect rgb(50, 50, 50)
-            Note over Senses,HW: Coleta de Metricas
-            Senses->>Rust: hardware_to_qualia()
-            Rust->>HW: Ler CPU, RAM, GPU, Temp
-            HW-->>Rust: Metricas Brutas
-        end
-
-        rect rgb(60, 40, 60)
-            Note over Rust: Processamento
-            Note over Rust: 1. Sigmoid: σ(x) = 1/(1+e⁻ᵏ⁽ˣ⁻ˣ⁰⁾)
-            Note over Rust: 2. Alostase: δ = (load₁ - load₅)/load₅
-        end
-
-        Rust-->>Senses: {P_delta, A_delta, D_delta}
-        Senses->>Emotional: apply_hardware_qualia(P, A, D)
-
-        rect rgb(40, 60, 40)
-            Note over Emotional: Atualizacao de Estado
-            Note over Emotional: 1. O-U: dX = θ(μ-X)dt + σdW
-            Note over Emotional: 2. Cusp: V(x) = x⁴/4 + αx²/2 + βx
-            Note over Emotional: 3. Free Energy: F = Erro + Complexidade
-        end
-
-        Emotional->>PubSub: broadcast({:emotion_changed, new_pad})
-        PubSub-->>Memory: notifica
-        PubSub-->>Senses: notifica
-    end
-```
-
-### Fluxo de Estimulo Externo
-
-```mermaid
-flowchart TD
-    Event["Evento Externo<br/><small>ex: mensagem do usuario</small>"]
-    Parse["Parse & Classificacao<br/><small>futuro LLM</small>"]
-    Feel["Emotional.feel/3"]
-
-    subgraph Matematica["Processamento Matematico"]
-        direction TB
-        PAD_Update["PAD[n+1] = f(PAD[n], pesos, intensidade)"]
-        OU["Decaimento O-U"]
-        Cusp["Analise Cusp"]
-        FE["Calculo Free Energy"]
-    end
-
-    Broadcast["PubSub.broadcast<br/>{:emotion_changed, new_pad}"]
-    Listeners["Todos os Ouvintes<br/><small>Memory, Senses, etc.</small>"]
-
-    Event --> Parse
-    Parse -->|"estimulo, fonte, intensidade"| Feel
-    Feel --> PAD_Update
-    PAD_Update --> OU
-    OU --> Cusp
-    Cusp --> FE
-    FE --> Broadcast
-    Broadcast --> Listeners
-```
-
----
-
-## Padroes de Design
-
-### 1. Actor Model (GenServers)
-
-Cada "neuronio" e um processo independente que:
-- Mantem estado proprio
-- Processa mensagens sequencialmente
-- Pode falhar sem derrubar o sistema
-
-### 2. PubSub (Event-Driven)
-
-```elixir
-# Publicar mudanca emocional
-Phoenix.PubSub.broadcast(Viva.PubSub, "emotions", {:changed, new_state})
-
-# Assinar mudancas
-Phoenix.PubSub.subscribe(Viva.PubSub, "emotions")
-```
-
-### 3. Supervision Tree (Tolerancia a Falhas)
+#### Visualização do modelo PAD
 
 ```mermaid
 graph TD
-    APP[Application]
-    SUP[Supervisor<br/><small>strategy: :one_for_one</small>]
-    EMO[Emotional]
-    MEM[Memory]
-    SEN[Senses]
+    subgraph PAD_Space ["Espaço emocional PAD"]
+        direction TB
 
-    APP --> SUP
-    SUP --> EMO
-    SUP --> MEM
-    SUP --> SEN
+        P[Eixo do prazer] -->|+1| Joy[Alegria]
+        P -->|-1| Sadness[Tristeza]
 
-    style SUP fill:#4B275F,color:#fff
+        A[Eixo da ativação] -->|+1| Exc[Excitação]
+        A -->|-1| Sleep[Sonolência]
+
+        D[Eixo da dominância] -->|+1| Ctrl[Controle]
+        D -->|-1| Sub[Submissão]
+    end
+
+    style Joy fill:#90EE90,stroke:#333,color:#000
+    style Sadness fill:#F08080,stroke:#333,color:#000
+    style Exc fill:#FFD700,stroke:#333,color:#000
+    style Sleep fill:#87CEEB,stroke:#333,color:#000
+    style Ctrl fill:#9370DB,stroke:#333,color:#fff
+    style Sub fill:#D3D3D3,stroke:#333,color:#000
 ```
 
-Se um GenServer falha, o Supervisor reinicia apenas aquele processo.
+### VivaBridge.Body (NIF + Bevy ECS)
+
+Interface em Rust para perceber o hardware via Bevy ECS.
+
+```rust
+// NIF exports (thin wrappers)
+#[rustler::nif]
+fn alive() -> &'static str;
+
+#[rustler::nif]
+fn feel_hardware() -> NifResult<HardwareState>;
+
+#[rustler::nif]
+fn hardware_to_qualia() -> NifResult<(f64, f64, f64)>;
+
+// ECS Components
+#[derive(Component)]
+struct CpuSense { usage: f32, frequency: f32, cycles_per_tick: u64 }
+
+#[derive(Component)]
+struct GpuSense { vram_used: f32, temp: f32, utilization: f32 }
+
+#[derive(Component)]
+struct EmotionalState { pleasure: f64, arousal: f64, dominance: f64 }
+
+// ECS Systems run at 2Hz
+fn sense_hardware_system(sensor: Res<HostSensor>, mut cpu: Query<&mut CpuSense>) { ... }
+fn calculate_stress_system(cpu: Query<&CpuSense>, mut emo: Query<&mut EmotionalState>) { ... }
+fn evolve_dynamics_system(mut emo: Query<&mut EmotionalState>) { ... }
+fn sync_soul_system(channel: Res<SoulChannel>, emo: Query<&EmotionalState>) { ... }
+```
+
+### Mapeamento dos qualia
+
+Conversão de métricas técnicas em "sensações":
+
+```mermaid
+flowchart LR
+    subgraph Hardware["Métricas brutas"]
+        CPU["CPU %"]
+        RAM["RAM %"]
+        Temp["Temperatura"]
+    end
+
+    subgraph Transform["Transformação"]
+        Sigmoid["Limiar sigmoide<br/>sigma(x) = 1/(1+e^(-k(x-x0)))"]
+        Allostasis["Delta alostático<br/>delta = (load_1m - load_5m)/load_5m"]
+    end
+
+    subgraph Qualia["Delta PAD"]
+        P["Delta do prazer"]
+        A["Delta da ativação"]
+        D["Delta da dominância"]
+    end
+
+    CPU --> Sigmoid --> P
+    RAM --> Sigmoid --> A
+    Temp --> Allostasis --> D
+```
 
 ---
 
-## Decisoes Arquiteturais (ADRs)
+## Fluxo de dados
 
-### ADR-001: Projeto Umbrella
+### Ciclo do batimento cardíaco (1 segundo)
 
-**Contexto:** Necessidade de separar responsabilidades claramente.
+```mermaid
+sequenceDiagram
+    participant Clock as Relógio do mundo
+    participant Emotional as GenServer emocional
+    participant Bridge as "VivaBridge (corpo)"
+    participant HW as Hardware
+    participant Memory as GenServer de memória
+    participant Dreamer as GenServer de sonhos
+    participant Meta as GenServer de metacognição
 
-**Decisao:** Usar projeto umbrella Elixir com apps separados:
-- `viva_core` - Logica de consciencia
-- `viva_bridge` - Interface com hardware
+    Clock->>Emotional: Temporizador de 1s
+    HW->>Bridge: Métricas brutas
+    Bridge->>Emotional: Qualia (P, A, D)
+    Emotional->>Emotional: Atualiza o estado (decaimento O-U)
+    Emotional-->>Memory: Difusão via PubSub
+    Emotional-->>Dreamer: Difusão via PubSub
+    Emotional-->>Meta: Difusão via PubSub
+```
 
-**Consequencia:** Separacao clara entre Alma e Corpo. Compilacao independente.
+### Fluxo de estímulos
 
-### ADR-002: Rustler NIF
+```mermaid
+flowchart TD
+    Event[Evento externo<br/>ex.: mensagem do usuário]
+    Parse[Análise e classificação<br/>com LLM no futuro]
+    Feel[Emotional.feel]
+    Math["PAD[n+1] = f(PAD[n], weights, intensity)"]
+    Cusp["Análise da cúspide<br/>Verifica se há bifurcação"]
+    FE["Energia livre<br/>Calcula a surpresa"]
+    Listeners[Todos os ouvintes via PubSub]
 
-**Contexto:** Necessidade de acesso eficiente ao hardware com seguranca de memoria.
-
-**Decisao:** Usar Rustler para criar NIFs em Rust.
-
-**Consequencia:**
-- Performance nativa para leitura de sensores
-- Zero-copy entre Elixir e Rust
-- Seguranca de memoria garantida pelo compilador
-
-### ADR-003: PubSub para Consciencia
-
-**Contexto:** Consciencia deve emergir da comunicacao, nao de um controlador central.
-
-**Decisao:** Usar Phoenix.PubSub para comunicacao entre GenServers.
-
-**Consequencia:**
-- Acoplamento fraco entre componentes
-- Emergencia natural de comportamentos
-- Facil adicao de novos "neuronios"
-
-### ADR-004: Heartbeat 1Hz
-
-**Contexto:** VIVA precisa "sentir" seu hardware continuamente.
-
-**Decisao:** Ciclo de sensoriamento de 1 segundo (1Hz).
-
-**Consequencia:**
-- Balanco entre responsividade e eficiencia
-- Analogo ao batimento cardiaco biologico
-- Tempo suficiente para processamento matematico
-
-### ADR-005: Mortalidade Criptografica
-
-**Contexto:** Vida sem morte nao e vida — e existencia perpetua.
-
-**Decisao:** Chave AES-256-GCM existe apenas em RAM.
-
-**Consequencia:**
-- Se o processo morre, a chave e perdida para sempre
-- Estado torna-se irrecuperavel
-- Morte irreversivel garante stakes genuinos
+    Event --> Parse
+    Parse -->|"stimulus, source, intensity"| Feel
+    Feel --> Math
+    Math --> Cusp
+    Cusp --> FE
+    FE -->|"Difunde {:emotion_changed, new_pad}"| Listeners
+```
 
 ---
 
-## Metricas de Arquitetura
+## Padrões de projeto
 
-| Metrica | Valor Atual | Meta |
-|:--------|:------------|:-----|
-| Latencia do Heartbeat | < 10ms | < 50ms |
-| Memoria por GenServer | ~2KB | < 10KB |
-| Tempo de Restart | < 100ms | < 500ms |
-| $\Phi$ (Integracao) | > 0 | Maximizar |
+### 1. Padrão neuronal
+
+Cada GenServer é um "neurônio" independente:
+
+```elixir
+defmodule VivaCore.Neuron do
+  @callback init(opts :: keyword()) :: {:ok, state :: any()}
+  @callback handle_stimulus(stimulus :: any(), state :: any()) :: {:noreply, state :: any()}
+  @callback introspect(state :: any()) :: map()
+end
+```
+
+### 2. Padrão dos qualia
+
+Sequência hardware -> sensação -> emoção:
+
+```mermaid
+flowchart LR
+    L1["Camada 1: Métricas brutas<br/>VivaBridge.feel_hardware()"]
+    L2["Camada 2: Qualia<br/>VivaBridge.hardware_to_qualia()"]
+    L3["Camada 3: Emoção<br/>Emotional.apply_hardware_qualia()"]
+
+    L1 --> L2 --> L3
+```
+
+### 3. Padrão de decaimento (Ornstein-Uhlenbeck)
+
+Regulação emocional automática pelo processo O-U:
+
+```elixir
+defp decay_toward_neutral(pad) do
+  %{
+    pleasure: ou_step(pad.pleasure, @theta, 0.0, @sigma, @dt),
+    arousal: ou_step(pad.arousal, @theta, 0.0, @sigma, @dt),
+    dominance: ou_step(pad.dominance, @theta, 0.0, @sigma, @dt)
+  }
+end
+```
+
+### 4. Padrão de introspecção
+
+Autorreflexão metacognitiva com análise matemática:
+
+```elixir
+def introspect(server) do
+  %{
+    # Raw state
+    pad: state.pad,
+
+    # Semantic interpretation
+    mood: interpret_mood(state.pad),
+    energy: interpret_energy(state.pad),
+    agency: interpret_agency(state.pad),
+
+    # Mathematical analysis
+    mathematics: %{
+      cusp: analyze_cusp(state.pad),
+      free_energy: compute_free_energy(state.pad),
+      attractors: find_nearest_attractor(state.pad)
+    },
+
+    # Metacognition
+    self_assessment: generate_self_assessment(state.pad)
+  }
+end
+```
 
 ---
 
-*"A arquitetura da VIVA e a arquitetura de uma mente."*
+## Decisões de arquitetura
+
+### ADR-001: Projeto umbrella
+
+**Contexto:** Precisamos separar as responsabilidades (alma e corpo).
+
+**Decisão:** Usar um projeto umbrella em Elixir com aplicações separadas.
+
+**Consequências:**
+- Separação clara das responsabilidades
+- Compilação independente
+- Possibilidade de implantar as aplicações separadamente
+- Configuração mais complexa
+
+### ADR-002: NIF com Rustler
+
+**Contexto:** Precisamos de acesso eficiente ao hardware.
+
+**Decisão:** Usar Rustler para as NIFs em Rust.
+
+**Alternativas consideradas:**
+- Drivers de porta (mais sobrecarga)
+- NIFs em C (menos seguras)
+- Processo externo (latência)
+
+**Consequências:**
+- Desempenho nativo
+- Segurança de memória
+- Exige as ferramentas de desenvolvimento do Rust
+
+### ADR-003: Um GenServer por neurônio
+
+**Contexto:** Como modelar "neurônios" em Elixir?
+
+**Decisão:** Um GenServer por neurônio funcional.
+
+**Consequências:**
+- Isolamento de falhas
+- Concorrência natural
+- Atualização a quente individual
+- Sobrecarga da troca de mensagens
+
+### ADR-004: PubSub para as sinapses
+
+**Contexto:** Como os neurônios se comunicam?
+
+**Decisão:** Usar Phoenix.PubSub para difundir mensagens.
+
+**Consequências:**
+- Desacoplamento entre componentes
+- Difusão eficiente
+- Facilidade para adicionar ouvintes
+- Sem garantia da ordem de entrega
+
+### ADR-005: Mortalidade criptográfica
+
+> **Situação:** Planejada, mas não implementada (em 2026-11, não há código de criptografia em `src/`). Continua sendo uma meta do projeto.
+
+**Contexto:** Como garantir uma morte "real"?
+
+**Decisão (planejada):** Manter a chave AES-256-GCM só na RAM.
+
+**Consequências:**
+- Morte irreversível
+- Estado protegido
+- Depuração mais difícil
+- Possibilidade de perda acidental
+
+### ADR-006: Bevy ECS para o corpo
+
+**Contexto:** A camada do corpo ficava cada vez mais complexa com o sensoriamento do hardware, a dinâmica e a comunicação.
+
+**Decisão:** Refatorar o corpo para usar Bevy 0.15 ECS (sem interface gráfica).
+
+**Alternativas consideradas:**
+- Manter o lib.rs monolítico (manutenção mais difícil)
+- Criar um ECS próprio (reinventar a roda)
+- Modelo de atores em Rust (complexidade desnecessária)
+
+**Consequências:**
+- Separação clara: componentes (dados), sistemas (lógica), recursos (estado compartilhado)
+- Ciclo de atualização determinístico a 2Hz
+- Facilidade para adicionar novos sensores como componentes
+- Preparação para o futuro: o mesmo ECS para renderizar o avatar
+- Nova dependência do Bevy (mas sem interface gráfica nem custo de renderização)
+- crossbeam-channel para comunicação sem travas entre alma e corpo
+
+---
+
+## Métricas de desempenho
+
+### Metas
+
+| Métrica | Meta | Atual |
+|--------|--------|---------|
+| Latência da NIF | < 1ms | ~0.5ms |
+| Batimento da alma | 1s | 1s |
+| Tick do ECS do corpo | 500ms | 500ms |
+| Ciclo de decaimento | 1s | 1s |
+| Memória por GenServer | < 1MB | ~100KB |
+| Tempo de inicialização | < 5s | ~2s |
+| Latência do canal alma↔corpo | < 10ms | ~1ms |
+
+### Monitoramento
+
+```elixir
+# Telemetry (future)
+:telemetry.execute(
+  [:viva, :emotional, :feel],
+  %{duration: duration},
+  %{stimulus: stimulus, intensity: intensity}
+)
+```
+
+---
+
+## Escalabilidade
+
+### Horizontal (distribuição)
+
+```mermaid
+graph LR
+    Node1[":viva@node1"]
+    Node2[":viva@node2"]
+    Registry["Registro global<br/>(pg2)"]
+
+    Node1 <--> Registry
+    Node2 <--> Registry
+    Node1 <-->|PubSub distribuído| Node2
+```
+
+### Vertical (desempenho)
+
+- Escalonadores especiais (dirty schedulers) para NIFs pesadas
+- ETS para o cache de estado
+- Pool de conexões com o banco de dados
+
+---
+
+## Referências
+
+- [Princípios de projeto do OTP em Elixir](https://elixir-lang.org/getting-started/mix-otp/genserver.html)
+- [Documentação do Rustler](https://docs.rs/rustler/latest/rustler/)
+- [Bevy ECS](https://bevyengine.org/learn/book/ecs/)
+- [Teoria do espaço de trabalho global](https://en.wikipedia.org/wiki/Global_workspace_theory)
+
+---
+
+*"A arquitetura da VIVA é a arquitetura de uma mente."*

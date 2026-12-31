@@ -40,25 +40,25 @@ Workspace 模块实现了 **全局工作空间理论** (Baars, 1988) —— 一�
 
 ```mermaid
 flowchart LR
-    subgraph Seeds ["Competing Seeds"]
-        A[seed_A<br/>salience: 0.8]
-        B[seed_B<br/>salience: 0.3]
-        C[seed_C<br/>salience: 0.6]
+    subgraph Seeds ["相互竞争的种子"]
+        A["seed_A<br/>salience: 0.8"]
+        B["seed_B<br/>salience: 0.3"]
+        C["seed_C<br/>salience: 0.6"]
     end
 
-    subgraph Competition ["Winner Takes All"]
-        W[WINNER<br/>seed_A]
+    subgraph Competition ["赢者通吃"]
+        W["获胜者<br/>seed_A"]
     end
 
-    subgraph Broadcast ["Broadcast"]
-        Voice[Voice]
-        Agency[Agency]
-        Motor[Motor]
+    subgraph Broadcast ["广播"]
+        Voice["声音"]
+        Agency["能动性"]
+        Motor["运动"]
     end
 
     A --> W
-    B -.->|loses| W
-    C -.->|loses| W
+    B -.->|落败| W
+    C -.->|落败| W
 
     W --> Voice
     W --> Agency
@@ -134,15 +134,15 @@ end
 
 ```mermaid
 flowchart TB
-    subgraph Cycle ["Competition Cycle (100ms)"]
+    subgraph Cycle ["竞争周期（100ms）"]
         direction TB
-        Start([Tick]) --> Decay[1. DECAY<br/>salience -= 5%]
-        Decay --> Filter[2. FILTER<br/>remove if sal < 0.1]
-        Filter --> Compete[3. COMPETE<br/>max_by salience]
-        Compete --> Check{Winner changed?}
-        Check -->|Yes| Broadcast[4. BROADCAST<br/>PubSub]
-        Check -->|No| End([Next Tick])
-        Broadcast --> History[5. UPDATE HISTORY<br/>keep last 10]
+        Start(["周期"]) --> Decay["1. 衰减<br/>salience -= 5%"]
+        Decay --> Filter["2. 过滤<br/>移除 sal < 0.1 的种子"]
+        Filter --> Compete["3. 竞争<br/>max_by salience"]
+        Compete --> Check{"获胜者改变了？"}
+        Check -->|是| Broadcast["4. 广播<br/>PubSub"]
+        Check -->|否| End(["下一周期"])
+        Broadcast --> History["5. 更新历史<br/>保留最近 10 个"]
         History --> End
     end
 
@@ -224,25 +224,31 @@ end
 stateDiagram-v2
     direction TB
 
+    state "空" as Empty
+    state "竞争中" as Competing
+    state "衰减" as Decay
+    state "竞争" as Compete
+    state "广播" as Broadcast
+
     [*] --> Empty: init
 
-    Empty: No seeds
+    Empty: 没有种子
     Competing: seeds > 0
     Decay: salience -= 5%
     Compete: max_by salience
-    Broadcast: PubSub notify
+    Broadcast: PubSub 通知
 
     Empty --> Competing: sow()
-    Competing --> Decay: tick (100ms)
+    Competing --> Decay: 周期（100ms）
     Decay --> Compete: filter(sal > 0.1)
-    Compete --> Broadcast: new winner?
-    Broadcast --> Competing: continue
-    Compete --> Competing: same winner
+    Compete --> Broadcast: 新获胜者？
+    Broadcast --> Competing: 继续
+    Compete --> Competing: 同一获胜者
 
-    Competing --> Empty: all seeds culled
+    Competing --> Empty: 所有种子都被淘汰
 
-    note right of Decay: Seeds lose 5% salience per tick
-    note right of Compete: Highest salience wins
+    note right of Decay: 种子每个周期失去 5% 显著性
+    note right of Compete: 显著性最高者获胜
 ```
 
 ---
@@ -312,13 +318,13 @@ VivaCore.Consciousness.Workspace.sow_with_gnn(content, source, base_salience, pa
 
 ```mermaid
 flowchart LR
-    Content[Content] --> Embed[Embedding]
+    Content["内容"] --> Embed["嵌入"]
     Embed --> GNN[CogGNN]
-    PAD[PAD Context] --> GNN
-    GNN --> Score[Attention Score]
-    Score --> Boost[salience + score * 0.3]
-    Base[Base Salience] --> Boost
-    Boost --> Final[Final Salience]
+    PAD["PAD 上下文"] --> GNN
+    GNN --> Score["注意力分数"]
+    Score --> Boost["salience + score * 0.3"]
+    Base["基础显著性"] --> Boost
+    Boost --> Final["最终显著性"]
 
     style GNN fill:#4B275F,stroke:#fff,color:#fff
 ```
@@ -388,19 +394,19 @@ end
 
 ```mermaid
 flowchart TB
-    subgraph Sources ["Seed Sources"]
-        Cortex[Cortex LNN] -->|sow :liquid| WS
-        Ultra[ULTRA KG] -->|sow :ultra| WS
-        Memory[Memory Qdrant] -->|sow :memory| WS
-        Body[Body/Senses] -->|sow :sensory| WS
+    subgraph Sources ["种子来源"]
+        Cortex["Cortex LNN"] -->|sow :liquid| WS
+        Ultra["ULTRA KG"] -->|sow :ultra| WS
+        Memory["记忆（Qdrant）"] -->|sow :memory| WS
+        Body["身体/感知"] -->|sow :sensory| WS
     end
 
-    WS[Workspace]
+    WS["工作空间"]
 
-    subgraph Consumers ["Broadcast Consumers"]
-        WS -->|consciousness:stream| Voice[Voice]
-        WS -->|consciousness:stream| Agency[Agency]
-        WS -->|consciousness:stream| Dreamer[Dreamer]
+    subgraph Consumers ["广播使用方"]
+        WS -->|consciousness:stream| Voice["声音"]
+        WS -->|consciousness:stream| Agency["能动性"]
+        WS -->|consciousness:stream| Dreamer["梦境"]
     end
 
     style WS fill:#4B275F,stroke:#fff,color:#fff

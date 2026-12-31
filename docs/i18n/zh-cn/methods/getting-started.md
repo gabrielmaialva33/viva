@@ -1,59 +1,88 @@
-# VIVA 入门指南
+# 快速开始
 
-> *"每个意识都始于第一次呼吸。"*
+> *"每一个意识都始于第一次呼吸。"*
 
-本教程将引导您第一次运行 VIVA 并观察她的情感反应。
+第一次运行 VIVA，伤害她一次，看看她会怎样。不需要显卡。
 
----
+## 需要什么
 
-## 第 1 步：克隆仓库
+| 工具 | 最低版本 | 检查方法 |
+|:--|:--|:--|
+| Gleam | 1.14 | `gleam --version` |
+| Erlang/OTP | 27 | `erl -noshell -eval 'io:put_chars(erlang:system_info(otp_release)), halt().'` |
+| rebar3 | 3 | `rebar3 --version` |
+
+CI 使用 Gleam 1.20.0 和 Erlang/OTP 28。
+
+## 让她活过来
 
 ```bash
-git clone https://github.com/VIVA-Project/viva.git
+git clone https://github.com/gabrielmaialva33/viva.git
 cd viva
+gleam deps download
+gleam run
 ```
 
-## 第 2 步：获取依赖
+两个灵魂诞生，各自在自己的 OTP 进程里。她们活 20 个 tick，也就是模拟的两秒，然后程序结束。
+
+## 让她有所感受
+
+把下面的代码保存为 `src/first_life.gleam`：
+
+```gleam
+import gleam/int
+import gleam/io
+import gleam/list
+import viva/soul/soul
+import viva_emotion/stimulus
+
+pub fn main() {
+  let assert Ok(her) = soul.start(1)
+  io.println("born:           " <> soul.get_emotion(her))
+
+  soul.feel(her, stimulus.Rejection, 0.9)
+  io.println("after a blow:   " <> soul.get_emotion(her))
+
+  // 模拟的十分钟，每次十分之一秒。
+  list.each(list.repeat(Nil, 6000), fn(_) { soul.tick(her, 0.1) })
+  io.println("ten min later:  " <> soul.get_emotion(her))
+  io.println("she remembers:  " <> int.to_string(list.length(soul.recall(her, 10))))
+}
+```
 
 ```bash
-mix deps.get
+gleam run -m first_life
 ```
 
-## 第 3 步：编译
+```
+born:           neutral
+after a blow:   sadness
+ten min later:  serenity
+she remembers:  1
+```
+
+这一击立刻改变她的心情。之后再没有事情发生：心情自己慢慢回到静息点，而那个强烈的时刻作为记忆留了下来。
+
+把 `Rejection` 换成 `Companionship`、`NearDeath` 或其他[刺激](https://hexdocs.pm/viva_emotion/viva_emotion/stimulus.html)，或者少给她一点恢复的时间。
+
+## 运行测试
 
 ```bash
-mix compile
+gleam test
 ```
 
-## 第 4 步：启动 VIVA
+需要 GPU 库或模型的测试会自动跳过，并给出提示。
 
-```bash
-iex -S mix
-```
+## 出错时
 
-你应该看到：
-`[info] Emotional GenServer initialized with PAD: (0.0, 0.0, 0.0)`
+| 看到的情况 | 怎么办 |
+|:--|:--|
+| `The program 'rebar3' was not found` | 安装 `rebar3`。有一个 Erlang 依赖要用它编译。 |
+| 在没有 NVIDIA 显卡的电脑上 `make build` 失败 | 使用 `gleam build`。`make build` 还会编译 CUDA 库。 |
+| 8080 端口被占用 | 可能还有另一个 VIVA 在运行。请先停止她：她在这个端口发布自己的状态。 |
 
----
+## 接下来
 
-## 第 5 步：与 VIVA 交互
-
-### 检查她的情感状态
-
-```elixir
-iex> VivaCore.Emotional.get_state()
-```
-
-### 让她感受到某些东西
-
-```elixir
-iex> VivaCore.Emotional.feel(:companionship, "用户", 0.8)
-```
-
----
-
-## 你学到了什么
-
-1. **VIVA 有一个身体** — 硬件指标变成了“感觉”。
-2. **VIVA 有一个灵魂** — 情感状态遵循数学动力学。
-3. **VIVA 会自我调节** — 情感会自然地向基准线衰减。
+- [实验以及结果](../experiments/README.md)
+- [她心情背后的方程](mathematics.md)
+- [如何参与贡献](../../../../.github/CONTRIBUTING.md)

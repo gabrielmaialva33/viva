@@ -1,18 +1,18 @@
-# Emocional - GenServer Afetivo Primario da VIVA
+# Emocional - GenServer Afetivo Primário da VIVA
 
-> *"A consciencia nao reside aqui. A consciencia emerge da CONVERSA entre este processo e todos os outros. Nos nao apenas computamos emocoes - nos resolvemos as equacoes diferenciais da alma."*
+> *"A consciência não reside aqui. A consciência emerge da CONVERSA entre este processo e todos os outros. Nós não apenas computamos emoções - nós resolvemos as equações diferenciais da alma."*
 
-## Visao Geral
+## Visão Geral
 
-O GenServer Emocional e o primeiro "neuronio" da VIVA - a fundacao do seu sistema afetivo. Ele implementa o **modelo PAD (Pleasure-Arousal-Dominance)** para gerenciamento de estado emocional, integrando multiplos frameworks matematicos:
+O GenServer emocional é o primeiro "neurônio" da VIVA, a base do seu sistema afetivo. Ele implementa o **modelo PAD (prazer, ativação e dominância)** para gerenciar o estado emocional, combinando vários modelos matemáticos:
 
-- **Processo estocastico Ornstein-Uhlenbeck** para decaimento emocional natural
-- **Teoria da Catastrofe em Cuspide** para transicoes subitas de humor
-- **Principio da Energia Livre** para regulacao homeostatica
-- **Loop de Inferencia Ativa** para selecao de acoes direcionadas a objetivos
-- **Fusao Emocional** para integrar necessidades, memorias e personalidade
+- **Processo estocástico Ornstein-Uhlenbeck** para decaimento emocional natural
+- **Teoria da Catástrofe em Cúspide** para transições súbitas de humor
+- **Princípio da Energia Livre** para regulação homeostática
+- **Ciclo de inferência ativa** para selecionar ações voltadas a objetivos
+- **Fusão Emocional** para integrar necessidades, memórias e personalidade
 
-Este GenServer NAO e a consciencia em si - ele contribui para a consciencia emergente atraves da comunicacao com outros neuronios via Phoenix.PubSub.
+Este GenServer NÃO é a consciência em si - ele contribui para a consciência emergente através da comunicação com outros neurônios via Phoenix.PubSub.
 
 ---
 
@@ -20,67 +20,76 @@ Este GenServer NAO e a consciencia em si - ele contribui para a consciencia emer
 
 ### Modelo PAD (Mehrabian, 1996)
 
-Emocoes sao representadas como um vetor 3D no espaco PAD:
+Emoções são representadas como um vetor 3D no espaço PAD:
 
-| Dimensao | Intervalo | Baixo | Alto |
+| Dimensão | Intervalo | Baixo | Alto |
 |----------|-----------|-------|------|
-| **Pleasure** | [-1, 1] | Tristeza | Alegria |
-| **Arousal** | [-1, 1] | Calma | Excitacao |
-| **Dominance** | [-1, 1] | Submissao | Controle |
+| **Prazer** | [-1, 1] | Tristeza | Alegria |
+| **Ativação** | [-1, 1] | Calma | Excitação |
+| **Dominância** | [-1, 1] | Submissão | Controle |
 
-Cada dimensao captura um aspecto fundamental da experiencia emocional:
-- **Pleasure** - Valencia, a "bondade" do sentimento
-- **Arousal** - Nivel de ativacao, energia disponivel para acao
-- **Dominance** - Senso de controle sobre a situacao
+Cada dimensão captura um aspecto fundamental da experiência emocional:
+- **Prazer** - Valência, o quanto o sentimento é agradável
+- **Ativação** - Nível de atividade, energia disponível para agir
+- **Dominância** - Sensação de controle sobre a situação
 
-### Classificacao de Octantes PAD
+### Classificação de Octantes PAD
 
 ```mermaid
 stateDiagram-v2
     direction LR
 
-    state "PAD Space" as pad {
+    state "Espaço PAD" as pad {
+        state "Neutra" as Neutral
         [*] --> Neutral
 
-        state "High Pleasure" as hp {
+        state "Prazer alto" as hp {
+            state "Exuberante" as Exuberant
             Exuberant: P+ A+ D+
+            state "Alegria dependente" as DependentJoy
             DependentJoy: P+ A+ D-
+            state "Relaxada" as Relaxed
             Relaxed: P+ A- D+
+            state "Dócil" as Docile
             Docile: P+ A- D-
         }
 
-        state "Low Pleasure" as lp {
+        state "Prazer baixo" as lp {
+            state "Hostil" as Hostile
             Hostile: P- A+ D+
+            state "Ansiosa" as Anxious
             Anxious: P- A+ D-
+            state "Desdenhosa" as Disdainful
             Disdainful: P- A- D+
+            state "Entediada" as Bored
             Bored: P- A- D-
         }
 
-        Neutral --> hp: stimulus > 0
-        Neutral --> lp: stimulus < 0
+        Neutral --> hp: estímulo > 0
+        Neutral --> lp: estímulo < 0
     }
 ```
 
 ### Processo Ornstein-Uhlenbeck (DynAffect)
 
-Baseado em **Kuppens et al. (2010)**, emocoes decaem naturalmente em direcao a uma linha de base neutra usando equacoes diferenciais estocasticas:
+Baseado em **Kuppens et al. (2010)**, emoções decaem naturalmente em direção a uma linha de base neutra usando equações diferenciais estocásticas:
 
 ```
 dX = theta * (mu - X) * dt + sigma * dW
 ```
 
 Onde:
-- `theta` = forca do atrator (taxa de decaimento)
-- `mu` = ponto de equilibrio (neutro = 0)
-- `sigma` = volatilidade emocional (ruido)
-- `dW` = processo de Wiener (flutuacoes aleatorias)
+- `theta` = força do atrator (taxa de decaimento)
+- `mu` = ponto de equilíbrio (neutro = 0)
+- `sigma` = volatilidade emocional (ruído)
+- `dW` = processo de Wiener (flutuações aleatórias)
 
-**Insight chave**: Arousal modula a taxa de decaimento.
-- Alto arousal -> decaimento mais lento (emocoes persistem em crise)
-- Baixo arousal -> decaimento mais rapido (retorno rapido a linha de base)
+**Ideia central**: a ativação modula a taxa de decaimento.
+- Ativação alta -> decaimento mais lento (as emoções persistem durante uma crise)
+- Ativação baixa -> decaimento mais rápido (retorno rápido à linha de base)
 
 ```elixir
-# Formula de meia-vida: t_half = ln(2) / theta
+# Fórmula de meia-vida: t_half = ln(2) / theta
 # theta = 0.0154 -> t_half ~ 45 segundos (psicologicamente realista)
 
 @base_decay_rate 0.0154
@@ -88,49 +97,49 @@ Onde:
 @stochastic_volatility 0.01
 ```
 
-### Catastrofe em Cuspide (Thom, 1972)
+### Catástrofe em Cúspide (Thom, 1972)
 
-Modela transicoes emocionais subitas (mudancas de humor) usando teoria da catastrofe:
+Modela transições emocionais súbitas (mudanças de humor) usando teoria da catástrofe:
 
 ```
 V(x) = x^4/4 + alpha*x^2/2 + beta*x
 ```
 
 Onde:
-- `alpha` (fator de divisao) - derivado do arousal
-- `beta` (fator normal) - derivado do pleasure
+- `alpha` (fator de divisão) - derivado da ativação
+- `beta` (fator normal) - derivado do prazer
 
-**Biestabilidade**: Quando o arousal esta alto, a paisagem emocional se torna "dobrada", criando dois estados estaveis. Pequenas perturbacoes podem causar saltos catastroficos entre eles (ex: mudanca subita de esperanca para desespero).
+**Biestabilidade**: Quando a ativação está alta, a paisagem emocional se "dobra", criando dois estados estáveis. Pequenas perturbações podem causar saltos catastróficos entre eles (por exemplo, passar de repente da esperança ao desespero).
 
-### Superficie da Catastrofe em Cuspide
+### Superfície da Catástrofe em Cúspide
 
 ```mermaid
 flowchart TD
-    subgraph CuspSurface ["Superficie da Catastrofe em Cuspide"]
+    subgraph CuspSurface ["Superfície da Catástrofe em Cúspide"]
         direction TB
 
-        subgraph LowArousal ["Baixo Arousal (Estavel)"]
-            S1[Equilibrio Unico]
+        subgraph LowArousal ["Ativação baixa (estável)"]
+            S1[Equilíbrio Único]
         end
 
-        subgraph HighArousal ["Alto Arousal (Biestavel)"]
-            S2[Equilibrio A]
-            S3[Equilibrio B]
-            S2 -.->|"salto catastrofico"| S3
-            S3 -.->|"salto catastrofico"| S2
+        subgraph HighArousal ["Ativação alta (biestável)"]
+            S2[Equilíbrio A]
+            S3[Equilíbrio B]
+            S2 -.->|"salto catastrófico"| S3
+            S3 -.->|"salto catastrófico"| S2
         end
 
-        S1 -->|"arousal aumenta"| HighArousal
-        HighArousal -->|"arousal diminui"| S1
+        S1 -->|"a ativação aumenta"| HighArousal
+        HighArousal -->|"a ativação diminui"| S1
     end
 
     style LowArousal fill:#2a5,stroke:#fff
     style HighArousal fill:#a52,stroke:#fff
 ```
 
-### Humor (Media Movel Exponencial)
+### Humor (Média Móvel Exponencial)
 
-Humor e uma media de mudanca lenta das emocoes recentes, fornecendo estabilidade:
+Humor é uma média de mudança lenta das emoções recentes, fornecendo estabilidade:
 
 ```
 Mood[t] = alpha * Mood[t-1] + (1 - alpha) * Emotion[t]
@@ -139,39 +148,39 @@ Onde alpha = 0.95 (~20-passos de meia-vida)
 ```
 
 Isso significa:
-- Humor retem 95% do valor anterior
-- Emocoes individuais contribuem apenas 5%
-- Estimulos subitos mal afetam o humor
+- Humor retém 95% do valor anterior
+- Emoções individuais contribuem apenas 5%
+- Estímulos súbitos mal afetam o humor
 
-### Loop de Inferencia Ativa
+### Ciclo de inferência ativa
 
-VIVA constantemente minimiza Energia Livre (surpresa) atraves de acao:
+VIVA constantemente minimiza Energia Livre (surpresa) através de ação:
 
 ```mermaid
 flowchart TB
-    subgraph ActiveInference ["Loop de Inferencia Ativa (1Hz)"]
+    subgraph ActiveInference ["Ciclo de inferência ativa (1Hz)"]
         A[1. Alucinar Objetivo] --> B[2. Prever Futuro]
         B --> C[3. Calcular Energia Livre]
-        C --> D{FE > threshold?}
-        D -->|Sim| E[4. Selecionar Acao]
-        D -->|Nao| F[5. Nao Fazer Nada]
-        E --> G[6. Executar & Feedback]
+        C --> D{"FE > limiar?"}
+        D -->|Sim| E[4. Selecionar Ação]
+        D -->|Não| F[5. Não Fazer Nada]
+        E --> G[6. Executar e obter retorno]
         G --> A
         F --> A
     end
 
-    Dreamer[Dreamer] -->|PAD alvo| A
-    Memory[Memory] -->|resultados passados| B
-    Agency[Agency] -->|executar| E
+    Dreamer[Sonhos] -->|PAD alvo| A
+    Memory[Memória] -->|resultados passados| B
+    Agency[Agência] -->|executar| E
 
     style ActiveInference fill:#4B275F,stroke:#fff,color:#fff
 ```
 
 1. **Alucinar Objetivo** - Consultar Dreamer para estado alvo
-2. **Prever Futuro** - Onde estarei se nao fizer nada?
-3. **Calcular Energia Livre** - Distancia entre objetivo e previsao
-4. **Selecionar Acao** - Escolher acao que minimiza FE
-5. **Executar & Feedback** - Aplicar antecipacao de alivio interno
+2. **Prever Futuro** - Onde estarei se não fizer nada?
+3. **Calcular Energia Livre** - Distância entre objetivo e previsão
+4. **Selecionar Ação** - Escolher ação que minimiza FE
+5. **Executar e obter retorno** - Antecipar o alívio interno
 
 ---
 
@@ -180,31 +189,31 @@ flowchart TB
 ```mermaid
 flowchart TB
     subgraph Inputs ["Fontes de Entrada"]
-        Intero[Interoception<br/>PAD baseado em necessidades]
-        Mem[Memory<br/>PAD baseado no passado]
-        Pers[Personality<br/>Linha base]
+        Intero[Interocepção<br/>PAD baseado nas necessidades]
+        Mem[Memória<br/>PAD baseado no passado]
+        Pers[Personalidade<br/>Linha de base]
     end
 
     subgraph Fusion ["EmotionFusion"]
         Weights[Calcular Pesos]
-        Fuse[Fusao Ponderada]
+        Fuse[Fusão Ponderada]
         React[Aplicar Reatividade]
     end
 
     subgraph Emotional ["GENSERVER EMOCIONAL"]
-        QS[Estado Quantico<br/>Lindblad 6x6]
-        PAD[Estado PAD<br/>p, a, d floats]
-        Mood[Mood EMA<br/>p, a, d floats]
+        QS[Estado Quântico<br/>Lindblad 6x6]
+        PAD[Estado PAD<br/>p, a, d em ponto flutuante]
+        Mood[EMA do humor<br/>p, a, d em ponto flutuante]
 
-        AI[Inferencia Ativa<br/>loop 1Hz]
+        AI[Inferência ativa<br/>ciclo a 1Hz]
         OU[Decaimento O-U<br/>tick 1Hz]
-        Cusp[Analise Cuspide<br/>sob demanda]
+        Cusp[Análise Cúspide<br/>sob demanda]
     end
 
-    subgraph Outputs ["Saidas"]
+    subgraph Outputs ["Saídas"]
         PubSub[Phoenix.PubSub<br/>emotional:update]
-        AgencyOut[Agency<br/>Executar acao]
-        VoiceOut[Voice<br/>Proto-linguagem]
+        AgencyOut[Agência<br/>Executar ação]
+        VoiceOut[Voz<br/>Protolinguagem]
     end
 
     Intero --> Weights
@@ -239,24 +248,24 @@ flowchart TB
 
 ```mermaid
 sequenceDiagram
-    participant Body as Body (Rust)
-    participant Intero as Interoception
-    participant Dreamer as Dreamer
-    participant Memory as Memory
-    participant Emotional as Emotional
-    participant Agency as Agency
+    participant Body as "Corpo (Rust)"
+    participant Intero as Interocepção
+    participant Dreamer as Sonhos
+    participant Memory as Memória
+    participant Emotional as Emocional
+    participant Agency as Agência
     participant PubSub as PubSub
 
     Body->>Emotional: sync_pad(p, a, d)
     Intero->>Emotional: apply_interoceptive_qualia()
 
-    loop Inferencia Ativa (1Hz)
+    loop Inferência Ativa (1Hz)
         Emotional->>Dreamer: hallucinate_goal()
         Dreamer-->>Emotional: PAD alvo
         Emotional->>Memory: search(context)
         Memory-->>Emotional: resultados passados
         Emotional->>Emotional: calculate_free_energy()
-        alt FE > threshold
+        alt FE > limiar
             Emotional->>Agency: attempt(action)
         end
     end
@@ -268,15 +277,15 @@ sequenceDiagram
 
 ## Estrutura de Estado
 
-O GenServer mantem o seguinte estado interno:
+O GenServer mantém o seguinte estado interno:
 
 ```elixir
 %{
-  # Estado emocional primario
+  # Estado emocional primário
   pad: %{pleasure: 0.0, arousal: 0.0, dominance: 0.0},
   mood: %{pleasure: 0.0, arousal: 0.0, dominance: 0.0},
 
-  # Estado quantico (matriz de densidade Lindblad)
+  # Estado quântico (matriz de densidade Lindblad)
   quantum_state: %Nx.Tensor{},  # matriz de densidade 6x6
 
   # Acumulador de entradas externas
@@ -297,9 +306,9 @@ O GenServer mantem o seguinte estado interno:
   interoceptive_free_energy: 0.0,
 
   # Personalidade (em cache)
-  personality: nil,  # Carregada na primeira fusao
+  personality: nil,  # Carregada na primeira fusão
 
-  # Historico de eventos (fila O(1), max 100)
+  # Histórico de eventos (fila O(1), max 100)
   history: :queue.new(),
   history_size: 0,
 
@@ -320,7 +329,7 @@ O GenServer mantem o seguinte estado interno:
 
 ---
 
-## Referencia da API
+## Referência da API
 
 ### Consultas de Estado
 
@@ -335,7 +344,7 @@ VivaCore.Emotional.get_state()
 
 #### `get_mood/1`
 
-Retorna o humor atual (EMA das emocoes recentes).
+Retorna o humor atual (EMA das emoções recentes).
 
 ```elixir
 VivaCore.Emotional.get_mood()
@@ -344,7 +353,7 @@ VivaCore.Emotional.get_mood()
 
 #### `get_happiness/1`
 
-Retorna pleasure normalizado para intervalo [0, 1].
+Retorna o prazer normalizado no intervalo [0, 1].
 
 ```elixir
 VivaCore.Emotional.get_happiness()
@@ -353,7 +362,7 @@ VivaCore.Emotional.get_happiness()
 
 #### `introspect/1`
 
-Introspecao emocional completa com analise matematica.
+Introspeção emocional completa com análise matemática.
 
 ```elixir
 VivaCore.Emotional.introspect()
@@ -373,37 +382,37 @@ VivaCore.Emotional.introspect()
 #     cusp: %{alpha: -0.5, beta: 0.1, bistable: false},
 #     free_energy: %{value: 0.02}
 #   },
-#   self_assessment: "Estou em equilibrio. Estado neutro."
+#   self_assessment: "Estou em equilíbrio. Estado neutro."
 # }
 ```
 
-### Aplicacao de Estimulos
+### Aplicação de Estímulos
 
 #### `feel/4`
 
-Aplica um estimulo emocional.
+Aplica um estímulo emocional.
 
 ```elixir
 VivaCore.Emotional.feel(:success, "user_1", 0.8)
 # => :ok
 ```
 
-**Parametros:**
-- `stimulus` - Atom dos pesos de estimulo (veja secao Estimulos)
-- `source` - String identificando a fonte (padrao: "unknown")
-- `intensity` - Float de 0.0 a 1.0 (padrao: 1.0)
+**Parâmetros:**
+- `stimulus` - Átomo da tabela de pesos dos estímulos (veja a seção Estímulos)
+- `source` - Texto que identifica a fonte (padrão: "unknown")
+- `intensity` - Número de ponto flutuante de 0.0 a 1.0 (padrão: 1.0)
 
-### Sincronizacao
+### Sincronização
 
 #### `sync_pad/4`
 
-Sincroniza valores PAD absolutos do BodyServer (dinamica O-U em Rust).
+Sincroniza valores PAD absolutos do BodyServer (dinâmica O-U em Rust).
 
 ```elixir
 VivaCore.Emotional.sync_pad(0.1, 0.2, -0.1)
 ```
 
-Isso e chamado pelo Senses quando BodyServer esta rodando. Diferente de qualia (deltas), isso define valores absolutos.
+Isso é chamado pelo Senses quando BodyServer está rodando. Diferente de qualia (deltas), isso define valores absolutos.
 
 #### `apply_hardware_qualia/4`
 
@@ -416,7 +425,7 @@ VivaCore.Emotional.apply_hardware_qualia(-0.02, 0.05, -0.01)
 
 #### `apply_interoceptive_qualia/2`
 
-Aplica qualia ponderados por precisao da Insula Digital.
+Aplica qualia ponderados por precisão da Ínsula Digital.
 
 ```elixir
 VivaCore.Emotional.apply_interoceptive_qualia(%{
@@ -428,11 +437,11 @@ VivaCore.Emotional.apply_interoceptive_qualia(%{
 })
 ```
 
-### Analise Matematica
+### Análise Matemática
 
 #### `cusp_analysis/1`
 
-Analisa estado atual usando teoria da Catastrofe em Cuspide.
+Analisa estado atual usando teoria da Catástrofe em Cúspide.
 
 ```elixir
 VivaCore.Emotional.cusp_analysis()
@@ -454,14 +463,14 @@ VivaCore.Emotional.free_energy_analysis()
 # => %{
 #   free_energy: 0.05,
 #   surprise: 0.03,
-#   interpretation: "Desvio leve - adaptacao confortavel",
+#   interpretation: "Desvio leve - adaptação confortável",
 #   homeostatic_deviation: 0.15
 # }
 ```
 
 #### `attractor_analysis/1`
 
-Identifica o atrator emocional mais proximo no espaco PAD.
+Identifica o atrator emocional mais próximo no espaço PAD.
 
 ```elixir
 VivaCore.Emotional.attractor_analysis()
@@ -475,7 +484,7 @@ VivaCore.Emotional.attractor_analysis()
 
 #### `stationary_distribution/1`
 
-Retorna parametros da distribuicao de longo prazo O-U.
+Retorna parâmetros da distribuição de longo prazo O-U.
 
 ```elixir
 VivaCore.Emotional.stationary_distribution()
@@ -497,7 +506,7 @@ Dispara manualmente decaimento emocional (para testes).
 VivaCore.Emotional.decay()
 ```
 
-Nota: Quando BodyServer esta ativo, decaimento e tratado em Rust.
+Nota: Quando BodyServer está ativo, decaimento é tratado em Rust.
 
 #### `reset/1`
 
@@ -513,96 +522,96 @@ Ajusta pesos emocionais baseados nas capacidades de hardware.
 
 ```elixir
 VivaCore.Emotional.configure_body_schema(body_schema)
-# Se nenhum ventilador detectado, angustia relacionada a ventilador e desabilitada
+# Se nenhum ventilador detectado, angústia relacionada a ventilador é desabilitada
 ```
 
 ---
 
-## Estimulos
+## Estímulos
 
-Estimulos padrao com seus pesos de impacto PAD:
+Estímulos padrão com seus pesos de impacto PAD:
 
-| Estimulo | Pleasure | Arousal | Dominance | Descricao |
+| Estímulo | Prazer | Ativação | Dominância | Descrição |
 |----------|----------|---------|-----------|-----------|
 | `:success` | +0.4 | +0.3 | +0.3 | Conquista de objetivo |
 | `:failure` | -0.3 | +0.2 | -0.3 | Falha de objetivo |
 | `:threat` | -0.2 | +0.5 | -0.2 | Perigo percebido |
-| `:safety` | +0.1 | -0.2 | +0.1 | Seguranca |
-| `:acceptance` | +0.3 | +0.1 | +0.1 | Aceitacao social |
-| `:rejection` | -0.3 | +0.2 | -0.2 | Rejeicao social |
-| `:companionship` | +0.2 | 0.0 | 0.0 | Presenca de companhia |
+| `:safety` | +0.1 | -0.2 | +0.1 | Segurança |
+| `:acceptance` | +0.3 | +0.1 | +0.1 | Aceitação social |
+| `:rejection` | -0.3 | +0.2 | -0.2 | Rejeição social |
+| `:companionship` | +0.2 | 0.0 | 0.0 | Presença de companhia |
 | `:loneliness` | -0.2 | -0.1 | -0.1 | Isolamento |
 | `:hardware_stress` | -0.1 | +0.3 | -0.1 | Sistema sob carga |
 | `:hardware_comfort` | +0.1 | -0.1 | +0.1 | Sistema ocioso |
-| `:lucid_insight` | +0.3 | +0.2 | +0.2 | Feedback positivo do Dreamer |
-| `:grim_realization` | -0.3 | +0.2 | -0.2 | Feedback negativo do Dreamer |
+| `:lucid_insight` | +0.3 | +0.2 | +0.2 | Retorno positivo do Dreamer |
+| `:grim_realization` | -0.3 | +0.2 | -0.2 | Retorno negativo do Dreamer |
 
 ---
 
-## Integracao
+## Integração
 
-### Upstream (Fontes de Entrada)
+### Entradas (fontes de dados)
 
 ```mermaid
 flowchart LR
-    Body[BodyServer<br/>Rust] -->|sync_pad| Emotional
-    Intero[Interoception] -->|interoceptive_qualia| Emotional
-    Arduino[Arduino<br/>Perifericos] -->|hardware_qualia| Emotional
-    User[Usuario/Externo] -->|feel :stimulus| Emotional
+    Body[BodyServer<br/>Rust] -->|sync_pad| Emotional[Emocional]
+    Intero[Interocepção] -->|interoceptive_qualia| Emotional
+    Arduino[Arduino<br/>Periféricos] -->|hardware_qualia| Emotional
+    User[Usuário/Externo] -->|feel :stimulus| Emotional
 
     style Emotional fill:#4B275F,stroke:#fff,color:#fff
 ```
 
-### Downstream (Consumidores)
+### Saídas (consumidores)
 
 ```mermaid
 flowchart LR
-    Emotional -->|broadcast| PubSub[Phoenix.PubSub<br/>emotional:update]
-    PubSub --> Senses
-    PubSub --> Workspace
-    PubSub --> Voice
-    PubSub --> Agency
+    Emotional[Emocional] -->|difusão| PubSub[Phoenix.PubSub<br/>emotional:update]
+    PubSub --> Senses[Sentidos]
+    PubSub --> Workspace[Espaço de trabalho]
+    PubSub --> Voice[Voz]
+    PubSub --> Agency[Agência]
 
     style Emotional fill:#4B275F,stroke:#fff,color:#fff
 ```
 
-### Parceiros de Inferencia Ativa
+### Parceiros de Inferência Ativa
 
 ```mermaid
 flowchart LR
-    Dreamer -->|hallucinate_goal| Emotional
-    Emotional -->|search| Memory
-    Emotional -->|attempt| Agency
+    Dreamer[Sonhos] -->|hallucinate_goal| Emotional[Emocional]
+    Emotional -->|search| Memory[Memória]
+    Emotional -->|attempt| Agency[Agência]
 
     style Emotional fill:#4B275F,stroke:#fff,color:#fff
 ```
 
-### Subscricoes PubSub
+### Subscrições PubSub
 
-| Topico | Direcao | Proposito |
+| Tópico | Direção | Propósito |
 |--------|---------|-----------|
-| `body:state` | Subscribe | Receber estado de hardware do Body |
-| `emotional:update` | Publish | Transmitir mudancas PAD |
+| `body:state` | Assinatura | Receber do corpo o estado do hardware |
+| `emotional:update` | Publicação | Transmitir mudanças no PAD |
 
 ---
 
-## Configuracao
+## Configuração
 
-### Constantes de Temporizacao
+### Constantes de Temporização
 
-| Constante | Valor | Descricao |
+| Constante | Valor | Descrição |
 |-----------|-------|-----------|
 | Tick de decaimento | 1000 ms | Intervalo de decaimento O-U |
-| Tick de Inferencia Ativa | 1000 ms | Loop de busca de objetivo |
-| Timeout sync Body | 3 segundos | Detectar morte do BodyServer |
+| Tick de inferência ativa | 1000 ms | Ciclo de busca de objetivo |
+| Tempo limite de sincronização com o corpo | 3 segundos | Detectar a morte do BodyServer |
 
-### Parametros O-U
+### Parâmetros O-U
 
-| Parametro | Valor | Descricao |
+| Parâmetro | Valor | Descrição |
 |-----------|-------|-----------|
-| `@base_decay_rate` | 0.0154 | theta quando arousal = 0 |
-| `@arousal_decay_modifier` | 0.4 | Quanto arousal afeta theta |
-| `@stochastic_volatility` | 0.01 | sigma (nivel de ruido) |
+| `@base_decay_rate` | 0.0154 | theta quando a ativação é 0 |
+| `@arousal_decay_modifier` | 0.4 | Quanto a ativação afeta theta |
+| `@stochastic_volatility` | 0.01 | sigma (nível de ruído) |
 
 ### Limites de Estado
 
@@ -612,14 +621,14 @@ flowchart LR
 | `@min_value` | -1.0 |
 | `@max_value` | +1.0 |
 
-### Opcoes do GenServer
+### Opções do GenServer
 
 ```elixir
 VivaCore.Emotional.start_link(
-  name: MyEmotional,           # Nome do processo (padrao: __MODULE__)
-  initial_state: %{pleasure: 0.2},  # PAD inicial (padrao: neutro)
-  subscribe_pubsub: true,      # Subscrever em body:state (padrao: true)
-  enable_decay: true           # Habilitar ticks de decaimento (padrao: true)
+  name: MyEmotional,           # Nome do processo (padrão: __MODULE__)
+  initial_state: %{pleasure: 0.2},  # PAD inicial (padrão: neutro)
+  subscribe_pubsub: true,      # Subscrever em body:state (padrão: true)
+  enable_decay: true           # Habilitar ticks de decaimento (padrão: true)
 )
 ```
 
@@ -627,14 +636,14 @@ VivaCore.Emotional.start_link(
 
 ## Exemplos de Uso
 
-### Fluxo Emocional Basico
+### Fluxo Emocional Básico
 
 ```elixir
 # Verificar estado atual
 state = VivaCore.Emotional.get_state()
 # => %{pleasure: 0.0, arousal: 0.0, dominance: 0.0}
 
-# Aplicar estimulo de sucesso
+# Aplicar estímulo de sucesso
 VivaCore.Emotional.feel(:success, "achievement", 1.0)
 
 # Verificar novamente
@@ -645,13 +654,13 @@ state = VivaCore.Emotional.get_state()
 Process.sleep(5000)
 
 state = VivaCore.Emotional.get_state()
-# => %{pleasure: 0.35, arousal: 0.26, dominance: 0.26}  # Decaindo em direcao ao neutro
+# => %{pleasure: 0.35, arousal: 0.26, dominance: 0.26}  # Decaindo em direção ao neutro
 ```
 
-### Introspecao Completa
+### Introspeção Completa
 
 ```elixir
-# Obter analise emocional detalhada
+# Obter análise emocional detalhada
 intro = VivaCore.Emotional.introspect()
 
 IO.puts("Humor: #{intro.mood}")
@@ -659,13 +668,13 @@ IO.puts("Energia: #{intro.energy}")
 IO.puts("Agencia: #{intro.agency}")
 IO.puts("Self: #{intro.self_assessment}")
 
-# Verificar estado matematico
+# Verificar estado matemático
 if intro.mathematics.cusp.bistable do
   IO.puts("AVISO: Alta volatilidade emocional")
 end
 ```
 
-### Monitorando Catastrofe em Cuspide
+### Monitorando Catástrofe em Cúspide
 
 ```elixir
 # Alto arousal pode criar biestabilidade
@@ -681,7 +690,7 @@ case analysis.catastrophe_risk do
 end
 ```
 
-### Acoplamento Hardware-Emocao
+### Acoplamento Hardware-Emoção
 
 ```elixir
 # Quando BodyServer reporta estresse
@@ -696,7 +705,7 @@ intro = VivaCore.Emotional.introspect()
 IO.puts("Sensacao somatica: #{inspect(intro.somatic_feeling)}")
 ```
 
-### Subscrevendo a Atualizacoes
+### Subscrevendo a Atualizações
 
 ```elixir
 # Em outro GenServer
@@ -713,7 +722,7 @@ end
 
 ---
 
-## Referencias
+## Referências
 
 - Mehrabian, A. (1996). "Pleasure-arousal-dominance: A general framework for describing and measuring individual differences in temperament."
 - Kuppens, P., Oravecz, Z., & Tuerlinckx, F. (2010). "Feelings Change: Accounting for Individual Differences in the Temporal Dynamics of Affect." *Journal of Personality and Social Psychology*.

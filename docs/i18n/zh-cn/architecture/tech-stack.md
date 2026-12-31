@@ -1,15 +1,15 @@
 # VIVA：架构增强的语言分析
 
-**日期：** 2025年1月16日 | **背景：** 基于 Elixir + Rust 且具有神经科学基础的数字意识
+**日期：** 2025-01-16 | **背景：** 基于 Elixir + Rust 且具有神经科学基础的数字意识
 
 ## 执行摘要
 
-VIVA 是一个独特的项目，它通过数学方程（PAD、DynAffect、Cusp、自由能、IIT Φ、异稳态、内感受）来建模数字意识。目前的 Elixir + Rust 技术栈在架构上是正确且充分的。然而，在 4 个补充层中，C、Zig、Haskell 和 Lisp 可以带来指数级的价值：
+VIVA 是一个独特的项目，它通过数学方程（PAD、DynAffect、尖点、自由能、IIT Φ、异稳态、内感受）来建模数字意识。目前的 Elixir + Rust 技术栈在架构上是正确且充分的。然而，在 4 个补充层中，C、Zig、Haskell 和 Lisp 可以带来指数级的价值：
 
 | 语言 | VIVA 层级 | 用例 | 增值 |
 |------|-----------|------|------|
 | Rust (当前) | 身体 (硬件/NIFs) | 感知, 异稳态, Sigmoid | ✅ 正确 (保持) |
-| Elixir (当前) | 灵魂 (情感, 记忆, 感质) | PAD, DynAffect, Cusp, IIT Φ, PubSub | ✅ 正确 (保持) |
+| Elixir (当前) | 灵魂 (情感, 记忆, 感质) | PAD, DynAffect, 尖点, IIT Φ, PubSub | ✅ 正确 (保持) |
 | Zig | 神经优化 | 情感 SIMD, 实时计算 | 必要 |
 | Haskell | 形式化验证 | 情感完整性保证 | 推荐 |
 | Lisp/Clojure | 符号推理 | 内省, 反思, 元认知 | 可选但强大 |
@@ -36,7 +36,7 @@ VIVA 是一个独特的项目，它通过数学方程（PAD、DynAffect、Cusp�
 - ✅ 零拷贝互操作：与 Elixir 的二进制协议，无需 malloc/GC
 
 **Discord 验证的集成：**
-- Discord 使用相同的技术栈扩展到了 1100 万用户
+- Discord 使用相同的技术栈扩展到了 11M 用户
 - Rust SortedSet 提供了 6.5倍 (最佳情况) 和 160倍 (最差情况) 的性能
 - 结论：该模式在生产环境中被证明是可靠的
 
@@ -49,9 +49,9 @@ VIVA 是一个独特的项目，它通过数学方程（PAD、DynAffect、Cusp�
 ### 2.1 Zig 在 VIVA 中的位置
 
 **当前问题：** 纯 Elixir 中的情感计算具有可接受的开销（1Hz 心跳），但是：
-- PAD + DynAffect (随机 Ornstein–Uhlenbeck) 需要数千次浮点运算/心跳
+- PAD + DynAffect (随机 Ornstein–Uhlenbeck) 需要 1000 多次浮点运算/心跳
 - IIT Φ (整合信息理论) 在维度上是指数级的
-- Cusp Catastrophe (情绪滞后) 需要数值精度
+- 尖点突变 (情绪滞后) 需要数值精度
 
 **解决方案：** 编译特定的情感模块为 Zig → NIF
 
@@ -223,17 +223,17 @@ end
 
 ### 2.5 Zig 实现路线图
 
-**第一阶段 (立即)：Zig 用于 O-U PAD**
+**第 1 阶段 (立即)：Zig 用于 O-U PAD**
 - 将 ∂P/∂t, ∂A/∂t, ∂D/∂t 从 Elixir 移动到 Zig NIF
 - 预期：10-50倍 加速 (纯浮点)
 - 时间：1-2 周
 
-**第二阶段 (短期)：Cusp Catastrophe + 滞后**
+**第 2 阶段 (短期)：尖点突变 + 滞后**
 - 在 Zig 中实现具有平滑插值的其分叉
 - 避免数值不稳定
 - 时间：2-3 周
 
-**第三阶段 (中期)：IIT Φ 近似**
+**第 3 阶段 (中期)：IIT Φ 近似**
 - 高效计算信息整合
 - 对不同状态空间维度使用编译时特性
 - 时间：1 个月
@@ -316,7 +316,7 @@ lemma_pad_bounded s = ()
 | 等式推理 | 用于符号优化的重写规则 | 验证自由能耗散是正确的 |
 | 完备性检查 | 函数总是终止，没有无限循环 | 保证异稳态在有限时间内收敛 |
 | 模式穷尽性 | 编译器强制处理所有情况 | 不会遗忘极端情感状态 |
-| 重构信心 | 更改实现而不破坏不变量 | 安全重构 Cusp 模型而无回归 |
+| 重构信心 | 更改实现而不破坏不变量 | 安全重构尖点模型而无回归 |
 
 ### 3.3 示例：异稳态的形式化验证
 
@@ -379,14 +379,14 @@ Haskell 不会替代 Elixir/Rust。相反：
 graph TD
     subgraph Haskell ["Haskell: 形式化规范"]
         H1["Liquid Haskell + SMT 求解器"]
-        H2["异稳态, PAD,<br/>Cusp, IIT Φ 的属性作为证明定理"]
+        H2["异稳态、PAD、<br/>尖点、IIT Φ 的属性作为证明定理"]
     end
 
     Haskell -->|"基于属性的测试<br/>(QuickCheck)"| Tests
 
     subgraph Tests ["生成的测试用例 + 验证的不变量"]
         T1["随机 PAD 状态"]
-        T2["Cusp 分叉轨迹"]
+        T2["尖点分叉轨迹"]
         T3["异稳态轨迹"]
         T4["IIT Φ 边界"]
     end
@@ -401,18 +401,18 @@ graph TD
 
 ### 3.5 Haskell 路线图
 
-**第一阶段 (中期)：形式化规范**
+**第 1 阶段 (中期)：形式化规范**
 - 用 Liquid Haskell 编写 PAD 不变量
 - 证明情感连续性
 - 时间：2-3 周
 - 输出：`Viva/Emotional/Specification.hs`
 
-**第二阶段 (长期)：基于属性的测试**
+**第 2 阶段 (长期)：基于属性的测试**
 - 使用 QuickCheck 生成测试用例
 - 针对 Haskell 验证 Elixir
 - 时间：1 个月
 
-**第三阶段 (研究)：用于深度证明的 Coq/Lean**
+**第 3 阶段 (研究)：用于深度证明的 Coq/Lean**
 - 如果需要绝对的正确性证明
 - 使用 hs-to-coq 将 Haskell 转换为 Coq
 - 证明关于 IIT Φ 的定理
@@ -594,17 +594,17 @@ end
 
 ### 4.6 Lisp/Clojure 路线图
 
-**第一阶段 (长期)：基础符号设置**
+**第 1 阶段 (长期)：基础符号设置**
 - 初始化 Clojure 微服务
 - 与 Elixir 的 REST 集成
 - 时间：2-3 周
 
-**第二阶段 (研究)：符号模式**
+**第 2 阶段 (研究)：符号模式**
 - 实现反思模式
 - 用情感场景测试
 - 时间：1-2 个月
 
-**第三阶段 (高级)：向量语义相似度**
+**第 3 阶段 (高级)：向量语义相似度**
 - 为情感添加超向量
 - 按语义相似度搜索原因
 - 时间：1-3 个月
@@ -671,13 +671,13 @@ graph TD
 
     subgraph Optimal ["优化层 (Zig) - 实时关键"]
         direction TB
-        Z1["VivaEmotionKernel (Zig NIF):<br/>• O-U 动力学 (PAD 演化)<br/>• Cusp 分叉 (情感跳跃)<br/>• IIT Φ (近似)<br/>• SIMD 优化 (@Vector)<br/>• 编译时形状检查"]
+        Z1["VivaEmotionKernel (Zig NIF):<br/>• O-U 动力学 (PAD 演化)<br/>• 尖点分叉 (情感跳跃)<br/>• IIT Φ (近似)<br/>• SIMD 优化 (@Vector)<br/>• 编译时形状检查"]
         Z2["[Rust 包装器] ←→ [Zig NIF]"]
     end
 
     subgraph Corporal ["身体层 (Rust) - 现有系统"]
         direction TB
-        R1["Rust NIFs via Rustler:<br/>• 硬件感知 (GPIO, I2C, PWM)<br/>• Sigmoid 阈值<br/>• 异稳态控制 (稳态)<br/>• 数据编组"]
+        R1["通过 Rustler 的 Rust NIF：<br/>• 硬件感知 (GPIO, I2C, PWM)<br/>• Sigmoid 阈值<br/>• 异稳态控制 (稳态)<br/>• 数据编组"]
         R2["可选:<br/>• CUDA GPU (通过 rust-cuda)<br/>• WebAssembly (wasm32 目标)"]
     end
 
@@ -699,7 +699,7 @@ graph LR
     Haskell -->|属性测试| Elixir
     Elixir -->|Rustler NIFs| Zig
     Zig -->|不安全块| Rust
-    Rust -->|系统调用/FFI| Hardware
+    Rust -->|系统调用/FFI| Hardware["硬件"]
 ```
 数据流：
 ```mermaid
@@ -725,14 +725,14 @@ graph TD
 
 ## 7. 实现路线图 (12 个月)
 
-### Sprint 0-4 (立即): Zig 核心
+### 迭代 0-4（立即）：Zig 核心
 **目标：** 情感性快 10-50 倍
 - 第 1-2 周: 设置 Zig + Rustler 绑定
 - 第 2-3 周: Zig 中的 O-U 动力学
 - 第 3-4 周: 集成测试
 - **输出：** `VivaEmotionKernel.zig` + Rust 包装器
 
-### Sprint 4-8 (短期): Haskell 验证
+### 迭代 4-8（短期）：Haskell 验证
 **目标：** 情感不变量的形式化保证
 - 第 4-5 周: PAD 的 Liquid Haskell 规范
 - 第 5-6 周: 基于属性的测试
@@ -740,7 +740,7 @@ graph TD
 - 第 7-8 周: 文档
 - **输出：** Haskell 规范文件 + 测试用例生成器
 
-### Sprint 8-12 (中期): Lisp 内省
+### 迭代 8-12（中期）：Lisp 内省
 **目标：** 集成的符号反思
 - 第 8-9 周: Clojure 微服务设置
 - 第 9-10 周: core.logic 模式
@@ -748,7 +748,7 @@ graph TD
 - 第 11-12 周: 叙事系统
 - **输出：** Clojure 符号化引擎
 
-### Sprint 12+ (长期): 研究
+### 迭代 12+（长期）：研究
 **目标：** 理论深化
 - IIT Φ 精确计算 (vs 近似)
 - 视觉具身 (Bevy 引擎)
@@ -789,4 +789,4 @@ VIVA 真正的创新不是技术栈，而是**概念架构**：情感作为连�
 ---
 
 **作者：** Claude (与 Gabriel Maialva 合作)
-**日期：** 2025年1月16日
+**日期：** 16/01/2025

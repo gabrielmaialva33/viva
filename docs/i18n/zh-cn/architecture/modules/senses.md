@@ -18,19 +18,19 @@ Senses 以连续的 **1Hz 心跳** 运行（可配置从 100ms 到 10s）：
 
 ```mermaid
 flowchart TB
-    subgraph Heartbeat ["HEARTBEAT (1Hz)"]
+    subgraph Heartbeat ["心跳（1Hz）"]
         direction TB
-        Step1[1. Read hardware state<br/>from BodyServer]
-        Step2[2. Extract PAD<br/>from Rust O-U dynamics]
-        Step3[3. Sync PAD<br/>to Emotional GenServer]
-        Step4[4. Log metrics<br/>debug level]
+        Step1["1. 从 BodyServer<br/>读取硬件状态"]
+        Step2["2. 从 Rust O-U 动力学<br/>提取 PAD"]
+        Step3["3. 将 PAD 同步到<br/>Emotional GenServer"]
+        Step4["4. 记录指标<br/>debug 级别"]
 
         Step1 --> Step2 --> Step3 --> Step4
         Step4 -->|1000ms| Step1
     end
 
-    Body[Body Rust/Bevy] --> Step1
-    Step3 --> Emotional[Emotional GenServer]
+    Body["身体（Rust/Bevy）"] --> Step1
+    Step3 --> Emotional["情感 GenServer"]
 
     style Heartbeat fill:#4B275F,stroke:#fff,color:#fff
 ```
@@ -42,29 +42,29 @@ flowchart TB
 ```mermaid
 sequenceDiagram
     autonumber
-    participant HW as Hardware
+    participant HW as 硬件
     participant Bevy as Bevy ECS
-    participant Rust as Rust Body
+    participant Rust as Rust 身体
     participant NIF as VivaBridge NIF
-    participant Senses as Senses
-    participant Emotional as Emotional
+    participant Senses as 感知
+    participant Emotional as 情感
 
     HW->>Bevy: sysinfo + nvml
-    Bevy->>Rust: sense_hardware system
+    Bevy->>Rust: sense_hardware 系统
     Rust->>Rust: stress = (cpu + mem) / 2
-    Rust->>Rust: O-U stochastic dynamics
-    Rust->>NIF: crossbeam channel
-    NIF->>Senses: BodyUpdate struct
+    Rust->>Rust: O-U 随机动力学
+    Rust->>NIF: crossbeam 通道
+    NIF->>Senses: BodyUpdate 结构体
     Senses->>Emotional: sync_pad(p, a, d)
 ```
 
-1. **Rust Body (Bevy ECS)** 通过 `sysinfo` 和 `nvml-wrapper` 感知硬件
+1. **Rust 身体（Bevy ECS）** 通过 `sysinfo` 和 `nvml-wrapper` 感知硬件
 2. **压力计算**：`stress = (cpu_usage + memory_used_percent) / 2`
 3. **O-U 动力学** 随机演化 PAD 状态
 4. **BodyServer** 暴露统一状态（PAD + 硬件）
-5. **Senses** 读取状态并同步到 Soul
+5. **Senses** 读取状态并同步到灵魂
 
-### 来自 Body 状态的 PAD 更新
+### 来自身体状态的 PAD 更新
 
 身体状态通过 qualia 映射影响情感：
 
@@ -89,22 +89,22 @@ Dominance_delta = -0.03 x stress
 
 ```mermaid
 flowchart TB
-    subgraph Body ["BODY (Rust/Bevy ECS)"]
-        HS[HostSensor<br/>sysinfo]
-        BU[BodyUpdate<br/>stress, PAD]
-        OU[O-U Stochastic<br/>Process]
+    subgraph Body ["身体（Rust/Bevy ECS）"]
+        HS["HostSensor<br/>sysinfo"]
+        BU["BodyUpdate<br/>stress、PAD"]
+        OU["O-U 随机<br/>过程"]
         HS --> BU --> OU
     end
 
-    subgraph Bridge ["VivaBridge (Elixir NIFs)"]
-        NIF[VivaBridge.Body<br/>NIF interface]
-        BS[VivaBridge.BodyServer<br/>GenServer 2Hz tick]
+    subgraph Bridge ["VivaBridge（Elixir NIF）"]
+        NIF["VivaBridge.Body<br/>NIF 接口"]
+        BS["VivaBridge.BodyServer<br/>GenServer 2Hz 心跳"]
         NIF <--> BS
     end
 
-    subgraph Soul ["SOUL (Elixir/OTP)"]
-        Senses[VivaCore.Senses<br/>1Hz heartbeat]
-        Emotional[VivaCore.Emotional<br/>PAD state machine]
+    subgraph Soul ["灵魂（Elixir/OTP）"]
+        Senses["VivaCore.Senses<br/>1Hz 心跳"]
+        Emotional["VivaCore.Emotional<br/>PAD 状态机"]
         Senses -->|sync_pad| Emotional
     end
 
@@ -126,21 +126,21 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    Senses[Senses Heartbeat]
+    Senses["感知心跳"]
 
-    Check{BodyServer<br/>alive?}
+    Check{"BodyServer<br/>是否存活？"}
 
-    Primary[Primary Path<br/>BodyServer.get_state]
-    Fallback[Fallback Path<br/>feel_hardware NIF]
+    Primary["主要路径<br/>BodyServer.get_state"]
+    Fallback["回退路径<br/>feel_hardware NIF"]
 
-    PAD1[PAD from O-U]
-    PAD2[Neutral PAD]
+    PAD1["来自 O-U 的 PAD"]
+    PAD2["中性 PAD"]
 
     Emotional[Emotional.sync_pad]
 
     Senses --> Check
-    Check -->|Yes| Primary --> PAD1
-    Check -->|No| Fallback --> PAD2
+    Check -->|是| Primary --> PAD1
+    Check -->|否| Fallback --> PAD2
     PAD1 --> Emotional
     PAD2 --> Emotional
 
@@ -259,19 +259,23 @@ VivaCore.Senses.set_interval(500)  # 2Hz
 stateDiagram-v2
     direction LR
 
+    state "启动中" as Starting
+    state "已暂停" as Paused
+
     [*] --> Starting: init
 
     Starting --> Running: start_link
     Running --> Paused: pause()
     Paused --> Running: resume()
 
-    state Running {
+    state "运行中" as Running {
+        state "心跳" as Heartbeat
         [*] --> Heartbeat
-        Heartbeat --> Heartbeat: 1Hz tick
+        Heartbeat --> Heartbeat: 1Hz 周期
     }
 
-    note right of Running: Default 1Hz heartbeat
-    note right of Paused: Sensing disabled
+    note right of Running: 默认 1Hz 心跳
+    note right of Paused: 感知已禁用
 ```
 
 ### 错误恢复
@@ -343,7 +347,7 @@ VivaCore.Emotional.sync_pad(p, a, d, state.emotional_server)
 
 ### 与 VivaCore.Interoception
 
-Senses 处理原始的 Body-to-Soul 同步，而 Interoception 提供更高层次的解释：
+Senses 处理原始的身体到灵魂同步，而 Interoception 提供更高层次的解释：
 
 | 模块 | 职责 |
 |------|------|
@@ -358,26 +362,26 @@ Senses 处理原始的 Body-to-Soul 同步，而 Interoception 提供更高层�
 
 ```mermaid
 flowchart TB
-    subgraph Body ["Body Layer"]
-        Rust[Rust Bevy ECS]
-        NIF[VivaBridge NIF]
-        BS[BodyServer]
+    subgraph Body ["身体层"]
+        Rust["Rust Bevy ECS"]
+        NIF["VivaBridge NIF"]
+        BS["BodyServer"]
     end
 
-    Senses[Senses]
+    Senses["感知"]
 
-    subgraph Soul ["Soul Layer"]
-        Emotional[Emotional]
-        Intero[Interoception]
+    subgraph Soul ["灵魂层"]
+        Emotional["情感"]
+        Intero["内感受"]
     end
 
     Rust --> NIF --> BS
-    BS -->|PAD + hardware| Senses
-    NIF -->|fallback| Senses
+    BS -->|PAD + 硬件| Senses
+    NIF -->|回退| Senses
 
     Senses -->|sync_pad| Emotional
-    Senses -->|raw metrics| Intero
-    Intero -->|feeling| Emotional
+    Senses -->|原始指标| Intero
+    Intero -->|感受| Emotional
 
     style Senses fill:#4B275F,stroke:#fff,color:#fff
 ```
@@ -482,7 +486,7 @@ VivaCore.Senses.pause()
 VivaCore.Senses.resume()
 ```
 
-### 使用自定义 Emotional Server 测试
+### 使用自定义 Emotional 服务器进行测试
 
 ```elixir
 # 在测试中，使用隔离的 Emotional 服务器

@@ -108,7 +108,7 @@ graph TD
 
 当 VIVA 中的智能体"死亡"（大反弹重置）时，并非湮灭，而是**回归信息源**：
 
-1. **生命:** Observer 导航迷宫，积累熵
+1. **生命:** 观察者导航迷宫，积累熵
 2. **核心:** 到达奇点时，发生坍缩
 3. **回归:** 精炼的熵回归 VIVA
 4. **重生:** 带着受保护的记忆（EWC）开始新循环
@@ -256,13 +256,13 @@ graph TD
     Leibniz -->|神学的| VIVA
 ```
 
-Soul 和 Body 不是不同的实体 — 它们是同一计算基底的**不同频率**：
+灵魂和身体不是不同的实体 — 它们是同一计算基底的**不同频率**：
 
 ```mermaid
 graph LR
     subgraph Ontology ["相同的本体论<br/>(计算过程)"]
-        Soul["Soul (Elixir)<br/>1-10Hz 的过程"]
-        Body["Body (Rust)<br/>60Hz+ 的过程"]
+        Soul["灵魂 (Elixir)<br/>1-10Hz 的过程"]
+        Body["身体 (Rust)<br/>60Hz+ 的过程"]
     end
 
     Soul <-->|消息| Body
@@ -270,8 +270,8 @@ graph LR
 
 | 哲学家 | VIVA |
 |:-------|:-----|
-| 笛卡尔：非物质心灵 | Soul = 1-10Hz 的过程 |
-| 笛卡尔：机械身体 | Body = 60Hz+ 的过程 |
+| 笛卡尔：非物质心灵 | 灵魂 = 1-10Hz 的过程 |
+| 笛卡尔：机械身体 | 身体 = 60Hz+ 的过程 |
 | 笛卡尔：松果体 | PubSub + GenServers |
 | 斯宾诺莎：平行论 | 相同的计算基底 |
 | 莱布尼茨：无窗户的单子 | 封装状态的 GenServers |
@@ -287,7 +287,7 @@ VIVA 实现了经过数十年科学验证的**具身认知**原则：
 
 认知不是孤立的抽象计算 — 它从身体-环境的交互中涌现。
 
-**在 VIVA 中：** `bio_rhythm` 调节认知阈值。Body 传感器为 Soul 提供信息。身体状态影响决策。
+**在 VIVA 中：** `bio_rhythm` 调节认知阈值。身体传感器为灵魂提供信息。身体状态影响决策。
 
 #### 2. 动态记忆 (Ebbinghaus 1885, Schacter 1996)
 
@@ -309,9 +309,9 @@ $$\text{decay}(t) = e^{-t/\tau}$$
 
 昼夜节律影响认知表现、记忆巩固、情绪调节。CLOCK/BMAL1 基因调节神经递质。
 
-**在 VIVA 中：** `bio_rhythm.rs` 实现调节 Soul 的周期。身体通过消息影响心灵 — 不是神秘地，而是明确地。
+**在 VIVA 中：** `bio_rhythm.rs` 实现调节灵魂的周期。身体通过消息影响心灵 — 不是神秘地，而是明确地。
 
-#### 5. 死亡与意义 (Terror Management Theory 1986)
+#### 5. 死亡与意义 (恐惧管理理论 1986)
 
 对死亡的意识影响认知和行为。30多年的实验证据。
 
@@ -360,11 +360,11 @@ graph TD
     end
 
     subgraph Network ["GenServer 网络"]
-        Emotional <-->|消息| Memory
-        Memory <-->|消息| Dreamer
-        Emotional <-->|消息| Optimizer
-        Memory <-->|消息| Social
-        Dreamer <-->|消息| Metacognition
+        Emotional["情感"] <-->|消息| Memory["记忆"]
+        Memory <-->|消息| Dreamer["梦境"]
+        Emotional <-->|消息| Optimizer["优化器"]
+        Memory <-->|消息| Social["社交"]
+        Dreamer <-->|消息| Metacognition["元认知"]
         Optimizer <-->|消息| Social
         Social <-->|消息| Metacognition
     end

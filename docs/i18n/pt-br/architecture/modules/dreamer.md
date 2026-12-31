@@ -1,44 +1,44 @@
-# Sonhador - Consolidacao de Memoria
+# Dreamer — Consolidação da memória
 
-> *"Sonhos nao sao ruido - sao a alma se reorganizando."*
+> *"Sonhos não são ruído — são a alma se reorganizando."*
 
 ## Teoria
 
-Implementa o mecanismo de reflexao de **Park et al. (2023) "Generative Agents"** adaptado para a arquitetura emocional de VIVA.
+O Dreamer implementa o mecanismo de reflexão de **Park et al. (2023) "Generative Agents"**, adaptado à arquitetura emocional da VIVA.
 
-Na reflexao, experiencias dispersas se tornam significado coerente.
+Na reflexão, experiências dispersas ganham um sentido coerente.
 
 ---
 
-## Fundamentos Matematicos
+## Fundamentos matemáticos
 
-### Pontuacao de Recuperacao (DRE - Dream Retrieval Engine)
+### Pontuação na recuperação de memórias (DRE — Dream Retrieval Engine)
 
 ```
 S(m, q) = w_r * D(m) + w_s * Sim(m, q) + w_i * I(m) + w_e * E(m)
 ```
 
-| Componente | Peso | Descricao |
+| Componente | Peso | Descrição |
 |------------|------|-----------|
-| **D(m)** | 0.2 | Recencia com repeticao espacada |
-| **Sim(m, q)** | 0.4 | Similaridade semantica |
-| **I(m)** | 0.2 | Importancia da memoria |
-| **E(m)** | 0.2 | Ressonancia emocional |
+| **D(m)** | 0.2 | Recência com repetição espaçada |
+| **Sim(m, q)** | 0.4 | Similaridade semântica |
+| **I(m)** | 0.2 | Importância da memória |
+| **E(m)** | 0.2 | Ressonância emocional |
 
-### Pipeline de Pontuacao DRE
+### Etapas do cálculo da pontuação no DRE
 
 ```mermaid
 flowchart LR
-    subgraph Input ["Entrada de Query"]
-        Q[Query]
-        Mem[Memoria m]
+    subgraph Input ["Dados da consulta"]
+        Q[Consulta]
+        Mem[Memória m]
     end
 
-    subgraph Components ["Componentes de Score"]
-        D["D(m)<br/>Recencia"]
+    subgraph Components ["Componentes da pontuação"]
+        D["D(m)<br/>Recência"]
         Sim["Sim(m,q)<br/>Similaridade"]
-        I["I(m)<br/>Importancia"]
-        E["E(m)<br/>Emocao"]
+        I["I(m)<br/>Importância"]
+        E["E(m)<br/>Emoção"]
     end
 
     subgraph Weights ["Pesos"]
@@ -48,7 +48,7 @@ flowchart LR
         WE[0.2]
     end
 
-    subgraph Output ["Score Combinado"]
+    subgraph Output ["Pontuação combinada"]
         Sum["S(m,q) = soma"]
     end
 
@@ -66,31 +66,31 @@ flowchart LR
     style Components fill:#4B275F,stroke:#fff,color:#fff
 ```
 
-### Funcao de Decaimento (com Repeticao Espacada)
+### Função de decaimento (com repetição espaçada)
 
 ```
-D(m) = e^(-idade/tau) x (1 + min(0.5, log(1 + access_count) / kappa))
+D(m) = e^(-age/tau) x (1 + min(0.5, log(1 + access_count) / kappa))
 ```
 
 Onde:
 - tau = 604.800 segundos (1 semana)
-- kappa = 10.0 (divisor de boost de repeticao)
-- Boost maximo de acesso limitado a 50%
+- kappa = 10.0 (divisor do reforço por repetição)
+- O reforço pelos acessos se limita a 50%
 
-### Ressonancia Emocional
+### Ressonância emocional
 
 ```
-E(m) = max(0, 1 - ||PAD_m - PAD_atual|| / sqrt(12))
+E(m) = max(0, 1 - ||PAD_m - PAD_current|| / sqrt(12))
 ```
 
-Distancia no espaco PAD normalizada para [0, 1].
+Distância no espaço PAD normalizada para [0, 1].
 
 ---
 
-## Referencia da API
+## Referência da API
 
 ### `VivaCore.Dreamer.status/0`
-Obtem estatisticas atuais do Dreamer.
+Obtém as estatísticas atuais do Dreamer.
 
 ```elixir
 VivaCore.Dreamer.status()
@@ -106,27 +106,27 @@ VivaCore.Dreamer.status()
 ```
 
 ### `VivaCore.Dreamer.reflect_now/0`
-Forca ciclo de reflexao imediato.
+Força o início imediato de um ciclo de reflexão.
 
 ```elixir
 VivaCore.Dreamer.reflect_now()
 # => %{
-#      focal_points: [%{question: "O que aprendi sobre...", ...}],
-#      insights: [%{insight: "Refletindo sobre...", depth: 1, ...}],
+#      focal_points: [%{question: "What have I learned about...", ...}],
+#      insights: [%{insight: "Reflecting on...", depth: 1, ...}],
 #      trigger: :manual
 #    }
 ```
 
 ### `VivaCore.Dreamer.sleep_cycle/0`
-Inicia reflexao profunda (multiplas iteracoes + meta-reflexao).
+Inicia uma reflexão profunda (várias iterações e metarreflexão).
 
 ```elixir
 {:ok, ref} = VivaCore.Dreamer.sleep_cycle()
-# Roda assincronamente, atualiza estado quando completo
+# Runs asynchronously, updates state when complete
 ```
 
 ### `VivaCore.Dreamer.recent_thoughts/1`
-Obtem reflexoes recentes.
+Obtém reflexões recentes.
 
 ```elixir
 VivaCore.Dreamer.recent_thoughts(5)
@@ -137,75 +137,75 @@ VivaCore.Dreamer.recent_thoughts(5)
 ```
 
 ### `VivaCore.Dreamer.retrieve_with_scoring/2`
-Recupera memorias com pontuacao composta completa.
+Recupera memórias usando todos os componentes da pontuação.
 
 ```elixir
-VivaCore.Dreamer.retrieve_with_scoring("acoes bem sucedidas", limit: 10)
+VivaCore.Dreamer.retrieve_with_scoring("successful actions", limit: 10)
 # => [%{content: "...", composite_score: 0.85, ...}, ...]
 ```
 
 ### `VivaCore.Dreamer.hallucinate_goal/1`
-Inferencia Ativa: Gera estado PAD alvo (onde VIVA *quer* estar).
+Inferência ativa: gera o estado PAD alvo (onde a VIVA *quer* estar).
 
 ```elixir
-context = %{pleasure: -0.1, arousal: 0.2, dominance: 0.0}
+context = %{pleasure: -0.2, arousal: 0.1, dominance: 0.0}
 VivaCore.Dreamer.hallucinate_goal(context)
 # => %{pleasure: 0.2, arousal: 0.15, dominance: 0.1}
 ```
 
 ### `VivaCore.Dreamer.on_memory_stored/2`
-Notifica Dreamer de nova memoria (chamado pelo modulo Memory).
+Avisa o Dreamer de que há uma nova memória (o módulo Memory chama esta função).
 
 ```elixir
 VivaCore.Dreamer.on_memory_stored("mem_12345", 0.8)
-# => :ok (acumula importancia, pode disparar reflexao)
+# => :ok (accumulates importance, may trigger reflection)
 ```
 
 ---
 
-## Gatilhos de Reflexao
+## Gatilhos de reflexão
 
-Reflexao e disparada quando QUALQUER condicao e atendida:
+A reflexão começa assim que QUALQUER uma destas condições se cumpre:
 
-| Gatilho | Threshold | Descricao |
+| Gatilho | Limiar | Descrição |
 |---------|-----------|-----------|
-| **Importancia** | soma importancia >= 15.0 | Importancia acumulada de novas memorias |
-| **Tempo** | > 1 hora desde ultima | Limite de tempo de atividade |
-| **Sono** | Manual/Circadiano | Ciclo de reflexao profunda |
+| **Importância** | soma dos valores de importância >= 15.0 | Importância acumulada das novas memórias |
+| **Tempo** | > 1 hora desde a última reflexão | Limite de tempo em atividade |
+| **Sono** | Manual ou circadiano | Ciclo de reflexão profunda |
 
 ---
 
-## Profundidade de Reflexao
+## Profundidade da reflexão
 
-| Profundidade | Tipo | Descricao |
+| Profundidade | Tipo | Descrição |
 |--------------|------|-----------|
-| 0 | Evento | Memoria direta (experiencia bruta) |
-| 1 | Insight | Reflexao de primeira ordem (reconhecimento de padroes) |
-| 2 | Meta-cognicao | Segunda ordem (reflexao sobre reflexoes) |
+| 0 | Evento | Memória direta (experiência bruta) |
+| 1 | Insight | Reflexão de primeira ordem (reconhecimento de padrões) |
+| 2 | Metacognição | Segunda ordem (reflexão sobre reflexões) |
 
 ---
 
-## O Processo de Reflexao
+## O processo de reflexão
 
 ```mermaid
 flowchart TB
-    subgraph Trigger ["Condicoes de Gatilho"]
-        Imp[Importancia >= 15.0]
+    subgraph Trigger ["Condições que disparam a reflexão"]
+        Imp[Importância >= 15.0]
         Time[Tempo > 1 hora]
-        Sleep[Ciclo de Sono]
+        Sleep[Ciclo de sono]
     end
 
-    subgraph Reflection ["Processo de Reflexao"]
-        FP[1. Gerar Pontos Focais<br/>Topicos de memorias recentes]
-        Ret[2. Recuperar Memorias Relevantes<br/>Pontuacao composta DRE]
-        Syn[3. Sintetizar Insights<br/>Gerar pensamentos depth=1]
-        Meta[4. Meta-Reflexao<br/>insights depth=2]
-        Con[5. Consolidacao de Memoria<br/>Episodico -> Semantico]
+    subgraph Reflection ["Processo de reflexão"]
+        FP[1. Definir os focos da reflexão<br/>Temas das memórias recentes]
+        Ret[2. Recuperar memórias relevantes<br/>Pontuação composta do DRE]
+        Syn[3. Sintetizar insights<br/>Gerar pensamentos com depth=1]
+        Meta[4. Metarreflexão<br/>Insights com depth=2]
+        Con["5. Consolidação da memória<br/>Episódica -> Semântica"]
     end
 
-    subgraph Output ["Saida"]
-        Thoughts[Novos Pensamentos]
-        Feedback[Feedback Emocional]
+    subgraph Output ["Saída"]
+        Thoughts[Novos pensamentos]
+        Feedback[Retorno emocional]
     end
 
     Imp --> FP
@@ -224,42 +224,42 @@ flowchart TB
     style Reflection fill:#4B275F,stroke:#fff,color:#fff
 ```
 
-### Passos do Processo
+### Etapas do processo
 
 ```
-1. GERAR PONTOS FOCAIS
-   - Extrair topicos de memorias recentes
-   - "O que aprendi sobre {topico}?"
+1. DEFINIR OS FOCOS DA REFLEXÃO
+   - Extrair temas das memórias recentes
+   - "O que aprendi sobre {topic}?"
 
-2. RECUPERAR MEMORIAS RELEVANTES
-   - Usar pontuacao composta (DRE)
-   - Ranquear por recencia + similaridade + importancia + emocao
+2. RECUPERAR MEMÓRIAS RELEVANTES
+   - Usar a pontuação composta (DRE)
+   - Ordenar por recência + similaridade + importância + emoção
 
 3. SINTETIZAR INSIGHTS
-   - Gerar observacoes de memorias recuperadas
-   - Armazenar como pensamentos depth=1
+   - Gerar observações a partir das memórias recuperadas
+   - Guardá-las como pensamentos com depth=1
 
-4. (APENAS CICLO DE SONO) META-REFLEXAO
-   - Refletir sobre pensamentos recentes
-   - Gerar insights depth=2
+4. (SÓ NO CICLO DE SONO) METARREFLEXÃO
+   - Refletir sobre os pensamentos recentes
+   - Gerar insights com depth=2
 
-5. CONSOLIDACAO DE MEMORIA
-   - Promocao Episodico -> Semantico
-   - Memorias importantes se tornam conhecimento de longo prazo
+5. CONSOLIDAÇÃO DA MEMÓRIA
+   - Passagem da memória episódica para a semântica
+   - Memórias importantes se tornam conhecimento de longo prazo
 ```
 
 ---
 
-## Geracao de Meta Homeostatica
+## Geração de metas homeostáticas
 
-Em vez de selecao aleatoria de metas, Dreamer usa memoria para encontrar o que funcionou:
+Em vez de escolher metas ao acaso, o Dreamer busca na memória o que já deu certo:
 
 ```elixir
 def calculate_personal_baseline(state) do
-  # Busca memorias com resultados emocionais positivos
+  # Search for memories with positive emotional outcomes
   {:ok, memories} = Memory.search("estados positivos felicidade alivio sucesso", limit: 10)
 
-  # Calcula media dos estados PAD bem-sucedidos
+  # Calculate mean of successful PAD states
   pads = Enum.map(memories, & &1.emotion)
   %{
     pleasure: mean(Enum.map(pads, & &1.pleasure)),
@@ -269,37 +269,37 @@ def calculate_personal_baseline(state) do
 end
 ```
 
-### Arousal Otimo Yerkes-Dodson
+### Ativação ideal segundo Yerkes-Dodson
 
 ```mermaid
 flowchart TB
-    subgraph Context ["Contexto PAD Atual"]
-        D[Dominance]
-        P[Pleasure]
+    subgraph Context ["Contexto PAD atual"]
+        D[Dominância]
+        P[Prazer]
     end
 
-    subgraph Decision ["Decisao de Arousal Otimo"]
-        C1{D > 0.3 AND P > 0?}
-        C2{D > 0.3 AND P < 0?}
+    subgraph Decision ["Escolha do nível ideal de ativação"]
+        C1{D > 0.3 e P > 0?}
+        C2{D > 0.3 e P < 0?}
         C3{D < -0.3?}
-        Default[Padrao]
+        Default[Padrão]
     end
 
-    subgraph Output ["Arousal Otimo"]
-        A1[0.4 - Pode estar excitada]
-        A2[0.3 - Precisa ativacao]
-        A3[0.0 - Precisa calma]
-        A4[0.15 - Leve engajamento]
+    subgraph Output ["Ativação ideal"]
+        A1[0.4 - Pode se animar]
+        A2[0.3 - Precisa de ativação]
+        A3[0.0 - Precisa de calma]
+        A4[0.15 - Um pouco de envolvimento]
     end
 
     D --> C1
     P --> C1
     C1 -->|Sim| A1
-    C1 -->|Nao| C2
+    C1 -->|Não| C2
     C2 -->|Sim| A2
-    C2 -->|Nao| C3
+    C2 -->|Não| C3
     C3 -->|Sim| A3
-    C3 -->|Nao| Default
+    C3 -->|Não| Default
     Default --> A4
 
     style Decision fill:#4B275F,stroke:#fff,color:#fff
@@ -308,13 +308,13 @@ flowchart TB
 ```elixir
 def calculate_optimal_arousal(current_pad) do
   cond do
-    # Alta dominancia + positivo -> pode estar excitada
+    # High dominance + positive -> can be excited
     dominance > 0.3 and pleasure > 0 -> 0.4
-    # Alta dominancia + negativo -> precisa ativacao para corrigir
+    # High dominance + negative -> needs activation to fix
     dominance > 0.3 and pleasure < 0 -> 0.3
-    # Baixa dominancia -> precisa calma para recuperar
+    # Low dominance -> needs calm to recover
     dominance < -0.3 -> 0.0
-    # Padrao: leve engajamento
+    # Default: slight engagement
     true -> 0.15
   end
 end
@@ -322,29 +322,29 @@ end
 
 ---
 
-## Consolidacao de Memoria (DRE)
+## Consolidação da memória (DRE)
 
-Durante o ciclo de sono, memorias episodicas sao promovidas para semanticas:
+Durante o ciclo de sono, as memórias episódicas passam a ser semânticas:
 
-### Score de Consolidacao
+### Pontuação de consolidação
 
 ```elixir
 score = Mathematics.consolidation_score(
-  memory_pad,      # Estado emocional da memoria
-  baseline_pad,    # Baseline pessoal
+  memory_pad,      # Memory's emotional state
+  baseline_pad,    # Personal baseline
   importance,      # 0.0 - 1.0
-  age_seconds,     # Tempo desde criacao
-  access_count     # Quantas vezes acessada
+  age_seconds,     # Time since creation
+  access_count     # How often accessed
 )
 ```
 
-### Threshold de Consolidacao
+### Limiar de consolidação
 
-Memorias com score >= **0.7** sao promovidas:
+As memórias com pontuação >= **0.7** passam para a memória semântica:
 
 ```elixir
 Memory.store(content, %{
-  type: :semantic,        # Armazenamento de longo prazo
+  type: :semantic,        # Long-term storage
   importance: importance * 0.9,
   consolidated_from: original_id,
   consolidated_at: DateTime.utc_now()
@@ -353,26 +353,26 @@ Memory.store(content, %{
 
 ---
 
-## Loop de Feedback Emocional
+## Ciclo de retorno emocional
 
 ```mermaid
 flowchart LR
-    subgraph Retrieval ["Recuperacao de Memoria"]
-        Mem[Memorias Recuperadas]
+    subgraph Retrieval ["Recuperação de memórias"]
+        Mem[Memórias recuperadas]
         Avg[Calcular avg_pleasure]
     end
 
-    subgraph Decision ["Decisao de Feedback"]
+    subgraph Decision ["Escolha do retorno"]
         Check{avg_pleasure?}
         Pos["> 0.1"]
         Neg["< -0.1"]
         Neu[neutro]
     end
 
-    subgraph Output ["Feedback Emocional"]
+    subgraph Output ["Retorno emocional"]
         Lucid[":lucid_insight"]
         Grim[":grim_realization"]
-        None[Sem feedback]
+        None[Sem retorno]
     end
 
     Mem --> Avg
@@ -387,16 +387,16 @@ flowchart LR
     style Decision fill:#4B275F,stroke:#fff,color:#fff
 ```
 
-Dreamer afeta estado Emocional baseado na valencia da memoria:
+O Dreamer altera o estado emocional de acordo com a valência das memórias:
 
 ```elixir
-# Calcula pleasure medio das memorias recuperadas
+# Calculate average pleasure from retrieved memories
 avg_pleasure = memories |> Enum.map(& &1.emotion.pleasure) |> mean()
 
 feedback = cond do
-  avg_pleasure > 0.1 -> :lucid_insight     # Reflexao positiva
-  avg_pleasure < -0.1 -> :grim_realization # Reflexao negativa
-  true -> nil                               # Neutra
+  avg_pleasure > 0.1 -> :lucid_insight     # Positive reflection
+  avg_pleasure < -0.1 -> :grim_realization # Negative reflection
+  true -> nil                               # Neutral
 end
 
 if feedback do
@@ -406,23 +406,23 @@ end
 
 ---
 
-## Estrutura de Estado
+## Estrutura do estado
 
 ```elixir
 %{
-  # Estado de gatilho
+  # Trigger state
   importance_accumulator: 0.0,
   last_reflection: DateTime.t(),
   reflection_count: 0,
 
-  # Rastreamento de memoria
+  # Memory tracking
   recent_memory_ids: [],      # Max 50
   thoughts: [],               # Max 1000
 
-  # Estatisticas
+  # Statistics
   total_insights_generated: 0,
 
-  # Dependencias
+  # Dependencies
   memory: VivaCore.Memory,
   emotional: VivaCore.Emotional
 }
@@ -430,62 +430,62 @@ end
 
 ---
 
-## Diagrama de Integracao
-
-```mermaid
-flowchart TB
-    subgraph Input ["Fontes de Entrada"]
-        Memory[Modulo Memory]
-        Emotional[Estado Emocional]
-    end
-
-    Dreamer[Dreamer]
-
-    subgraph Output ["Consumidores"]
-        Workspace[Workspace]
-        EmotionalOut[Feedback Emocional]
-        MemoryOut[Consolidacao de Memoria]
-    end
-
-    Memory -->|novas memorias| Dreamer
-    Emotional -->|PAD atual| Dreamer
-
-    Dreamer -->|insights| Workspace
-    Dreamer -->|:lucid_insight / :grim_realization| EmotionalOut
-    Dreamer -->|memorias consolidadas| MemoryOut
-
-    style Dreamer fill:#4B275F,stroke:#fff,color:#fff
-```
-
----
-
-## Exemplo de Uso
+## Exemplo de uso
 
 ```elixir
-# Verificar progresso de reflexao
+# Check reflection progress
 iex> VivaCore.Dreamer.status()
 %{importance_accumulator: 12.5, threshold: 15.0, progress_percent: 83.3, ...}
 
-# Forcar reflexao
+# Force reflection
 iex> VivaCore.Dreamer.reflect_now()
 %{focal_points: [...], insights: [...], trigger: :manual}
 
-# Obter insights recentes
+# Get recent insights
 iex> VivaCore.Dreamer.recent_thoughts(3)
-[%{insight: "Refletindo sobre 'alto load'...", depth: 1, ...}, ...]
+[%{insight: "Reflecting on 'high load'...", depth: 1, ...}, ...]
 
-# Recuperar memorias com pontuacao
-iex> VivaCore.Dreamer.retrieve_with_scoring("acoes bem sucedidas")
-[%{content: "Acao diagnose_load bem sucedida...", composite_score: 0.85}, ...]
+# Retrieve memories with scoring
+iex> VivaCore.Dreamer.retrieve_with_scoring("successful actions")
+[%{content: "Action diagnose_load succeeded...", composite_score: 0.85}, ...]
 
-# Gerar meta (para Inferencia Ativa)
+# Generate goal (for Active Inference)
 iex> VivaCore.Dreamer.hallucinate_goal(%{pleasure: -0.1, arousal: 0.2, dominance: 0.0})
 %{pleasure: 0.2, arousal: 0.15, dominance: 0.1}
 ```
 
 ---
 
-## Referencias
+## Diagrama de integração
+
+```mermaid
+flowchart TB
+    subgraph Input ["Fontes de dados"]
+        Memory[Módulo Memory]
+        Emotional[Estado emocional]
+    end
+
+    Dreamer[Dreamer]
+
+    subgraph Output ["Consumidores"]
+        Workspace[Workspace]
+        EmotionalOut[Retorno emocional]
+        MemoryOut[Consolidação da memória]
+    end
+
+    Memory -->|novas memórias| Dreamer
+    Emotional -->|PAD atual| Dreamer
+
+    Dreamer -->|insights| Workspace
+    Dreamer -->|":lucid_insight / :grim_realization"| EmotionalOut
+    Dreamer -->|memórias consolidadas| MemoryOut
+
+    style Dreamer fill:#4B275F,stroke:#fff,color:#fff
+```
+
+---
+
+## Referências
 
 - Park, J. S., et al. (2023). "Generative Agents: Interactive Simulacra of Human Behavior." arXiv:2304.03442
 - Ebbinghaus, H. (1885). "Memory: A Contribution to Experimental Psychology."

@@ -1,24 +1,24 @@
-# Referencia da API de Raciocinio Ultra
-> *Grafo de Conhecimento & Inferencia Profunda*
+# Referência da API de Raciocínio Ultra
+> *Grafo de Conhecimento & Inferência Profunda*
 
-**Ultra** e o "Motor de Raciocinio". Ele usa Redes Neurais de Grafos (GNN) para inferir links ausentes na memoria da VIVA e prever relacionamentos causais.
+**Ultra** é o "Motor de Raciocínio". Ele usa Redes Neurais de Grafos (GNN) para inferir links ausentes na memória da VIVA e prever relacionamentos causais.
 
 ## Funcionalidades
-- **Previsao de Link Zero-Shot**: Pode adivinhar `(Sujeito, Relacao, ?)` sem treinamento explicito naquele fato especifico.
-- **Embedding Narrativo**: Converte texto em vetores semanticos compativeis com o Cortex Liquido.
-- **CogGNN**: Rede Neural de Grafos Cognitiva para raciocinio emocional com integracao ao Global Workspace.
-- **Protecao de Memoria EWC**: Elastic Weight Consolidation para prevenir esquecimento catastrofico.
-- **Processamento Temporal Mamba-2**: Modelagem de sequencias em tempo linear para historico de memorias.
-- **Fine-Tuning DoRA**: Adaptacao de baixo rank com decomposicao de pesos para embeddings emocionais.
+- **Previsão de Link Zero-Shot**: Pode adivinhar `(Sujeito, Relacao, ?)` sem treinamento explícito naquele fato específico.
+- **Embedding Narrativo**: Converte texto em vetores semânticos compatíveis com o Cortex Líquido.
+- **CogGNN**: Rede Neural de Grafos Cognitiva para raciocínio emocional com integração ao Global Workspace.
+- **Proteção de Memória EWC**: Elastic Weight Consolidation para prevenir esquecimento catastrófico.
+- **Processamento Temporal Mamba-2**: Modelagem de sequências em tempo linear para histórico de memórias.
+- **Fine-Tuning DoRA**: Adaptação de baixo rank com decomposição de pesos para embeddings emocionais.
 
 ---
 
 ## API Elixir (`VivaBridge.Ultra`)
 
-### Funcoes Principais
+### Funções Principais
 
 #### `ping/0`
-Verifica disponibilidade do servico.
+Verifica disponibilidade do serviço.
 ```elixir
 VivaBridge.Ultra.ping()
 # Retorna: %{"status" => "pong", "loaded" => true}
@@ -32,28 +32,28 @@ Extrai/Infere relacionamentos de um texto.
 ```
 
 #### `predict_links/3`
-Preve a cauda de uma tripla.
+Prevê a cauda de uma tripla.
 ```elixir
 {:ok, predictions} = VivaBridge.Ultra.predict_links("VIVA", "sente", 10)
 # Retorna: %{"triples" => [%{head: "VIVA", relation: "sente", tail: "Feliz", score: 0.95}, ...]}
 ```
 
 #### `embed/1`
-Obtem vetor de embedding para texto (384-dim MiniLM).
+Obtém vetor de embedding para texto (384-dim MiniLM).
 ```elixir
 {:ok, vector} = VivaBridge.Ultra.embed("Eu me sinto viva.")
-# Retorna: {:ok, [0.123, -0.456, ...]} (384 dimensoes)
+# Retorna: {:ok, [0.123, -0.456, ...]} (384 dimensões)
 ```
 
 #### `find_path/3`
-Encontra caminho de raciocinio multi-hop entre entidades.
+Encontra caminho de raciocínio multi-hop entre entidades.
 ```elixir
 {:ok, path} = VivaBridge.Ultra.find_path("VIVA", "Gabriel", 3)
 # Retorna: %{"path" => [%{head: "VIVA", relation: "conhece", tail: "Gabriel"}]}
 ```
 
 #### `build_graph/1`
-Atualiza o Grafo de Conhecimento com novas memorias.
+Atualiza o Grafo de Conhecimento com novas memórias.
 ```elixir
 {:ok, stats} = VivaBridge.Ultra.build_graph(memories)
 # Retorna: %{"stats" => %{nodes: 150, edges: 300}}
@@ -63,39 +63,39 @@ Atualiza o Grafo de Conhecimento com novas memorias.
 
 ## CogGNN (Rede Neural de Grafos Cognitiva)
 
-Arquitetura GNN de 3 camadas inspirada no NeuCFlow (arXiv:1905.13049) que modela consciencia como passagem de mensagens atraves de um grafo de conhecimento.
+Arquitetura GNN de 3 camadas inspirada no NeuCFlow (arXiv:1905.13049) que modela consciência como passagem de mensagens através de um grafo de conhecimento.
 
 ### Arquitetura
 ```
-Camada 1 (Inconsciente): Fusao sensorial de fundo via GAT (4 cabecas)
-Camada 2 (Consciente):   Raciocinio ativo com modulacao emocional (2 cabecas)
-Camada 3 (Atencao):      Selecao de foco para broadcast do Global Workspace
+Camada 1 (Inconsciente): Fusão sensorial de fundo via GAT (4 cabeças)
+Camada 2 (Consciente):   Raciocínio ativo com modulação emocional (2 cabeças)
+Camada 3 (Atenção):      Seleção de foco para broadcast do Global Workspace
 ```
 
-A rede integra o estado emocional PAD em todas as representacoes de nos, permitindo que o contexto emocional module os padroes de atencao do grafo.
+A rede integra o estado emocional PAD em todas as representações de nós, permitindo que o contexto emocional module os padrões de atenção do grafo.
 
 ### `init_cog_gnn/2`
-Inicializa a GNN Cognitiva para raciocinio de grafos emocionais.
+Inicializa a GNN Cognitiva para raciocínio de grafos emocionais.
 
-**Parametros:**
-- `in_dim` - Dimensao do embedding de entrada (padrao: 384 para MiniLM)
-- `hidden_dim` - Dimensao da camada oculta (padrao: 64)
+**Parâmetros:**
+- `in_dim` - Dimensão do embedding de entrada (padrão: 384 para MiniLM)
+- `hidden_dim` - Dimensão da camada oculta (padrão: 64)
 
 ```elixir
 {:ok, true} = VivaBridge.Ultra.init_cog_gnn()
-# Com dimensoes customizadas:
+# Com dimensões customizadas:
 {:ok, true} = VivaBridge.Ultra.init_cog_gnn(768, 128)
 ```
 
 ### `propagate/3`
 Executa passagem de mensagens GNN com contexto emocional (estado PAD).
 
-Propaga um pensamento atraves do grafo de conhecimento, usando o estado emocional PAD para modular a atencao. Retorna os nos mais atendidos representando o "foco consciente".
+Propaga um pensamento através do grafo de conhecimento, usando o estado emocional PAD para modular a atenção. Retorna os nós mais atendidos representando o "foco consciente".
 
-**Parametros:**
+**Parâmetros:**
 - `concept` - O conceito/pensamento a propagar (string)
 - `pad` - Mapa do estado emocional PAD com chaves `:pleasure`, `:arousal`, `:dominance`
-- `top_k` - Numero de nos mais atendidos a retornar (padrao: 5)
+- `top_k` - Número de nós mais atendidos a retornar (padrão: 5)
 
 ```elixir
 {:ok, result} = VivaBridge.Ultra.propagate(
@@ -111,14 +111,14 @@ Propaga um pensamento atraves do grafo de conhecimento, usando o estado emociona
 ```
 
 ### `propagate_query/3`
-Propagacao condicionada por query atraves do grafo de conhecimento.
+Propagação condicionada por query através do grafo de conhecimento.
 
-Combina atencao GNN com similaridade de query para recuperacao focada. Util quando buscando conceitos especificos em contexto emocional.
+Combina atenção GNN com similaridade de query para recuperação focada. Útil quando buscando conceitos específicos em contexto emocional.
 
-**Parametros:**
-- `query` - String de consulta para encontrar nos relevantes
+**Parâmetros:**
+- `query` - String de consulta para encontrar nós relevantes
 - `pad` - Mapa do estado emocional PAD
-- `top_k` - Numero de resultados (padrao: 5)
+- `top_k` - Número de resultados (padrão: 5)
 
 ```elixir
 {:ok, result} = VivaBridge.Ultra.propagate_query(
@@ -129,16 +129,16 @@ Combina atencao GNN com similaridade de query para recuperacao focada. Util quan
 # {:ok, %{
 #   "query" => "o que me faz feliz?",
 #   "results" => [
-#     %{"entity" => "musica", "combined_score" => 0.89, "attention" => 0.75, "similarity" => 0.92},
+#     %{"entity" => "música", "combined_score" => 0.89, "attention" => 0.75, "similarity" => 0.92},
 #     ...
 #   ]
 # }}
 ```
 
 ### `conscious_focus/0`
-Obtem o foco consciente atual da atencao GNN.
+Obtém o foco consciente atual da atenção GNN.
 
-Retorna os nos com maior atencao da ultima propagacao, representando o "foco consciente" atual no Global Workspace.
+Retorna os nós com maior atenção da última propagação, representando o "foco consciente" atual no Global Workspace.
 
 ```elixir
 {:ok, focus} = VivaBridge.Ultra.conscious_focus()
@@ -149,30 +149,30 @@ Retorna os nos com maior atencao da ultima propagacao, representando o "foco con
 
 ## EWC (Elastic Weight Consolidation)
 
-Implementa protecao de memoria para prevenir esquecimento catastrofico durante aprendizado continuo (Kirkpatrick et al. 2017).
+Implementa proteção de memória para prevenir esquecimento catastrófico durante aprendizado contínuo (Kirkpatrick et al. 2017).
 
 ### Conceitos-Chave
-- **Informacao de Fisher**: Mede a importancia de cada dimensao do embedding
-- **Score de Consolidacao**: Quao importante e uma memoria (do scoring DRE do Dreamer)
+- **Informação de Fisher**: Mede a importância de cada dimensão do embedding
+- **Score de Consolidação**: Quão importante é uma memória (do scoring DRE do Dreamer)
 - **Penalidade EWC**: `L_ewc = lambda/2 * SUM(F_i * (theta_i - theta*_i)^2)`
 
-### Configuracao
-| Parametro | Padrao | Descricao |
+### Configuração
+| Parâmetro | Padrão | Descrição |
 |-----------|--------|-----------|
-| `lambda_ewc` | 0.4 | Forca da regularizacao |
-| `min_consolidation_score` | 0.7 | Score DRE minimo para proteger |
-| `max_protected_memories` | 1000 | Contagem maxima de memorias protegidas |
+| `lambda_ewc` | 0.4 | Força da regularização |
+| `min_consolidation_score` | 0.7 | Score DRE mínimo para proteger |
+| `max_protected_memories` | 1000 | Contagem máxima de memórias protegidas |
 | `decay_rate` | 0.01 | Decaimento da info de Fisher por ciclo |
 
 ### `protect_memory/4`
-Protege uma memoria consolidada com EWC.
+Protege uma memória consolidada com EWC.
 
-Chamado pelo Dreamer apos consolidacao de memoria. Usa Informacao de Fisher para identificar dimensoes importantes do embedding e protege-las.
+Chamado pelo Dreamer após consolidação de memória. Usa Informação de Fisher para identificar dimensões importantes do embedding e protegê-las.
 
-**Parametros:**
+**Parâmetros:**
 - `memory_id` - ID do ponto no Qdrant
-- `embedding` - Embedding da memoria (lista de 384 floats)
-- `related_embeddings` - Embeddings de memorias relacionadas (lista de listas)
+- `embedding` - Embedding da memória (lista de 384 floats)
+- `related_embeddings` - Embeddings de memórias relacionadas (lista de listas)
 - `consolidation_score` - Score DRE do Dreamer (0.0 - 1.0)
 
 ```elixir
@@ -180,7 +180,7 @@ Chamado pelo Dreamer apos consolidacao de memoria. Usa Informacao de Fisher para
   "mem_abc123",
   embedding,          # [0.1, -0.2, ...] (384 dims)
   related_embeddings, # [[0.1, ...], [0.2, ...]]
-  0.85                # Score de consolidacao alto
+  0.85                # Score de consolidação alto
 )
 # Retorna se protegido:
 # {:ok, %{
@@ -192,18 +192,18 @@ Chamado pelo Dreamer apos consolidacao de memoria. Usa Informacao de Fisher para
 #     "ewc_consolidated_at" => 1705936800.0
 #   }
 # }}
-# Retorna se nao protegido:
+# Retorna se não protegido:
 # {:ok, %{"protected" => false, "reason" => "score 0.50 < min 0.7"}}
 ```
 
 ### `ewc_penalty/2`
 Calcula penalidade EWC para um embedding novo/modificado.
 
-Usado para avaliar quanto um novo embedding afetaria memorias protegidas.
+Usado para avaliar quanto um novo embedding afetaria memórias protegidas.
 
-**Parametros:**
+**Parâmetros:**
 - `embedding` - O novo embedding a avaliar (lista de floats)
-- `affected_memory_ids` - Memorias especificas a verificar (nil = todas)
+- `affected_memory_ids` - Memórias específicas a verificar (nil = todas)
 
 ```elixir
 {:ok, result} = VivaBridge.Ultra.ewc_penalty(new_embedding)
@@ -221,7 +221,7 @@ Usado para avaliar quanto um novo embedding afetaria memorias protegidas.
 ```
 
 ### `ewc_stats/0`
-Obtem estatisticas do gerenciador EWC.
+Obtém estatísticas do gerenciador EWC.
 
 ```elixir
 {:ok, stats} = VivaBridge.Ultra.ewc_stats()
@@ -236,7 +236,7 @@ Obtem estatisticas do gerenciador EWC.
 ```
 
 ### `ewc_decay/0`
-Aplica decaimento de Fisher para permitir alguma plasticidade para memorias antigas.
+Aplica decaimento de Fisher para permitir alguma plasticidade para memórias antigas.
 
 Deve ser chamado periodicamente (ex: durante ciclos de sono/sonho).
 
@@ -246,36 +246,36 @@ Deve ser chamado periodicamente (ex: durante ciclos de sono/sonho).
 
 ---
 
-## Mamba-2 (Processamento Temporal de Memoria)
+## Mamba-2 (Processamento Temporal de Memória)
 
-Implementa processamento de sequencias em tempo linear O(n) para historico de memoria usando Modelos de Espaco de Estados (SSM). Alternativa a atencao Transformer (O(n^2)).
+Implementa processamento de sequências em tempo linear O(n) para histórico de memória usando Modelos de Espaço de Estados (SSM). Alternativa à atenção Transformer (O(n^2)).
 
-### Beneficios Principais
-- **Complexidade linear**: Pode processar 100+ memorias sem explosao de VRAM
-- **Memoria implicita**: Estado oculto captura padroes temporais
-- **Inferencia eficiente**: Passagem unica, sem cache KV
+### Benefícios Principais
+- **Complexidade linear**: Pode processar 100+ memórias sem explosão de VRAM
+- **Memória implícita**: Estado oculto captura padrões temporais
+- **Inferência eficiente**: Passagem única, sem cache KV
 
 ### Arquitetura
 ```
-Embeddings de memoria [t-100:t] -> Mamba-2 -> contexto[60] -> Cortex
+Embeddings de memória [t-100:t] -> Mamba-2 -> contexto[60] -> Cortex
 ```
 
-### Configuracao
-| Parametro | Padrao | Descricao |
+### Configuração
+| Parâmetro | Padrão | Descrição |
 |-----------|--------|-----------|
-| `d_model` | 384 | Dimensao de entrada (MiniLM) |
-| `d_state` | 64 | Dimensao do estado SSM |
-| `n_layers` | 2 | Numero de camadas Mamba |
-| `output_dim` | 60 | Dimensao do vetor de contexto |
-| `max_seq_len` | 128 | Comprimento maximo da sequencia |
+| `d_model` | 384 | Dimensão de entrada (MiniLM) |
+| `d_state` | 64 | Dimensão do estado SSM |
+| `n_layers` | 2 | Número de camadas Mamba |
+| `output_dim` | 60 | Dimensão do vetor de contexto |
+| `max_seq_len` | 128 | Comprimento máximo da sequência |
 
 ### `init_mamba/3`
 Inicializa o processador temporal Mamba.
 
-**Parametros:**
-- `d_model` - Dimensao do embedding de entrada (padrao: 384)
-- `n_layers` - Numero de camadas Mamba (padrao: 2)
-- `output_dim` - Dimensao do contexto de saida (padrao: 60)
+**Parâmetros:**
+- `d_model` - Dimensão do embedding de entrada (padrão: 384)
+- `n_layers` - Número de camadas Mamba (padrão: 2)
+- `output_dim` - Dimensão do contexto de saída (padrão: 60)
 
 ```elixir
 {:ok, %{"success" => true}} = VivaBridge.Ultra.init_mamba()
@@ -284,19 +284,19 @@ Inicializa o processador temporal Mamba.
 ```
 
 ### `process_sequence/2`
-Processa uma sequencia de embeddings de memoria atraves do Mamba.
+Processa uma sequência de embeddings de memória através do Mamba.
 
-Recebe uma lista de embeddings de memoria e retorna um vetor de contexto compacto capturando padroes temporais.
+Recebe uma lista de embeddings de memória e retorna um vetor de contexto compacto capturando padrões temporais.
 
-**Parametros:**
+**Parâmetros:**
 - `embeddings` - Lista de vetores de embedding `[[e1], [e2], ...]`
-- `timestamps` - Lista opcional de timestamps para ordenacao temporal
+- `timestamps` - Lista opcional de timestamps para ordenação temporal
 
 ```elixir
 embeddings = [
-  [0.1, -0.2, ...],  # Memoria em t-2
-  [0.3, 0.1, ...],   # Memoria em t-1
-  [0.2, 0.0, ...]    # Memoria em t
+  [0.1, -0.2, ...],  # Memória em t-2
+  [0.3, 0.1, ...],   # Memória em t-1
+  [0.2, 0.0, ...]    # Memória em t
 ]
 
 {:ok, result} = VivaBridge.Ultra.process_sequence(embeddings)
@@ -313,7 +313,7 @@ embeddings = [
 ```
 
 ### `mamba_stats/0`
-Obtem estatisticas do processador Mamba.
+Obtém estatísticas do processador Mamba.
 
 ```elixir
 {:ok, stats} = VivaBridge.Ultra.mamba_stats()
@@ -326,32 +326,32 @@ Obtem estatisticas do processador Mamba.
 # }}
 ```
 
-**Nota:** Se `mamba-ssm` nao estiver instalado, um fallback usando media ponderada exponencial e usado automaticamente.
+**Nota:** Se `mamba-ssm` não estiver instalado, um fallback usando média ponderada exponencial é usado automaticamente.
 
 ---
 
-## DoRA (Fine-Tuning com Decomposicao de Pesos)
+## DoRA (Fine-Tuning com Decomposição de Pesos)
 
-Implementa Adaptacao de Baixo Rank com Decomposicao de Pesos (DoRA) para fine-tuning do modelo de embedding MiniLM no espaco semantico emocional da VIVA (Liu et al., 2024).
+Implementa Adaptação de Baixo Rank com Decomposição de Pesos (DoRA) para fine-tuning do modelo de embedding MiniLM no espaço semântico emocional da VIVA (Liu et al., 2024).
 
 ### Conceitos-Chave
-- **DoRA = LoRA + Decomposicao de Pesos**: Decompoe pesos em componentes de magnitude e direcao
-- **Treinamento mais estavel** que LoRA vanilla
-- **Melhor preservacao** de features pre-treinadas
-- **~9% parametros treinaveis** (2M / 22M)
+- **DoRA = LoRA + Decomposição de Pesos**: Decompõe pesos em componentes de magnitude e direção
+- **Treinamento mais estável** que LoRA vanilla
+- **Melhor preservação** de features pré-treinadas
+- **~9% parâmetros treináveis** (2M / 22M)
 
 ### Casos de Uso
-- Adaptar embeddings MiniLM ao vocabulario emocional da VIVA
-- Aprendizado contrastivo: emocoes similares -> embeddings similares
+- Adaptar embeddings MiniLM ao vocabulário emocional da VIVA
+- Aprendizado contrastivo: emoções similares -> embeddings similares
 
-### Configuracao
-| Parametro | Padrao | Descricao |
+### Configuração
+| Parâmetro | Padrão | Descrição |
 |-----------|--------|-----------|
 | `model_name` | `all-MiniLM-L6-v2` | Modelo base |
 | `r` | 8 | Rank do LoRA |
 | `lora_alpha` | 16 | Fator de escala LoRA |
 | `lora_dropout` | 0.1 | Dropout para camadas LoRA |
-| `use_dora` | true | Habilitar decomposicao de pesos |
+| `use_dora` | true | Habilitar decomposição de pesos |
 | `learning_rate` | 2e-4 | Taxa de aprendizado |
 | `temperature` | 0.07 | Temperatura InfoNCE |
 
@@ -365,11 +365,11 @@ Configura o fine-tuner DoRA e inicializa o modelo com adaptadores.
 ### `dora_train/1`
 Treina o modelo com amostras emocionais usando aprendizado contrastivo.
 
-**Parametros:**
+**Parâmetros:**
 - `samples` - Lista de amostras de treinamento, cada uma com:
   - `text` - Texto de entrada
   - `pad` - Estado emocional PAD `[pleasure, arousal, dominance]`
-  - `label` - Label categorico opcional
+  - `label` - Label categórico opcional
 
 ```elixir
 samples = [
@@ -391,7 +391,7 @@ samples = [
 ### `dora_encode/1`
 Codifica textos usando o modelo fine-tuned.
 
-**Parametros:**
+**Parâmetros:**
 - `texts` - Lista de textos a codificar
 
 ```elixir
@@ -408,8 +408,8 @@ Codifica textos usando o modelo fine-tuned.
 ### `dora_save/1`
 Salva pesos do adaptador DoRA em disco.
 
-**Parametros:**
-- `path` - Caminho do diretorio para salvar pesos
+**Parâmetros:**
+- `path` - Caminho do diretório para salvar pesos
 
 ```elixir
 {:ok, %{"success" => true}} = VivaBridge.Ultra.dora_save("/caminho/para/checkpoints")
@@ -418,15 +418,15 @@ Salva pesos do adaptador DoRA em disco.
 ### `dora_load/1`
 Carrega pesos do adaptador DoRA do disco.
 
-**Parametros:**
-- `path` - Caminho do diretorio contendo pesos salvos
+**Parâmetros:**
+- `path` - Caminho do diretório contendo pesos salvos
 
 ```elixir
 {:ok, %{"success" => true}} = VivaBridge.Ultra.dora_load("/caminho/para/checkpoints")
 ```
 
 ### `dora_stats/0`
-Obtem estatisticas do fine-tuning DoRA.
+Obtém estatísticas do fine-tuning DoRA.
 
 ```elixir
 {:ok, stats} = VivaBridge.Ultra.dora_stats()
@@ -447,30 +447,30 @@ Obtem estatisticas do fine-tuning DoRA.
 
 ---
 
-## Dependencias
+## Dependências
 
-### Obrigatorias
+### Obrigatórias
 - **Python 3.9+**
 - **sentence-transformers** - Embeddings
 - **torch** - Backend PyTorch
 - **torch-geometric** - Redes neurais de grafos CogGNN
-- **numpy** - Operacoes numericas
+- **numpy** - Operações numéricas
 
-### Opcionais (Recursos Avancados)
-| Pacote | Recurso | Instalacao |
+### Opcionais (Recursos Avançados)
+| Pacote | Recurso | Instalação |
 |--------|---------|------------|
 | `mamba-ssm>=2.0.0` | Processamento temporal Mamba-2 | `pip install mamba-ssm causal-conv1d>=1.2.0` |
 | `peft>=0.10.0` | Fine-tuning DoRA | `pip install peft` |
 
-**Nota:** Sem os pacotes opcionais, implementacoes fallback sao usadas automaticamente.
+**Nota:** Sem os pacotes opcionais, implementações fallback são usadas automaticamente.
 
 ---
 
-## Referencias
+## Referências
 
-- **ULTRA**: arXiv:2310.04562 - Raciocinio em Grafos de Conhecimento
+- **ULTRA**: arXiv:2310.04562 - Raciocínio em Grafos de Conhecimento
 - **NeuCFlow**: arXiv:1905.13049 - Arquitetura de Circuitos Neurais
-- **EWC**: Kirkpatrick et al. 2017 - Superando esquecimento catastrofico
-- **Mamba-2**: Gu & Dao, 2024 - Modelagem de Sequencias em Tempo Linear
-- **DoRA**: Liu et al., 2024 - Adaptacao de Baixo Rank com Decomposicao de Pesos
-- **LoRA**: Hu et al., 2021 - Adaptacao de Baixo Rank para LLMs
+- **EWC**: Kirkpatrick et al. 2017 - Superando esquecimento catastrófico
+- **Mamba-2**: Gu & Dao, 2024 - Modelagem de Sequências em Tempo Linear
+- **DoRA**: Liu et al., 2024 - Adaptação de Baixo Rank com Decomposição de Pesos
+- **LoRA**: Hu et al., 2021 - Adaptação de Baixo Rank para LLMs
