@@ -3,6 +3,7 @@
 import gleam/dict
 import gleam/erlang/process.{type Pid, type Subject}
 import gleam/list
+import gleam/otp/static_supervisor as tree
 import gleam/string
 import viva/infra/supervisor
 import viva/infra/telemetry/perf
@@ -14,6 +15,13 @@ fn suspend(pid: Pid) -> Bool
 
 @external(erlang, "erlang", "resume_process")
 fn resume(pid: Pid) -> Bool
+
+type Field {
+  Links
+}
+
+@external(erlang, "erlang", "process_info")
+fn links(pid: Pid, field: Field) -> #(Field, List(Pid))
 
 fn owner(subject: Subject(a)) -> Pid {
   let assert Ok(pid) = process.subject_owner(subject)
@@ -172,7 +180,14 @@ pub fn imported_soul_is_adopted_test() {
 }
 
 fn processes(sup, state) {
-  [owner(sup), owner(member(state, 1)), owner(member(state, 2))]
+  let assert #(Links, [root]) = links(owner(sup), Links)
+  let #(Links, children) = links(root, Links)
+  assert list.length(children) == 3
+  let first = owner(member(state, 1))
+  let second = owner(member(state, 2))
+  let assert #(Links, [factory]) = links(first, Links)
+  assert list.contains(children, factory) && factory != owner(sup)
+  [root, first, second, ..children]
 }
 
 fn gone(pids) {
@@ -187,6 +202,25 @@ pub fn stop_spares_caller_test() {
   gone(pids)
   assert process.subject_owner(sup) == Error(Nil)
   assert process.is_alive(process.self())
+}
+
+/// An embedding application's parent survives Stop and does not respawn us.
+pub fn embedded_tree_stops_without_restart_test() {
+  let name = process.new_name("embedded")
+  let assert Ok(parent) =
+    tree.new(tree.OneForOne)
+    |> tree.add(supervisor.supervised(name))
+    |> tree.start
+  process.unlink(parent.pid)
+  let sup = process.named_subject(name)
+  let _ = supervisor.spawn_viva(sup)
+  let pid = owner(member(supervisor.get_state(sup), 1))
+  let assert #(Links, [root]) = links(owner(sup), Links)
+  process.send(sup, supervisor.Stop)
+  gone([pid, root])
+  assert process.is_alive(parent.pid)
+  assert process.subject_owner(sup) == Error(Nil)
+  process.kill(parent.pid)
 }
 
 /// A normal caller return matters too: a plain process link ignores it.

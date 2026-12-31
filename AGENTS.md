@@ -84,6 +84,13 @@ compile the CUDA NIF first — on a non-CUDA machine use plain `gleam build` /
 - `let assert` / `panic` only in tests; production handles every branch.
 - `json.parse(str, decoder)` with `gleam/dynamic/decode` — never `json.decode`.
 - OTP: think supervision tree, crash boundaries, backpressure, timeouts.
+- `viva/infra/supervisor` starts a RestForOne tree: vault, Temporary soul
+  factory, named coordinator. Standalone trees follow their caller; use
+  `supervisor.supervised(name)` to embed one. Allocate names once at startup,
+  not per tick or restart. Keep the coordinator subject, not a cached worker
+  pid: failed souls resume the last checkpoint (every 16 ticks). State events
+  are the latest 256, not a lifetime count. Exercise recovery with
+  `test/supervisor_recovery_test.gleam` and rerun the seeded ablation.
 - Type safety first: emotional states and memories are strongly typed. Past
   states are immutable; only the present mutates. Core logic pure, effects at the edges.
 
