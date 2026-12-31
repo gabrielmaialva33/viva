@@ -3,6 +3,7 @@
 //// Manages the Erlang Port that bridges to the Arduino body.
 //// Uses Subject/Selector pattern from gleam_otp 1.0+
 
+import gleam/dynamic.{type Dynamic}
 import gleam/bit_array
 import gleam/erlang/process.{type Subject}
 import gleam/list
@@ -57,6 +58,13 @@ pub type Stats {
 /// Opaque Erlang port type
 pub type Port
 
+type Event {
+  Command(Message)
+  Data(Port, BitArray)
+  Closed(Port)
+  Ignore
+}
+
 // ============================================================================
 // Public API
 // ============================================================================
@@ -77,9 +85,24 @@ pub fn start(
       stats: Stats(0, 0, 0, 0),
     )
 
+  let parent = process.self()
   let builder =
-    actor.new(state)
-    |> actor.on_message(handle_message)
+    actor.new_with_initialiser(2000, fn(subject) {
+      process.trap_exits(True)
+      let port = case open_serial_port(device, baud) {
+        Ok(port) -> Some(port)
+        Error(_) -> None
+      }
+      let selector =
+        process.new_selector()
+        |> process.select_map(subject, Command)
+        |> process.select_other(fn(message) { port_event(parent, message) })
+      actor.initialised(State(..state, port: port))
+      |> actor.selecting(selector)
+      |> actor.returning(subject)
+      |> Ok
+    })
+    |> actor.on_message(handle_event)
 
   case actor.start(builder) {
     Ok(started) -> Ok(started.data)
@@ -122,22 +145,34 @@ pub fn shutdown(manager: Subject(Message)) -> Nil {
 // Actor Implementation
 // ============================================================================
 
+fn handle_event(state: State, event: Event) -> actor.Next(State, Event) {
+  case event {
+    Command(message) -> handle_message(state, message)
+    Data(port, data) if state.port == Some(port) ->
+      handle_message(state, PortData(data))
+    Closed(port) if state.port == Some(port) ->
+      handle_message(state, PortClosed)
+    _ -> actor.continue(state)
+  }
+}
+
 fn handle_message(
   state: State,
   message: Message,
-) -> actor.Next(State, Message) {
+) -> actor.Next(State, Event) {
   case message {
     // Send packet to Arduino
     Send(pkt) -> {
       case state.port {
         Some(port) -> {
-          let encoded = packet.encode(pkt)
-          let framed = cobs.encode(encoded)
-          let _ = port_command(port, framed)
-
-          let new_stats =
-            Stats(..state.stats, packets_sent: state.stats.packets_sent + 1)
-          actor.continue(State(..state, stats: new_stats))
+          case transmit(port, pkt) {
+            True -> {
+              let new_stats =
+                Stats(..state.stats, packets_sent: state.stats.packets_sent + 1)
+              actor.continue(State(..state, stats: new_stats))
+            }
+            False -> actor.continue(state)
+          }
         }
         None -> actor.continue(state)
       }
@@ -186,10 +221,12 @@ fn handle_message(
 
     // Port closed unexpectedly
     PortClosed -> {
+      close(state.port)
+      let disconnected = State(..state, port: None, buffer: <<>>)
       log.warning("Port closed, attempting reconnect...", [])
-      case reconnect(state) {
+      case reconnect(disconnected) {
         Ok(new_state) -> actor.continue(new_state)
-        Error(_) -> actor.continue(state)
+        Error(_) -> actor.continue(disconnected)
       }
     }
 
@@ -197,13 +234,13 @@ fn handle_message(
     HeartbeatTick -> {
       case state.port {
         Some(port) -> {
-          let hb = packet.heartbeat(state.seq)
-          let encoded = packet.encode(hb)
-          let framed = cobs.encode(encoded)
-          let _ = port_command(port, framed)
-
-          let new_seq = { state.seq + 1 } % 256
-          actor.continue(State(..state, seq: new_seq))
+          case transmit(port, packet.heartbeat(state.seq)) {
+            True -> {
+              let new_seq = { state.seq + 1 } % 256
+              actor.continue(State(..state, seq: new_seq))
+            }
+            False -> actor.continue(state)
+          }
         }
         None -> actor.continue(state)
       }
@@ -211,13 +248,7 @@ fn handle_message(
 
     // Shutdown
     Shutdown -> {
-      case state.port {
-        Some(port) -> {
-          let _ = close_port(port)
-          Nil
-        }
-        None -> Nil
-      }
+      close(state.port)
       actor.stop()
     }
   }
@@ -239,17 +270,28 @@ fn reconnect(state: State) -> Result(State, String) {
 // Erlang FFI
 // ============================================================================
 
-/// Open serial port via Erlang port
-fn open_serial_port(device: String, baud: Int) -> Result(Port, String) {
-  let port = open_port_spawn(device, baud)
-  Ok(port)
+fn transmit(port: Port, pkt: Packet) -> Bool {
+  port_command(port, cobs.encode(packet.encode(pkt)))
+}
+
+fn close(port: Option(Port)) -> Nil {
+  case port {
+    Some(port) -> {
+      let _ = close_port(port)
+      Nil
+    }
+    None -> Nil
+  }
 }
 
 @external(erlang, "viva_hardware_ffi", "open_serial_port")
-fn open_port_spawn(device: String, baud: Int) -> Port
+fn open_serial_port(device: String, baud: Int) -> Result(Port, String)
 
-@external(erlang, "erlang", "port_command")
+@external(erlang, "viva_hardware_ffi", "port_event")
+fn port_event(parent: process.Pid, message: Dynamic) -> Event
+
+@external(erlang, "viva_hardware_ffi", "port_command")
 fn port_command(port: Port, data: BitArray) -> Bool
 
-@external(erlang, "erlang", "port_close")
+@external(erlang, "viva_hardware_ffi", "close_port")
 fn close_port(port: Port) -> Bool
