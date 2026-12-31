@@ -155,5 +155,12 @@ jobs:
         run: gleam test --target erlang && gleam test --target javascript
         working-directory: site/live
 
+      - name: Add the WebAssembly target
+        run: rustup target add wasm32-unknown-unknown
+
       - name: Assemble site
         run: site/build.sh dist
+
+      # The WebAssembly kernel must give the same numbers as the Gleam code it copies.
+      - name: Compare the kernel with Gleam
+        run: node site/kernel/test/parity.mjs

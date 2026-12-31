@@ -40,6 +40,9 @@ jobs:
       - name: Build API documentation
         run: gleam docs build
 
+      - name: Add the WebAssembly target
+        run: rustup target add wasm32-unknown-unknown
+
       - name: Assemble site
         run: site/build.sh dist
 
