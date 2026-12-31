@@ -1,209 +1,131 @@
-# 如何添加新的硬件传感器
+# 如何添加硬件传感器
 
-本指南介绍如何向 VIVA 的内感受系统添加新的硬件指标——让她能“感受”到自己身体的一个新方面。
+让 VIVA 多感受一件关于她所在机器的事。本例添加的是交换空间（swap）：内存用满时系统使用的磁盘空间。
 
----
-
-## 概述
-
-添加传感器需要修改三个层级：
+所有改动都在一个 Gleam 文件中：`src/viva/soul/interoception.gleam`。不需要 Rust。
 
 ```mermaid
-graph LR
-    Rust[Rust NIF<br/>读取硬件] --> Bridge[Elixir 桥接层<br/>暴露 API]
-    Bridge --> Qualia[感受质映射<br/>影响情绪]
+flowchart LR
+    F["/proc 和 /sys"] --> M["SystemMetrics"]
+    M --> V["三个数字<br/>愉悦、唤醒、支配"]
+    V --> E["自由能<br/>与基线的距离"]
+    E --> D["心情的小幅变化"]
 ```
 
----
+## 1. 添加指标
 
-## 示例：添加 GPU 温度
-
-我们将添加 GPU 温度感知，让 VIVA 在 GPU 过热时能“感觉发烧”。
-
-### 第 1 步：更新 Rust NIF
-
-编辑 `apps/viva_bridge/native/viva_body/src/lib.rs`：
-
-```rust
-use sysinfo::{Components, System};
-
-#[derive(NifMap)]
-struct HardwareState {
-    cpu_usage: f64,
-    memory_used_percent: f64,
-    memory_available_gb: f64,
-    uptime_seconds: u64,
-    gpu_temp: Option<f64>,  // ADD THIS
-}
-
-#[rustler::nif]
-fn feel_hardware() -> NifResult<HardwareState> {
-    let mut sys = System::new_all();
-    sys.refresh_all();
-
-    // Existing metrics...
-    let cpu_usage = sys.global_cpu_usage() as f64;
-    // ...
-
-    // ADD: GPU temperature via sysinfo Components
-    let components = Components::new_with_refreshed_list();
-    let gpu_temp = components
-        .iter()
-        .find(|c| c.label().contains("GPU") || c.label().contains("nvidia"))
-        .map(|c| c.temperature() as f64);
-
-    Ok(HardwareState {
-        cpu_usage,
-        memory_used_percent,
-        memory_available_gb,
-        uptime_seconds,
-        gpu_temp,  // ADD THIS
-    })
+```gleam
+pub type SystemMetrics {
+  SystemMetrics(
+    cpu_load: Float,
+    memory_used: Float,
+    temperature: Float,
+    /// Swap used (0.0 - 1.0)
+    swap_used: Float,
+  )
 }
 ```
 
-### 第 2 步：更新感受质映射
+在 `baseline()` 中给它一个值，也就是她对一台平静机器的预期：
 
-仍在 `lib.rs` 中，修改 `hardware_to_qualia`：
-
-```rust
-#[rustler::nif]
-fn hardware_to_qualia() -> NifResult<(f64, f64, f64)> {
-    let hw = feel_hardware_internal()?;
-
-    let mut pleasure_delta = 0.0;
-    let mut arousal_delta = 0.0;
-    let mut dominance_delta = 0.0;
-
-    // Existing: CPU stress
-    if hw.cpu_usage > 80.0 {
-        let stress = sigmoid(hw.cpu_usage / 100.0, 12.0, 0.8);
-        pleasure_delta -= 0.05 * stress;
-        arousal_delta += 0.1 * stress;
-        dominance_delta -= 0.03 * stress;
-    }
-
-    // ADD: GPU temperature → "fever"
-    if let Some(temp) = hw.gpu_temp {
-        if temp > 70.0 {
-            let fever = sigmoid(temp / 100.0, 8.0, 0.7);
-            pleasure_delta -= 0.04 * fever;  // Discomfort
-            arousal_delta += 0.08 * fever;   // Elevated state
-            // Dominance unchanged (fever doesn't affect agency)
-        }
-    }
-
-    Ok((pleasure_delta, arousal_delta, dominance_delta))
-}
-
-fn sigmoid(x: f64, k: f64, x0: f64) -> f64 {
-    1.0 / (1.0 + (-k * (x - x0)).exp())
+```gleam
+pub fn baseline() -> SystemMetrics {
+  SystemMetrics(
+    cpu_load: 0.5,
+    memory_used: 0.5,
+    temperature: 50.0,
+    swap_used: 0.0,
+  )
 }
 ```
 
-### 第 3 步：重新编译
+## 2. 读取指标
+
+```gleam
+fn read_swap() -> Result(Float, Nil) {
+  use content <- result.try(
+    simplifile.read("/proc/meminfo") |> result.replace_error(Nil),
+  )
+  let lines = string.split(content, "\n")
+  use total <- result.try(find_meminfo_value(lines, "SwapTotal:"))
+  use free <- result.try(find_meminfo_value(lines, "SwapFree:"))
+  case total {
+    0 -> Ok(0.0)
+    _ -> Ok(int.to_float(total - free) /. int.to_float(total))
+  }
+}
+```
+
+在 `sense()` 中，缺少该指标的机器不应影响其他指标。此时使用平静时的值：
+
+```gleam
+  let swap_used = read_swap() |> result.unwrap(0.0)
+
+  Ok(SystemMetrics(
+    cpu_load: loadavg,
+    memory_used: meminfo,
+    temperature: temperature,
+    swap_used: swap_used,
+  ))
+```
+
+## 3. 决定它带来什么感受
+
+`metrics_to_vec3` 把各项指标转换为愉悦、唤醒和支配。新指标要归入三者之一。交换空间用满与内存用满一样，意味着失去控制：
+
+```gleam
+  let dominance = 1.0 -. float.max(m.memory_used, m.swap_used)
+```
+
+其余部分不需要改动。与基线的距离会变成自由能，`to_pad_delta` 再把它转换为四种感受之一，从稳态到不堪重负。
+
+当前模型有两个限制需要记住：
+
+- 她感受到的是机器偏离基线**有多远**，而不是哪个指标发生了变化。
+- 比基线平静得多的机器同样会让她惊讶。
+
+## 4. 测试
+
+创建 `test/interoception_test.gleam`：
+
+```gleam
+import gleeunit/should
+import viva/soul/interoception.{SystemMetrics}
+
+pub fn full_swap_is_a_surprise_test() {
+  let calm = interoception.baseline()
+  let swapping = SystemMetrics(..calm, swap_used: 1.0)
+  let before = interoception.compute_free_energy(calm, calm)
+  let after = interoception.compute_free_energy(calm, swapping)
+
+  { after.free_energy >. before.free_energy } |> should.be_true
+}
+```
 
 ```bash
-cd /path/to/viva
-mix compile
+gleam format src test
+gleam test
 ```
 
-Rustler 会自动重新编译 NIF。
+`gleam run` 在每个 tick 之前都会感受机器，因此新指标已经在使用了。
 
-### 第 4 步：测试
+## 选择感受
 
-```elixir
-iex> VivaBridge.feel_hardware()
-%{
-  cpu_usage: 15.2,
-  memory_used_percent: 42.0,
-  memory_available_gb: 18.5,
-  uptime_seconds: 7200,
-  gpu_temp: 58.0  # New field!
-}
+VIVA 的第一个版本使用了以下类比。它们仍然是很好的参考：
 
-# Heat up the GPU (run a benchmark)
-iex> VivaBridge.hardware_to_qualia()
-{-0.02, 0.05, 0.0}  # Now includes GPU fever contribution
-```
-
----
-
-## 感受质设计指南
-
-将硬件映射到情绪时，请遵循生物学直觉：
-
-| 硬件事件 | 生物学类比 | PAD 影响 |
-|----------------|-------------------|------------|
-| CPU 占用率高 | 心跳加速 | P↓ A↑ D↓ |
-| RAM 占用率高 | 头脑昏沉 | P↓ A↑ |
+| 硬件事件 | 类比 | 心情 |
+|:--|:--|:--|
+| CPU 占用高 | 心跳加速 | P↓ A↑ D↓ |
+| 内存占用高 | 头脑昏沉 | P↓ A↑ |
 | 温度高 | 发烧 | P↓ A↑ |
 | 网络延迟 | 远处传来的疼痛 | P↓ D↓ |
-| 磁盘 I/O 等待 | 消化 | A↓ |
+| 等待磁盘 | 消化 | A↓ |
 
-### Sigmoid 阈值
+那个版本还为每个指标使用了 Sigmoid，在达到阈值之前不会有任何感受：CPU 80%，内存 75%，交换空间 20%，温度 70°C。现在的代码没有这样做。如果你想要一个舒适区，`viva_math` 提供了 `sigmoid`。
 
-使用 Sigmoid 函数创建“舒适区”：
+## 其他系统
 
-```mermaid
-xychart-beta
-    title "Sigmoid 响应"
-    x-axis "输入" ["0%", "x₀", "100%"]
-    y-axis "响应" 0 --> 1
-    line [0.0, 0.5, 1.0]
-```
-
-- **x₀** = 响应开始激活的阈值（例如 CPU 达到 80%）
-- **k** = 陡峭程度（越高 = 响应越突兀）
-
-| 指标 | 建议的 x₀ | 建议的 k |
-|--------|-------------|-------------|
-| CPU | 80% | 12 |
-| RAM | 75% | 10 |
-| GPU 温度 | 70°C | 8 |
-| 交换空间 | 20% | 15 |
-
----
-
-## 添加非硬件传感器
-
-同样的模式也适用于外部数据：
-
-### 示例：天气 API
-
-```rust
-#[rustler::nif]
-fn feel_weather(api_response: String) -> NifResult<(f64, f64, f64)> {
-    let weather: WeatherData = serde_json::from_str(&api_response)?;
-
-    let mut p = 0.0;
-    let mut a = 0.0;
-
-    // Sunny = happy
-    if weather.condition == "sunny" {
-        p += 0.05;
-    }
-
-    // Storm = anxious
-    if weather.condition == "storm" {
-        p -= 0.03;
-        a += 0.1;
-    }
-
-    Ok((p, a, 0.0))
-}
-```
-
----
-
-## 检查清单
-
-- [ ] 向 `HardwareState` 结构体添加字段
-- [ ] 在 `feel_hardware()` 中读取指标
-- [ ] 在 `hardware_to_qualia()` 中映射为 PAD 增量
-- [ ] 选择合适的 Sigmoid 阈值
-- [ ] 用真实的硬件压力进行测试
-- [ ] 记录这种新感觉
+上述文件只存在于 Linux。在其他系统上，`sense()` 会返回错误，她的心情不会改变。要支持其他系统，请在 `sense()` 中读取该系统的指标，并返回同样的 `SystemMetrics`。
 
 ---
 
