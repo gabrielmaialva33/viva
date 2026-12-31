@@ -72,6 +72,64 @@ pub fn three_quick_blows_kill_and_the_next_life_remembers_test() {
   should.equal(#(next.harms_here, next.harms_before), #(0, 3))
 }
 
+/// The page explains her with these numbers, so they have to be the ones the
+/// rules use.
+pub fn the_page_reads_the_numbers_of_the_rules_test() {
+  let view =
+    viva_live.new(3)
+    |> viva_live.carry(3)
+    |> live(40, True, True)
+    |> viva_live.hurt
+    |> live(10, True, True)
+    |> viva_live.look
+  let gap = view.habit -. view.pleasure
+  should.be_true(gap >. 0.0)
+  view.leaving
+  |> float.loosely_equals(
+    0.1 /. { 1.0 +. float.exponential(-20.0 *. gap) },
+    1.0e-12,
+  )
+  |> should.be_true
+  should.be_true(float.loosely_equals(view.lived_here, 50.0, 1.0e-6))
+  should.be_true(float.loosely_equals(view.calm_here, 10.0, 1.0e-6))
+  let needs = { view.satiety +. view.energy +. view.rest } /. 3.0
+  view.wellbeing
+  |> float.loosely_equals(needs -. view.stress /. 2.0, 1.0e-12)
+  |> should.be_true
+}
+
+/// Kept where there is no food, her body gives out, and the page can tell why
+/// before it happens.
+pub fn an_unfed_body_ends_by_stress_test() {
+  let #(before, after) =
+    until_dead(viva_live.new(3) |> viva_live.carry(0), 20_000)
+  should.equal(#(after.dead, after.cause), #(True, "body"))
+  should.be_true(after.stress >. 0.7 && after.wellbeing <. 0.3)
+  should.be_false(before.stress >. 0.7 && before.wellbeing <. 0.3)
+}
+
+fn until_dead(world, seconds: Int) {
+  let next = viva_live.second(world, True, True)
+  case viva_live.look(next).dead || seconds == 0 {
+    True -> #(viva_live.look(world), viva_live.look(next))
+    False -> until_dead(next, seconds - 1)
+  }
+}
+
+/// Reading her never moves her: same place, same feelings, same dice.
+pub fn looking_changes_nothing_test() {
+  let watched =
+    list.repeat(Nil, 600)
+    |> list.fold(viva_live.new(11), fn(world, _) {
+      viva_live.look(world)
+      let world = viva_live.second(world, False, False)
+      viva_live.look(world)
+      world
+    })
+  viva_live.look(watched)
+  |> should.equal(viva_live.look(live(viva_live.new(11), 600, False, False)))
+}
+
 /// One whole job of the healing experiment, noise included: eight souls for an
 /// hour and the twins. These are the numbers behind experiments/healing.
 pub fn same_experiment_on_both_targets_test() {

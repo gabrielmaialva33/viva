@@ -70,11 +70,19 @@ pub type View {
     satiety: Float,
     energy: Float,
     rest: Float,
+    /// Grows while a need is unmet. Above 0.7, with `wellbeing` under 0.3, the
+    /// body gives out
+    stress: Float,
+    wellbeing: Float,
+    /// Running average of her pleasure, which she compares her mood with
+    habit: Float,
+    /// Chance that she leaves this place in the next second, if nobody keeps her
+    leaving: Float,
     /// "awake", "foraging" or "sleeping"
     activity: String,
     event: String,
     dead: Bool,
-    /// "", "despair", "hunger" or "age"
+    /// "", "despair", "body" or "age"
     cause: String,
     life: Int,
     /// Simulated seconds lived in this life
@@ -85,6 +93,8 @@ pub type View {
     harms_here: Int,
     /// Blows she took in this place in the lives before
     harms_before: Int,
+    /// Simulated seconds spent here, in this life and the ones before
+    lived_here: Float,
     /// Simulated seconds spent here since the last blow here
     calm_here: Float,
     /// How much she believes that this place no longer hurts (0-1)
@@ -167,14 +177,16 @@ fn wander(world: World, stay: Bool) -> World {
   let #(leave, dice) = random.uniform(world.dice)
   let #(where, dice) = random.uniform(dice)
   let world = World(..world, dice: dice)
-  let gap = world.habit -. pleasure(world.state)
-  let chance =
-    max_leave_chance
-    /. { 1.0 +. float.exponential(0.0 -. mood_sharpness *. gap) }
-  case leave <. chance && !stay {
+  case leave <. leave_chance(world) && !stay {
     False -> world
     True -> carry(world, { world.place + 1 + float.truncate(where *. 3.0) } % 4)
   }
+}
+
+/// The worse she feels next to her recent average, the likelier she leaves.
+fn leave_chance(world: World) -> Float {
+  let gap = world.habit -. pleasure(world.state)
+  max_leave_chance /. { 1.0 +. float.exponential(0.0 -. mood_sharpness *. gap) }
 }
 
 fn happen(world: World, calm: Bool) -> World {
@@ -286,7 +298,7 @@ fn cause(state: SoulState) -> String {
     state.age >. state.lifespan
   {
     True, _, _ -> "despair"
-    _, True, _ -> "hunger"
+    _, True, _ -> "body"
     _, _, True -> "age"
     _, _, _ -> ""
   }
@@ -300,7 +312,7 @@ fn pleasure(state: SoulState) -> Float {
 pub fn look(world: World) -> View {
   let state = world.state
   let pad = viva_emotion.get_pad(state.emotional)
-  let #(harms, before, calm) = case state.safety.places {
+  let #(harms, before, lived, calm) = case state.safety.places {
     [here, ..] -> {
       let before =
         list.find(world.inherited, fn(p) {
@@ -308,9 +320,14 @@ pub fn look(world: World) -> View {
         })
         |> result.map(fn(p) { p.harms })
         |> result.unwrap(0)
-      #(here.harms, before, here.exposure -. here.exposure_at_harm)
+      #(
+        here.harms,
+        before,
+        here.exposure,
+        here.exposure -. here.exposure_at_harm,
+      )
     }
-    [] -> #(0, 0, 0.0)
+    [] -> #(0, 0, 0.0, 0.0)
   }
   let trust = safety.trust(state.safety)
   View(
@@ -321,6 +338,13 @@ pub fn look(world: World) -> View {
     satiety: state.body.satiety,
     energy: state.body.energy,
     rest: state.body.rest,
+    stress: state.body.stress,
+    wellbeing: embodiment.wellbeing(state.body),
+    habit: world.habit,
+    leaving: case world.dead {
+      True -> 0.0
+      False -> leave_chance(world)
+    },
     activity: case state.body.activity {
       embodiment.Awake -> "awake"
       embodiment.Foraging -> "foraging"
@@ -334,6 +358,7 @@ pub fn look(world: World) -> View {
     memories: list.length(state.karma_bank.memories),
     harms_here: harms - before,
     harms_before: before,
+    lived_here: lived,
     calm_here: calm,
     trust: trust,
     dread: case state.recollection {
