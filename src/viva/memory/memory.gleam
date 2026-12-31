@@ -115,7 +115,8 @@ pub fn from_transcendent(
     memories: memories,
     total_karma: initial_karma,
     clear_light_proximity: mood_carryover *. 0.1,
-    next_id: list.length(memories) + 1,
+    // Selection preserves ids, not a contiguous prefix of the previous life.
+    next_id: list.fold(memories, 1, fn(next, m) { int.max(next, m.id + 1) }),
     life_number: life_number,
     tick: 0,
   )

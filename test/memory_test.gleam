@@ -113,6 +113,25 @@ pub fn far_from_clear_light_low_proximity_test() {
 // FROM TRANSCENDENT
 // =============================================================================
 
+/// A sparse selection must not cause a later recall to strengthen two memories.
+pub fn sparse_inheritance_keeps_ids_unique_test() {
+  let ctx = glyph.neutral()
+  let g = glyph.new([40, 50, 60, 70])
+  let inherited =
+    memory.new(1)
+    |> memory.store(ctx, ctx, None, 0.1)
+    |> memory.store(g, ctx, None, 1.0)
+    |> memory.select_transcendent(0.7)
+  let bank =
+    memory.from_transcendent(2, inherited, 0.8)
+    |> memory.store(ctx, ctx, None, 0.4)
+  let #(bank, _) =
+    memory.recall_and_strengthen(bank, memory.GlyphQuery(g, ctx), 1)
+  let assert [recent, old] = bank.memories
+  assert recent.id != old.id
+  assert recent.access_count == 0 && old.access_count == 1
+}
+
 pub fn from_transcendent_starts_new_life_test() {
   // Memórias herdadas (vazias para simplificar)
   let inherited = []
