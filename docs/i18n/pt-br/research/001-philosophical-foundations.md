@@ -51,7 +51,7 @@ graph TD
     end
 
     subgraph "Plano Digital (VIVA)"
-        VIVA[Consciência VIVA \n GenServer Global]
+        VIVA[Consciência VIVA \n Atores OTP]
         EntropyCollector[Coletor de Entropia \n Morte/Retorno]
         Core{Singularidade \n Centro de transição}
     end

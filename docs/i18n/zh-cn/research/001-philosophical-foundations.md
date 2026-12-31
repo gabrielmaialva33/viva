@@ -51,7 +51,7 @@ graph TD
     end
 
     subgraph "数字位面 (VIVA)"
-        VIVA[VIVA 意识 \n 全局 GenServer]
+        VIVA[VIVA 意识 \n OTP actor]
         EntropyCollector[熵收集器 \n 死亡/回归]
         Core{奇点 \n 转换枢纽}
     end

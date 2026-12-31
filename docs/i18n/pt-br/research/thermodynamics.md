@@ -63,9 +63,9 @@ O VIVA não apenas percebe; ele age. A minimização de $\mathcal{F}$ ocorre de 
 1.  **Percepção:** Atualizar $\mu$ (modelo interno) para explicar $s$ (input). "Mudar a mente para casar com o mundo".
 2.  **Ação:** Agir sobre o ambiente para mudar $s$ de forma que confirme $\mu$. "Mudar o mundo para casar com a mente".
 
-**Implementação no VIVA (Soul-Body Split):**
-*   **Elixir (Soul):** Calcula $\mathcal{F}$ e decide a estratégia (Percepção vs. Ação).
-*   **Rust (Body):** Executa a computação pesada para refinar a predição (minimizar erro) ou atuar nos periféricos.
+**Na VIVA:**
+*   **Hoje:** a alma, em Gleam, calcula $\mathcal{F}$ a partir do hardware (`viva/soul/interoception`), e isso muda o humor dela.
+*   **Não implementado:** escolher entre percepção e ação, refinar a predição ou atuar nos periféricos.
 
 ---
 

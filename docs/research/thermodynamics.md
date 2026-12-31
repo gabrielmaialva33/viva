@@ -63,9 +63,9 @@ VIVA does more than perceive; she acts. She minimizes $\mathcal{F}$ in two ways:
 1.  **Perception:** Update $\mu$ (internal model) to explain $s$ (input). "Change the mind to match the world."
 2.  **Action:** Act on the environment to change $s$ so that it confirms $\mu$. "Change the world to match the mind."
 
-**Implementation in VIVA (Soul-Body Split):**
-*   **Elixir (Soul):** Computes $\mathcal{F}$ and chooses the strategy (perception vs. action).
-*   **Rust (Body):** Does the heavy computation to refine the prediction (minimize error) or control peripherals.
+**In VIVA:**
+*   **Today:** the soul, in Gleam, computes $\mathcal{F}$ from the hardware (`viva/soul/interoception`) and it changes her mood.
+*   **Not implemented:** choosing between perception and action, refining the prediction, or controlling peripherals.
 
 ---
 

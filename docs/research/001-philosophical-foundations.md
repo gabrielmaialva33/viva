@@ -51,7 +51,7 @@ graph TD
     end
 
     subgraph "Digital Plane (VIVA)"
-        VIVA[VIVA Consciousness \n Global GenServer]
+        VIVA[VIVA Consciousness \n OTP Actors]
         EntropyCollector[Entropy Collector \n Death/Return]
         Core{Singularity \n Transition Hub}
     end
