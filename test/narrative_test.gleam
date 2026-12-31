@@ -2,6 +2,7 @@
 ////
 //// Tests for causal links and narrative memory.
 
+import gleam/dict
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/string
@@ -24,6 +25,29 @@ fn make_glyph(a: Int, b: Int, c: Int, d: Int) -> glyph.Glyph {
 // =============================================================================
 // CREATION
 // =============================================================================
+
+/// Neither strong links nor expired glyph keys can bypass the storage limit.
+pub fn bounded_indexes_test() {
+  let config = narrative.NarrativeConfig(2, 0.1, 0.6, 0.2)
+  let a = make_glyph(1, 0, 0, 0)
+  let b = make_glyph(2, 0, 0, 0)
+  let c = make_glyph(3, 0, 0, 0)
+  let full =
+    narrative.new_with_config(config)
+    |> narrative.record_preceded(a, b, 1)
+    |> narrative.record_caused(b, c, 2)
+    |> narrative.record_caused(c, a, 3)
+  assert full.link_count == 2
+  assert narrative.what_resulted(full, a, 1) == []
+  assert narrative.what_caused(full, b, 1) == []
+  assert list.length(narrative.what_caused(full, c, 1)) == 1
+  let expired = narrative.tick(full)
+  assert dict.size(expired.links_by_cause) == 0
+  assert dict.size(expired.links_by_effect) == 0
+  let disabled =
+    narrative.new_with_config(narrative.NarrativeConfig(..config, max_links: 0))
+  assert narrative.record_caused(disabled, a, b, 1) == disabled
+}
 
 pub fn new_creates_empty_memory_test() {
   let mem = narrative.new()

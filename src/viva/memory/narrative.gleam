@@ -245,6 +245,7 @@ fn record_link(
         )
       update_link(memory, updated_link, cause_hash, effect_hash)
     }
+    None if memory.config.max_links <= 0 -> memory
     None -> {
       // Create new link
       let new_link =
@@ -370,32 +371,54 @@ fn update_link(
   )
 }
 
-/// Remove weakest links to make room
+/// Remove weak links in bulk. If all are strong, evict the weakest one
+/// (oldest observation on ties) instead of growing beyond max_links.
 fn prune_weakest(memory: NarrativeMemory) -> NarrativeMemory {
-  // Simple strategy: remove all links below threshold
   let threshold = memory.config.min_strength *. 2.0
-
-  let filtered_by_cause =
-    dict.map_values(memory.links_by_cause, fn(_, links) {
-      list.filter(links, fn(link) { link.strength >. threshold })
+  let weakest =
+    dict.fold(memory.links_by_cause, None, fn(best, _, links) {
+      list.fold(links, best, fn(best: Option(NarrativeLink), link) {
+        case best {
+          None -> Some(link)
+          Some(other)
+            if link.strength <. other.strength
+            || {
+              link.strength == other.strength
+              && link.last_seen < other.last_seen
+            }
+          -> Some(link)
+          _ -> best
+        }
+      })
     })
-
-  let filtered_by_effect =
-    dict.map_values(memory.links_by_effect, fn(_, links) {
-      list.filter(links, fn(link) { link.strength >. threshold })
+  maintain(memory, fn(links) {
+    list.filter(links, fn(link) {
+      link.strength >. threshold && Some(link) != weakest
     })
+  })
+}
 
-  // Recount
-  let new_count =
-    dict.fold(filtered_by_cause, 0, fn(acc, _, links) {
-      acc + list.length(links)
+fn maintain(
+  memory: NarrativeMemory,
+  update: fn(List(NarrativeLink)) -> List(NarrativeLink),
+) -> NarrativeMemory {
+  // Empty buckets otherwise retain every glyph ever seen on every tick.
+  let compact = fn(index) {
+    dict.fold(index, dict.new(), fn(acc, key, links) {
+      case update(links) {
+        [] -> acc
+        kept -> dict.insert(acc, key, kept)
+      }
     })
-
+  }
+  let causes = compact(memory.links_by_cause)
+  let count =
+    dict.fold(causes, 0, fn(acc, _, links) { acc + list.length(links) })
   NarrativeMemory(
     ..memory,
-    links_by_cause: filtered_by_cause,
-    links_by_effect: filtered_by_effect,
-    link_count: new_count,
+    links_by_cause: causes,
+    links_by_effect: compact(memory.links_by_effect),
+    link_count: count,
   )
 }
 
@@ -538,36 +561,15 @@ pub fn tick(memory: NarrativeMemory) -> NarrativeMemory {
   let decay = memory.config.decay_rate
   let min_strength = memory.config.min_strength
 
-  let decayed_by_cause =
-    dict.map_values(memory.links_by_cause, fn(_, links) {
-      links
-      |> list.map(fn(link) {
-        NarrativeLink(..link, strength: float.max(0.0, link.strength -. decay))
-      })
-      |> list.filter(fn(link) { link.strength >. min_strength })
+  maintain(memory, fn(links) {
+    list.filter_map(links, fn(link) {
+      let strength = float.max(0.0, link.strength -. decay)
+      case strength >. min_strength {
+        True -> Ok(NarrativeLink(..link, strength: strength))
+        False -> Error(Nil)
+      }
     })
-
-  let decayed_by_effect =
-    dict.map_values(memory.links_by_effect, fn(_, links) {
-      links
-      |> list.map(fn(link) {
-        NarrativeLink(..link, strength: float.max(0.0, link.strength -. decay))
-      })
-      |> list.filter(fn(link) { link.strength >. min_strength })
-    })
-
-  // Recount
-  let new_count =
-    dict.fold(decayed_by_cause, 0, fn(acc, _, links) {
-      acc + list.length(links)
-    })
-
-  NarrativeMemory(
-    ..memory,
-    links_by_cause: decayed_by_cause,
-    links_by_effect: decayed_by_effect,
-    link_count: new_count,
-  )
+  })
 }
 
 // =============================================================================
