@@ -19,7 +19,7 @@ O que existe na VIVA hoje, conferido com o código em 2026-12-31 (versão 1.0.10
 | Memória que muda o humor | `viva/memory/memory` | Até 512 memórias |
 | Cura | `viva/memory/safety` | [Medida](../experiments/healing/report.md) |
 | Renascimento com herança | `viva/lifecycle`, `soul.heir` | [Medido](../experiments/rebirth/report.md). O passado de outra alma [é equivalente](../experiments/inheritance/report.md) ao dela, dentro de meio ponto do tempo hostil inicial, entre almas de mesma natureza |
-| Ressonância entre almas | `viva/soul/resonance` | Nenhum efeito no comportamento foi [encontrado](../experiments/module-ablation/report.md) |
+| Ressonância entre almas | `viva/soul/resonance` | Nenhum efeito no comportamento foi [encontrado](../experiments/module-ablation/report.md) com a regra em uso. Existe uma regra graduada, mas só o experimento `resonance` a usa, e os dados dele são exploratórios |
 | Narrativa, imprinting, modelo de si mesma, vida interior | `viva/memory`, `viva/soul` | Ficam registrados, mas não mudam o humor dela |
 | Interocepção | `viva/soul/interoception` | Só no Linux |
 | Supervisão e recuperação | `viva/infra/supervisor` | Retoma a mesma vida depois de uma falha |

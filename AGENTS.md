@@ -52,7 +52,7 @@ gleam run                   # default simulation: --ticks 20 --hz 10
 gleam run -- start          # start supervisor
 gleam run -- spawn | kill <id> | list
 gleam run -- stats | bench | version
-gleam run -- modules | healing | lives | inheritance   # experiments (src/viva/experiments/)
+gleam run -- modules | healing | lives | inheritance | resonance   # experiments (src/viva/experiments/)
 
 # Manual programs in test/ (gleam test does not run them)
 gleam run -m test_distill_ollama            # distillation math on random vectors; needs no model
@@ -150,7 +150,7 @@ src/viva/neural/      HRR nets, NEAT/HoloNEAT, CMA-ES, named tensors, glands, ll
 src/viva/lifecycle/   bardo, breath, burn, jolt, creator
 src/viva/embodied/    senses, percept, awareness, embodiment (core pipeline only)
 src/viva/experiments/ measurement protocols behind experiments/<name>/ (module_ablation: modules, healing, lives;
-                      inheritance: arms of an inherited past; equivalence: paired TOST)
+                      inheritance: arms of an inherited past; coupling: who resonates with whom; equivalence: paired TOST)
 src/viva/infra/       supervisor, cli, gpu, serial, hardware, telemetry, benchmarks + environments, ablation (parity check)
 src/viva/utils/       helpers (e.g. range)
 src/ffi/              Erlang FFI + NIF stubs: Elixir.Viva.{Burn,Glands,Jolt,Llm}.Native.erl,
@@ -237,3 +237,8 @@ site/                 public site (GitHub Pages); build.sh assembles it. home.ht
   the confirmatory run (2880 seeds) both were equivalent within 0.5 points, among souls of the same nature; see
   `experiments/inheritance/report.md`. `uv run experiments/inheritance/verify.py` checks the stored data. Do not reuse
   its seeds or edit its `prereg.md`.
+- Resonance: `soul/resonance` has two rules. `ExactGlyph` is what the coordinator, the parity check and every published
+  experiment use; `Graded(reach, gain)` pulls more the closer two moods are, and only `gleam run -- resonance`
+  (`src/viva/experiments/coupling.gleam`) uses it. Its four arms are `off`, `exact`, `graded` and `shuffled`, each with a
+  twin world where one soul is hurt. `Ledger` counts frequency, intensity, duration and distance moved. Only an
+  exploratory run exists: see `experiments/resonance/exploratory/NOTES.txt` and do not reuse its seeds.
