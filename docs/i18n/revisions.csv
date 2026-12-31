@@ -28,6 +28,8 @@ pt-br,docs/i18n/pt-br/architecture/viva-qd/performance_guide.md,docs/architectur
 pt-br,docs/i18n/pt-br/experiments/README.md,experiments/README.md,080652d,080652d,9660091,current
 pt-br,docs/i18n/pt-br/experiments/healing/prereg.md,experiments/healing/prereg.md,080652d,080652d,9660091,current
 pt-br,docs/i18n/pt-br/experiments/healing/report.md,experiments/healing/report.md,60c16cf,60c16cf,9660091,current
+pt-br,docs/i18n/pt-br/experiments/inheritance/prereg.md,experiments/inheritance/prereg.md,30c635b,30c635b,30c635b,current
+pt-br,docs/i18n/pt-br/experiments/inheritance/report.md,experiments/inheritance/report.md,49b970e,49b970e,49b970e,current
 pt-br,docs/i18n/pt-br/experiments/module-ablation/prereg.md,experiments/module-ablation/prereg.md,080652d,080652d,9660091,current
 pt-br,docs/i18n/pt-br/experiments/module-ablation/report.md,experiments/module-ablation/report.md,60c16cf,60c16cf,9660091,current
 pt-br,docs/i18n/pt-br/experiments/rebirth/prereg.md,experiments/rebirth/prereg.md,080652d,080652d,9660091,current
@@ -80,6 +82,8 @@ zh-cn,docs/i18n/zh-cn/architecture/viva-qd/performance_guide.md,docs/architectur
 zh-cn,docs/i18n/zh-cn/experiments/README.md,experiments/README.md,080652d,080652d,9660091,current
 zh-cn,docs/i18n/zh-cn/experiments/healing/prereg.md,experiments/healing/prereg.md,080652d,080652d,9660091,current
 zh-cn,docs/i18n/zh-cn/experiments/healing/report.md,experiments/healing/report.md,60c16cf,60c16cf,9660091,current
+zh-cn,docs/i18n/zh-cn/experiments/inheritance/prereg.md,experiments/inheritance/prereg.md,30c635b,30c635b,30c635b,current
+zh-cn,docs/i18n/zh-cn/experiments/inheritance/report.md,experiments/inheritance/report.md,49b970e,49b970e,49b970e,current
 zh-cn,docs/i18n/zh-cn/experiments/module-ablation/prereg.md,experiments/module-ablation/prereg.md,080652d,080652d,9660091,current
 zh-cn,docs/i18n/zh-cn/experiments/module-ablation/report.md,experiments/module-ablation/report.md,60c16cf,60c16cf,9660091,current
 zh-cn,docs/i18n/zh-cn/experiments/rebirth/prereg.md,experiments/rebirth/prereg.md,080652d,080652d,9660091,current
