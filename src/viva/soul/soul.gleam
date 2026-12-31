@@ -582,162 +582,225 @@ pub fn evolve_emotional(
 /// Pure transition: actor and pool share the complete body/cognition dynamics.
 pub fn advance(state: SoulState, input: Input) -> SoulState {
   case input {
-    // === Commands ===
-    Stimulate(stimulus, intensity) -> {
-      let emotional = viva_emotion.feel(state.emotional, stimulus, intensity)
-
-      let new_glyph = pad_glyph.encode(viva_emotion.get_pad(emotional))
-
-      let hurts = is_painful(state, stimulus)
-
-      // Evoke the past before storing, so nothing recalls itself.
-      let recollection = case intensity >. 0.3 {
-        True -> memory.recollect(state.karma_bank, state.context_glyph)
-        False -> state.recollection
-      }
-
-      // Store experience if intensity is significant
-      let karma_bank = case intensity >. 0.3 {
-        True -> {
-          let trajectory = compute_trajectory(state.current_glyph, new_glyph)
-          memory.remember(
-            state.karma_bank,
-            new_glyph,
-            state.context_glyph,
-            trajectory,
-            intensity,
-            painful: hurts,
-          )
-        }
-        False -> state.karma_bank
-      }
-
-      // Narrative: record causal link if glyph changed significantly
-      let new_narrative = case
-        intensity >. 0.3 && !glyph.equals(state.current_glyph, new_glyph)
-      {
-        True -> {
-          // Record: previous state CAUSED new state (via stimulus)
-          narrative.record_caused(
-            state.narrative,
-            state.current_glyph,
-            new_glyph,
-            state.tick_count,
-          )
-        }
-        False -> state.narrative
-      }
-
-      SoulState(
-        ..state,
-        emotional: emotional,
-        current_glyph: new_glyph,
-        karma_bank: karma_bank,
-        recollection: recollection,
-        // Too weak to be remembered still means the place is not calm.
-        safety: case intensity >. 0.0 && hurts {
-          True -> safety.hurt(state.safety)
-          False -> state.safety
-        },
-        narrative: new_narrative,
-      )
-    }
-
+    Stimulate(stimulus, intensity) -> undergo(state, stimulus, intensity)
     Step(dt) if dt <=. 0.0 -> state
-    Step(dt) -> {
-      let new_body = embodiment.live(state.body, dt)
-      // Shift the O-U target for this step only. Persistent needs are not
-      // repeated stimuli, and must not rewrite the personality baseline.
-      let offset = embodiment.to_pad_delta(new_body)
-      let config = state.emotional.config
-      let target =
-        pad.add(
-          config.baseline,
-          pad.scale(pad.new(offset.x, offset.y, offset.z), state.body_influence),
-        )
-        |> remember_into(state)
-      let embodied =
-        viva_emotion.EmotionalState(
-          ..state.emotional,
-          config: dynamics.DynamicsConfig(..config, baseline: target),
-        )
-      let #(next, noise_seed) =
-        evolve_emotional(embodied, state.noise_sigma, state.noise_seed, dt)
-      let emotional = viva_emotion.EmotionalState(..next, config: config)
-
-      let new_glyph = pad_glyph.encode(viva_emotion.get_pad(emotional))
-
-      // Update clear light proximity
-      let karma_bank = memory.update_clear_light(state.karma_bank, new_glyph)
-
-      let karma_bank = memory.advance(karma_bank, dt)
-
-      let current_pad = viva_emotion.get_pad(emotional)
-
-      // Process all cognitive subsystems in one call
-      let cognitive_state =
-        cognition.new(
-          state.self_model,
-          state.narrative,
-          state.imprint,
-          state.inner_life,
-        )
-
-      let cog_result =
-        cognition.tick(
-          cognitive_state,
-          current_pad,
-          new_glyph,
-          state.current_glyph,
-          to_sensory_input(state.last_sensation),
-          new_body.energy,
-          state.tick_count + 1,
-        )
-
-      SoulState(
-        ..state,
-        emotional: emotional,
-        current_glyph: new_glyph,
-        karma_bank: karma_bank,
-        body: new_body,
-        self_model: cog_result.self_model,
-        narrative: cog_result.narrative,
-        imprint: cog_result.imprint,
-        inner_life: cog_result.inner_life,
-        tick_count: state.tick_count + 1,
-        age: state.age +. dt,
-        recollection: memory.fade(state.recollection, dt),
-        safety: safety.stay(state.safety, dt),
-        noise_seed: noise_seed,
-      )
-    }
-
-    Delta(pleasure, arousal, dominance) -> {
-      // Apply interoception delta to PAD
-      let current_pad = viva_emotion.get_pad(state.emotional)
-      let new_pad =
-        pad.new(
-          current_pad.pleasure +. pleasure,
-          current_pad.arousal +. arousal,
-          current_pad.dominance +. dominance,
-        )
-
-      // Recreate emotional state with new PAD (spread update)
-      let emotional =
-        viva_emotion.EmotionalState(..state.emotional, pad: new_pad)
-      let new_glyph = pad_glyph.encode(new_pad)
-
-      SoulState(..state, emotional: emotional, current_glyph: new_glyph)
-    }
-
-    Enter(context) ->
-      SoulState(
-        ..state,
-        context_glyph: context,
-        recollection: memory.recollect(state.karma_bank, context),
-        safety: safety.enter(state.safety, context),
-      )
+    Step(dt) -> live(state, dt)
+    Delta(pleasure, arousal, dominance) ->
+      shift(state, pleasure, arousal, dominance)
+    Enter(context) -> enter(state, context)
   }
+}
+
+/// An emotional state and the glyph that encodes it, which change together.
+type Mood {
+  Mood(emotional: viva_emotion.EmotionalState, glyph: Glyph)
+}
+
+fn express(emotional: viva_emotion.EmotionalState) -> Mood {
+  Mood(emotional, pad_glyph.encode(viva_emotion.get_pad(emotional)))
+}
+
+// --- Stimulate ---------------------------------------------------------------
+
+/// What one stimulus was to this soul, before any of it is recorded.
+type Experience {
+  Experience(
+    /// Mood right after the stimulus
+    mood: Mood,
+    intensity: Float,
+    /// Whether the stimulus is a blow
+    painful: Bool,
+    /// Whether it is strong enough to be remembered and to evoke the past
+    memorable: Bool,
+  )
+}
+
+fn undergo(state: SoulState, felt: Stimulus, intensity: Float) -> SoulState {
+  let experience =
+    Experience(
+      mood: express(viva_emotion.feel(state.emotional, felt, intensity)),
+      intensity: intensity,
+      painful: is_painful(state, felt),
+      memorable: intensity >. 0.3,
+    )
+  // Every stage reads the state from before the stimulus, so the past is
+  // evoked without the new memory and nothing recalls itself.
+  let recollection = evoke(state, experience)
+  let karma_bank = memorize(state, experience)
+  let narrative = narrate(state, experience)
+  let safety = learn_safety(state, experience)
+
+  SoulState(
+    ..state,
+    emotional: experience.mood.emotional,
+    current_glyph: experience.mood.glyph,
+    karma_bank: karma_bank,
+    recollection: recollection,
+    safety: safety,
+    narrative: narrative,
+  )
+}
+
+fn evoke(state: SoulState, experience: Experience) -> Option(Recollection) {
+  case experience.memorable {
+    True -> memory.recollect(state.karma_bank, state.context_glyph)
+    False -> state.recollection
+  }
+}
+
+fn memorize(state: SoulState, experience: Experience) -> KarmaBank {
+  case experience.memorable {
+    True ->
+      memory.remember(
+        state.karma_bank,
+        experience.mood.glyph,
+        state.context_glyph,
+        compute_trajectory(state.current_glyph, experience.mood.glyph),
+        experience.intensity,
+        painful: experience.painful,
+      )
+    False -> state.karma_bank
+  }
+}
+
+/// Record that the previous state caused the new one, if the glyph changed.
+fn narrate(state: SoulState, experience: Experience) -> NarrativeMemory {
+  let new_glyph = experience.mood.glyph
+  case experience.memorable && !glyph.equals(state.current_glyph, new_glyph) {
+    True ->
+      narrative.record_caused(
+        state.narrative,
+        state.current_glyph,
+        new_glyph,
+        state.tick_count,
+      )
+    False -> state.narrative
+  }
+}
+
+/// Too weak to be remembered still means the place is not calm.
+fn learn_safety(state: SoulState, experience: Experience) -> Safety {
+  case experience.intensity >. 0.0 && experience.painful {
+    True -> safety.hurt(state.safety)
+    False -> state.safety
+  }
+}
+
+// --- Step --------------------------------------------------------------------
+
+/// Where the O-U process took the mood, and the PRNG stream it left behind.
+type Drift {
+  Drift(mood: Mood, noise_seed: Seed)
+}
+
+/// Live `dt` > 0 seconds: body, setpoint, mood, memories, then cognition.
+fn live(state: SoulState, dt: Float) -> SoulState {
+  let body = embodiment.live(state.body, dt)
+  let drift = evolve_mood(state, setpoint(state, body), dt)
+  let karma_bank =
+    state.karma_bank
+    |> memory.update_clear_light(drift.mood.glyph)
+    |> memory.advance(dt)
+  let tick_count = state.tick_count + 1
+  let thought = think(state, drift.mood, body, tick_count)
+
+  SoulState(
+    ..state,
+    emotional: drift.mood.emotional,
+    current_glyph: drift.mood.glyph,
+    karma_bank: karma_bank,
+    body: body,
+    self_model: thought.self_model,
+    narrative: thought.narrative,
+    imprint: thought.imprint,
+    inner_life: thought.inner_life,
+    tick_count: tick_count,
+    age: state.age +. dt,
+    recollection: memory.fade(state.recollection, dt),
+    safety: safety.stay(state.safety, dt),
+    noise_seed: drift.noise_seed,
+  )
+}
+
+/// The O-U target for one step: personality, moved by the body as it is now
+/// and by the past as it was evoked, before this step fades it.
+fn setpoint(state: SoulState, body: Body) -> Pad {
+  let offset = embodiment.to_pad_delta(body)
+  pad.add(
+    state.emotional.config.baseline,
+    pad.scale(pad.new(offset.x, offset.y, offset.z), state.body_influence),
+  )
+  |> remember_into(state)
+}
+
+/// Evolve the mood towards `target` for this step only. Persistent needs are
+/// not repeated stimuli, and must not rewrite the personality baseline.
+fn evolve_mood(state: SoulState, target: Pad, dt: Float) -> Drift {
+  let config = state.emotional.config
+  let embodied =
+    viva_emotion.EmotionalState(
+      ..state.emotional,
+      config: dynamics.DynamicsConfig(..config, baseline: target),
+    )
+  let #(next, noise_seed) =
+    evolve_emotional(embodied, state.noise_sigma, state.noise_seed, dt)
+  Drift(
+    mood: express(viva_emotion.EmotionalState(..next, config: config)),
+    noise_seed: noise_seed,
+  )
+}
+
+/// Process all cognitive subsystems in one call.
+fn think(
+  state: SoulState,
+  mood: Mood,
+  body: Body,
+  tick_count: Int,
+) -> cognition.CognitionResult {
+  cognition.new(
+    state.self_model,
+    state.narrative,
+    state.imprint,
+    state.inner_life,
+  )
+  |> cognition.tick(
+    viva_emotion.get_pad(mood.emotional),
+    mood.glyph,
+    state.current_glyph,
+    to_sensory_input(state.last_sensation),
+    body.energy,
+    tick_count,
+  )
+}
+
+// --- Delta and Enter ---------------------------------------------------------
+
+/// Apply an interoception delta to the PAD, clamped to the cube.
+fn shift(
+  state: SoulState,
+  pleasure: Float,
+  arousal: Float,
+  dominance: Float,
+) -> SoulState {
+  let current = viva_emotion.get_pad(state.emotional)
+  let shifted =
+    pad.new(
+      current.pleasure +. pleasure,
+      current.arousal +. arousal,
+      current.dominance +. dominance,
+    )
+  let mood =
+    express(viva_emotion.EmotionalState(..state.emotional, pad: shifted))
+  SoulState(..state, emotional: mood.emotional, current_glyph: mood.glyph)
+}
+
+fn enter(state: SoulState, context: Glyph) -> SoulState {
+  SoulState(
+    ..state,
+    context_glyph: context,
+    recollection: memory.recollect(state.karma_bank, context),
+    safety: safety.enter(state.safety, context),
+  )
 }
 
 /// Pain is what the stimulus means to this soul, not how it felt after
