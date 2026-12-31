@@ -17,6 +17,7 @@ const still = matchMedia("(prefers-reduced-motion: reduce)");
 const TRACE = 300; // simulated seconds
 const PACES = [0, 5, 30];
 const STEP = 1 / 60; // seconds between two positions of what moves on the picture
+const WALK = 60; // pixels of the picture a second: one a step, so every frame shows her in a new place
 // Rows of the picture in game mode, where the graph under the ground is put away: on a large screen and on a small one.
 const HORIZON = { wide: 62, small: 58 };
 
@@ -363,7 +364,7 @@ function paint(passed, now) {
   let lift = 0;
   if (her.x !== her.target) {
     const distance = her.target - her.x;
-    const way = frozen ? Infinity : steps * STEP * 44 * Math.max(1, running / 8);
+    const way = frozen ? Infinity : steps * STEP * WALK * Math.max(1, running / 8);
     her.x = Math.abs(distance) <= way + 0.5 ? her.target : her.x + Math.sign(distance) * way;
     her.flip = distance > 0;
     if (!frozen) lift = Math.floor(clock / 130) % 2 ? 2 : 0;
