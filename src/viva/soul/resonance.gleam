@@ -10,6 +10,7 @@ import gleam/float
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import viva/soul/pad_glyph
 import viva_emotion/pad.{type Pad}
 import viva_glyph
 import viva_glyph/glyph.{type Glyph}
@@ -174,7 +175,7 @@ pub fn apply_resonance(
   sensitivity: Float,
 ) -> Pad {
   // Decode event glyph to PAD delta
-  let source_pad = glyph_to_pad_estimate(event.glyph)
+  let source_pad = pad_glyph.decode(event.glyph)
 
   // Calculate delta based on intensity and sensitivity
   let scale = event.intensity *. sensitivity *. 0.1
@@ -192,21 +193,6 @@ pub fn apply_resonance(
     *. scale
 
   pad.new(new_pleasure, new_arousal, new_dominance)
-}
-
-/// Estimate PAD from a Glyph (approximation)
-fn glyph_to_pad_estimate(g: Glyph) -> Pad {
-  let tokens = g.tokens
-  case tokens {
-    [t1, t2, t3, _t4] -> {
-      // Map tokens [0-255] to PAD [-1, 1]
-      let pleasure = { int.to_float(t1) -. 128.0 } /. 128.0
-      let arousal = { int.to_float(t2) -. 128.0 } /. 128.0
-      let dominance = { int.to_float(t3) -. 128.0 } /. 128.0
-      pad.new(pleasure, arousal, dominance)
-    }
-    _ -> pad.new(0.0, 0.0, 0.0)
-  }
 }
 
 // =============================================================================

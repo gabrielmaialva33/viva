@@ -13,6 +13,7 @@ import gleam/float
 import gleam/int
 import gleam/list
 import viva/memory/memory.{type GlyphMemory, type KarmaBank}
+import viva/soul/pad_glyph
 import viva_emotion/pad.{type Pad}
 import viva_glyph
 import viva_glyph/glyph.{type Glyph}
@@ -108,7 +109,7 @@ pub type LiberationOutcome {
 }
 
 /// Clear Light Glyph - pure consciousness
-pub const clear_light_glyph_tokens = memory.neutral_pad_tokens
+pub const clear_light_glyph_tokens = pad_glyph.neutral_tokens
 
 // =============================================================================
 // BARDO PROCESS

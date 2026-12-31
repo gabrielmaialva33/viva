@@ -13,6 +13,7 @@ import viva/memory/memory.{type GlyphMemory, type KarmaBank}
 import viva/memory/narrative.{type NarrativeMemory}
 import viva/soul/cognition
 import viva/soul/inner_life.{type InnerLife}
+import viva/soul/pad_glyph
 import viva/soul/reflexivity.{type SelfModel}
 import viva/types.{type VivaConfig, type VivaId, type VivaSnapshot}
 import viva_emotion
@@ -21,7 +22,6 @@ import viva_emotion/emotion
 import viva_emotion/pad.{type Pad}
 import viva_emotion/stimulus.{type Stimulus}
 import viva_glyph/glyph.{type Glyph}
-import viva_math/common
 import viva_math/random.{type Seed}
 
 // =============================================================================
@@ -392,7 +392,7 @@ pub fn init(id: VivaId, config: VivaConfig) -> SoulState {
   // Initial glyph neutral or from first inherited
   let initial_glyph = case config.inherited_glyphs {
     [first, ..] -> first
-    [] -> pad_to_glyph(emotional.pad)
+    [] -> pad_glyph.encode(emotional.pad)
   }
 
   // Initial KarmaBank
@@ -483,7 +483,7 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
       let emotional = viva_emotion.feel(state.emotional, stimulus, intensity)
 
       // Update glyph
-      let new_glyph = pad_to_glyph(viva_emotion.get_pad(emotional))
+      let new_glyph = pad_glyph.encode(viva_emotion.get_pad(emotional))
 
       // Store experience if intensity is significant
       let karma_bank = case intensity >. 0.3 {
@@ -544,7 +544,7 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
       let emotional = viva_emotion.EmotionalState(..next, config: config)
 
       // Update glyph
-      let new_glyph = pad_to_glyph(viva_emotion.get_pad(emotional))
+      let new_glyph = pad_glyph.encode(viva_emotion.get_pad(emotional))
 
       // Update clear light proximity
       let karma_bank = memory.update_clear_light(state.karma_bank, new_glyph)
@@ -614,7 +614,7 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
       // Recreate emotional state with new PAD (spread update)
       let emotional =
         viva_emotion.EmotionalState(..state.emotional, pad: new_pad)
-      let new_glyph = pad_to_glyph(new_pad)
+      let new_glyph = pad_glyph.encode(new_pad)
 
       SoulState(..state, emotional: emotional, current_glyph: new_glyph)
     }
@@ -639,7 +639,7 @@ fn handle_message(
       // Apply death trauma
       let emotional =
         viva_emotion.feel(state.emotional, stimulus.NearDeath, 1.0)
-      let final_glyph = pad_to_glyph(viva_emotion.get_pad(emotional))
+      let final_glyph = pad_glyph.encode(viva_emotion.get_pad(emotional))
 
       // Mark as dead - supervisor will process bardo
       actor.continue(
@@ -796,33 +796,6 @@ fn handle_message(
 // HELPERS
 // =============================================================================
 
-/// Convert PAD to Glyph
-fn pad_to_glyph(p: Pad) -> Glyph {
-  // Map PAD [-1, 1] to tokens [0, 255]
-  let t1 = float_to_token(p.pleasure)
-  let t2 = float_to_token(p.arousal)
-  let t3 = float_to_token(p.dominance)
-  // 4th token: magnitude (overall intensity)
-  let magnitude = abs(p.pleasure) +. abs(p.arousal) +. abs(p.dominance)
-  let t4 = float_to_token(magnitude /. 3.0)
-
-  glyph.new([t1, t2, t3, t4])
-}
-
-fn float_to_token(f: Float) -> Int {
-  // [-1, 1] -> [0, 255]
-  let normalized = { f +. 1.0 } /. 2.0
-  let clamped = common.clamp(normalized, 0.0, 1.0)
-  float_to_int(clamped *. 255.0)
-}
-
-fn abs(f: Float) -> Float {
-  case f <. 0.0 {
-    True -> 0.0 -. f
-    False -> f
-  }
-}
-
 /// Compute trajectory between two glyphs
 fn compute_trajectory(from: Glyph, to: Glyph) -> Option(Glyph) {
   // Trajectory = difference between glyphs
@@ -849,6 +822,3 @@ fn clamp_int(value: Int, min: Int, max: Int) -> Int {
     v -> v
   }
 }
-
-@external(erlang, "erlang", "trunc")
-fn float_to_int(f: Float) -> Int

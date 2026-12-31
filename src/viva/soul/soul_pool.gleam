@@ -8,10 +8,10 @@
 
 import gleam/dict.{type Dict}
 import gleam/erlang/process.{type Subject}
-import gleam/float
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/otp/actor
+import viva/soul/pad_glyph
 import viva/soul/soul
 import viva/types.{type VivaConfig, type VivaId}
 import viva_emotion/pad.{type Pad}
@@ -352,11 +352,11 @@ fn do_spawn(
     Some(cfg) -> {
       // initial_mood is 0-1, convert to pleasure dimension
       let initial_pleasure = cfg.initial_mood *. 2.0 -. 1.0
-      // 0-1 -> -1 to 1
+      let initial_pad = pad.new(initial_pleasure, 0.0, 0.0)
       SoulState(
         id: id,
-        pad: pad.new(initial_pleasure, 0.0, 0.0),
-        glyph: glyph.neutral(),
+        pad: initial_pad,
+        glyph: pad_glyph.encode(initial_pad),
         tick: 0,
         alive: True,
         mood_momentum: pad.neutral(),
@@ -369,7 +369,7 @@ fn do_spawn(
       SoulState(
         id: id,
         pad: pad.neutral(),
-        glyph: glyph.neutral(),
+        glyph: pad_glyph.encode(pad.neutral()),
         tick: 0,
         alive: True,
         mood_momentum: pad.neutral(),
@@ -450,8 +450,7 @@ fn tick_soul(soul: SoulState, dt: Float) -> SoulState {
       // Clamp PAD to valid range
       let clamped_pad = clamp_pad(new_pad)
 
-      // Update glyph based on PAD (simple encoding)
-      let new_glyph = update_glyph(soul.glyph, clamped_pad)
+      let new_glyph = pad_glyph.encode(clamped_pad)
 
       SoulState(
         ..soul,
@@ -507,21 +506,6 @@ fn clamp_pad(p: Pad) -> Pad {
     common.clamp(p.arousal, -1.0, 1.0),
     common.clamp(p.dominance, -1.0, 1.0),
   )
-}
-
-fn update_glyph(g: Glyph, p: Pad) -> Glyph {
-  // Simple: encode PAD into first 3 tokens
-  let p_token = float.round(p.pleasure *. 127.0) + 128
-  let a_token = float.round(p.arousal *. 127.0) + 128
-  let d_token = float.round(p.dominance *. 127.0) + 128
-
-  // Keep rest of glyph, update first 3
-  let tokens = case g.tokens {
-    [_, _, _, ..rest] -> [p_token, a_token, d_token, ..rest]
-    _ -> [p_token, a_token, d_token]
-  }
-
-  glyph.new(tokens)
 }
 
 fn int_to_string(n: Int) -> String {
