@@ -169,7 +169,8 @@
       "unguessed": "It was {time} of calm. You hadn't guessed.",
       "freed": "She can leave again, and the storms are back.",
       "waiting_quiet": "You skipped it, so this page stays closed for the rest of this life.",
-      "waiting_long": "A storm hurt her at the brambles, but she'd already lived there so long that trusting the place again would take more than 30 min. This page only opens for shorter waits."
+      "waiting_long": "A storm hurt her at the brambles, but she'd already lived there so long that trusting the place again would take more than 30 min. This page only opens for shorter waits.",
+      "and": ", "
     }
   },
   "harm": "This isn't looking after her. It's the blow my experiments use, and three in a row can kill her. It doesn't open or fill any page.",

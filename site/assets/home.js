@@ -124,7 +124,7 @@ const exact = (seconds) =>
 
 const ending = () => fill(words.ended, { life: view.life, age: span(view.age) });
 /** The needs under 30%, which are what makes stress grow. */
-const lack = () => lacking(view).map((need) => fill(words.short, { need: words.needs[need], level: percent(view[need]) })).join(", ");
+const lack = () => lacking(view).map((need) => fill(words.short, { need: words.needs[need], level: percent(view[need]) })).join(words.and);
 
 // She dies right past a limit, so these round away from it: "70.0%, over 70%" would explain nothing.
 function cause() {

@@ -169,7 +169,8 @@
       "unguessed": "Foram {time} de calma. Você não tinha marcado palpite.",
       "freed": "Ela pode sair de novo, e as tempestades voltaram.",
       "waiting_quiet": "Você pulou esta página, então ela fica fechada pelo resto desta vida.",
-      "waiting_long": "Uma tempestade a machucou nas amoreiras, mas ela já tinha vivido tanto tempo lá que voltar a confiar no lugar levaria mais de 30 min. Esta página só abre para esperas mais curtas."
+      "waiting_long": "Uma tempestade a machucou nas amoreiras, mas ela já tinha vivido tanto tempo lá que voltar a confiar no lugar levaria mais de 30 min. Esta página só abre para esperas mais curtas.",
+      "and": ", "
     }
   },
   "harm": "Isto não é cuidar. É o golpe dos meus experimentos, e três seguidos podem matar. Não abre nem completa nenhuma página.",
