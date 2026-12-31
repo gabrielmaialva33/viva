@@ -5,6 +5,7 @@ import gleeunit/should
 import viva/neural/activation
 import viva/neural/attention
 import viva/neural/layer
+import viva/neural/neat
 import viva/neural/network
 import viva/neural/normalization
 import viva/neural/nx_backend
@@ -220,4 +221,29 @@ pub fn binary_cross_entropy_rejects_shape_mismatch_test() {
 pub fn binary_cross_entropy_rejects_empty_input_test() {
   let empty = tensor.Tensor(data: [], shape: [0])
   should.be_error(train.compute_loss(empty, empty, train.BinaryCrossEntropy))
+}
+
+fn genome_with_connections(
+  connections: List(neat.ConnectionGene),
+) -> neat.Genome {
+  neat.Genome(
+    id: 1,
+    nodes: [
+      neat.NodeGene(0, neat.Input, neat.Linear),
+      neat.NodeGene(1, neat.Bias, neat.Linear),
+      neat.NodeGene(2, neat.Output, neat.Sigmoid),
+    ],
+    connections: connections,
+    fitness: 1.0,
+    adjusted_fitness: 1.0,
+    species_id: 0,
+  )
+}
+
+pub fn crossover_retains_unconnected_io_nodes_test() {
+  let parent1 = genome_with_connections([])
+  let parent2 = neat.Genome(..genome_with_connections([]), id: 2, fitness: 0.0)
+  let child = neat.crossover(parent1, parent2, 42)
+  should.equal(list.length(child.nodes), 3)
+  should.equal(list.length(neat.forward(child, [1.0])), 1)
 }

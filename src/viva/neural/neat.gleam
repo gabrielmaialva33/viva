@@ -724,8 +724,13 @@ pub fn crossover(parent1: Genome, parent2: Genome, seed: Int) -> Genome {
       dict.insert(acc, n.id, n)
     })
 
+  let child_node_ids =
+    list.unique(list.append(
+      list.map(parent1.nodes, fn(node) { node.id }),
+      required_node_ids,
+    ))
   let child_nodes =
-    list.filter_map(required_node_ids, fn(id) {
+    list.filter_map(child_node_ids, fn(id) {
       case dict.get(nodes1, id) {
         Ok(n) -> Ok(n)
         Error(_) ->
