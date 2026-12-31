@@ -27,7 +27,7 @@ const ok = (what) => console.log(`ok  ${what}`);
 
 /** A page with her dice fixed. `fake` also stops the clock, which then runs only when told. */
 async function open(path, { width, height, fake = true, seed = 77, ...more }) {
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 720, isMobile: width < 720, ...more });
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 720 || height < 500, isMobile: width < 720 || height < 500, ...more });
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   page.errors = [];
@@ -64,6 +64,23 @@ const places = (page) => page.evaluate(() => Object.fromEntries(
   }),
 ));
 const bottom = (page, selector) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().bottom + scrollY, selector);
+/** What is wrong with game mode as a finger finds it: a button off the screen, under something or too small, or her out of sight. */
+const reach = (page) => page.evaluate(() => {
+  const wrong = [];
+  const seen = (node) => node.checkVisibility({ visibilityProperty: true });
+  for (const button of [...document.querySelectorAll("button")].filter(seen)) {
+    const { left, top, right, bottom, width, height } = button.getBoundingClientRect();
+    const name = button.id || JSON.stringify(button.dataset);
+    if (top < 0 || left < 0 || bottom > innerHeight + 0.5 || right > innerWidth + 0.5) wrong.push(`${name} is off the screen`);
+    else if (!button.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2))) wrong.push(`${name} is covered`);
+    if (Math.min(width, height) < 43.5) wrong.push(`${name} is ${width} x ${height}`);
+  }
+  const ground = document.querySelector("#world").getBoundingClientRect();
+  const card = [...document.querySelectorAll(".card")].find(seen)?.getBoundingClientRect();
+  const art = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--art"));
+  if (card && card.top < ground.bottom && card.left < ground.right && card.bottom > ground.bottom - 22 * art + 1) wrong.push("the page covers her");
+  return wrong;
+});
 const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 /** One whole visit: a storm, a guess, the wait, the answer, a crisis, a death and a new life. */
@@ -75,7 +92,7 @@ async function visit(path, width, height, play) {
   await page.run(300);
   const first = await places(page);
   assert(Object.keys(first).length > 9);
-  const tall = height >= (play || width > 720 ? 700 : 800);
+  const tall = play || height >= (width > 720 ? 700 : 800);
   const look = async (name, ...decisions) => {
     await page.run(300);
     const now = await places(page);
@@ -85,6 +102,7 @@ async function visit(path, width, height, play) {
     }
     assert.equal(await wide(page), 0, `${at}, ${name}: wider than the screen`);
     if (tall) for (const id of decisions) assert(await bottom(page, id) <= height, `${at}, ${name}: ${id} ends at ${await bottom(page, id)}`);
+    if (play) assert.deepEqual(await reach(page), [], `${at}, ${name}`);
     if (pictures) await page.screenshot({ path: join(pictures, `${path.replace("/", "") || "en"}-${width}x${height}${play ? "-play" : ""}-${name}.png`) });
   };
   await look("1-waiting", "#feed", "#mode");
@@ -185,7 +203,12 @@ async function hands() {
   await page.run(300);
   assert.equal(await page.evaluate(() => document.documentElement.classList.contains("play")), true, "a double click goes in and stays in");
   await page.press('[data-place="3"]');
+  await page.focus('[data-pace="2"]');
   await page.until("#later");
+  await page.run(300);
+  assert.equal(await page.evaluate(() => document.activeElement.id), "page-title", "the question opened away from the focus");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.guess), "0", "the next stop is the first answer");
   await page.focus("#later");
   await page.keyboard.press("Enter");
   await page.run(300);
@@ -194,11 +217,100 @@ async function hands() {
   await page.end();
 }
 
+/** The question comes back with every storm. The way to help her stays under the finger, and "Why?" covers no control. */
+async function again(width, height, play) {
+  const at = `${width}x${height}${play ? " in game mode" : ""}`;
+  const page = await open("pt-br/", { width, height, seed: 5 });
+  await page.run(2500);
+  if (play) await page.press("#mode");
+  await page.press('[data-place="3"]');
+  await page.press("#stay");
+  await page.press('[data-pace="2"]');
+  await page.until('[data-guess="2"]');
+  const shelter = () => page.evaluate(() => { const { x, y } = document.querySelector("#shelter").getBoundingClientRect(); return [x, y + scrollY]; });
+  const first = await shelter();
+  await page.focus('[data-guess="1"]');
+  await page.press('[data-guess="1"]');
+  const near = async (name) => (await shelter()).forEach((x, i) => assert(Math.abs(x - first[i]) <= 1, `${at}, ${name}: the shelter moved from ${first} to ${x}`));
+  await near("guessed");
+  await page.until('[data-guess="2"]');
+  await near("asked again");
+  await page.press('[data-guess="1"]');
+  await page.press("#shelter");
+  await page.until("#again");
+  if (await page.isVisible("#why summary")) await page.press("#why summary");
+  await page.run(300);
+  if (play) assert.deepEqual(await reach(page), [], `${at}, "Why?" open`);
+  await page.end();
+}
+
+/** Taken by hand, she is drawn there at once: she eats or is hurt there in the very next second. */
+async function carried() {
+  const page = await open("pt-br/", { width: 390, height: 844 });
+  await page.run(2500);
+  await page.press('[data-pace="0"]');
+  await page.run(300);
+  const picture = () => page.evaluate(() => document.querySelector("#world").toDataURL());
+  for (const place of [3, 0, 2, 1]) {
+    await page.press('[data-pace="1"]');
+    await page.press(`[data-place="${place}"]`);
+    await page.press('[data-pace="0"]');
+    await page.run(50);
+    const soon = await picture();
+    await page.run(4000);
+    assert.equal(await picture(), soon, `she was still on her way to ${place}`);
+  }
+  await page.end();
+}
+
+/** In a pause nothing runs: no frame is asked for, nothing is drawn and nothing is written. */
+async function paused() {
+  const page = await open("pt-br/", { width: 390, height: 844, fake: false });
+  await page.waitForTimeout(2300);
+  await page.press('[data-pace="0"]');
+  await page.waitForTimeout(400);
+  const work = await page.evaluate(async () => {
+    const work = { frames: 0, writes: 0, drawings: 0 };
+    const ask = requestAnimationFrame;
+    globalThis.requestAnimationFrame = (what) => (what.name === "frame" && work.frames++, ask(what));
+    new MutationObserver((list) => (work.writes += list.length)).observe(document.querySelector(".place"), { subtree: true, childList: true, characterData: true, attributes: true });
+    const pen = document.querySelector("#world").getContext("2d");
+    const clear = pen.clearRect.bind(pen);
+    pen.clearRect = (...box) => (work.drawings++, clear(...box));
+    await new Promise((done) => setTimeout(done, 1500));
+    return work;
+  });
+  assert.deepEqual(work, { frames: 0, writes: 0, drawings: 0 });
+  await page.press("#feed");
+  await page.waitForTimeout(100);
+  await page.end();
+}
+
+/** A cold load on a slow network and a slow phone: nothing on the screen jumps when the scene lights up. */
+async function load(width, height) {
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 900, isMobile: width < 900 });
+  const page = await context.newPage();
+  const wire = await context.newCDPSession(page);
+  await page.addInitScript(() => {
+    globalThis.jumps = [];
+    new PerformanceObserver((list) => list.getEntries().forEach((entry) => entry.hadRecentInput || jumps.push(entry.value))).observe({ type: "layout-shift", buffered: true });
+  });
+  await wire.send("Network.enable");
+  await wire.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: 2e5, uploadThroughput: 9e4 });
+  await wire.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await page.goto(`${base}pt-br/`);
+  await page.waitForSelector("html.alive", { timeout: 20_000 });
+  await page.waitForTimeout(1200);
+  const jump = (await page.evaluate(() => jumps)).reduce((sum, x) => sum + x, 0);
+  assert(jump <= 0.02, `${width}x${height}: the page jumped by ${jump} as it loaded`);
+  await context.close();
+}
+
 /** On the real clock: from a press to the page showing it on screen, and how often the picture changes as she walks. */
 async function answers(width, height) {
   const page = await open("pt-br/", { width, height, fake: false });
   await page.waitForTimeout(2300);
-  const { late, drawings } = await page.evaluate(async () => {
+  const { late, drawings, gap } = await page.evaluate(async () => {
     const late = [];
     const $ = (selector) => document.querySelector(selector);
     const pressed = (selector) => $(selector).getAttribute("aria-pressed");
@@ -213,40 +325,59 @@ async function answers(width, height) {
     }
     const pen = $("#world").getContext("2d");
     const clear = pen.clearRect.bind(pen);
-    let drawings = 0;
-    pen.clearRect = (...box) => (drawings++, clear(...box));
-    $('[data-place="2"]').click();
-    await new Promise((done) => setTimeout(done, 2000));
-    return { late: late.sort((a, b) => a - b), drawings: drawings / 2 };
+    // She goes for a walk by herself. Its first second is counted at 5×.
+    let drawn = [];
+    pen.clearRect = (...box) => (drawn.push(performance.now()), clear(...box));
+    if (pressed("#calm") === "false") $("#calm").click();
+    if (pressed("#stay") === "true") $("#stay").click();
+    $('[data-pace="2"]').click();
+    const place = () => $('[data-place][aria-pressed="true"]').dataset.place;
+    for (let i = 0, was = place(); i < 1000 && was === place(); i++) await new Promise((done) => setTimeout(done, 10));
+    $('[data-pace="1"]').click();
+    drawn = [];
+    await new Promise((done) => setTimeout(done, 1000));
+    const gap = Math.max(...drawn.slice(1).map((at, i) => at - drawn[i]));
+    return { late: late.sort((a, b) => a - b), drawings: drawn.length, gap };
   });
   await page.end();
-  return { worst: late.at(-1), median: late[late.length / 2], drawings };
+  return { worst: late.at(-1), median: late[late.length / 2], drawings, gap };
 }
 
 const sizes = [[320, 568], [390, 844], [390, 853], [768, 1024], [1024, 768], [1440, 853], [1440, 900]];
 const visits = sizes.flatMap(([width, height]) => [false, true].map((play) => ["pt-br/", width, height, play]));
-visits.push(["", 390, 844, false], ["zh-cn/", 390, 844, false], ["", 1440, 900, true], ["zh-cn/", 320, 568, true], ["pt-br/", 360, 740, true]);
+visits.push(...["pt-br/", "", "zh-cn/"].flatMap((lang) => [[lang, 844, 390, true], ...(lang === "pt-br/" ? [] : [[lang, 320, 568, true]])]), ["", 390, 844, false], ["zh-cn/", 390, 844, false], ["", 1440, 900, true], ["pt-br/", 360, 740, true]);
 try {
   // The clock first, with nothing else running.
   for (const [width, height] of [[390, 844], [1440, 900]]) {
-    const { worst, median, drawings } = await answers(width, height);
+    // A busy machine loses frames of its own, so a bad one gets two more tries.
+    let measured = await answers(width, height);
+    for (let i = 0; i < 2 && (measured.worst >= 50 || measured.drawings < 55 || measured.gap > 50); i++) measured = await answers(width, height);
+    const { worst, median, drawings, gap } = measured;
     assert(worst < 50, `${width}: a control took ${worst} ms`);
-    assert(drawings > 20, `${width}: ${drawings} drawings a second`);
-    ok(`${width}x${height}: controls answer in ${median.toFixed(0)} ms, ${worst.toFixed(0)} at worst; ${drawings.toFixed(0)} drawings a second as she walks`);
+    assert(drawings >= 55 && gap <= 50, `${width}: ${drawings} drawings in a second, one ${gap} ms after the other`);
+    ok(`${width}x${height}: controls answer in ${median.toFixed(0)} ms, ${worst.toFixed(0)} at worst; ${drawings.toFixed(0)} drawings a second as she walks, never more than ${gap.toFixed(0)} ms apart`);
   }
+  await paused();
+  ok("in a pause no frame is asked for, nothing is drawn and nothing is written");
+  await Promise.all([load(390, 844), load(844, 390), load(1440, 900)]);
+  ok("a slow load moves nothing on the screen");
   const jobs = [
     ...visits.map((job) => () => visit(...job)),
     ...[[320, 568], [390, 844], [1440, 900]].map(([w, h]) => () => mode(w, h)),
     () => mode(390, 844, { reducedMotion: "reduce" }),
     hands,
+    carried,
+    ...[[1440, 853, false], [390, 844, false], [390, 844, true], [320, 568, true], [844, 390, true]].map((job) => () => again(...job)),
   ];
   const failures = [];
-  await Promise.all(Array.from({ length: 5 }, async () => {
+  await Promise.all(Array.from({ length: 8 }, async () => {
     while (jobs.length) await jobs.shift()().catch((error) => failures.push(error.message.split("\n").slice(0, 12).join("\n")));
   }));
   failures.forEach((failure) => console.log(`NOT ok  ${failure}`));
   assert.equal(failures.length, 0, `${failures.length} failures`);
   ok(`${visits.length} visits: no control moves, every decision is on the first screen, nothing wider than the screen`);
+  ok("in game mode every control is on the screen, uncovered and 44 px wide or more, and the page never covers her");
+  ok("the shelter stays put when a storm asks again; taken by hand, she is there at once");
   ok("game mode comes and goes by button, Escape, back, forward and reload, and gives the page back as it was");
 } finally {
   await browser.close();
