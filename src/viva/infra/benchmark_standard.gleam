@@ -30,6 +30,7 @@ import viva/neural/glands
 import viva/neural/neat.{
   type FitnessResult, type Genome, type Population, FitnessResult,
 }
+import viva/utils/lists.{list_at, list_at_float}
 import viva/utils/range.{range_inclusive}
 import viva_math/statistics
 import viva_telemetry/log
@@ -846,19 +847,15 @@ fn short_hw(hw: String) -> String {
   }
 }
 
-fn list_at_float(lst: List(Float), idx: Int) -> Float {
-  lst |> list.drop(idx) |> list.first |> result_unwrap(0.0)
-}
-
 fn list_at_genome(lst: List(Genome), idx: Int) -> Genome {
-  lst |> list.drop(idx) |> list.first |> result_unwrap_genome
+  list_at(lst, idx) |> result_unwrap_genome
 }
 
 fn list_at_baseline(
   lst: List(LiteratureBaseline),
   idx: Int,
 ) -> LiteratureBaseline {
-  lst |> list.drop(idx) |> list.first |> result_unwrap_baseline
+  list_at(lst, idx) |> result_unwrap_baseline
 }
 
 fn result_unwrap(r: Result(a, e), default: a) -> a {

@@ -11,6 +11,7 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import viva/neural/utils
+import viva/utils/lists.{list_at}
 import viva/utils/range.{range_inclusive}
 import viva_tensor/core/error
 import viva_tensor/tensor.{type Tensor, type TensorError, Tensor}
@@ -587,12 +588,6 @@ fn extract_head(proj: Tensor, head_idx: Int, d_k: Int, seq_len: Int) -> Tensor {
       }
     })
   Tensor(data: data, shape: [seq_len, d_k])
-}
-
-fn list_at(lst: List(a), index: Int) -> Result(a, Nil) {
-  lst
-  |> list.drop(index)
-  |> list.first
 }
 
 /// Random uniform initialization

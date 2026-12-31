@@ -9,6 +9,7 @@
 
 import gleam/list
 import gleam/option.{type Option}
+import viva/utils/lists.{list_at_option}
 
 // =============================================================================
 // STANDARD ENVIRONMENT INTERFACE
@@ -139,7 +140,7 @@ pub fn normalize_observation(obs: Observation) -> Observation {
 
 /// Get value at index (safe)
 pub fn obs_at(obs: Observation, idx: Int) -> Option(Float) {
-  list_at(obs.values, idx)
+  list_at_option(obs.values, idx)
 }
 
 // =============================================================================
@@ -272,13 +273,6 @@ pub fn new_metrics(env_name: String) -> BenchmarkMetrics {
 // =============================================================================
 // UTILITY FUNCTIONS
 // =============================================================================
-
-fn list_at(lst: List(a), idx: Int) -> Option(a) {
-  lst
-  |> list.drop(idx)
-  |> list.first
-  |> option.from_result
-}
 
 fn zip4(a: List(a), b: List(b), c: List(c), d: List(d)) -> List(#(a, b, c, d)) {
   case a, b, c, d {

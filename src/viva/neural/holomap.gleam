@@ -19,6 +19,7 @@ import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import viva/neural/novelty.{type Behavior}
+import viva/utils/lists.{strict_list_at}
 import viva/utils/range.{range_inclusive}
 import viva_math/scalar
 
@@ -159,13 +160,13 @@ pub fn behavior_to_cell(
   let features = behavior.features
 
   // Extract first 2 dimensions for 2D grid
-  let x_val = list_at(features, 0) |> option.unwrap(0.0)
-  let y_val = list_at(features, 1) |> option.unwrap(0.0)
+  let x_val = strict_list_at(features, 0) |> option.unwrap(0.0)
+  let y_val = strict_list_at(features, 1) |> option.unwrap(0.0)
 
-  let min_x = list_at(grid.min_bounds, 0) |> option.unwrap(-1.0)
-  let max_x = list_at(grid.max_bounds, 0) |> option.unwrap(1.0)
-  let min_y = list_at(grid.min_bounds, 1) |> option.unwrap(-1.0)
-  let max_y = list_at(grid.max_bounds, 1) |> option.unwrap(1.0)
+  let min_x = strict_list_at(grid.min_bounds, 0) |> option.unwrap(-1.0)
+  let max_x = strict_list_at(grid.max_bounds, 0) |> option.unwrap(1.0)
+  let min_y = strict_list_at(grid.min_bounds, 1) |> option.unwrap(-1.0)
+  let max_y = strict_list_at(grid.max_bounds, 1) |> option.unwrap(1.0)
 
   // Normalize to 0-1 range
   let norm_x = { x_val -. min_x } /. { max_x -. min_x }
@@ -287,7 +288,7 @@ pub fn tournament_select(
         range_inclusive(0, tournament_size - 1)
         |> list.map(fn(i) {
           let idx = pseudo_random_int(seed + i * 17, n)
-          list_at_int(elites, idx)
+          strict_list_at(elites, idx)
         })
         |> list.filter_map(fn(x) { option.to_result(x, Nil) })
 
@@ -435,27 +436,4 @@ fn pseudo_random(seed: Int) -> Float {
 fn pseudo_random_int(seed: Int, max: Int) -> Int {
   let r = pseudo_random(seed)
   float.truncate(r *. int.to_float(max))
-}
-
-fn list_at(items: List(a), index: Int) -> Option(a) {
-  case index < 0 {
-    True -> None
-    False -> do_list_at(items, index, 0)
-  }
-}
-
-fn do_list_at(items: List(a), target: Int, current: Int) -> Option(a) {
-  case items {
-    [] -> None
-    [first, ..rest] -> {
-      case current == target {
-        True -> Some(first)
-        False -> do_list_at(rest, target, current + 1)
-      }
-    }
-  }
-}
-
-fn list_at_int(items: List(a), index: Int) -> Option(a) {
-  list_at(items, index)
 }

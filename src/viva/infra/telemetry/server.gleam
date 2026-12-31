@@ -19,7 +19,6 @@ import gleam/http/request.{type Request}
 import gleam/http/response.{type Response}
 import gleam/int
 import gleam/json
-import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/otp/actor
 import gleam/set.{type Set}
@@ -30,6 +29,7 @@ import viva/infra/telemetry/perf
 import viva/infra/telemetry/system
 import viva/infra/telemetry/world_json
 import viva/memory/world.{type World}
+import viva/utils/lists.{list_at_float}
 import viva_tensor/tensor
 
 // =============================================================================
@@ -174,10 +174,10 @@ fn world_to_csv(w: World) -> String {
   let rows =
     dict.fold(w.bodies, "", fn(acc, id, body) {
       let pos = tensor.to_list(body.position)
-      let x = float.to_string(list_get_float(pos, 0))
-      let y = float.to_string(list_get_float(pos, 1))
-      let z = float.to_string(list_get_float(pos, 2))
-      let w_coord = float.to_string(list_get_float(pos, 3))
+      let x = float.to_string(list_at_float(pos, 0))
+      let y = float.to_string(list_at_float(pos, 1))
+      let z = float.to_string(list_at_float(pos, 2))
+      let w_coord = float.to_string(list_at_float(pos, 3))
       let energy = float.to_string(body.energy)
       let sleeping = bool.to_string(body.sleeping)
       let island = int.to_string(body.island_id)
@@ -203,13 +203,6 @@ fn world_to_csv(w: World) -> String {
       <> "\n"
     })
   header <> rows
-}
-
-fn list_get_float(l: List(Float), idx: Int) -> Float {
-  case list.drop(l, idx) {
-    [x, ..] -> x
-    [] -> 0.0
-  }
 }
 
 fn get_world_sync(broadcaster: Broadcaster) -> Option(World) {

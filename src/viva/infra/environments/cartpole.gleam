@@ -29,6 +29,7 @@ import viva/infra/environments/environment.{
   type StepResult, Continuous, Discrete, EnvInfo, EnvOps, EnvSpec, Environment,
   Observation, StepResult,
 }
+import viva/utils/lists.{list_at_bool, list_at_float, list_at_int}
 import viva/utils/range.{range_inclusive}
 
 // =============================================================================
@@ -431,25 +432,6 @@ fn state_to_obs(state: CartPoleState) -> Observation {
     values: [state.x, state.x_dot, state.theta, state.theta_dot],
     dim: 4,
   )
-}
-
-fn list_at_float(lst: List(Float), idx: Int) -> Float {
-  lst |> list.drop(idx) |> list.first |> result_unwrap(0.0)
-}
-
-fn list_at_int(lst: List(Int), idx: Int) -> Int {
-  lst |> list.drop(idx) |> list.first |> result_unwrap(0)
-}
-
-fn list_at_bool(lst: List(Bool), idx: Int) -> Bool {
-  lst |> list.drop(idx) |> list.first |> result_unwrap(False)
-}
-
-fn result_unwrap(r: Result(a, e), default: a) -> a {
-  case r {
-    Ok(v) -> v
-    Error(_) -> default
-  }
 }
 
 @external(erlang, "math", "cos")

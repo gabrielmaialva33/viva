@@ -5,6 +5,7 @@
 import gleam/int
 import gleam/list
 import gleam/string
+import viva/utils/lists
 import viva_tensor/axis.{
   type Axis, type AxisSpec, Anon, equals as axis_equals,
   to_string as axis_to_string,
@@ -303,9 +304,7 @@ pub fn remove_axis_at(axes: List(AxisSpec), idx: Int) -> List(AxisSpec) {
 }
 
 pub fn list_at(lst: List(a), idx: Int) -> Result(a, Nil) {
-  lst
-  |> list.drop(idx)
-  |> list.first
+  lists.list_at(lst, idx)
 }
 
 fn permute_data(t: Tensor, indices: List(Int)) -> Result(Tensor, TensorError) {

@@ -7,6 +7,7 @@ import gleam/float
 import gleam/list
 import gleam/result
 import viva/neural/utils
+import viva/utils/lists.{list_at}
 import viva/utils/range.{range_inclusive}
 import viva_tensor/tensor.{type Tensor, type TensorError, Tensor}
 
@@ -350,12 +351,6 @@ pub fn alpha_forward(
 // =============================================================================
 // HELPERS
 // =============================================================================
-
-fn list_at(lst: List(a), index: Int) -> Result(a, Nil) {
-  lst
-  |> list.drop(index)
-  |> list.first
-}
 
 @external(erlang, "math", "pow")
 fn float_pow(base: Float, exp: Float) -> Float

@@ -19,12 +19,13 @@
 import gleam/float
 import gleam/int
 import gleam/list
-import gleam/option.{type Option, None, Some}
+import gleam/option
 import viva/neural/glands.{type GlandsHandle}
 import viva/neural/neat.{
   type ConnectionGene, type Genome, type NodeGene, ConnectionGene, Genome,
   NodeGene,
 }
+import viva/utils/lists.{strict_list_at}
 import viva/utils/range.{range_inclusive}
 import viva_math/scalar
 
@@ -448,7 +449,8 @@ pub fn decode_genome(
           let innovation = in_id * config.num_outputs + idx + 1
           // Extract weight from HRR (use vector element as proxy)
           let weight_idx = { innovation * 7 } % list.length(holo.vector)
-          let weight = list_at(holo.vector, weight_idx) |> option.unwrap(0.0)
+          let weight =
+            strict_list_at(holo.vector, weight_idx) |> option.unwrap(0.0)
 
           ConnectionGene(
             in_node: in_id,
@@ -497,9 +499,9 @@ fn bind_vectors(a: List(Float), b: List(Float)) -> List(Float) {
   range_inclusive(0, n - 1)
   |> list.map(fn(i) {
     int.range(0, n, 0.0, fn(acc, j) {
-      let a_val = list_at(a, j) |> option.unwrap(0.0)
+      let a_val = strict_list_at(a, j) |> option.unwrap(0.0)
       let b_idx = { i - j + n } % n
-      let b_val = list_at(b, b_idx) |> option.unwrap(0.0)
+      let b_val = strict_list_at(b, b_idx) |> option.unwrap(0.0)
       acc +. a_val *. b_val
     })
   })
@@ -529,25 +531,6 @@ fn compute_topology_hash(genome: Genome) -> Int {
   let conn_hash = list.length(genome.connections)
   let enabled_count = list.count(genome.connections, fn(c) { c.enabled })
   node_hash + conn_hash + enabled_count
-}
-
-fn list_at(items: List(a), index: Int) -> Option(a) {
-  case index < 0 {
-    True -> None
-    False -> do_list_at(items, index, 0)
-  }
-}
-
-fn do_list_at(items: List(a), target: Int, current: Int) -> Option(a) {
-  case items {
-    [] -> None
-    [first, ..rest] -> {
-      case current == target {
-        True -> Some(first)
-        False -> do_list_at(rest, target, current + 1)
-      }
-    }
-  }
 }
 
 // Use viva_math/scalar (O(1) hardware sqrt, 0.0 for negative input)

@@ -13,6 +13,7 @@ import gleam/float
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import viva/utils/lists.{list_at_option}
 import viva/utils/range.{range_inclusive}
 import viva_math/scalar
 
@@ -347,7 +348,7 @@ pub fn forward(genome: Genome, inputs: List(Float)) -> List(Float) {
   let initial_values =
     list.fold(genome.nodes, dict.new(), fn(acc, node) {
       let value = case node.node_type {
-        Input -> list_at(inputs, node.id) |> option.unwrap(0.0)
+        Input -> list_at_option(inputs, node.id) |> option.unwrap(0.0)
         Bias -> 1.0
         _ -> 0.0
       }
@@ -503,7 +504,7 @@ pub fn mutate_add_node(
     0 -> #(genome, population)
     len -> {
       let idx = float.round(pseudo_random(seed) *. int.to_float(len - 1))
-      case list_at_int(enabled_connections, idx) {
+      case list_at_option(enabled_connections, idx) {
         None -> #(genome, population)
         Some(conn) -> {
           // Cria novo nó hidden
@@ -603,7 +604,7 @@ pub fn mutate_add_connection(
     0 -> #(genome, population)
     len -> {
       let idx = float.round(pseudo_random(seed) *. int.to_float(len - 1))
-      case list_at_int(possible, idx) {
+      case list_at_option(possible, idx) {
         None -> #(genome, population)
         Some(#(in_id, out_id)) -> {
           let #(innovation, new_pop) = get_innovation(population, in_id, out_id)
@@ -1115,7 +1116,7 @@ fn reproduce_species(
 fn select_parent(parents: List(Genome), seed: Int) -> Genome {
   let len = list.length(parents)
   let idx = float.round(pseudo_random(seed) *. int.to_float(len - 1))
-  list_at_int(parents, idx)
+  list_at_option(parents, idx)
   |> option.unwrap(Genome(
     id: 0,
     nodes: [],
@@ -1142,17 +1143,6 @@ fn pseudo_random(seed: Int) -> Float {
   let x = int.bitwise_exclusive_or(x, int.bitwise_shift_left(x, 5))
   let x = int.absolute_value(x) % 1_000_000
   int.to_float(x) /. 1_000_000.0
-}
-
-fn list_at(lst: List(a), index: Int) -> Option(a) {
-  lst
-  |> list.drop(index)
-  |> list.first
-  |> option.from_result
-}
-
-fn list_at_int(lst: List(a), index: Int) -> Option(a) {
-  list_at(lst, index)
 }
 
 fn result_unwrap(result: Result(a, e), default: a) -> a {

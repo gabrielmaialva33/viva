@@ -25,6 +25,7 @@ import viva/infra/environments/environment.{
   type StepResult, Continuous, Discrete, EnvInfo, EnvOps, EnvSpec, Environment,
   Observation, StepResult,
 }
+import viva/utils/lists.{list_at_bool, list_at_float, list_at_int}
 import viva/utils/range.{range_inclusive}
 import viva_math/common
 
@@ -373,25 +374,6 @@ fn normalize_angle(angle: Float) -> Float {
 
 fn neg(x: Float) -> Float {
   0.0 -. x
-}
-
-fn list_at_float(lst: List(Float), idx: Int) -> Float {
-  lst |> list.drop(idx) |> list.first |> result_unwrap(0.0)
-}
-
-fn list_at_int(lst: List(Int), idx: Int) -> Int {
-  lst |> list.drop(idx) |> list.first |> result_unwrap(0)
-}
-
-fn list_at_bool(lst: List(Bool), idx: Int) -> Bool {
-  lst |> list.drop(idx) |> list.first |> result_unwrap(False)
-}
-
-fn result_unwrap(r: Result(a, e), default: a) -> a {
-  case r {
-    Ok(v) -> v
-    Error(_) -> default
-  }
 }
 
 @external(erlang, "math", "cos")

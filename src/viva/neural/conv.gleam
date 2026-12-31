@@ -14,6 +14,7 @@ import gleam/int
 import gleam/list
 import viva/neural/activation.{type ActivationType}
 import viva/neural/nx_backend.{type Backend, CUDA, Nx, Pure}
+import viva/utils/lists.{list_at}
 import viva/utils/range.{range_inclusive}
 import viva_math/scalar
 import viva_tensor/core/error
@@ -1087,10 +1088,4 @@ fn apply_activation_backward(
     }
     _ -> upstream
   }
-}
-
-fn list_at(lst: List(a), index: Int) -> Result(a, Nil) {
-  lst
-  |> list.drop(index)
-  |> list.first
 }

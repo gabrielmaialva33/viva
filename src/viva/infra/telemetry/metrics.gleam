@@ -10,6 +10,7 @@ import gleam/list
 import viva/memory/body.{type Body}
 import viva/memory/hrr
 import viva/memory/world.{type World}
+import viva/utils/lists.{list_at_or}
 import viva_tensor/tensor
 
 // =============================================================================
@@ -205,9 +206,9 @@ pub fn to_force_graph(w: World, similarity_threshold: Float) -> Json {
         #("energy", json.float(b.energy)),
         #("sleeping", json.bool(b.sleeping)),
         #("group", json.int(b.island_id)),
-        #("x", json.float(list_get(tensor.to_list(b.position), 0, 0.0))),
-        #("y", json.float(list_get(tensor.to_list(b.position), 1, 0.0))),
-        #("z", json.float(list_get(tensor.to_list(b.position), 2, 0.0))),
+        #("x", json.float(list_at_or(tensor.to_list(b.position), 0, 0.0))),
+        #("y", json.float(list_at_or(tensor.to_list(b.position), 1, 0.0))),
+        #("z", json.float(list_at_or(tensor.to_list(b.position), 2, 0.0))),
       ])
     })
 
@@ -321,13 +322,6 @@ fn safe_min(values: List(Float)) -> Float {
           False -> acc
         }
       })
-  }
-}
-
-fn list_get(l: List(Float), idx: Int, default: Float) -> Float {
-  case list.drop(l, idx) {
-    [x, ..] -> x
-    [] -> default
   }
 }
 

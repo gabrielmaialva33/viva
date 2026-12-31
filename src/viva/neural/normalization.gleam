@@ -7,6 +7,7 @@ import gleam/int
 import gleam/list
 import gleam/result
 import viva/neural/utils
+import viva/utils/lists.{list_at}
 import viva/utils/range.{range_inclusive}
 import viva_tensor/core/error
 import viva_tensor/tensor.{type Tensor, type TensorError, Tensor}
@@ -594,12 +595,6 @@ fn broadcast_to_batch(
     }
     _ -> Error(error.ShapeMismatch(expected: [num_features], got: t.shape))
   }
-}
-
-fn list_at(lst: List(a), index: Int) -> Result(a, Nil) {
-  lst
-  |> list.drop(index)
-  |> list.first
 }
 
 @external(erlang, "math", "sqrt")

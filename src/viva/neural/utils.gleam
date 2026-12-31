@@ -6,6 +6,7 @@
 import gleam/float
 import gleam/int
 import gleam/list
+import viva/utils/lists.{list_at}
 import viva/utils/range.{range_inclusive}
 import viva_tensor/core/error
 import viva_tensor/tensor.{type Tensor, type TensorError, Tensor}
@@ -355,13 +356,6 @@ fn chunk_list(items: List(a), size: Int) -> List(List(a)) {
       }
     }
   }
-}
-
-/// List access by index
-fn list_at(lst: List(a), index: Int) -> Result(a, Nil) {
-  lst
-  |> list.drop(index)
-  |> list.first
 }
 
 // =============================================================================
