@@ -53,6 +53,42 @@ jobs:
       - name: Run tests
         run: gleam test
 
+  jolt:
+    name: Jolt NIF
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Gleam
+        uses: erlef/setup-beam@v1
+        with:
+          gleam-version: ${{ env.GLEAM_VERSION }}
+          otp-version: ${{ env.OTP_VERSION }}
+          elixir-version: ${{ env.ELIXIR_VERSION }}
+          rebar3-version: "3"
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends g++ make cmake libclang-dev
+
+      - name: Test crate
+        run: cargo test --locked
+        working-directory: native/viva_jolt
+
+      - name: Build NIF
+        run: make jolt
+
+      - name: Build
+        run: gleam deps download && gleam build && make copy-nifs
+
+      # Fails if the NIF does not load; the suite alone would skip its tests.
+      - name: Run physics demo
+        run: gleam run -m viva/lifecycle/jolt_test
+
+      - name: Run tests
+        run: gleam test
+
   format:
     name: Format
     runs-on: ubuntu-latest
