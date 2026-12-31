@@ -1,7 +1,7 @@
 # VIVA Makefile - Sentient Digital Life
 # =====================================
 
-.PHONY: all build nif test clean run dev epic bench serve format check docs deps help site stop
+.PHONY: all build nif test clean run dev epic bench serve format check docs deps help site stop glands-cpu
 
 # Colors
 GREEN  := \033[0;32m
@@ -52,10 +52,22 @@ burn:
 	@cp native/viva_burn/target/release/libviva_burn.so $(PRIV)/viva_burn.so
 	@echo "$(GREEN)[BURN]$(RESET) viva_burn.so ready"
 
+## Build viva_glands Rust NIF without CUDA dependencies
+glands-cpu:
+	@echo "$(CYAN)[GLANDS]$(RESET) Compiling Rust NIF (CPU)..."
+	@cd native/viva_glands && cargo build --no-default-features --features avx2 -j 4
+	@mkdir -p $(PRIV)/native
+	@cp native/viva_glands/target/debug/libviva_glands.so $(PRIV)/native/libviva_glands.so
+	@echo "$(GREEN)[GLANDS]$(RESET) libviva_glands.so ready"
+
 ## Copy NIFs to build output
 copy-nifs:
 	@mkdir -p build/dev/erlang/viva/priv
 	@cp $(PRIV)/*.so build/dev/erlang/viva/priv/ 2>/dev/null || true
+	@if [ -d $(PRIV)/native ]; then \
+		mkdir -p build/dev/erlang/viva/priv/native; \
+		cp $(PRIV)/native/*.so build/dev/erlang/viva/priv/native/ 2>/dev/null || true; \
+	fi
 
 ## Download dependencies
 deps:

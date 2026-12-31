@@ -3,7 +3,7 @@ name = "viva_glands"
 version = "0.2.0"
 authors = ["Gabriel Maia <gabrielmaialva33@gmail.com>"]
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.91"
 description = "VIVA Glands - ULTRA Performance Neural Extraction & HRR"
 
 [lib]
@@ -14,21 +14,22 @@ crate-type = ["cdylib"]
 [[bin]]
 name = "benchmark"
 path = "src/bin/benchmark.rs"
+required-features = ["cuda"]
 
 [dependencies]
 # Erlang/Gleam NIF
-rustler = "0.37"
+rustler = "0.39"
 
 # llama.cpp bindings (GGUF quantized, way faster than Candle for inference)
-llama-cpp-2 = "0.1"
+llama-cpp-2 = "0.1.161"
 
 # GPU acceleration (CUDA)
-candle-core = { version = "0.9", features = ["cuda"] }
-cudarc = { version = "0.19", features = ["cufft"] }
+candle-core = { version = "0.11", features = ["cuda"], optional = true }
+cudarc = { version = "0.19.10", features = ["cufft"], optional = true }
 
 # SIMD operations (AVX2/AVX512)
-wide = "0.7"
-pulp = "0.21"
+wide = "1.8"
+pulp = "0.22"
 
 # FFT for HRR (SIMD optimized)
 rustfft = "6.4"
@@ -51,7 +52,7 @@ hdrhistogram = "7.5"
 
 [features]
 default = ["cuda", "avx2"]
-cuda = []
+cuda = ["dep:candle-core", "dep:cudarc"]
 avx2 = []
 avx512 = []
 

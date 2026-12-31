@@ -10,7 +10,7 @@
 
 #![allow(dead_code)]
 
-use rustler::{Env, NifStruct, ResourceArc, Term};
+use rustler::{NifStruct, ResourceArc};
 use std::sync::{Arc, Mutex};
 use std::path::Path;
 use std::num::NonZeroU32;
@@ -20,15 +20,18 @@ use llama_cpp_2::model::LlamaModel;
 use llama_cpp_2::context::params::LlamaContextParams;
 use llama_cpp_2::llama_backend::LlamaBackend;
 use llama_cpp_2::llama_batch::LlamaBatch;
-use llama_cpp_2::model::AddBos;
 
 use rayon::prelude::*;
 use rustfft::{FftPlanner, num_complex::Complex32};
 
 // GPU support via cudarc
+#[cfg(feature = "cuda")]
 use cudarc::cufft::{result as cufft, sys as cufft_sys};
+#[cfg(feature = "cuda")]
 use cudarc::driver::{result as cuda, sys as cuda_sys};
+#[cfg(feature = "cuda")]
 use cudarc::nvrtc::result as nvrtc;
+#[cfg(feature = "cuda")]
 use candle_core::{Device, Tensor};
 
 // ============================================================================
@@ -270,6 +273,10 @@ impl QuantizedProjection {
 // ============================================================================
 // GPU CONSTANTS
 // ============================================================================
+
+#[cfg(feature = "cuda")]
+mod gpu {
+use super::*;
 
 const CUFFT_FORWARD: c_int = -1;
 const CUFFT_INVERSE: c_int = 1;
@@ -557,17 +564,23 @@ impl ProjectionGPU {
             .to_vec1::<f32>().map_err(|e| format!("{:?}", e))
     }
 }
+}
+
+#[cfg(feature = "cuda")]
+use gpu::{HrrWorkspaceGPU, ProjectionGPU};
 
 // ============================================================================
 // UNIFIED BACKEND (Auto-selects GPU or CPU)
 // ============================================================================
 
 enum HrrBackend {
+    #[cfg(feature = "cuda")]
     GPU(HrrWorkspaceGPU),
     CPU(HrrWorkspace),
 }
 
 enum ProjectionBackend {
+    #[cfg(feature = "cuda")]
     GPU(ProjectionGPU),
     CPU(QuantizedProjection),
 }
@@ -588,18 +601,27 @@ struct LlmResource {
 
 struct GlandsResource {
     llm: Option<Arc<Mutex<LlmResource>>>,
+    #[cfg(feature = "cuda")]
     projection_gpu: Option<Mutex<ProjectionGPU>>,
     projection_cpu: QuantizedProjection,
+    #[cfg(feature = "cuda")]
     hrr_gpu: Option<Mutex<HrrWorkspaceGPU>>,
     hrr_cpu: Mutex<HrrWorkspace>,
     config: GlandsConfig,
     has_gpu: bool,
 }
 
+#[rustler::resource_impl]
+impl rustler::Resource for GlandsResource {}
+
 // Safety: GPU resources are protected by Mutex, CUDA operations are serialized
+#[cfg(feature = "cuda")]
 unsafe impl Send for HrrWorkspaceGPU {}
+#[cfg(feature = "cuda")]
 unsafe impl Sync for HrrWorkspaceGPU {}
+#[cfg(feature = "cuda")]
 unsafe impl Send for ProjectionGPU {}
+#[cfg(feature = "cuda")]
 unsafe impl Sync for ProjectionGPU {}
 
 #[derive(Clone)]
@@ -646,10 +668,13 @@ fn glands_init(config: NifConfig) -> Result<ResourceArc<GlandsResource>, String>
     };
 
     // Try GPU first, fallback to CPU
+    #[cfg(feature = "cuda")]
     let candle_device = Device::cuda_if_available(0).unwrap_or(Device::Cpu);
+    #[cfg(feature = "cuda")]
     let has_gpu = matches!(candle_device, Device::Cuda(_));
 
     // GPU HRR (cuFFT + custom kernel)
+    #[cfg(feature = "cuda")]
     let hrr_gpu = if has_gpu {
         match HrrWorkspaceGPU::new(cfg.hrr_dim) {
             Ok(gpu) => Some(Mutex::new(gpu)),
@@ -663,6 +688,7 @@ fn glands_init(config: NifConfig) -> Result<ResourceArc<GlandsResource>, String>
     };
 
     // GPU Projection (Candle CUDA)
+    #[cfg(feature = "cuda")]
     let projection_gpu = if has_gpu {
         match ProjectionGPU::new(cfg.llm_dim, cfg.hrr_dim, cfg.seed, &candle_device) {
             Ok(gpu) => Some(Mutex::new(gpu)),
@@ -679,12 +705,17 @@ fn glands_init(config: NifConfig) -> Result<ResourceArc<GlandsResource>, String>
     let projection_cpu = QuantizedProjection::new(cfg.llm_dim, cfg.hrr_dim, cfg.seed);
     let hrr_cpu = Mutex::new(HrrWorkspace::new(cfg.hrr_dim));
 
+    #[cfg(feature = "cuda")]
     let actual_gpu = hrr_gpu.is_some() && projection_gpu.is_some();
+    #[cfg(not(feature = "cuda"))]
+    let actual_gpu = false;
 
     Ok(ResourceArc::new(GlandsResource {
         llm: None,
+        #[cfg(feature = "cuda")]
         projection_gpu,
         projection_cpu,
+        #[cfg(feature = "cuda")]
         hrr_gpu,
         hrr_cpu,
         config: cfg,
@@ -732,10 +763,17 @@ fn glands_project(
     }
 
     // Use GPU if available, else CPU
-    if let Some(ref gpu_mutex) = resource.projection_gpu {
-        let gpu = gpu_mutex.lock().map_err(|_| "GPU lock failed")?;
-        gpu.project(&embedding)
-    } else {
+    #[cfg(feature = "cuda")]
+    {
+        if let Some(ref gpu_mutex) = resource.projection_gpu {
+            let gpu = gpu_mutex.lock().map_err(|_| "GPU lock failed")?;
+            gpu.project(&embedding)
+        } else {
+            Ok(resource.projection_cpu.project(&embedding))
+        }
+    }
+    #[cfg(not(feature = "cuda"))]
+    {
         Ok(resource.projection_cpu.project(&embedding))
     }
 }
@@ -754,10 +792,19 @@ fn glands_bind(
     }
 
     // Use GPU if available, else CPU
-    if let Some(ref gpu_mutex) = resource.hrr_gpu {
-        let gpu = gpu_mutex.lock().map_err(|_| "GPU lock failed")?;
-        gpu.bind(&a, &b)
-    } else {
+    #[cfg(feature = "cuda")]
+    {
+        if let Some(ref gpu_mutex) = resource.hrr_gpu {
+            let gpu = gpu_mutex.lock().map_err(|_| "GPU lock failed")?;
+            gpu.bind(&a, &b)
+        } else {
+            let mut workspace = resource.hrr_cpu.lock()
+                .map_err(|_| "Lock failed".to_string())?;
+            Ok(workspace.bind(&a, &b))
+        }
+    }
+    #[cfg(not(feature = "cuda"))]
+    {
         let mut workspace = resource.hrr_cpu.lock()
             .map_err(|_| "Lock failed".to_string())?;
         Ok(workspace.bind(&a, &b))
@@ -775,10 +822,19 @@ fn glands_unbind(
     }
 
     // Use GPU if available, else CPU
-    if let Some(ref gpu_mutex) = resource.hrr_gpu {
-        let gpu = gpu_mutex.lock().map_err(|_| "GPU lock failed")?;
-        gpu.unbind(&trace, &key)
-    } else {
+    #[cfg(feature = "cuda")]
+    {
+        if let Some(ref gpu_mutex) = resource.hrr_gpu {
+            let gpu = gpu_mutex.lock().map_err(|_| "GPU lock failed")?;
+            gpu.unbind(&trace, &key)
+        } else {
+            let mut workspace = resource.hrr_cpu.lock()
+                .map_err(|_| "Lock failed".to_string())?;
+            Ok(workspace.unbind(&trace, &key))
+        }
+    }
+    #[cfg(not(feature = "cuda"))]
+    {
         let mut workspace = resource.hrr_cpu.lock()
             .map_err(|_| "Lock failed".to_string())?;
         Ok(workspace.unbind(&trace, &key))
@@ -848,10 +904,16 @@ fn glands_benchmark(resource: ResourceArc<GlandsResource>, iterations: i64) -> S
     // Benchmark bind (GPU or CPU)
     let start = Instant::now();
     for _ in 0..iterations {
+        #[cfg(feature = "cuda")]
         if let Some(ref gpu_mutex) = resource.hrr_gpu {
             let gpu = gpu_mutex.lock().unwrap();
             let _ = gpu.bind(&a, &b);
         } else {
+            let mut workspace = resource.hrr_cpu.lock().unwrap();
+            let _ = workspace.bind(&a, &b);
+        }
+        #[cfg(not(feature = "cuda"))]
+        {
             let mut workspace = resource.hrr_cpu.lock().unwrap();
             let _ = workspace.bind(&a, &b);
         }
@@ -872,10 +934,15 @@ fn glands_benchmark(resource: ResourceArc<GlandsResource>, iterations: i64) -> S
 
     let start = Instant::now();
     for _ in 0..iterations {
+        #[cfg(feature = "cuda")]
         if let Some(ref gpu_mutex) = resource.projection_gpu {
             let gpu = gpu_mutex.lock().unwrap();
             let _ = gpu.project(&embedding);
         } else {
+            let _ = resource.projection_cpu.project(&embedding);
+        }
+        #[cfg(not(feature = "cuda"))]
+        {
             let _ = resource.projection_cpu.project(&embedding);
         }
     }
@@ -898,9 +965,12 @@ fn glands_check() -> String {
     #[cfg(not(target_feature = "avx2"))]
     let simd = "SSE";
 
+    #[cfg(feature = "cuda")]
     let gpu = Device::cuda_if_available(0).map_or("None", |d| {
         if matches!(d, Device::Cuda(_)) { "CUDA" } else { "None" }
     });
+    #[cfg(not(feature = "cuda"))]
+    let gpu = "None";
 
     format!("GLANDS_ULTRA_OK (SIMD: {}, GPU: {}, Threads: {})",
             simd, gpu, rayon::current_num_threads())
@@ -910,9 +980,4 @@ fn glands_check() -> String {
 // INIT
 // ============================================================================
 
-rustler::init!("Elixir.Viva.Glands.Native", load = load);
-
-fn load(env: Env, _info: Term) -> bool {
-    rustler::resource!(GlandsResource, env);
-    true
-}
+rustler::init!("Elixir.Viva.Glands.Native");
