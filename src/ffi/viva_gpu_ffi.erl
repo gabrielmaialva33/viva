@@ -11,7 +11,7 @@ cuda_available() -> false.
 exla_available() -> false.
 
 gpu_info() ->
-    {false, <<"None">>, 0, <<"N/A">>}.
+    {gpu_info, false, <<"None">>, 0, <<"N/A">>}.
 
 %% Batch operations - Return input unchanged (CPU fallback handles it)
 batch_apply_delta(Batch, _Delta) -> Batch.
