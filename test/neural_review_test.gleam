@@ -1,7 +1,9 @@
 import gleam/float
 import gleam/list
+import gleam/option
 import gleeunit/should
 import viva/neural/activation
+import viva/neural/attention
 import viva/neural/layer
 import viva/neural/network
 import viva/neural/nx_backend
@@ -148,4 +150,16 @@ pub fn gru_sequence_propagates_invalid_step_test() {
   let state = recurrent.gru_init_state(1)
   let inputs = [tensor.zeros([2]), tensor.zeros([3])]
   should.be_error(recurrent.gru_sequence(cell, inputs, state))
+}
+
+pub fn mha_rejects_indivisible_heads_test() {
+  let mha = attention.mha_new(5, 2)
+  let assert Ok(input) = tensor.matrix(1, 5, [1.0, 2.0, 3.0, 4.0, 5.0])
+  should.be_error(attention.mha_forward(mha, input, input, input, option.None))
+}
+
+pub fn mha_rejects_zero_heads_test() {
+  let mha = attention.mha_new(4, 0)
+  let input = tensor.zeros([1, 4])
+  should.be_error(attention.mha_forward(mha, input, input, input, option.None))
 }

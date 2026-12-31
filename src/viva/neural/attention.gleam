@@ -249,7 +249,10 @@ pub fn attention_backward(
 
 /// Create multi-head attention layer
 pub fn mha_new(d_model: Int, num_heads: Int) -> MultiHeadAttention {
-  let d_k = d_model / num_heads
+  let d_k = case num_heads > 0 {
+    True -> d_model / num_heads
+    False -> 0
+  }
 
   // Xavier initialization
   let limit = float_sqrt(6.0 /. int.to_float(d_model * 2))
@@ -276,8 +279,13 @@ pub fn mha_forward(
   mask: Option(Tensor),
 ) -> Result(#(Tensor, MHACache), TensorError) {
   case query.shape, key.shape, value.shape {
-    [seq_q, d_model], [seq_k, _d_model2], [_seq_k2, _d_model3]
+    [seq_q, d_model], [seq_k, d_model2], [seq_k2, d_model3]
       if d_model == layer.d_model
+      && d_model2 == layer.d_model
+      && d_model3 == layer.d_model
+      && seq_k == seq_k2
+      && layer.num_heads > 0
+      && d_model % layer.num_heads == 0
     -> {
       // 1. Project to Q, K, V
       use q_proj <- result.try(tensor.matmul(query, layer.w_query))
@@ -301,35 +309,40 @@ pub fn mha_forward(
           }
         })
 
-      // 3. Concatenate heads
-      let concat_data =
-        range_inclusive(0, seq_q - 1)
-        |> list.flat_map(fn(row) {
-          list.flat_map(head_outputs, fn(head) {
-            let head_data = tensor.to_list(head)
-            let start = row * layer.d_k
-            head_data
-            |> list.drop(start)
-            |> list.take(layer.d_k)
-          })
-        })
-      let concat = Tensor(data: concat_data, shape: [seq_q, layer.d_model])
+      case list.length(head_outputs) == layer.num_heads {
+        False -> Error(error.DimensionError("MHA head computation failed"))
+        True -> {
+          // 3. Concatenate heads
+          let concat_data =
+            range_inclusive(0, seq_q - 1)
+            |> list.flat_map(fn(row) {
+              list.flat_map(head_outputs, fn(head) {
+                let head_data = tensor.to_list(head)
+                let start = row * layer.d_k
+                head_data
+                |> list.drop(start)
+                |> list.take(layer.d_k)
+              })
+            })
+          let concat = Tensor(data: concat_data, shape: [seq_q, layer.d_model])
 
-      // 4. Output projection
-      use output <- result.try(tensor.matmul(concat, layer.w_out))
+          // 4. Output projection
+          use output <- result.try(tensor.matmul(concat, layer.w_out))
 
-      let cache =
-        MHACache(
-          query: query,
-          key: key,
-          value: value,
-          q_proj: q_proj,
-          k_proj: k_proj,
-          v_proj: v_proj,
-          concat: concat,
-        )
+          let cache =
+            MHACache(
+              query: query,
+              key: key,
+              value: value,
+              q_proj: q_proj,
+              k_proj: k_proj,
+              v_proj: v_proj,
+              concat: concat,
+            )
 
-      Ok(#(output, cache))
+          Ok(#(output, cache))
+        }
+      }
     }
     _, _, _ -> Error(error.DimensionError("MHA shape mismatch"))
   }
