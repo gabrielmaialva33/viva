@@ -78,12 +78,12 @@ Predicts missing links in the Knowledge Graph.
 
 ```mermaid
 graph TD
-    Body[BodyServer (Rust)] -->|Experience| Cortex[Liquid Cortex (Python)]
+    Body["BodyServer (Rust)"] -->|Experience| Cortex["Liquid Cortex (Python)"]
     Cortex -->|Feedback: New PAD| Body
     Cortex -->|Liquid State| Memory(Qdrant)
 
     Cortex -.->|High Salience| Workspace[Global Workspace]
-    Ultra[Ultra (Reasoning)] -.->|Inference| Workspace
+    Ultra["Ultra (Reasoning)"] -.->|Inference| Workspace
 
     Workspace -->|Broadcast Focus| Voice
     Workspace -->|Broadcast Focus| Motor

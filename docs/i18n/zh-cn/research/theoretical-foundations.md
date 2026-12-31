@@ -166,10 +166,10 @@ pub fn tick(souls: List(Soul), dt: Float) -> List(Soul) {
 flowchart LR
     subgraph LTC["🧠 液态神经元"]
         direction TB
-        X[输入 x(t)]
-        TAU[τ(t) 动态]
-        H[隐状态 h(t)]
-        Y[输出 y(t)]
+        X["输入 x(t)"]
+        TAU["τ(t) 动态"]
+        H["隐状态 h(t)"]
+        Y["输出 y(t)"]
 
         X --> TAU
         X --> H
@@ -385,7 +385,7 @@ flowchart TB
     end
 
     subgraph LNN["🧠 液态动力学"]
-        LTC[LTC神经元<br/>自适应τ(t)]
+        LTC["LTC神经元<br/>自适应τ(t)"]
     end
 
     subgraph GWT["💡 意识"]

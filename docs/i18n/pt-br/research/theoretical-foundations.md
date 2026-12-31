@@ -166,10 +166,10 @@ Neurônios com constantes de tempo **dinâmicas** que se adaptam ao input.
 flowchart LR
     subgraph LTC["🧠 LIQUID NEURON"]
         direction TB
-        X[Input x(t)]
-        TAU[τ(t) dinâmico]
-        H[Hidden h(t)]
-        Y[Output y(t)]
+        X["Input x(t)"]
+        TAU["τ(t) dinâmico"]
+        H["Hidden h(t)"]
+        Y["Output y(t)"]
 
         X --> TAU
         X --> H
@@ -385,7 +385,7 @@ flowchart TB
     end
 
     subgraph LNN["🧠 LIQUID DYNAMICS"]
-        LTC[LTC Neurons<br/>τ(t) adaptativo]
+        LTC["LTC Neurons<br/>τ(t) adaptativo"]
     end
 
     subgraph GWT["💡 CONSCIOUSNESS"]

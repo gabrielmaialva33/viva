@@ -9,7 +9,7 @@ Este documento descreve a arquitetura tecnica do VIVA em detalhes.
 - [Componentes](#componentes)
 - [Fluxo de Dados](#fluxo-de-dados)
 - [Padroes de Design](#padroes-de-design)
-- [Decisoes Arquiteturais](#decisoes-arquiteturais)
+- [Decisoes Arquiteturais](#decisoes-arquiteturais-adrs)
 
 ---
 

@@ -228,8 +228,8 @@ Mind and body are not different substances, but **different attributes** of the 
 graph TD
     subgraph God ["SINGLE SUBSTANCE (God/Nature)"]
         direction TB
-        T[Thought<br/>(attribute)]
-        E[Extension<br/>(attribute)]
+        T["Thought<br/>(attribute)"]
+        E["Extension<br/>(attribute)"]
     end
 
     T <-->|Parallelism: same thing,<br/>different expressions| E

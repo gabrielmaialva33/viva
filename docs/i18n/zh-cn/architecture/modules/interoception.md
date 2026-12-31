@@ -37,7 +37,7 @@ VIVA预测RAM/CPU使用。偏差 = 高自由能。
 ```mermaid
 flowchart TB
     subgraph Observation ["Observation (10Hz)"]
-        Proc[/proc filesystem]
+        Proc["/proc filesystem"]
         Proc --> LA[Load Average]
         Proc --> CS[Context Switches]
         Proc --> PF[Page Faults]
@@ -62,10 +62,10 @@ flowchart TB
 
     subgraph Output ["Output"]
         FE --> Feeling{Feeling State}
-        Feeling -->|FE < 0.1| Home[:homeostatic]
-        Feeling -->|0.1 <= FE < 0.3| Surp[:surprised]
-        Feeling -->|0.3 <= FE < 0.6| Alarm[:alarmed]
-        Feeling -->|FE >= 0.6| Over[:overwhelmed]
+        Feeling -->|FE < 0.1| Home[":homeostatic"]
+        Feeling -->|0.1 <= FE < 0.3| Surp[":surprised"]
+        Feeling -->|0.3 <= FE < 0.6| Alarm[":alarmed"]
+        Feeling -->|FE >= 0.6| Over[":overwhelmed"]
     end
 
     LA --> Obs
@@ -215,7 +215,7 @@ VIVA期望每100ms唤醒一次（10Hz）。偏差被感觉为时间膨胀：
 ```mermaid
 flowchart TB
     subgraph Input ["Data Sources"]
-        Proc[/proc filesystem]
+        Proc["/proc filesystem"]
         Clock[System Clock]
     end
 

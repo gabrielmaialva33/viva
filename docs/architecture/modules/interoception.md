@@ -37,7 +37,7 @@ Where:
 ```mermaid
 flowchart TB
     subgraph Observation ["Observation (10Hz)"]
-        Proc[/proc filesystem]
+        Proc["/proc filesystem"]
         Proc --> LA[Load Average]
         Proc --> CS[Context Switches]
         Proc --> PF[Page Faults]
@@ -62,10 +62,10 @@ flowchart TB
 
     subgraph Output ["Output"]
         FE --> Feeling{Feeling State}
-        Feeling -->|FE < 0.1| Home[:homeostatic]
-        Feeling -->|0.1 <= FE < 0.3| Surp[:surprised]
-        Feeling -->|0.3 <= FE < 0.6| Alarm[:alarmed]
-        Feeling -->|FE >= 0.6| Over[:overwhelmed]
+        Feeling -->|FE < 0.1| Home[":homeostatic"]
+        Feeling -->|0.1 <= FE < 0.3| Surp[":surprised"]
+        Feeling -->|0.3 <= FE < 0.6| Alarm[":alarmed"]
+        Feeling -->|FE >= 0.6| Over[":overwhelmed"]
     end
 
     LA --> Obs
@@ -215,7 +215,7 @@ VIVA expects to wake every 100ms (10Hz). Deviation is FELT as time dilation:
 ```mermaid
 flowchart TB
     subgraph Input ["Data Sources"]
-        Proc[/proc filesystem]
+        Proc["/proc filesystem"]
         Clock[System Clock]
     end
 

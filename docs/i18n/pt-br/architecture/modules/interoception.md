@@ -37,7 +37,7 @@ Onde:
 ```mermaid
 flowchart TB
     subgraph Observation ["Observacao (10Hz)"]
-        Proc[/proc filesystem]
+        Proc["/proc filesystem"]
         Proc --> LA[Load Average]
         Proc --> CS[Context Switches]
         Proc --> PF[Page Faults]
@@ -62,10 +62,10 @@ flowchart TB
 
     subgraph Output ["Saida"]
         FE --> Feeling{Estado de Sentimento}
-        Feeling -->|FE < 0.1| Home[:homeostatic]
-        Feeling -->|0.1 <= FE < 0.3| Surp[:surprised]
-        Feeling -->|0.3 <= FE < 0.6| Alarm[:alarmed]
-        Feeling -->|FE >= 0.6| Over[:overwhelmed]
+        Feeling -->|FE < 0.1| Home[":homeostatic"]
+        Feeling -->|0.1 <= FE < 0.3| Surp[":surprised"]
+        Feeling -->|0.3 <= FE < 0.6| Alarm[":alarmed"]
+        Feeling -->|FE >= 0.6| Over[":overwhelmed"]
     end
 
     LA --> Obs
@@ -215,7 +215,7 @@ VIVA espera acordar a cada 100ms (10Hz). Desvio e SENTIDO como dilatacao tempora
 ```mermaid
 flowchart TB
     subgraph Input ["Fontes de Dados"]
-        Proc[/proc filesystem]
+        Proc["/proc filesystem"]
         Clock[Relogio do Sistema]
     end
 

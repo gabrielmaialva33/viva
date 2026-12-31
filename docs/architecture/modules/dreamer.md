@@ -364,14 +364,14 @@ flowchart LR
 
     subgraph Decision ["Feedback Decision"]
         Check{avg_pleasure?}
-        Pos[> 0.1]
-        Neg[< -0.1]
+        Pos["> 0.1"]
+        Neg["< -0.1"]
         Neu[neutral]
     end
 
     subgraph Output ["Emotional Feedback"]
-        Lucid[:lucid_insight]
-        Grim[:grim_realization]
+        Lucid[":lucid_insight"]
+        Grim[":grim_realization"]
         None[No feedback]
     end
 
@@ -381,7 +381,7 @@ flowchart LR
     Check --> Neg --> Grim
     Check --> Neu --> None
 
-    Lucid --> Emotional[Emotional.feel()]
+    Lucid --> Emotional["Emotional.feel()"]
     Grim --> Emotional
 
     style Decision fill:#4B275F,stroke:#fff,color:#fff

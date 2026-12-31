@@ -78,12 +78,12 @@ Prevê links ausentes no Grafo de Conhecimento.
 
 ```mermaid
 graph TD
-    Body[BodyServer (Rust)] -->|Experiência| Cortex[Cortex Líquido (Python)]
+    Body["BodyServer (Rust)"] -->|Experiência| Cortex["Cortex Líquido (Python)"]
     Cortex -->|Feedback: Novo PAD| Body
     Cortex -->|Estado Líquido| Memory(Qdrant)
 
     Cortex -.->|Alta Saliência| Workspace[Global Workspace]
-    Ultra[Ultra (Raciocínio)] -.->|Inferência| Workspace
+    Ultra["Ultra (Raciocínio)"] -.->|Inferência| Workspace
 
     Workspace -->|Transmitir Foco| Voice
     Workspace -->|Transmitir Foco| Motor

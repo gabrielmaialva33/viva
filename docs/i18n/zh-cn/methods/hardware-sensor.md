@@ -70,7 +70,7 @@ if let Some(temp) = hw.gpu_temp {
 ```mermaid
 xychart-beta
     title "Sigmoid 响应"
-    x-axis "输入" [0%, "x₀", 100%]
+    x-axis "输入" ["0%", "x₀", "100%"]
     y-axis "响应" 0 --> 1
     line [0.0, 0.5, 1.0]
 ```

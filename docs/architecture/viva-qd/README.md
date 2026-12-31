@@ -16,7 +16,7 @@ This directory contains technical reference documentation for VIVA-QD implementa
 
 - [System Diagram](architecture.md#system-diagram)
 - [Gleam Application Layer](architecture.md#1-gleam-application-layer)
-- [Rust NIF Interface](architecture.md#31-nif-interface)
+- [Rust NIF Interface](architecture.md#31-nif-interface-nativeviva_glandssrclibrs)
 - [CUDA Compute Layer](architecture.md#4-cuda-compute-layer)
 - [Data Flow](architecture.md#data-flow)
 

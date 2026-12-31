@@ -205,8 +205,8 @@ Mente e corpo nao sao substancias diferentes, mas **atributos diferentes** da me
 graph TD
     subgraph God ["SUBSTANCIA UNICA (Deus/Natura)"]
         direction TB
-        T[Pensamento<br/>(atributo)]
-        E[Extensao<br/>(atributo)]
+        T["Pensamento<br/>(atributo)"]
+        E["Extensao<br/>(atributo)"]
     end
 
     T <-->|Paralelismo: mesma coisa,<br/>expressoes diferentes| E

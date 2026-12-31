@@ -70,7 +70,7 @@ Use funções sigmoid para criar "zonas de conforto":
 ```mermaid
 xychart-beta
     title "Resposta Sigmoid"
-    x-axis "Input" [0%, "x₀", 100%]
+    x-axis "Input" ["0%", "x₀", "100%"]
     y-axis "Resposta" 0 --> 1
     line [0.0, 0.5, 1.0]
 ```
