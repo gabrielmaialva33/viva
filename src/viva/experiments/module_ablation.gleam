@@ -616,35 +616,47 @@ fn rebirth(state: SoulState, seed: Int, modules: Modules) -> SoulState {
 /// Does a remembered life help the next one, and what does it cost when the
 /// world has changed? The first legacy is the reference of the others.
 pub fn print_lives(plan: Plan, legacies: List(Int)) -> Nil {
-  let modules = Modules(..control, place_blind: False, healing: True)
   let legacies = list.unique(legacies)
-  let arms = {
-    use swapped <- list.flat_map([False, True])
-    use legacy <- list.map(legacies)
-    #(swapped, legacy)
-  }
-  let results =
-    in_parallel(
-      range.range_inclusive(plan.first_seed, plan.first_seed + plan.seeds - 1),
-      fn(seed) {
-        let first_life =
-          list.fold(
-            range.range_inclusive(1, plan.field_seconds),
-            settlers(plan, seed, modules),
-            fn(dwellers, now) { field_second(dwellers, modules, now, plan) },
-          )
-        use #(swapped, legacy) <- list.map(arms)
-        #(
-          #(swapped, legacy),
-          Run(
-            seed,
-            modules,
-            afterlife(plan, seed, first_life, modules, legacy, swapped),
-          ),
-        )
-      },
+  in_parallel(
+    range.range_inclusive(plan.first_seed, plan.first_seed + plan.seeds - 1),
+    lives(plan, legacies, _),
+  )
+  |> list.flatten
+  |> lives_rows(legacies, _)
+  |> list.each(io.println)
+}
+
+/// Whether the second world is swapped, and how many memories were carried.
+@internal
+pub type Arm =
+  #(Bool, Int)
+
+fn arms(legacies: List(Int)) -> List(Arm) {
+  use swapped <- list.flat_map([False, True])
+  use legacy <- list.map(legacies)
+  #(swapped, legacy)
+}
+
+/// One seed: a first life, then a second one in every arm.
+@internal
+pub fn lives(plan: Plan, legacies: List(Int), seed: Int) -> List(#(Arm, Run)) {
+  let first_life =
+    list.fold(
+      range.range_inclusive(1, plan.field_seconds),
+      settlers(plan, seed, healed),
+      fn(dwellers, now) { field_second(dwellers, healed, now, plan) },
     )
-    |> list.flatten
+  use #(swapped, legacy) <- list.map(arms(legacies))
+  let metrics = afterlife(plan, seed, first_life, healed, legacy, swapped)
+  #(#(swapped, legacy), Run(seed, healed, metrics))
+}
+
+/// The whole CSV of the lives experiment.
+@internal
+pub fn lives_rows(
+  legacies: List(Int),
+  results: List(#(Arm, Run)),
+) -> List(String) {
   let runs_of = fn(arm) {
     list.filter_map(results, fn(r) {
       case r.0 == arm {
@@ -653,22 +665,26 @@ pub fn print_lives(plan: Plan, legacies: List(Int)) -> Nil {
       }
     })
   }
-  io.println("world,legacy,metric,mean,standard_error")
-  use #(swapped, legacy) <- list.each(arms)
-  let world = case swapped {
-    True -> "swapped"
-    False -> "same"
+  let rows = {
+    use #(swapped, legacy) <- list.flat_map(arms(legacies))
+    let world = case swapped {
+      True -> "swapped"
+      False -> "same"
+    }
+    let own = runs_of(#(swapped, legacy))
+    let name = int.to_string(legacy)
+    let means =
+      list.map(summary(own), fn(m) { row([world, name, m.0], m.1, m.2) })
+    let gains = case legacies {
+      [reference, ..] if reference != legacy ->
+        list.map(paired(own, runs_of(#(swapped, reference))), fn(m) {
+          row([world, name <> "-" <> int.to_string(reference), m.0], m.1, m.2)
+        })
+      _ -> []
+    }
+    list.append(means, gains)
   }
-  let own = runs_of(#(swapped, legacy))
-  let name = int.to_string(legacy)
-  list.each(summary(own), fn(m) { row([world, name, m.0], m.1, m.2) })
-  case legacies {
-    [reference, ..] if reference != legacy ->
-      list.each(paired(own, runs_of(#(swapped, reference))), fn(m) {
-        row([world, name <> "-" <> int.to_string(reference), m.0], m.1, m.2)
-      })
-    _ -> Nil
-  }
+  ["world,legacy,metric,mean,standard_error", ..rows]
 }
 
 // =============================================================================
@@ -719,7 +735,8 @@ fn trauma(seed: Int, modules: Modules) -> List(#(String, Float)) {
 }
 
 /// Per second after the blow: pleasure of the first soul and of the others.
-fn trauma_trace(
+@internal
+pub fn trauma_trace(
   seed: Int,
   modules: Modules,
   hurt: Bool,
@@ -774,17 +791,25 @@ pub fn run(plan: Plan) -> List(Run) {
 }
 
 fn run_conditions(plan: Plan, tested: List(Modules)) -> List(Run) {
-  // A fixed order: `effects` adds floats in the order of the runs.
+  use #(seed, modules) <- in_parallel(jobs(plan, tested))
+  measure(plan, seed, modules)
+}
+
+/// Every seed under every condition, in the order `effects` adds them.
+@internal
+pub fn jobs(plan: Plan, tested: List(Modules)) -> List(#(Int, Modules)) {
   let tested =
     list.sort(tested, fn(a, b) { string.compare(label(a), label(b)) })
-  let jobs = {
-    use seed <- list.flat_map(range.range_inclusive(
-      plan.first_seed,
-      plan.first_seed + plan.seeds - 1,
-    ))
-    list.map(tested, fn(modules) { #(seed, modules) })
-  }
-  use #(seed, modules) <- in_parallel(jobs)
+  use seed <- list.flat_map(range.range_inclusive(
+    plan.first_seed,
+    plan.first_seed + plan.seeds - 1,
+  ))
+  list.map(tested, fn(modules) { #(seed, modules) })
+}
+
+/// One seed under one condition: both protocols.
+@internal
+pub fn measure(plan: Plan, seed: Int, modules: Modules) -> Run {
   Run(
     seed,
     modules,
@@ -890,32 +915,65 @@ fn paired(
 /// Does healing find places that became safe without trusting dangerous ones?
 /// Four worlds: danger that stays or ends, frequent or rare.
 pub fn print_healing(plan: Plan) -> Nil {
-  let whole = Modules(..control, place_blind: False)
-  let healed = Modules(..whole, healing: True)
   io.println("world,condition,metric,mean,standard_error")
-  use danger_ends <- list.each([False, True])
-  use harm_chance <- list.each([0.05, 0.01])
-  let world =
-    case danger_ends {
-      True -> "ends"
-      False -> "stays"
-    }
-    <> "@"
-    <> float.to_string(harm_chance)
-  let runs =
-    run_conditions(
-      Plan(..plan, danger_ends: danger_ends, harm_chance: harm_chance),
-      [whole, healed, control],
-    )
-  list.each([whole, healed, control], fn(modules) {
+  use world <- list.each(healing_worlds(plan))
+  let runs = run_conditions(world.1, healing_conditions)
+  list.each(healing_rows(world.0, runs), io.println)
+}
+
+const whole =
+  Modules(
+    memory: True,
+    body: True,
+    resonance: True,
+    cusp: True,
+    place_blind: False,
+    healing: False,
+  )
+
+const healed =
+  Modules(
+    memory: True,
+    body: True,
+    resonance: True,
+    cusp: True,
+    place_blind: False,
+    healing: True,
+  )
+
+/// Without healing, with healing, and unable to tell places apart.
+@internal
+pub const healing_conditions = [whole, healed, control]
+
+/// The four worlds by name, in the order of the report.
+@internal
+pub fn healing_worlds(plan: Plan) -> List(#(String, Plan)) {
+  use danger_ends <- list.flat_map([False, True])
+  use harm_chance <- list.map([0.05, 0.01])
+  let name = case danger_ends {
+    True -> "ends"
+    False -> "stays"
+  }
+  #(
+    name <> "@" <> float.to_string(harm_chance),
+    Plan(..plan, danger_ends: danger_ends, harm_chance: harm_chance),
+  )
+}
+
+/// The CSV lines of one world.
+@internal
+pub fn healing_rows(world: String, runs: List(Run)) -> List(String) {
+  let conditions = {
+    use modules <- list.flat_map(healing_conditions)
     let own = list.filter(runs, fn(r) { r.modules == modules })
-    list.each(summary(own), fn(m) {
-      row([world, label(modules), m.0], m.1, m.2)
-    })
-  })
-  list.each(compare(runs, "healing-today", healed, whole), fn(e) {
+    use m <- list.map(summary(own))
+    row([world, label(modules), m.0], m.1, m.2)
+  }
+  let effects = {
+    use e <- list.map(compare(runs, "healing-today", healed, whole))
     row([world, e.factors, e.metric], e.mean, e.error)
-  })
+  }
+  list.append(conditions, effects)
 }
 
 fn summary(runs: List(Run)) -> List(#(String, Float, Float)) {
@@ -929,24 +987,34 @@ fn summary(runs: List(Run)) -> List(#(String, Float, Float)) {
 
 /// Print condition means, then effects with their standard errors.
 pub fn print(plan: Plan) -> Nil {
-  let runs = run(plan)
-  io.println("condition,metric,mean,standard_error")
-  list.each(list.append(conditions(), [control]), fn(modules) {
-    let own = list.filter(runs, fn(r) { r.modules == modules })
-    list.each(summary(own), fn(m) { row([label(modules), m.0], m.1, m.2) })
-  })
-  io.println("effect,metric,mean,standard_error")
-  list.each(list.append(effects(runs), place_knowledge(runs)), fn(e) {
-    row([e.factors, e.metric], e.mean, e.error)
-  })
+  list.each(module_rows(run(plan)), io.println)
 }
 
-fn row(names: List(String), mean: Float, error: Float) -> Nil {
-  io.println(
-    string.join(names, ",")
-    <> ","
-    <> float.to_string(float.to_precision(mean, 5))
-    <> ","
-    <> float.to_string(float.to_precision(error, 5)),
-  )
+/// The whole CSV of the factorial.
+@internal
+pub fn module_rows(runs: List(Run)) -> List(String) {
+  let means = {
+    use modules <- list.flat_map(list.append(conditions(), [control]))
+    let own = list.filter(runs, fn(r) { r.modules == modules })
+    use m <- list.map(summary(own))
+    row([label(modules), m.0], m.1, m.2)
+  }
+  let effects = {
+    use e <- list.map(list.append(effects(runs), place_knowledge(runs)))
+    row([e.factors, e.metric], e.mean, e.error)
+  }
+  list.flatten([
+    ["condition,metric,mean,standard_error"],
+    means,
+    ["effect,metric,mean,standard_error"],
+    effects,
+  ])
+}
+
+fn row(names: List(String), mean: Float, error: Float) -> String {
+  string.join(names, ",")
+  <> ","
+  <> float.to_string(float.to_precision(mean, 5))
+  <> ","
+  <> float.to_string(float.to_precision(error, 5))
 }
