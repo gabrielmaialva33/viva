@@ -155,49 +155,17 @@ fn handle_message(state: State, msg: Message) -> actor.Next(State, Message) {
       actor.continue(State(..state, subscribers: [sub, ..state.subscribers]))
     }
 
-    SerialData(line) -> {
-      case parse_sensation(line) {
-        Some(sensation) -> {
-          // Notify subscribers
-          list.each(state.subscribers, fn(sub) { process.send(sub, sensation) })
-          actor.continue(State(..state, last_sensation: Some(sensation)))
-        }
-        None -> actor.continue(state)
-      }
-    }
+    SerialData(line) -> actor.continue(record_sensation(state, line))
 
-    PollSerial -> {
-      // Read line from serial (non-blocking with short timeout)
+    PollSerial ->
       case state.serial, state.self_subject {
         Some(ser), Some(self) -> {
-          case serial.read_line(ser, 100) {
-            Some(line) -> {
-              // Got data, process it
-              case parse_sensation(line) {
-                Some(sensation) -> {
-                  // Notify subscribers
-                  list.each(state.subscribers, fn(sub) {
-                    process.send(sub, sensation)
-                  })
-                  // Schedule next poll
-                  let _ = process.send_after(self, 50, PollSerial)
-                  actor.continue(
-                    State(..state, last_sensation: Some(sensation)),
-                  )
-                }
-                None -> {
-                  // Invalid data, keep polling
-                  let _ = process.send_after(self, 50, PollSerial)
-                  actor.continue(state)
-                }
-              }
-            }
-            None -> {
-              // No data, keep polling
-              let _ = process.send_after(self, 50, PollSerial)
-              actor.continue(state)
-            }
+          let next = case serial.read_line(ser, 100) {
+            Some(line) -> record_sensation(state, line)
+            None -> state
           }
+          let _ = process.send_after(self, 50, PollSerial)
+          actor.continue(next)
         }
         _, _ -> actor.continue(state)
       }
@@ -239,6 +207,16 @@ fn handle_message(state: State, msg: Message) -> actor.Next(State, Message) {
       }
       actor.stop()
     }
+  }
+}
+
+fn record_sensation(state: State, line: String) -> State {
+  case parse_sensation(line) {
+    Some(sensation) -> {
+      list.each(state.subscribers, fn(sub) { process.send(sub, sensation) })
+      State(..state, last_sensation: Some(sensation))
+    }
+    None -> state
   }
 }
 

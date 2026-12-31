@@ -1,5 +1,6 @@
 -module(hardware_test_ffi).
 -export([with_serial_peer/1, exchange/2]).
+-export([serial_target/1, with_poll_trace/2, next_poll_event/0]).
 
 with_serial_peer(Test) ->
     Python = os:find_executable("python3"),
@@ -15,6 +16,36 @@ with_serial_peer(Test) ->
 exchange(Peer, Command) ->
     true = erlang:port_command(Peer, Command),
     response(Peer).
+
+serial_target(Device) ->
+    {ok, Target} = file:read_link(Device),
+    list_to_binary(Target).
+
+with_poll_trace(Pid, Test) ->
+    {module, viva_serial_ffi} = code:ensure_loaded(viva_serial_ffi),
+    Session = trace:session_create(body_polling, self(), []),
+    try
+        1 = trace:function(Session, {viva_serial_ffi, read_line_port, 2},
+                           [{'_', [], [{return_trace}]}], [global]),
+        1 = trace:function(Session, {'gleam@erlang@process', send_after, 3},
+                           [{['_', '_', poll_serial], [], []}], [global]),
+        1 = trace:process(Session, Pid, true, [call]),
+        Test()
+    after
+        trace:session_destroy(Session)
+    end.
+
+next_poll_event() ->
+    receive
+        {trace, _, call, {viva_serial_ffi, read_line_port, [_, Timeout]}} ->
+            {read_started, Timeout};
+        {trace, _, return_from, {viva_serial_ffi, read_line_port, 2}, Line} ->
+            {read_finished, Line};
+        {trace, _, call, {'gleam@erlang@process', send_after, [_, Delay, poll_serial]}} ->
+            {scheduled, Delay}
+    after 4000 ->
+        error(body_poll_trace_timeout)
+    end.
 
 response(Peer) ->
     receive

@@ -4,7 +4,9 @@
 
 import gleam/bit_array
 import gleam/erlang/process
+import gleam/option.{type Option, None, Some}
 import gleeunit/should
+import viva/infra/hardware/body
 import viva/infra/hardware/cobs
 import viva/infra/hardware/crc8
 import viva/infra/hardware/packet
@@ -212,6 +214,57 @@ pub fn serial_port_transmits_receives_and_reconnects_test() {
     shutdown_manager(manager)
   })
 }
+
+pub fn body_schedules_one_poll_after_each_read_test() {
+  with_serial_peer(fn(peer, device) {
+    let assert Ok(controller) = body.start(serial_target(device))
+    let assert Ok(pid) = process.subject_owner(controller)
+    let sensations = process.new_subject()
+    body.subscribe(controller, sensations)
+
+    with_poll_trace(pid, fn() {
+      next_poll_event() |> should.equal(Scheduled(100))
+      next_poll_event() |> should.equal(ReadStarted(100))
+
+      let valid = "S,123,456,1"
+      let sensation = body.Sensation(light: 123, noise: 456, touch: True)
+      exchange(peer, <<2, valid:utf8, 10>>) |> should.equal(<<>>)
+      assert_single_follow_up(Some(valid))
+      process.receive(sensations, 1000) |> should.equal(Ok(sensation))
+
+      let invalid = "S,invalid,456,1"
+      exchange(peer, <<2, invalid:utf8, 10>>) |> should.equal(<<>>)
+      assert_single_follow_up(Some(invalid))
+
+      exchange(peer, <<3>>) |> should.equal(<<>>)
+      assert_single_follow_up(None)
+      body.get_sensation(controller) |> should.equal(Some(sensation))
+      process.receive(sensations, 0) |> should.equal(Error(Nil))
+    })
+    process.send(controller, body.Shutdown)
+  })
+}
+
+fn assert_single_follow_up(line: Option(String)) {
+  next_poll_event() |> should.equal(ReadFinished(line))
+  next_poll_event() |> should.equal(Scheduled(50))
+  next_poll_event() |> should.equal(ReadStarted(100))
+}
+
+type PollEvent {
+  Scheduled(Int)
+  ReadStarted(Int)
+  ReadFinished(Option(String))
+}
+
+@external(erlang, "hardware_test_ffi", "serial_target")
+fn serial_target(device: String) -> String
+
+@external(erlang, "hardware_test_ffi", "with_poll_trace")
+fn with_poll_trace(pid: process.Pid, run: fn() -> Nil) -> Nil
+
+@external(erlang, "hardware_test_ffi", "next_poll_event")
+fn next_poll_event() -> PollEvent
 
 fn await_reconnect(
   manager: process.Subject(port_manager.Message),
