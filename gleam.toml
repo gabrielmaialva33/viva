@@ -7,8 +7,7 @@ gleam = ">= 1.14.0"
 target = "erlang"
 
 [dependencies]
-# stdlib pinado < 0.71: viva_aion/viva_glyph publicados usam list.range (removido no 0.71)
-gleam_stdlib = ">= 0.34.0 and < 0.71.0"
+gleam_stdlib = ">= 1.0.0 and < 2.0.0"
 gleam_otp = ">= 0.14.0 and < 2.0.0"
 gleam_erlang = ">= 1.0.0 and < 2.0.0"
 simplifile = ">= 2.0.0 and < 3.0.0"
@@ -17,8 +16,8 @@ gleam_json = ">= 3.0.0 and < 4.0.0"
 # VIVA ecosystem - DNA of Consciousness
 viva_math = ">= 1.2.0 and < 2.0.0"
 viva_emotion = ">= 1.1.0 and < 2.0.0"
-viva_aion = ">= 1.0.0 and < 2.0.0"
-viva_glyph = ">= 1.0.0 and < 2.0.0"
+viva_aion = ">= 1.0.101 and < 2.0.0"
+viva_glyph = ">= 1.0.102 and < 2.0.0"
 viva_tensor = ">= 2.2.0 and < 3.0.0"
 viva_telemetry = ">= 1.0.1 and < 2.0.0"
 
