@@ -130,7 +130,7 @@ const lack = () => lacking(view).map((need) => fill(words.short, { need: words.n
 function cause() {
   // Stress falls slowly, so it can end her after every need is back above 30%.
   const told = view.cause === "body" && lacking(view).length === 0 ? "body_late" : view.cause;
-  const last_blow = view.cause === "body" && view.event === "hurt" && text.died.blow;
+  const last_blow = view.cause === "body" && game.diary.at(-1)?.kind === "storm" && text.died.blow; // a blow by hand adds no stress
   return join(fill(text.died[told], {
     pleasure: `−${decimal(Math.ceil(-view.pleasure * 1000) / 1000, 3)}`,
     stress: decimal(Math.ceil(view.stress * 1000) / 10, 1),
@@ -271,7 +271,7 @@ function write(now, at_once = stale) {
     if (view.dead) {
       put("cause", cause());
       list("last", game.diary.slice(-3).reverse());
-      $("lapsed").hidden = game.page.note !== "died";
+      $("lapsed").hidden = game.page.note !== "died" || game.page.marked;
       $("death").hidden = false;
       if (held) $("rebirth").focus({ preventScroll: true });
     }
