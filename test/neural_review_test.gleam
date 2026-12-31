@@ -182,3 +182,27 @@ pub fn group_norm_rejects_indivisible_groups_test() {
   let assert Ok(input) = tensor.matrix(1, 5, [1.0, 2.0, 3.0, 4.0, 5.0])
   should.be_error(normalization.group_norm_forward(layer, input))
 }
+
+pub fn momentum_training_applies_l2_regularization_test() {
+  let assert Ok(net) = network.new([2, 1], activation.Linear, activation.Linear)
+  let input = tensor.from_list([0.5, -0.25])
+  let target = tensor.from_list([1.0])
+  let config =
+    train.TrainConfig(
+      ..train.default_config(),
+      learning_rate: 0.1,
+      momentum: 0.0,
+      l2_lambda: 0.5,
+      loss: train.MSE,
+    )
+  let assert Ok(#(sgd, _)) = train.train_step(net, input, target, config)
+  let assert Ok(#(momentum, _, _)) =
+    train.train_step_momentum(
+      net,
+      network.init_momentum(net),
+      input,
+      target,
+      config,
+    )
+  should.equal(momentum, sgd)
+}

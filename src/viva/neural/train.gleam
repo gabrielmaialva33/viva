@@ -292,6 +292,10 @@ pub fn train_step_momentum(
     True -> clip_gradients(gradients, config.gradient_clip)
     False -> gradients
   }
+  let gradients = case config.l2_lambda >. 0.0 {
+    True -> add_l2_gradients(net, gradients, config.l2_lambda)
+    False -> gradients
+  }
 
   // Update with momentum
   use #(updated_net, new_momentum) <- result.try(network.update_momentum(
