@@ -72,7 +72,12 @@ const reach = (page) => page.evaluate(() => {
     const { left, top, right, bottom, width, height } = button.getBoundingClientRect();
     const name = button.id || JSON.stringify(button.dataset);
     if (top < 0 || left < 0 || bottom > innerHeight + 0.5 || right > innerWidth + 0.5) wrong.push(`${name} is off the screen`);
-    else if (!button.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2))) wrong.push(`${name} is covered`);
+    else {
+      // Its middle and its four corners.
+      const spots = [[(left + right) / 2, (top + bottom) / 2], ...[left + 3, right - 3].flatMap((x) => [[x, top + 3], [x, bottom - 3]])];
+      if (!spots.every(([x, y]) => button.contains(document.elementFromPoint(x, y)))) wrong.push(`${name} is covered`);
+    }
+    if (button.scrollWidth > button.clientWidth + 1) wrong.push(`${name} is too narrow for its words`);
     if (Math.min(width, height) < 43.5) wrong.push(`${name} is ${width} x ${height}`);
   }
   const ground = document.querySelector("#world").getBoundingClientRect();
@@ -92,9 +97,10 @@ async function visit(path, width, height, play) {
   await page.run(300);
   const first = await places(page);
   assert(Object.keys(first).length > 9);
-  const tall = play || height >= (width > 720 ? 700 : 800);
+  const tall = play || height >= (width > 720 ? 700 : 640);
   const look = async (name, ...decisions) => {
     await page.run(300);
+    if (pictures) await page.screenshot({ path: join(pictures, `${path.replace("/", "") || "en"}-${width}x${height}${play ? "-play" : ""}-${name}.png`) });
     const now = await places(page);
     for (const [id, place] of Object.entries(now)) {
       const moved = first[id] && place.map((x, i) => x - first[id][i]);
@@ -103,7 +109,6 @@ async function visit(path, width, height, play) {
     assert.equal(await wide(page), 0, `${at}, ${name}: wider than the screen`);
     if (tall) for (const id of decisions) assert(await bottom(page, id) <= height, `${at}, ${name}: ${id} ends at ${await bottom(page, id)}`);
     if (play) assert.deepEqual(await reach(page), [], `${at}, ${name}`);
-    if (pictures) await page.screenshot({ path: join(pictures, `${path.replace("/", "") || "en"}-${width}x${height}${play ? "-play" : ""}-${name}.png`) });
   };
   await look("1-waiting", "#feed", "#mode");
   await page.press('[data-place="3"]');
@@ -345,7 +350,7 @@ async function answers(width, height) {
 
 const sizes = [[320, 568], [390, 844], [390, 853], [768, 1024], [1024, 768], [1440, 853], [1440, 900]];
 const visits = sizes.flatMap(([width, height]) => [false, true].map((play) => ["pt-br/", width, height, play]));
-visits.push(...["pt-br/", "", "zh-cn/"].flatMap((lang) => [[lang, 844, 390, true], ...(lang === "pt-br/" ? [] : [[lang, 320, 568, true]])]), ["", 390, 844, false], ["zh-cn/", 390, 844, false], ["", 1440, 900, true], ["pt-br/", 360, 740, true]);
+visits.push(["pt-br/", 360, 640, false], ["pt-br/", 360, 640, true], ["", 568, 320, true], ["pt-br/", 568, 320, true], ["zh-cn/", 667, 375, true], ["pt-br/", 820, 1180, true], ["pt-br/", 1180, 820, true], ...["pt-br/", "", "zh-cn/"].flatMap((lang) => [[lang, 844, 390, true], ...(lang === "pt-br/" ? [] : [[lang, 320, 568, true]])]), ["", 390, 844, false], ["zh-cn/", 390, 844, false], ["", 1440, 900, true], ["pt-br/", 360, 740, true]);
 try {
   // The clock first, with nothing else running.
   for (const [width, height] of [[390, 844], [1440, 900]]) {
