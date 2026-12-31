@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `gleam run -- healing`: does she tell places that became safe from dangerous ones? Results in `experiments/healing/report.md`.
 - Rebirth keeps the past. The 32 strongest memories, at their real age, and the learned safety of each place pass to the next life. `VivaConfig.legacy: 0` starts every life empty, as before.
 - `gleam run -- lives`: does a remembered life help the next one? Results in `experiments/rebirth/report.md`.
+- `gleam run -- inheritance`: which part of an inherited past helps? Five arms (nothing, her own past, another soul's, her own with the places shuffled, places without memories) from the same first life and the same draws, through bardo and Creator. `--margin` tests her own past against another soul's for equivalence. No confirmatory run yet.
 - New public site. A soul lives on the home page: `soul.advance` compiled to JavaScript, in a small world where she can be fed, hurt and moved. English, Portuguese and Chinese. The docs reader has a searchable index and marks docs written for the old Elixir version.
 - `soul.advance` compiles to JavaScript and gives the same numbers as on Erlang, noise included.
 - Living figures. The three experiment reports show the souls they are about, and a button repeats the whole experiment in the visitor's browser and compares it with the published CSV.

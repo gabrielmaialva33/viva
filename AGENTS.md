@@ -52,7 +52,7 @@ gleam run                   # default simulation: --ticks 20 --hz 10
 gleam run -- start          # start supervisor
 gleam run -- spawn | kill <id> | list
 gleam run -- stats | bench | version
-gleam run -- modules | healing | lives      # experiments (src/viva/experiments/)
+gleam run -- modules | healing | lives | inheritance   # experiments (src/viva/experiments/)
 
 # Manual programs in test/ (gleam test does not run them)
 gleam run -m test_distill_ollama            # distillation math on random vectors; needs no model
@@ -149,7 +149,8 @@ src/viva/memory/      memory, HRR, imprint, narrative(+attention), world, body, 
 src/viva/neural/      HRR nets, NEAT/HoloNEAT, CMA-ES, named tensors, glands, llm, nx backend
 src/viva/lifecycle/   bardo, breath, burn, jolt, creator
 src/viva/embodied/    senses, percept, awareness, embodiment (core pipeline only)
-src/viva/experiments/ measurement protocols behind experiments/<name>/ (module_ablation: modules, healing, lives)
+src/viva/experiments/ measurement protocols behind experiments/<name>/ (module_ablation: modules, healing, lives;
+                      inheritance: arms of an inherited past; equivalence: paired TOST)
 src/viva/infra/       supervisor, cli, gpu, serial, hardware, telemetry, benchmarks + environments, ablation (parity check)
 src/viva/utils/       helpers (e.g. range)
 src/ffi/              Erlang FFI + NIF stubs: Elixir.Viva.{Burn,Glands,Jolt,Llm}.Native.erl,
@@ -204,7 +205,7 @@ site/                 public site (GitHub Pages); build.sh assembles it. home.ht
 - Version `1.0.101` (VIVA `X.Y.NNN` scheme). Deps: `viva_tensor` 2.2.x,
   `viva_math` 1.2.x, `viva_telemetry` 1.0.x, `viva_emotion` 1.1.x,
   `viva_aion` 1.0.x, `viva_glyph` 1.0.x, `mist` 6.x, `glint` 1.x.
-- Tests: 822 (2026-12-31, Gleam 1.20.0 / OTP 28). `test/nif_guard.gleam` skips the ones that need
+- Tests: 838 (2026-12-31, Gleam 1.20.0 / OTP 28). `test/nif_guard.gleam` skips the ones that need
   `viva_burn.so`/`viva_llm.so`/`libviva_jolt.so`. Soul-pool throughput reported by the maintainer: 3.14M soul-ticks/sec.
 - Cleanup in progress: `arduino/`, legacy UI simulator, `scripts/`, `src/site/`
   deleted; game-specific modules in `src/viva/embodied/` removed.
@@ -227,3 +228,6 @@ site/                 public site (GitHub Pages); build.sh assembles it. home.ht
 - Rebirth: `soul.heir` builds the next life's config (nature, `legacy` strongest memories, learned places); a new
   per-soul switch must be copied there. Only `memory.own` memories reach the Creator. `gleam run -- lives` measures
   it; see `experiments/rebirth/report.md`.
+- Inheritance controls: `gleam run -- inheritance` compares five pasts (`empty`, `own`, `other`, `shuffled`, `places`)
+  from one first life, through bardo and Creator. There is no confirmatory run yet. `--margin` tests `other` against
+  `own` for equivalence: preregister it, the seeds and the world first. `--per-seed` prints raw values.

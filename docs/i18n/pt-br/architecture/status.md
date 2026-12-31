@@ -18,7 +18,7 @@ O que existe na VIVA hoje, conferido com o código em 2026-12-31 (versão 1.0.10
 | Corpo simulado | `viva/embodied/embodiment` | Come e dorme sozinha |
 | Memória que muda o humor | `viva/memory/memory` | Até 512 memórias |
 | Cura | `viva/memory/safety` | [Medida](../experiments/healing/report.md) |
-| Renascimento com herança | `viva/lifecycle`, `soul.heir` | [Medido](../experiments/rebirth/report.md) |
+| Renascimento com herança | `viva/lifecycle`, `soul.heir` | [Medido](../experiments/rebirth/report.md). Controles sobre de quem é o passado: `gleam run -- inheritance`, ainda sem rodada confirmatória |
 | Ressonância entre almas | `viva/soul/resonance` | Nenhum efeito no comportamento foi [encontrado](../experiments/module-ablation/report.md) |
 | Narrativa, imprinting, modelo de si mesma, vida interior | `viva/memory`, `viva/soul` | Ficam registrados, mas não mudam o humor dela |
 | Interocepção | `viva/soul/interoception` | Só no Linux |
