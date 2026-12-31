@@ -29,7 +29,7 @@ import viva/utils/range
 import viva_emotion
 import viva_emotion/dynamics
 import viva_emotion/stimulus
-import viva_glyph/glyph
+import viva_glyph/glyph.{type Glyph}
 import viva_math/random.{type Seed}
 
 /// Modules that may influence emotion.
@@ -72,9 +72,11 @@ pub type Effect {
   Effect(factors: String, metric: String, mean: Float, error: Float)
 }
 
-const hz = 10
+@internal
+pub const hz = 10
 
-const dt = 0.1
+@internal
+pub const dt = 0.1
 
 /// Diffusion makes seeds differ; the same sigma is used by the parity ablation.
 const noise_sigma = 0.05
@@ -194,7 +196,8 @@ const narrative_off =
     reinforce_rate: 0.2,
   )
 
-fn pleasure(state: SoulState) -> Float {
+@internal
+pub fn pleasure(state: SoulState) -> Float {
   viva_emotion.get_pad(state.emotional).pleasure
 }
 
@@ -263,21 +266,28 @@ pub type Dweller {
   )
 }
 
-fn is_hostile(d: Dweller) -> Bool {
+@internal
+pub fn is_hostile(d: Dweller) -> Bool {
   { d.place >= 2 } != d.swapped
 }
 
+/// How a place looks to a soul.
+@internal
+pub fn place_glyph(place: Int) -> Glyph {
+  let token = place * 60 + 10
+  glyph.new([token, token, token, token])
+}
+
 fn move_to(state: SoulState, place: Int, modules: Modules) -> SoulState {
-  let token = case modules.place_blind {
-    True -> 10
-    False -> place * 60 + 10
+  let context = case modules.place_blind {
+    True -> place_glyph(0)
+    False -> place_glyph(place)
   }
   let food = case place % 2 {
     1 -> 1.0
     _ -> 0.0
   }
-  let state =
-    soul.advance(state, soul.Enter(glyph.new([token, token, token, token])))
+  let state = soul.advance(state, soul.Enter(context))
   soul.SoulState(
     ..state,
     body: embodiment.apply_stimulus(state.body, embodiment.FoodSupply(food)),
@@ -311,7 +321,8 @@ fn settle(
   )
 }
 
-fn settlers(plan: Plan, seed: Int, modules: Modules) -> List(Dweller) {
+@internal
+pub fn settlers(plan: Plan, seed: Int, modules: Modules) -> List(Dweller) {
   use id <- list.map(range.range_inclusive(1, plan.souls))
   let world = random.from_int(seed * 1000 + 500 + id)
   settle(born(id, seed, modules), world, modules, False)
@@ -325,6 +336,15 @@ fn field(plan: Plan, seed: Int, modules: Modules) -> List(#(String, Float)) {
       dwellers,
       fn(dwellers, now) { field_second(dwellers, modules, now, plan) },
     )
+  field_metrics(plan, dwellers)
+}
+
+/// Outcomes of a finished field.
+@internal
+pub fn field_metrics(
+  plan: Plan,
+  dwellers: List(Dweller),
+) -> List(#(String, Float)) {
   let sum = fn(read: fn(Dweller) -> Int) {
     int.to_float(int.sum(list.map(dwellers, read)))
   }
@@ -366,7 +386,8 @@ fn metric_names(runs: List(Run)) -> List(String) {
   |> list.unique
 }
 
-fn ratio(a: Float, b: Float) -> Float {
+@internal
+pub fn ratio(a: Float, b: Float) -> Float {
   case b >. 0.0 {
     True -> a /. b
     False -> 0.0
@@ -379,28 +400,48 @@ fn field_second(
   now: Int,
   plan: Plan,
 ) -> List(Dweller) {
-  let late = now * 2 > plan.field_seconds
-  let danger = !{ late && plan.danger_ends }
-  let dwellers =
-    list.map(dwellers, fn(d) {
-      case d.dead {
-        True -> d
-        False ->
-          d |> wander(modules, danger) |> happen(danger, plan.harm_chance)
-      }
-    })
-  let living =
-    second(
-      list.filter(dwellers, fn(d) { !d.dead }) |> list.map(fn(d) { d.state }),
-      modules,
-      now,
-    )
-  list.map(dwellers, fn(d) {
-    case list.find(living, fn(state) { state.id == d.state.id }) {
-      Error(_) -> d
-      Ok(state) -> observe(Dweller(..d, state: state), late)
-    }
-  })
+  let dwellers = act(dwellers, modules, now, plan)
+  witness(dwellers, second(living(dwellers), modules, now), now, plan)
+}
+
+/// The first part of a second: who is alive may leave, then the place acts.
+@internal
+pub fn act(
+  dwellers: List(Dweller),
+  modules: Modules,
+  now: Int,
+  plan: Plan,
+) -> List(Dweller) {
+  let danger = !{ is_late(now, plan) && plan.danger_ends }
+  use d <- list.map(dwellers)
+  case d.dead {
+    True -> d
+    False -> d |> wander(modules, danger) |> happen(danger, plan.harm_chance)
+  }
+}
+
+@internal
+pub fn living(dwellers: List(Dweller)) -> List(SoulState) {
+  list.filter(dwellers, fn(d) { !d.dead }) |> list.map(fn(d) { d.state })
+}
+
+/// The last part of a second: what the living became.
+@internal
+pub fn witness(
+  dwellers: List(Dweller),
+  living: List(SoulState),
+  now: Int,
+  plan: Plan,
+) -> List(Dweller) {
+  use d <- list.map(dwellers)
+  case list.find(living, fn(state) { state.id == d.state.id }) {
+    Error(_) -> d
+    Ok(state) -> observe(Dweller(..d, state: state), is_late(now, plan))
+  }
+}
+
+fn is_late(now: Int, plan: Plan) -> Bool {
+  now * 2 > plan.field_seconds
 }
 
 fn wander(d: Dweller, modules: Modules, danger: Bool) -> Dweller {
@@ -745,19 +786,30 @@ pub fn lives_rows(
 // TRAUMA
 // =============================================================================
 
-const warm_up = 120
+@internal
+pub const warm_up = 120
 
 const away_at = 1200
 
 const return_at = 1500
 
-const trauma_seconds = 1560
+@internal
+pub const trauma_seconds = 1560
 
 const group = 4
 
 fn trauma(seed: Int, modules: Modules) -> List(#(String, Float)) {
   let hurt = trauma_trace(seed, modules, True)
   let spared = trauma_trace(seed, modules, False)
+  trauma_metrics(spared: spared, hurt: hurt)
+}
+
+/// The difference between the twins, from what `trauma_trace` returns.
+@internal
+pub fn trauma_metrics(
+  spared spared: List(#(Float, Float)),
+  hurt hurt: List(#(Float, Float)),
+) -> List(#(String, Float)) {
   // Positive means worse off than the untouched twin.
   let gaps =
     list.zip(spared, hurt)
@@ -796,43 +848,66 @@ pub fn trauma_trace(
   hurt: Bool,
 ) -> List(#(Float, Float)) {
   let start =
-    list.map(range.range_inclusive(1, group), fn(id) {
-      move_to(born(id, seed + 500_000, modules), 1, modules)
-    })
-  let start =
-    list.fold(range.range_inclusive(1, warm_up), start, fn(states, now) {
-      second(states, modules, now)
-    })
+    list.fold(
+      range.range_inclusive(1, warm_up),
+      trauma_group(seed, modules),
+      fn(states, now) { second(states, modules, now) },
+    )
   let #(_, trace) =
     list.fold(
       range.range_inclusive(1, trauma_seconds),
       #(start, []),
       fn(acc, now) {
-        let states = case now {
-          1 | 3 | 5 if hurt ->
-            list.map(acc.0, fn(state) {
-              case state.id {
-                1 ->
-                  soul.advance(state, soul.Stimulate(stimulus.NearDeath, 0.8))
-                _ -> state
-              }
-            })
-          _ if now == away_at -> list.map(acc.0, move_to(_, 0, modules))
-          _ if now == return_at -> list.map(acc.0, move_to(_, 1, modules))
-          _ -> acc.0
-        }
-        let states = second(states, modules, warm_up + now)
-        let #(own, others) = list.partition(states, fn(s) { s.id == 1 })
-        let mean = fn(states) {
-          ratio(
-            float.sum(list.map(states, pleasure)),
-            int.to_float(list.length(states)),
-          )
-        }
-        #(states, [#(mean(own), mean(others)), ..acc.1])
+        let states =
+          trauma_event(acc.0, modules, now, hurt)
+          |> second(modules, warm_up + now)
+        #(states, [trauma_reading(states), ..acc.1])
       },
     )
   list.reverse(trace)
+}
+
+/// The group of the trauma protocol before its warm-up.
+@internal
+pub fn trauma_group(seed: Int, modules: Modules) -> List(SoulState) {
+  use id <- list.map(range.range_inclusive(1, group))
+  move_to(born(id, seed + 500_000, modules), 1, modules)
+}
+
+/// What happens at the start of a second after the warm-up: the blows, if any,
+/// and the two moves of the whole group.
+@internal
+pub fn trauma_event(
+  states: List(SoulState),
+  modules: Modules,
+  now: Int,
+  hurt: Bool,
+) -> List(SoulState) {
+  case now {
+    1 | 3 | 5 if hurt ->
+      list.map(states, fn(state) {
+        case state.id {
+          1 -> soul.advance(state, soul.Stimulate(stimulus.NearDeath, 0.8))
+          _ -> state
+        }
+      })
+    _ if now == away_at -> list.map(states, move_to(_, 0, modules))
+    _ if now == return_at -> list.map(states, move_to(_, 1, modules))
+    _ -> states
+  }
+}
+
+/// Pleasure of the first soul and mean of the others.
+@internal
+pub fn trauma_reading(states: List(SoulState)) -> #(Float, Float) {
+  let #(own, others) = list.partition(states, fn(s) { s.id == 1 })
+  let mean = fn(states) {
+    ratio(
+      float.sum(list.map(states, pleasure)),
+      int.to_float(list.length(states)),
+    )
+  }
+  #(mean(own), mean(others))
 }
 
 // =============================================================================
