@@ -277,7 +277,16 @@ pub fn percept_similarity(a: Percept, b: Percept) -> Float {
     let e1 = a.thought.emotion
     let e2 = b.thought.emotion
     let diff = sense.emotion_delta(e1, e2)
-    let dist = sense.emotion_intensity(diff)
+    // A delta is already centered at zero, unlike an absolute emotion.
+    let dist =
+      float_sqrt(
+        diff.valence
+        *. diff.valence
+        +. diff.arousal
+        *. diff.arousal
+        +. diff.dominance
+        *. diff.dominance,
+      )
     // Convert distance to similarity (closer = more similar)
     float_max(0.0, 0.4 -. dist *. 0.4)
   }
