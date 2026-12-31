@@ -332,7 +332,7 @@ pub fn express_gene(
     }
     Epigenetic(allele_methyl) -> {
       // Expression varies with methylation
-      let total_methyl = { allele_methyl +. epigenetics.methylation } /. 2.0
+      let total_methyl = mean_pair(allele_methyl, epigenetics.methylation)
       base_value *. { 1.0 -. total_methyl } *. trauma_effect
     }
   }
@@ -397,9 +397,9 @@ pub fn get_effective_inertia(
   }
 
   #(
-    common.clamp(base_p *. modifier, 0.0, 0.99),
-    common.clamp(base_a *. modifier, 0.0, 0.99),
-    common.clamp(base_d *. modifier, 0.0, 0.99),
+    clamp_inertia(base_p *. modifier),
+    clamp_inertia(base_a *. modifier),
+    clamp_inertia(base_d *. modifier),
   )
 }
 
@@ -485,8 +485,8 @@ pub fn apply_crisis_methylation(
     ..genome,
     epigenetics: EpigeneticState(
       ..genome.epigenetics,
-      trauma_methylation: common.clamp(new_trauma, 0.0, 1.0),
-      methylation: common.clamp(new_methyl, 0.0, 1.0),
+      trauma_methylation: clamp_unit(new_trauma),
+      methylation: clamp_unit(new_methyl),
       methylation_history: list.take(new_history, 100),
     ),
   )
@@ -511,12 +511,10 @@ pub fn apply_celebration_healing(
   Genome(
     ..genome,
     epigenetics: EpigeneticState(
-      trauma_methylation: common.clamp(new_trauma, 0.0, 1.0),
-      methylation: common.clamp(new_methyl, 0.0, 1.0),
-      healing_factor: common.clamp(
+      trauma_methylation: clamp_unit(new_trauma),
+      methylation: clamp_unit(new_methyl),
+      healing_factor: clamp_unit(
         genome.epigenetics.healing_factor +. { celebration_intensity *. 0.1 },
-        0.0,
-        1.0,
       ),
       methylation_history: list.take(new_history, 100),
     ),
@@ -534,8 +532,8 @@ pub fn reset_methylation(genome: Genome, therapy_intensity: Float) -> Genome {
     ..genome,
     epigenetics: EpigeneticState(
       ..genome.epigenetics,
-      methylation: common.clamp(new_methyl, 0.0, 1.0),
-      trauma_methylation: common.clamp(new_trauma, 0.0, 1.0),
+      methylation: clamp_unit(new_methyl),
+      trauma_methylation: clamp_unit(new_trauma),
     ),
   )
 }
@@ -549,67 +547,60 @@ pub fn crossover(parent_a: Genome, parent_b: Genome) -> Genome {
   // Chromosome A: blend attractors
   let offspring_attractor =
     PadVector(
-      pleasure: {
-        parent_a.chromosome_a.primary_attractor.pleasure
-        +. parent_b.chromosome_a.primary_attractor.pleasure
-      }
-        /. 2.0,
-      arousal: {
-        parent_a.chromosome_a.primary_attractor.arousal
-        +. parent_b.chromosome_a.primary_attractor.arousal
-      }
-        /. 2.0,
-      dominance: {
-        parent_a.chromosome_a.primary_attractor.dominance
-        +. parent_b.chromosome_a.primary_attractor.dominance
-      }
-        /. 2.0,
+      pleasure: mean_pair(
+        parent_a.chromosome_a.primary_attractor.pleasure,
+        parent_b.chromosome_a.primary_attractor.pleasure,
+      ),
+      arousal: mean_pair(
+        parent_a.chromosome_a.primary_attractor.arousal,
+        parent_b.chromosome_a.primary_attractor.arousal,
+      ),
+      dominance: mean_pair(
+        parent_a.chromosome_a.primary_attractor.dominance,
+        parent_b.chromosome_a.primary_attractor.dominance,
+      ),
     )
 
   // Chromosome B: average inertias
   let offspring_inertia_p =
-    {
-      parent_a.chromosome_b.pleasure_inertia
-      +. parent_b.chromosome_b.pleasure_inertia
-    }
-    /. 2.0
+    mean_pair(
+      parent_a.chromosome_b.pleasure_inertia,
+      parent_b.chromosome_b.pleasure_inertia,
+    )
   let offspring_inertia_a =
-    {
-      parent_a.chromosome_b.arousal_inertia
-      +. parent_b.chromosome_b.arousal_inertia
-    }
-    /. 2.0
+    mean_pair(
+      parent_a.chromosome_b.arousal_inertia,
+      parent_b.chromosome_b.arousal_inertia,
+    )
   let offspring_inertia_d =
-    {
-      parent_a.chromosome_b.dominance_inertia
-      +. parent_b.chromosome_b.dominance_inertia
-    }
-    /. 2.0
+    mean_pair(
+      parent_a.chromosome_b.dominance_inertia,
+      parent_b.chromosome_b.dominance_inertia,
+    )
 
   // Modulators: average the parental values
   let offspring_sensitivity =
-    {
-      parent_a.modulators.crisis_sensitivity
-      +. parent_b.modulators.crisis_sensitivity
-    }
-    /. 2.0
+    mean_pair(
+      parent_a.modulators.crisis_sensitivity,
+      parent_b.modulators.crisis_sensitivity,
+    )
   let offspring_contagion =
-    {
-      parent_a.modulators.social_contagion
-      +. parent_b.modulators.social_contagion
-    }
-    /. 2.0
+    mean_pair(
+      parent_a.modulators.social_contagion,
+      parent_b.modulators.social_contagion,
+    )
   let offspring_recovery =
-    { parent_a.modulators.recovery_gene +. parent_b.modulators.recovery_gene }
-    /. 2.0
+    mean_pair(
+      parent_a.modulators.recovery_gene,
+      parent_b.modulators.recovery_gene,
+    )
 
   // Epigenetics: inherit 70% of the average parental trauma methylation
   let inherited_trauma =
-    {
-      parent_a.epigenetics.trauma_methylation
-      +. parent_b.epigenetics.trauma_methylation
-    }
-    /. 2.0
+    mean_pair(
+      parent_a.epigenetics.trauma_methylation,
+      parent_b.epigenetics.trauma_methylation,
+    )
     *. 0.7
 
   Genome(
@@ -633,11 +624,10 @@ pub fn crossover(parent_a: Genome, parent_b: Genome) -> Genome {
       crisis_sensitivity: offspring_sensitivity,
       social_contagion: offspring_contagion,
       recovery_gene: offspring_recovery,
-      rupture_threshold: {
-        parent_a.modulators.rupture_threshold
-        +. parent_b.modulators.rupture_threshold
-      }
-        /. 2.0,
+      rupture_threshold: mean_pair(
+        parent_a.modulators.rupture_threshold,
+        parent_b.modulators.rupture_threshold,
+      ),
     ),
     epigenetics: EpigeneticState(
       methylation: 0.0,
@@ -739,6 +729,18 @@ pub fn personality_to_string(personality: PersonalityType) -> String {
 // HELPERS
 // =============================================================================
 
+fn mean_pair(a: Float, b: Float) -> Float {
+  { a +. b } /. 2.0
+}
+
+fn clamp_unit(value: Float) -> Float {
+  common.clamp(value, 0.0, 1.0)
+}
+
+fn clamp_inertia(value: Float) -> Float {
+  common.clamp(value, 0.0, 0.99)
+}
+
 fn sigmoid(x: Float) -> Float {
   1.0 /. { 1.0 +. exp(0.0 -. x) }
 }
@@ -778,7 +780,8 @@ pub fn detect_epigenetic_drift(
   genomes: List(Genome),
   baseline: Genome,
 ) -> DriftType {
-  let avg_methylation = average_methylation(genomes)
+  let avg_methylation =
+    population_mean(genomes, fn(g) { g.epigenetics.methylation })
   let baseline_methyl = baseline.epigenetics.methylation
 
   // High trauma accumulation (avg significantly higher than baseline)
@@ -809,9 +812,10 @@ pub fn population_stats(
     False -> count
   }
 
-  let avg_methyl = average_methylation(genomes)
-  let avg_trauma = average_trauma(genomes)
-  let avg_flu = average_fluency(genomes)
+  let avg_methyl = population_mean(genomes, fn(g) { g.epigenetics.methylation })
+  let avg_trauma =
+    population_mean(genomes, fn(g) { g.epigenetics.trauma_methylation })
+  let avg_flu = population_mean(genomes, emotional_fluency)
 
   let trauma_mutations =
     list.filter(genomes, fn(g) {
@@ -839,8 +843,7 @@ pub fn population_stats(
 
 /// Boost recovery gene (adaptive mutation under extreme stress)
 pub fn boost_recovery(genome: Genome, amount: Float) -> Genome {
-  let new_recovery =
-    common.clamp(genome.modulators.recovery_gene +. amount, 0.0, 1.0)
+  let new_recovery = clamp_unit(genome.modulators.recovery_gene +. amount)
   Genome(
     ..genome,
     modulators: ModulatorGenes(..genome.modulators, recovery_gene: new_recovery),
@@ -880,7 +883,7 @@ pub fn apply_social_contagion(
     ..genome,
     epigenetics: EpigeneticState(
       ..genome.epigenetics,
-      methylation: common.clamp(current_methyl +. delta, 0.0, 1.0),
+      methylation: clamp_unit(current_methyl +. delta),
     ),
   )
 }
@@ -945,31 +948,8 @@ pub fn generation_stats(
 // POPULATION HELPERS
 // =============================================================================
 
-fn average_methylation(genomes: List(Genome)) -> Float {
-  let total =
-    list.fold(genomes, 0.0, fn(acc, g) { acc +. g.epigenetics.methylation })
-  let count = list.length(genomes) |> int.to_float
-  case count <. 1.0 {
-    True -> 0.0
-    False -> total /. count
-  }
-}
-
-fn average_trauma(genomes: List(Genome)) -> Float {
-  let total =
-    list.fold(genomes, 0.0, fn(acc, g) {
-      acc +. g.epigenetics.trauma_methylation
-    })
-  let count = list.length(genomes) |> int.to_float
-  case count <. 1.0 {
-    True -> 0.0
-    False -> total /. count
-  }
-}
-
-fn average_fluency(genomes: List(Genome)) -> Float {
-  let total =
-    list.fold(genomes, 0.0, fn(acc, g) { acc +. emotional_fluency(g) })
+fn population_mean(genomes: List(Genome), value: fn(Genome) -> Float) -> Float {
+  let total = list.fold(genomes, 0.0, fn(acc, g) { acc +. value(g) })
   let count = list.length(genomes) |> int.to_float
   case count <. 1.0 {
     True -> 0.0
@@ -1033,10 +1013,8 @@ pub fn forced_adaptive_mutation(
         ..genome,
         modulators: ModulatorGenes(
           ..genome.modulators,
-          recovery_gene: common.clamp(
+          recovery_gene: clamp_unit(
             genome.modulators.recovery_gene +. boost_amount,
-            0.0,
-            1.0,
           ),
           // Also reduce crisis sensitivity to prevent re-trauma
           crisis_sensitivity: common.clamp(
@@ -1047,15 +1025,11 @@ pub fn forced_adaptive_mutation(
         ),
         epigenetics: EpigeneticState(
           ..genome.epigenetics,
-          trauma_methylation: common.clamp(
+          trauma_methylation: clamp_unit(
             genome.epigenetics.trauma_methylation -. trauma_reduction,
-            0.0,
-            1.0,
           ),
-          methylation: common.clamp(
+          methylation: clamp_unit(
             genome.epigenetics.methylation -. trauma_reduction *. 0.5,
-            0.0,
-            1.0,
           ),
         ),
       )
@@ -1111,12 +1085,10 @@ pub fn neurotic_emergency_protocol(genome: Genome, intensity: Float) -> Genome {
         ),
         epigenetics: EpigeneticState(
           ..genome.epigenetics,
-          trauma_methylation: common.clamp(new_trauma, 0.0, 1.0),
-          methylation: common.clamp(new_methyl, 0.0, 1.0),
-          healing_factor: common.clamp(
+          trauma_methylation: clamp_unit(new_trauma),
+          methylation: clamp_unit(new_methyl),
+          healing_factor: clamp_unit(
             genome.epigenetics.healing_factor +. intensity *. 0.15,
-            0.0,
-            1.0,
           ),
         ),
       )
@@ -1179,19 +1151,15 @@ pub fn emotional_vaccination(
               ..genome_after_therapy,
               modulators: ModulatorGenes(
                 ..genome_after_therapy.modulators,
-                recovery_gene: common.clamp(
+                recovery_gene: clamp_unit(
                   genome_after_therapy.modulators.recovery_gene
-                    +. immunity_boost
-                    *. 0.5,
-                  0.0,
-                  1.0,
+                  +. immunity_boost
+                  *. 0.5,
                 ),
-                rupture_threshold: common.clamp(
+                rupture_threshold: clamp_unit(
                   genome_after_therapy.modulators.rupture_threshold
-                    +. immunity_boost
-                    *. 0.3,
-                  0.0,
-                  1.0,
+                  +. immunity_boost
+                  *. 0.3,
                 ),
                 // Slight desensitization (controlled exposure)
                 crisis_sensitivity: common.clamp(
@@ -1330,11 +1298,5 @@ pub fn apply_population_survival(
 
 /// Average recovery gene in population
 pub fn average_recovery(genomes: List(Genome)) -> Float {
-  let total =
-    list.fold(genomes, 0.0, fn(acc, g) { acc +. g.modulators.recovery_gene })
-  let count = list.length(genomes) |> int.to_float
-  case count <. 1.0 {
-    True -> 0.0
-    False -> total /. count
-  }
+  population_mean(genomes, fn(g) { g.modulators.recovery_gene })
 }

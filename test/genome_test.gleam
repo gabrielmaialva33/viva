@@ -584,3 +584,53 @@ pub fn population_stats_calculates_trauma_mutations_test() {
   should.be_true(stats.trauma_mutation_pct >. 30.0)
   should.be_true(stats.trauma_mutation_pct <. 35.0)
 }
+
+pub fn population_means_are_zero_for_an_empty_population_test() {
+  let baseline = genome.new()
+  let stats = genome.population_stats([], baseline)
+
+  should.equal(stats.avg_methylation, 0.0)
+  should.equal(stats.avg_trauma, 0.0)
+  should.equal(stats.avg_fluency, 0.0)
+  should.equal(genome.average_recovery([]), 0.0)
+}
+
+pub fn average_recovery_adds_in_population_order_test() {
+  let baseline = genome.new()
+  let with_recovery = fn(recovery_gene) {
+    genome.Genome(
+      ..baseline,
+      modulators: genome.ModulatorGenes(..baseline.modulators, recovery_gene:),
+    )
+  }
+  let large = with_recovery(10_000_000_000_000_000.0)
+  let negative = with_recovery(-10_000_000_000_000_000.0)
+  let small = with_recovery(0.75)
+
+  should.equal(genome.average_recovery([large, negative, small]), 0.25)
+  should.equal(genome.average_recovery([large, small, negative]), 0.0)
+}
+
+pub fn clamps_keep_distinct_recovery_and_inertia_bounds_test() {
+  let baseline = genome.from_personality(Calm)
+  let boosted = genome.boost_recovery(baseline, 1.0)
+  let reduced = genome.boost_recovery(baseline, -1.0)
+
+  should.equal(boosted.modulators.recovery_gene, 1.0)
+  should.equal(reduced.modulators.recovery_gene, 0.0)
+
+  let extreme =
+    genome.Genome(
+      ..baseline,
+      chromosome_b: genome.ChromosomeB(
+        ..baseline.chromosome_b,
+        pleasure_inertia: 2.0,
+        arousal_inertia: -1.0,
+      ),
+    )
+  should.equal(genome.get_effective_inertia(extreme, "unknown"), #(
+    0.99,
+    0.0,
+    baseline.chromosome_b.dominance_inertia,
+  ))
+}
