@@ -178,7 +178,8 @@ pub type Message {
   /// Get memories similar to current state
   Recall(limit: Int, reply: Subject(List(GlyphMemory)))
 
-  /// Get inner voice (verbalized self-reflection)
+  /// Get inner voice (verbalized self-reflection). Not a pure query: the
+  /// reflection also updates the inner life and the self-model.
   GetInnerVoice(reply: Subject(String))
 
   /// Speak: generate text about current state
@@ -406,7 +407,8 @@ pub fn describe_imprinting(soul: Subject(Message)) -> String {
   imprint.describe(state.imprint, state.tick_count)
 }
 
-/// Get inner voice (verbalized self-reflection)
+/// Get inner voice (verbalized self-reflection). Each call is one more
+/// observation of the self, so asking changes the soul.
 pub fn get_inner_voice(soul: Subject(Message)) -> String {
   process.call(soul, 1000, fn(reply) { GetInnerVoice(reply) })
 }
@@ -854,171 +856,155 @@ pub fn snapshot(state: SoulState) -> VivaSnapshot {
   )
 }
 
+// =============================================================================
+// MAILBOX
+// =============================================================================
+
+/// One mailbox turn. A command leaves a new soul, a query sends an answer, and
+/// the inner voice does both. What each message means is decided by pure
+/// functions: only this one and `answer` touch the actor.
 fn handle_message(
   state: SoulState,
   message: Message,
 ) -> actor.Next(SoulState, Message) {
   case message {
+    // === Commands ===
     Feel(stimulus, intensity) ->
       actor.continue(advance(state, Stimulate(stimulus, intensity)))
     Tick(dt) -> actor.continue(advance(state, Step(dt)))
     ApplyDelta(p, a, d) -> actor.continue(advance(state, Delta(p, a, d)))
     Resonate(event) -> actor.continue(resonate(state, event))
-    Stop -> actor.stop()
     SetContext(context) -> actor.continue(advance(state, Enter(context)))
-
     Die -> actor.continue(death_state(state))
-
-    Rebirth(config) -> {
-      // Reinitialize with new config
-      let new_state = init(state.id, config)
-      actor.continue(new_state)
-    }
-
-    ApplyBodyStimulus(stimulus) -> {
-      let new_body = embodiment.apply_stimulus(state.body, stimulus)
-      actor.continue(SoulState(..state, body: new_body))
-    }
-
-    ReceiveSensation(light, sound, touch, entity) -> {
-      // Store sensory input for imprinting (processed on next Tick)
-      let sensation =
-        SensationInput(
-          light: int.clamp(light, 0, 1023),
-          sound: int.clamp(sound, 0, 1023),
-          touch: touch,
-          entity: entity,
-        )
-      actor.continue(SoulState(..state, last_sensation: sensation))
-    }
+    Stop -> actor.stop()
+    Rebirth(config) -> actor.continue(init(state.id, config))
+    ApplyBodyStimulus(stimulus) -> actor.continue(treat(state, stimulus))
+    ReceiveSensation(light, sound, touch, entity) ->
+      actor.continue(sense(state, light, sound, touch, entity))
 
     // === Queries ===
-    GetPad(reply) -> {
-      process.send(reply, viva_emotion.get_pad(state.emotional))
-      actor.continue(state)
-    }
+    GetPad(reply) -> answer(state, reply, viva_emotion.get_pad(state.emotional))
+    GetState(reply) -> answer(state, reply, state)
+    GetSnapshot(reply) -> answer(state, reply, snapshot(state))
+    Observe(checkpoint, reply) ->
+      answer(state, reply, observation(state, checkpoint))
+    IsAlive(reply) -> answer(state, reply, state.alive)
+    GetEmotion(reply) -> answer(state, reply, emotion_name(state))
+    GetGlyph(reply) -> answer(state, reply, state.current_glyph)
+    GetKarmaBank(reply) -> answer(state, reply, state.karma_bank)
+    GetBody(reply) -> answer(state, reply, state.body)
+    GetSelfModel(reply) -> answer(state, reply, state.self_model)
+    Introspect(reply) -> answer(state, reply, introspection(state))
+    WhoAmI(reply) ->
+      answer(state, reply, reflexivity.who_am_i(state.self_model))
+    Recall(limit, reply) -> answer(state, reply, similar_memories(state, limit))
+    Speak(reply) -> answer(state, reply, inner_life.speak(state.inner_life))
+    GetMonologue(reply) ->
+      answer(state, reply, inner_life.get_monologue(state.inner_life))
 
-    GetState(reply) -> {
-      process.send(reply, state)
-      actor.continue(state)
-    }
-
-    GetSnapshot(reply) -> {
-      process.send(reply, snapshot(state))
-      actor.continue(state)
-    }
-
-    Observe(checkpoint, reply) -> {
-      let saved = case checkpoint {
-        True -> Some(state)
-        False -> None
-      }
-      process.send(
-        reply,
-        Observation(
-          snapshot(state),
-          embodiment.is_suffering(state.body),
-          state.age >. state.lifespan,
-          saved,
-        ),
-      )
-      actor.continue(state)
-    }
-
-    IsAlive(reply) -> {
-      process.send(reply, state.alive)
-      actor.continue(state)
-    }
-
-    GetEmotion(reply) -> {
-      let classified = viva_emotion.classify(state.emotional)
-      let emotion_name = emotion.to_string(classified.emotion)
-      process.send(reply, emotion_name)
-      actor.continue(state)
-    }
-
-    GetGlyph(reply) -> {
-      process.send(reply, state.current_glyph)
-      actor.continue(state)
-    }
-
-    GetKarmaBank(reply) -> {
-      process.send(reply, state.karma_bank)
-      actor.continue(state)
-    }
-
-    GetBody(reply) -> {
-      process.send(reply, state.body)
-      actor.continue(state)
-    }
-
-    GetSelfModel(reply) -> {
-      process.send(reply, state.self_model)
-      actor.continue(state)
-    }
-
-    Introspect(reply) -> {
-      let current_pad = viva_emotion.get_pad(state.emotional)
-      let result =
-        reflexivity.introspect(
-          state.self_model,
-          current_pad,
-          state.current_glyph,
-          state.tick_count,
-        )
-      process.send(reply, result)
-      actor.continue(state)
-    }
-
-    WhoAmI(reply) -> {
-      let description = reflexivity.who_am_i(state.self_model)
-      process.send(reply, description)
-      actor.continue(state)
-    }
-
-    Recall(limit, reply) -> {
-      let query =
-        memory.GlyphQuery(
-          glyph: state.current_glyph,
-          context_glyph: state.context_glyph,
-        )
-      let memories = memory.recall(state.karma_bank, query, limit)
-      process.send(reply, memories)
-      actor.continue(state)
-    }
-
+    // === Reflection: a request that also changes the soul ===
     GetInnerVoice(reply) -> {
-      // Reflect and get verbalized narration
-      let current_pad = viva_emotion.get_pad(state.emotional)
-      let reflection =
-        inner_life.reflect_with_voice(
-          state.inner_life,
-          current_pad,
-          state.current_glyph,
-        )
-      process.send(reply, reflection.narration)
-      actor.continue(
-        SoulState(
-          ..state,
-          inner_life: reflection.inner_life,
-          self_model: reflection.inner_life.self_model,
-        ),
-      )
-    }
-
-    Speak(reply) -> {
-      // Generate text about current state
-      let text = inner_life.speak(state.inner_life)
-      process.send(reply, text)
-      actor.continue(state)
-    }
-
-    GetMonologue(reply) -> {
-      let thoughts = inner_life.get_monologue(state.inner_life)
-      process.send(reply, thoughts)
-      actor.continue(state)
+      let Reflection(narration, next) = reflect(state)
+      answer(next, reply, narration)
     }
   }
+}
+
+/// Reply first, then go on as `next`.
+fn answer(
+  next: SoulState,
+  reply: Subject(a),
+  value: a,
+) -> actor.Next(SoulState, Message) {
+  process.send(reply, value)
+  actor.continue(next)
+}
+
+// --- Commands ----------------------------------------------------------------
+
+fn treat(state: SoulState, stimulus: BodyStimulus) -> SoulState {
+  SoulState(..state, body: embodiment.apply_stimulus(state.body, stimulus))
+}
+
+/// Keep a sensation, within the range of the sensors, for the next tick.
+fn sense(
+  state: SoulState,
+  light: Int,
+  sound: Int,
+  touch: Bool,
+  entity: Option(String),
+) -> SoulState {
+  SoulState(
+    ..state,
+    last_sensation: SensationInput(
+      light: int.clamp(light, 0, 1023),
+      sound: int.clamp(sound, 0, 1023),
+      touch: touch,
+      entity: entity,
+    ),
+  )
+}
+
+// --- Queries -----------------------------------------------------------------
+
+fn observation(state: SoulState, checkpoint: Bool) -> Observation {
+  Observation(
+    snapshot: snapshot(state),
+    suffering: embodiment.is_suffering(state.body),
+    expired: state.age >. state.lifespan,
+    checkpoint: case checkpoint {
+      True -> Some(state)
+      False -> None
+    },
+  )
+}
+
+fn emotion_name(state: SoulState) -> String {
+  emotion.to_string(viva_emotion.classify(state.emotional).emotion)
+}
+
+fn introspection(state: SoulState) -> reflexivity.Introspection {
+  reflexivity.introspect(
+    state.self_model,
+    viva_emotion.get_pad(state.emotional),
+    state.current_glyph,
+    state.tick_count,
+  )
+}
+
+fn similar_memories(state: SoulState, limit: Int) -> List(GlyphMemory) {
+  let query =
+    memory.GlyphQuery(
+      glyph: state.current_glyph,
+      context_glyph: state.context_glyph,
+    )
+  memory.recall(state.karma_bank, query, limit)
+}
+
+// --- Reflection --------------------------------------------------------------
+
+/// What the soul told itself, and the soul that heard it.
+type Reflection {
+  Reflection(narration: String, next: SoulState)
+}
+
+/// Listening to the inner voice is an observation of the self: it moves the
+/// inner life and the self-model, even when no simulated time passes.
+fn reflect(state: SoulState) -> Reflection {
+  let reflection =
+    inner_life.reflect_with_voice(
+      state.inner_life,
+      viva_emotion.get_pad(state.emotional),
+      state.current_glyph,
+    )
+  Reflection(
+    narration: reflection.narration,
+    next: SoulState(
+      ..state,
+      inner_life: reflection.inner_life,
+      self_model: reflection.inner_life.self_model,
+    ),
+  )
 }
 
 // =============================================================================
