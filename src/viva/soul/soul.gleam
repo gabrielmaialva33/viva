@@ -527,7 +527,7 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
 
     Step(dt) if dt <=. 0.0 -> state
     Step(dt) -> {
-      let new_body = embodiment.tick_for(state.body, dt)
+      let new_body = embodiment.live(state.body, dt)
       // Shift the O-U target for this step only. Persistent needs are not
       // repeated stimuli, and must not rewrite the personality baseline.
       let offset = embodiment.to_pad_delta(new_body)

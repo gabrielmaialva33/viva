@@ -6,6 +6,8 @@
 //// - Rest (fatigue)
 ////
 //// Unmet needs create suffering (negative PAD delta).
+//// The body acts on them: it forages when hungry and sleeps when tired.
+//// Sleep turns food into energy, so a body without food cannot survive.
 //// The body grounds the Soul in physical reality.
 
 import gleam/float
@@ -29,7 +31,21 @@ pub type Body {
     config: BodyConfig,
     /// Accumulated stress (from unmet needs)
     stress: Float,
+    /// What the body is doing about its needs
+    activity: Activity,
+    /// Food available in the environment (0.0 = famine, 1.0 = plenty)
+    food_supply: Float,
   )
+}
+
+/// What the body is currently doing
+pub type Activity {
+  /// No urgent need
+  Awake
+  /// Looking for food and eating what the environment offers
+  Foraging
+  /// Recovering rest, and turning food into energy
+  Sleeping
 }
 
 /// Body configuration (metabolism rates per simulated second)
@@ -62,6 +78,8 @@ pub type BodyStimulus {
   Pain(intensity: Float)
   /// Physical pleasure
   Comfort(intensity: Float)
+  /// The environment changes how much food can be found (0.0-1.0)
+  FoodSupply(level: Float)
 }
 
 /// Body needs assessment
@@ -91,7 +109,15 @@ pub fn new() -> Body {
 
 /// Create body with custom config
 pub fn new_with_config(config: BodyConfig) -> Body {
-  Body(energy: 0.8, satiety: 0.8, rest: 0.8, config: config, stress: 0.0)
+  Body(
+    energy: 0.8,
+    satiety: 0.8,
+    rest: 0.8,
+    config: config,
+    stress: 0.0,
+    activity: Awake,
+    food_supply: 1.0,
+  )
 }
 
 /// Default body configuration
@@ -215,6 +241,103 @@ pub fn apply_stimulus(body: Body, stimulus: BodyStimulus) -> Body {
         ..body,
         rest: common.clamp(body.rest +. rest_gain, 0.0, 1.0),
         stress: common.clamp(body.stress -. stress_loss, 0.0, 1.0),
+      )
+    }
+
+    FoodSupply(level) ->
+      Body(..body, food_supply: common.clamp(level, 0.0, 1.0))
+  }
+}
+
+// =============================================================================
+// SELF-CARE
+// =============================================================================
+
+/// A need below this level makes the body act. It sits above the level where
+/// unmet needs start to build stress (0.3), so there is time to react.
+const act_below = 0.4
+
+/// The body keeps acting until the need is this well met. The gap to
+/// `act_below` avoids switching activity on every step.
+const satisfied_above = 0.9
+
+/// Below this satiety, sleep no longer gives energy worth staying asleep for.
+const starving_below = 0.1
+
+/// Recovery speeds, as multiples of the matching decay rate.
+const forage_gain = 20.0
+
+const sleep_energy_gain = 10.0
+
+const sleep_rest_gain = 40.0
+
+/// Extra energy spent while foraging, as a multiple of the decay rate.
+const forage_effort = 1.0
+
+/// Satiety spent for each unit of energy recovered.
+const food_per_energy = 0.5
+
+/// Live for `dt` seconds: decide what to do, do it, and pay the metabolism.
+pub fn live(body: Body, dt: Float) -> Body {
+  let dt = float.max(dt, 0.0)
+  Body(..body, activity: choose_activity(body))
+  |> act(dt)
+  |> tick_for(dt)
+}
+
+/// Pick the activity that serves the most urgent need, finishing the current
+/// one first unless it stopped helping.
+pub fn choose_activity(body: Body) -> Activity {
+  let vigor = float.min(body.energy, body.rest)
+  case body.activity {
+    Sleeping if vigor <. satisfied_above && body.satiety >. starving_below ->
+      Sleeping
+    // Exhausted, but with something left to digest: finding no food must not
+    // keep the body up until it collapses.
+    Foraging if vigor <. act_below && body.satiety >. act_below -> Sleeping
+    Foraging if body.satiety <. satisfied_above -> Foraging
+    _ ->
+      case body.satiety <. act_below, vigor <. act_below {
+        False, False -> Awake
+        True, False -> Foraging
+        False, True -> Sleeping
+        True, True ->
+          case body.satiety <=. vigor || body.satiety <=. starving_below {
+            True -> Foraging
+            False -> Sleeping
+          }
+      }
+  }
+}
+
+fn act(body: Body, dt: Float) -> Body {
+  let config = body.config
+  case body.activity {
+    Awake -> body
+    Foraging -> {
+      let found = config.satiety_decay *. forage_gain *. body.food_supply *. dt
+      let effort = config.energy_decay *. forage_effort *. dt
+      Body(
+        ..body,
+        satiety: float.min(1.0, body.satiety +. found),
+        energy: float.max(0.0, body.energy -. effort),
+      )
+    }
+    Sleeping -> {
+      let wanted =
+        float.min(
+          config.energy_decay *. sleep_energy_gain *. dt,
+          1.0 -. body.energy,
+        )
+      let gained = float.min(wanted, body.satiety /. food_per_energy)
+      Body(
+        ..body,
+        energy: body.energy +. gained,
+        satiety: float.max(0.0, body.satiety -. gained *. food_per_energy),
+        rest: float.min(
+          1.0,
+          body.rest +. config.rest_decay *. sleep_rest_gain *. dt,
+        ),
       )
     }
   }

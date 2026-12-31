@@ -9,8 +9,13 @@ import viva_emotion/pad
 fn simulate(steps_per_second: Int, dt: Float, care: Bool) -> soul.SoulState {
   let config = embodiment.BodyConfig(0.01, 0.005, 0.002, 0.1, 0.05)
   let initial = soul.init(1, types.default_config("test"))
-  let start =
-    soul.SoulState(..initial, body: embodiment.new_with_config(config))
+  let body = embodiment.new_with_config(config)
+  // The body looks after itself, so neglect means having nothing to eat.
+  let body = case care {
+    True -> body
+    False -> embodiment.Body(..body, satiety: 0.0, food_supply: 0.0)
+  }
+  let start = soul.SoulState(..initial, body: body)
   list.fold(list.repeat(Nil, 80), start, fn(state, _) {
     let next =
       list.fold(list.repeat(Nil, steps_per_second), state, fn(s, _) {
