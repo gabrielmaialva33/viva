@@ -1,5 +1,7 @@
 # Arquitetura da VIVA
 
+> **Arquivo do Elixir.** Esta página descreve a primeira versão da VIVA, escrita em Elixir. Esse código não está mais no repositório. Veja na [Arquitetura](../overview.md) como ela funciona hoje.
+
 Este documento descreve em detalhes a arquitetura técnica da VIVA.
 
 ## Sumário

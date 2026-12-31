@@ -1,5 +1,7 @@
 # VIVA 2.0 - Relatório técnico: fases 1-8
 
+> **Arquivo do Elixir.** Esta página descreve a primeira versão da VIVA, escrita em Elixir. Esse código não está mais no repositório. Veja no [Status do projeto](../status.md) o que existe hoje.
+
 ## Fundamentação científica da consciência digital
 
 **Gerado em:** 2025-01-15
