@@ -15,6 +15,7 @@ import viva/soul/cognition
 import viva/soul/inner_life.{type InnerLife}
 import viva/soul/pad_glyph
 import viva/soul/reflexivity.{type SelfModel}
+import viva/soul/resonance
 import viva/types.{type VivaConfig, type VivaId, type VivaSnapshot}
 import viva_emotion
 import viva_emotion/dynamics
@@ -93,6 +94,9 @@ pub type Message {
   /// Apply interoception delta
   ApplyDelta(pleasure: Float, arousal: Float, dominance: Float)
 
+  /// Read and update PAD in one mailbox turn, in the coordinator's event order.
+  Resonate(resonance.ResonanceEvent)
+
   /// Update context
   SetContext(context: Glyph)
 
@@ -120,6 +124,9 @@ pub type Message {
 
   /// Get snapshot (for resonance)
   GetSnapshot(reply: Subject(VivaSnapshot))
+
+  /// Post-resonance barrier; only copy the complete state on checkpoint ticks.
+  Observe(checkpoint: Bool, reply: Subject(Observation))
 
   /// Check if alive
   IsAlive(reply: Subject(Bool))
@@ -158,6 +165,15 @@ pub type Message {
   GetMonologue(reply: Subject(List(String)))
 }
 
+/// Compact data for natural death checks, telemetry and periodic recovery.
+pub type Observation {
+  Observation(
+    snapshot: VivaSnapshot,
+    suffering: Bool,
+    checkpoint: Option(SoulState),
+  )
+}
+
 // =============================================================================
 // ACTOR API
 // =============================================================================
@@ -179,14 +195,16 @@ pub fn start_with_config(
 pub fn start_from_state(
   state: SoulState,
 ) -> Result(Subject(Message), actor.StartError) {
-  let builder =
-    actor.new(state)
-    |> actor.on_message(handle_message)
-
-  case actor.start(builder) {
+  case start_child(state) {
     Ok(started) -> Ok(started.data)
     Error(e) -> Error(e)
   }
+}
+
+/// Factory template retaining the linked worker pid as well as its subject.
+@internal
+pub fn start_child(state: SoulState) -> actor.StartResult(Subject(Message)) {
+  actor.new(state) |> actor.on_message(handle_message) |> actor.start
 }
 
 /// Send stimulus to Soul
@@ -621,6 +639,29 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
   }
 }
 
+/// The same Die command when only a checkpoint remains to enter bardo.
+@internal
+pub fn death_state(state: SoulState) -> SoulState {
+  let emotional = viva_emotion.feel(state.emotional, stimulus.NearDeath, 1.0)
+  SoulState(
+    ..state,
+    emotional: emotional,
+    current_glyph: pad_glyph.encode(viva_emotion.get_pad(emotional)),
+    alive: False,
+  )
+}
+
+fn snapshot(state: SoulState) -> VivaSnapshot {
+  types.VivaSnapshot(
+    id: state.id,
+    pad: viva_emotion.get_pad(state.emotional),
+    glyph: state.current_glyph,
+    alive: state.alive,
+    tick: state.tick_count,
+    life_number: state.life_number,
+  )
+}
+
 fn handle_message(
   state: SoulState,
   message: Message,
@@ -630,27 +671,24 @@ fn handle_message(
       actor.continue(advance(state, Stimulate(stimulus, intensity)))
     Tick(dt) -> actor.continue(advance(state, Step(dt)))
     ApplyDelta(p, a, d) -> actor.continue(advance(state, Delta(p, a, d)))
+    Resonate(event) -> {
+      let old = viva_emotion.get_pad(state.emotional)
+      let next = resonance.apply_resonance(old, event, 0.5)
+      actor.continue(advance(
+        state,
+        Delta(
+          next.pleasure -. old.pleasure,
+          next.arousal -. old.arousal,
+          next.dominance -. old.dominance,
+        ),
+      ))
+    }
     Stop -> actor.stop()
     SetContext(context) -> {
       actor.continue(SoulState(..state, context_glyph: context))
     }
 
-    Die -> {
-      // Apply death trauma
-      let emotional =
-        viva_emotion.feel(state.emotional, stimulus.NearDeath, 1.0)
-      let final_glyph = pad_glyph.encode(viva_emotion.get_pad(emotional))
-
-      // Mark as dead - supervisor will process bardo
-      actor.continue(
-        SoulState(
-          ..state,
-          emotional: emotional,
-          current_glyph: final_glyph,
-          alive: False,
-        ),
-      )
-    }
+    Die -> actor.continue(death_state(state))
 
     Rebirth(config) -> {
       // Reinitialize with new config
@@ -688,16 +726,19 @@ fn handle_message(
     }
 
     GetSnapshot(reply) -> {
-      let snapshot =
-        types.VivaSnapshot(
-          id: state.id,
-          pad: viva_emotion.get_pad(state.emotional),
-          glyph: state.current_glyph,
-          alive: state.alive,
-          tick: state.tick_count,
-          life_number: state.life_number,
-        )
-      process.send(reply, snapshot)
+      process.send(reply, snapshot(state))
+      actor.continue(state)
+    }
+
+    Observe(checkpoint, reply) -> {
+      let saved = case checkpoint {
+        True -> Some(state)
+        False -> None
+      }
+      process.send(
+        reply,
+        Observation(snapshot(state), embodiment.is_suffering(state.body), saved),
+      )
       actor.continue(state)
     }
 
