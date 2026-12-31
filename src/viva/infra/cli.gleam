@@ -1,6 +1,6 @@
 //// CLI - Command Line Interface for VIVA
 ////
-//// Epic simulation showing all 7 pillars of consciousness in action.
+//// Runs simulations, manages souls, and exposes benchmarks and experiments.
 
 import argv
 import gleam/dict
@@ -18,6 +18,7 @@ import viva/infra/supervisor
 import viva/lifecycle/breath
 import viva/soul/reflexivity
 import viva/soul/soul
+import viva/types
 import viva/utils/range.{range_inclusive}
 import viva_emotion/stimulus
 import viva_telemetry/log
@@ -215,8 +216,7 @@ fn run_command() -> glint.Command(Nil) {
     |> glint.flag_default(10)
     |> glint.flag_help("Simulation frequency in Hz"),
   )
-  use named, _, flags <- glint.command()
-  let _ = named
+  use _, _, flags <- glint.command()
 
   let tick_count = case ticks(flags) {
     Ok(n) -> n
@@ -244,8 +244,7 @@ fn epic_command() -> glint.Command(Nil) {
     |> glint.flag_default(200)
     |> glint.flag_help("Number of simulation ticks"),
   )
-  use named, _, flags <- glint.command()
-  let _ = named
+  use _, _, flags <- glint.command()
 
   let viva_count = case vivas(flags) {
     Ok(n) -> n
@@ -263,10 +262,8 @@ fn epic_command() -> glint.Command(Nil) {
 fn spawn_command() -> glint.Command(Nil) {
   use <- glint.command_help("Spawn a new VIVA")
   use <- glint.unnamed_args(glint.EqArgs(0))
-  use named, _, _flags <- glint.command()
-  let _ = named
+  use _, _, _flags <- glint.command()
 
-  // Initialize telemetry with viva_telemetry
   log.configure_console(log.debug_level)
   let assert Ok(sup) = supervisor.start()
 
@@ -278,10 +275,8 @@ fn spawn_command() -> glint.Command(Nil) {
 fn kill_command() -> glint.Command(Nil) {
   use <- glint.command_help("Kill a VIVA by ID")
   use <- glint.unnamed_args(glint.MinArgs(1))
-  use named, args, _flags <- glint.command()
-  let _ = named
+  use _, args, _flags <- glint.command()
 
-  // Initialize telemetry with viva_telemetry
   log.configure_console(log.debug_level)
   let assert Ok(sup) = supervisor.start()
 
@@ -305,10 +300,8 @@ fn kill_command() -> glint.Command(Nil) {
 fn list_command() -> glint.Command(Nil) {
   use <- glint.command_help("List alive VIVAs")
   use <- glint.unnamed_args(glint.EqArgs(0))
-  use named, _, _flags <- glint.command()
-  let _ = named
+  use _, _, _flags <- glint.command()
 
-  // Initialize telemetry with viva_telemetry
   log.configure_console(log.debug_level)
   let assert Ok(sup) = supervisor.start()
 
@@ -330,10 +323,8 @@ fn list_command() -> glint.Command(Nil) {
 fn stats_command() -> glint.Command(Nil) {
   use <- glint.command_help("Show VIVA statistics")
   use <- glint.unnamed_args(glint.EqArgs(0))
-  use named, _, _flags <- glint.command()
-  let _ = named
+  use _, _, _flags <- glint.command()
 
-  // Initialize telemetry with viva_telemetry
   log.configure_console(log.debug_level)
   let assert Ok(sup) = supervisor.start()
 
@@ -350,8 +341,7 @@ fn stats_command() -> glint.Command(Nil) {
 fn version_command() -> glint.Command(Nil) {
   use <- glint.command_help("Show VIVA version")
   use <- glint.unnamed_args(glint.EqArgs(0))
-  use named, _, _flags <- glint.command()
-  let _ = named
+  use _, _, _flags <- glint.command()
 
   io.println("VIVA v" <> version)
   io.println("DNA of Consciousness | Pure Gleam Implementation")
@@ -366,8 +356,7 @@ fn bench_command() -> glint.Command(Nil) {
     |> glint.flag_default(False)
     |> glint.flag_help("Run quick benchmarks (shorter duration)"),
   )
-  use named, _, flags <- glint.command()
-  let _ = named
+  use _, _, flags <- glint.command()
 
   case quick(flags) {
     Ok(True) -> benchmark.run_quick()
@@ -379,8 +368,7 @@ fn bench_command() -> glint.Command(Nil) {
 fn metrics_command() -> glint.Command(Nil) {
   use <- glint.command_help("Collect and display performance metrics")
   use <- glint.unnamed_args(glint.EqArgs(0))
-  use named, _, _flags <- glint.command()
-  let _ = named
+  use _, _, _flags <- glint.command()
 
   io.println("Collecting metrics (this takes ~5 seconds)...")
   let metrics = benchmark.collect_metrics()
@@ -390,8 +378,7 @@ fn metrics_command() -> glint.Command(Nil) {
 fn compare_command() -> glint.Command(Nil) {
   use <- glint.command_help("Compare Soul Actor vs Soul Pool performance")
   use <- glint.unnamed_args(glint.EqArgs(0))
-  use named, _, _flags <- glint.command()
-  let _ = named
+  use _, _, _flags <- glint.command()
 
   benchmark.bench_comparison()
 }
@@ -404,8 +391,7 @@ fn compare_command() -> glint.Command(Nil) {
 fn start_command() -> glint.Command(Nil) {
   use <- glint.command_help("Start VIVA Autonomic Loop (Living Mode)")
   use <- glint.unnamed_args(glint.EqArgs(0))
-  use named, _, _flags <- glint.command()
-  let _ = named
+  use _, _, _flags <- glint.command()
 
   // Initialize logging
   log.configure_console(log.debug_level)
@@ -460,7 +446,6 @@ pub fn interactive_loop(b: process.Subject(breath.BreathMsg)) -> Nil {
 // =============================================================================
 
 fn run_simulation(ticks: Int, hz: Int) -> Nil {
-  // Initialize telemetry with viva_telemetry
   log.configure_console(log.debug_level)
 
   io.println("═══════════════════════════════════════════════════════════")
@@ -546,7 +531,6 @@ fn run_loop(
 // =============================================================================
 
 fn run_epic_simulation(viva_count: Int, ticks: Int) -> Nil {
-  // Initialize telemetry with viva_telemetry
   log.configure_console(log.debug_level)
 
   // Epic banner
@@ -596,9 +580,6 @@ fn run_epic_simulation(viva_count: Int, ticks: Int) -> Nil {
   log.info("[SUPERVISOR] Started", [])
   io.println("")
 
-  // Get state for soul access
-  let _state = supervisor.get_state(sup)
-
   // Spawn VIVAs
   io.println(
     "┌─────────────────────────────────────────────────────────────────┐",
@@ -644,7 +625,7 @@ fn run_epic_simulation(viva_count: Int, ticks: Int) -> Nil {
   // Get initial event count (births already happened)
   let initial_events = list.length(viva_ids)
 
-  epic_loop(sup, viva_ids, ticks, 1, initial_events)
+  epic_loop(sup, ticks, 1, initial_events)
 
   io.println("")
   process.sleep(500)
@@ -681,12 +662,10 @@ fn run_epic_simulation(viva_count: Int, ticks: Int) -> Nil {
 
 fn epic_loop(
   sup: process.Subject(supervisor.Message),
-  viva_ids: List(Int),
   remaining: Int,
   current: Int,
   last_event_count: Int,
 ) -> Nil {
-  let _ = viva_ids
   case remaining {
     0 -> Nil
     _ -> {
@@ -781,7 +760,7 @@ fn epic_loop(
       // Continue loop
       process.sleep(10)
       // Fast simulation
-      epic_loop(sup, viva_ids, remaining - 1, current + 1, new_event_count)
+      epic_loop(sup, remaining - 1, current + 1, new_event_count)
     }
   }
 }
@@ -812,7 +791,7 @@ fn apply_random_stimuli(state: supervisor.SupervisorState, tick: Int) -> Nil {
         [],
       )
 
-      // Feed a random soul
+      // Feed the last soul in the list
       case list.length(souls_list) > 1 {
         True -> {
           case list.last(souls_list) {
@@ -997,6 +976,3 @@ fn bool_to_str(b: Bool) -> String {
     False -> "no"
   }
 }
-
-// Import types for event matching
-import viva/types

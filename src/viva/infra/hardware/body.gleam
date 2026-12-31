@@ -249,7 +249,7 @@ fn handle_message(state: State, msg: Message) -> actor.Next(State, Message) {
 fn encode_command(cmd: BodyCommand) -> BitArray {
   case cmd {
     SetLed(r, g) -> {
-      <<0x4C, clamp(r, 0, 255), clamp(g, 0, 255)>>
+      <<0x4C, int.clamp(r, 0, 255), int.clamp(g, 0, 255)>>
       // 'L' r g
     }
     PlayTone(pin, freq, dur) -> {
@@ -287,15 +287,3 @@ fn parse_sensation(line: String) -> Option(Sensation) {
     }
   }
 }
-
-fn clamp(value: Int, min: Int, max: Int) -> Int {
-  case value < min {
-    True -> min
-    False ->
-      case value > max {
-        True -> max
-        False -> value
-      }
-  }
-}
-// No more FFI - using pure Gleam viva/serial library!

@@ -6,6 +6,7 @@
 //// Pattern: Publish-Subscribe for cognitive events
 //// "I felt something" → Broker → Narrative + Reflexivity
 
+import gleam/int
 import gleam/list
 import gleam/option.{type Option}
 import viva_emotion/pad.{type Pad}
@@ -453,7 +454,7 @@ pub fn event_to_string(event: CognitiveEvent) -> String {
       "EmotionalShift(magnitude="
       <> float_to_string(magnitude)
       <> ", tick="
-      <> int_to_string(tick)
+      <> int.to_string(tick)
       <> ")"
     Introspection(drift, within_range, tick) ->
       "Introspection(drift="
@@ -461,7 +462,7 @@ pub fn event_to_string(event: CognitiveEvent) -> String {
       <> ", within="
       <> bool_to_string(within_range)
       <> ", tick="
-      <> int_to_string(tick)
+      <> int.to_string(tick)
       <> ")"
     InsightGenerated(dim, dir, magnitude, _tick) ->
       "Insight("
@@ -475,18 +476,18 @@ pub fn event_to_string(event: CognitiveEvent) -> String {
       "NarrativeLink("
       <> relation_to_string(relation)
       <> ", tick="
-      <> int_to_string(tick)
+      <> int.to_string(tick)
       <> ")"
     CrisisDetected(severity, duration, _) ->
       "Crisis(severity="
       <> float_to_string(severity)
       <> ", duration="
-      <> int_to_string(duration)
+      <> int.to_string(duration)
       <> ")"
     CrisisResolved(_, tick) ->
-      "CrisisResolved(tick=" <> int_to_string(tick) <> ")"
+      "CrisisResolved(tick=" <> int.to_string(tick) <> ")"
     MetaLevelChanged(from, to, _) ->
-      "MetaLevel(" <> int_to_string(from) <> " -> " <> int_to_string(to) <> ")"
+      "MetaLevel(" <> int.to_string(from) <> " -> " <> int.to_string(to) <> ")"
     ThoughtGenerated(content, weight, _) ->
       "Thought(\"" <> content <> "\", weight=" <> float_to_string(weight) <> ")"
   }
@@ -528,7 +529,7 @@ fn float_to_string(f: Float) -> String {
       let int_part = float_truncate(f)
       let frac = f -. int_to_float(int_part)
       let frac_scaled = float_truncate(frac *. 100.0)
-      int_to_string(int_part) <> "." <> int_to_string(frac_scaled)
+      int.to_string(int_part) <> "." <> int.to_string(frac_scaled)
     }
   }
 }
@@ -539,9 +540,6 @@ fn bool_to_string(b: Bool) -> String {
     False -> "false"
   }
 }
-
-@external(erlang, "erlang", "integer_to_binary")
-fn int_to_string(n: Int) -> String
 
 @external(erlang, "erlang", "trunc")
 fn float_truncate(f: Float) -> Int

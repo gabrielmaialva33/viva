@@ -627,7 +627,6 @@ fn do_spawn_viva(c: Coordinator) {
   let state = c.registry.state
   let #(new_creator, seed) = creator.spawn_life(state.creator)
 
-  // Create config from seed
   let config =
     types.config_from_seed(
       "VIVA-" <> int.to_string(seed.viva_id),
@@ -702,7 +701,6 @@ fn finish_death(
   // Execute bardo cycle
   let #(outcome, _phases) = bardo.run_bardo_cycle(final_glyph, karma_bank)
 
-  // Register event
   // Partial liberation is still a vow to return, not a terminal exit.
   let liberated = case outcome {
     bardo.FullLiberation(..) -> True
@@ -715,7 +713,6 @@ fn finish_death(
       total_karma: karma_bank.total_karma,
     )
 
-  // Process in Creator
   let seed_glyphs = bardo.get_seed_glyphs(outcome)
   let new_creator =
     creator.process_death(
@@ -742,7 +739,6 @@ fn finish_death(
       Ok(commit(c, record(registry, state, [completed, event]), dict.new()))
     }
     False -> {
-      // Rebirth
       let #(rebirth_creator, seed) =
         creator.begin_life(new_creator, id, soul_state.life_number + 1)
       let config =

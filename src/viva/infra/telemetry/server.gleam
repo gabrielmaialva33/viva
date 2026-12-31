@@ -30,12 +30,7 @@ import viva/infra/telemetry/perf
 import viva/infra/telemetry/system
 import viva/infra/telemetry/world_json
 import viva/memory/world.{type World}
-import viva_tensor/tensor.{type Tensor}
-
-/// Helper to extract data from tensor
-fn td(t: Tensor) -> List(Float) {
-  tensor.to_list(t)
-}
+import viva_tensor/tensor
 
 // =============================================================================
 // TYPES
@@ -178,7 +173,7 @@ fn world_to_csv(w: World) -> String {
   let header = "id,label,x,y,z,w,energy,sleeping,island_id\n"
   let rows =
     dict.fold(w.bodies, "", fn(acc, id, body) {
-      let pos = td(body.position)
+      let pos = tensor.to_list(body.position)
       let x = float.to_string(list_get_float(pos, 0))
       let y = float.to_string(list_get_float(pos, 1))
       let z = float.to_string(list_get_float(pos, 2))

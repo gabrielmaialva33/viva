@@ -1,7 +1,6 @@
 //// VIVA-Link Port Manager - OTP Actor for serial communication
 ////
 //// Manages the Erlang Port that bridges to the Arduino body.
-//// Uses Subject/Selector pattern from gleam_otp 1.0+
 
 import gleam/bit_array
 import gleam/dynamic.{type Dynamic}
