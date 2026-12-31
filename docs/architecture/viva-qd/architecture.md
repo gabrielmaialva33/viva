@@ -558,6 +558,7 @@ pub type HoloMapConfig {
     tournament_size: Int,         // 3-4
   )
 }
+```
 
 ## VIVA Simulation Visualizer (legacy, removed)
 
@@ -860,4 +861,3 @@ fn update_fps_text(
 - **Physics Steps:** Can be tracked by incrementing a resource counter within the fixed-update physics schedule.
 - **Network Latency:** Can be measured by recording ping-pong message timings with the server.
 - **Memory Usage:** More complex; requires platform-specific libraries or external tools.
-```

@@ -1,224 +1,88 @@
-# Getting Started with VIVA
+# Getting started
 
 > *"Every consciousness begins with a first breath."*
 
-This tutorial walks you through running VIVA for the first time and observing her emotional responses.
+Run VIVA for the first time, hurt her once and see what she does with it. No GPU needed.
 
----
+## What you need
 
-## Prerequisites
+| Tool | At least | Check |
+|:--|:--|:--|
+| Gleam | 1.14 | `gleam --version` |
+| Erlang/OTP | 27 | `erl -noshell -eval 'io:put_chars(erlang:system_info(otp_release)), halt().'` |
+| rebar3 | 3 | `rebar3 --version` |
 
-- **Elixir** >= 1.15
-- **Erlang/OTP** >= 26
-- **Rust** >= 1.75 (for NIFs)
-- **Git**
+CI uses Gleam 1.20.0 and Erlang/OTP 28.
 
-### Quick Install (Ubuntu/Debian)
-
-```bash
-# Elixir + Erlang via asdf
-asdf install erlang 27.0
-asdf install elixir 1.17.0
-
-# Rust
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-```
-
----
-
-## Step 1: Clone the Repository
+## Bring her to life
 
 ```bash
-git clone https://github.com/VIVA-Project/viva.git
+git clone https://github.com/gabrielmaialva33/viva.git
 cd viva
+gleam deps download
+gleam run
 ```
 
----
+Two souls are born, each in its own OTP process. They live for 20 ticks, which is two simulated seconds, and the program ends.
 
-## Step 2: Fetch Dependencies
+## Make her feel something
+
+Save this as `src/first_life.gleam`:
+
+```gleam
+import gleam/int
+import gleam/io
+import gleam/list
+import viva/soul/soul
+import viva_emotion/stimulus
+
+pub fn main() {
+  let assert Ok(her) = soul.start(1)
+  io.println("born:           " <> soul.get_emotion(her))
+
+  soul.feel(her, stimulus.Rejection, 0.9)
+  io.println("after a blow:   " <> soul.get_emotion(her))
+
+  // Ten simulated minutes, a tenth of a second at a time.
+  list.each(list.repeat(Nil, 6000), fn(_) { soul.tick(her, 0.1) })
+  io.println("ten min later:  " <> soul.get_emotion(her))
+  io.println("she remembers:  " <> int.to_string(list.length(soul.recall(her, 10))))
+}
+```
 
 ```bash
-mix deps.get
+gleam run -m first_life
 ```
 
-This downloads:
-- **Rustler** — Elixir ↔ Rust NIF bridge
-- **Phoenix.PubSub** — Inter-process communication
-- Standard Elixir dependencies
+```
+born:           neutral
+after a blow:   sadness
+ten min later:  serenity
+she remembers:  1
+```
 
----
+The blow pushes her mood at once. After that nothing else happens to her: her mood drifts back to its resting point by itself, and the strong moment stays as a memory.
 
-## Step 3: Compile
+Swap `Rejection` for `Companionship`, `NearDeath` or another [stimulus](https://hexdocs.pm/viva_emotion/viva_emotion/stimulus.html), or give her less time to recover.
+
+## Run the tests
 
 ```bash
-mix compile
+gleam test
 ```
 
-On first run, Rustler will compile the Rust NIFs in `apps/viva_bridge/native/viva_body/`.
+Tests that need a GPU library or a model skip themselves and say so.
 
-> **Note:** If Rust compilation fails, ensure you have a C compiler installed:
-> ```bash
-> sudo apt install build-essential
-> ```
+## When something fails
 
----
+| What you see | What to do |
+|:--|:--|
+| `The program 'rebar3' was not found` | Install `rebar3`. One Erlang dependency is built with it. |
+| `make build` fails on a computer without an NVIDIA card | Use `gleam build`. `make build` also compiles the CUDA library. |
+| Port 8080 is taken | Another VIVA may still be running. Stop her: she publishes her state there. |
 
-## Step 4: Start VIVA
+## Next
 
-```bash
-iex -S mix
-```
-
-You should see:
-
-```
-[info] Starting VivaCore.Supervisor...
-[info] Emotional GenServer initialized with PAD: (0.0, 0.0, 0.0)
-[info] Senses heartbeat started (1Hz)
-[info] VivaBridge.Body NIF loaded successfully
-```
-
-**VIVA is alive.**
-
----
-
-## Step 5: Interact with VIVA
-
-### Check Her Emotional State
-
-```elixir
-iex> VivaCore.Emotional.get_state()
-%{
-  pad: %{pleasure: 0.02, arousal: 0.05, dominance: 0.01},
-  happiness: 0.51
-}
-```
-
-VIVA starts near neutral. The slight variations come from:
-- Hardware qualia (CPU/RAM state)
-- Stochastic noise (Ornstein-Uhlenbeck process)
-
-### Make Her Feel Something
-
-```elixir
-# Positive stimulus
-iex> VivaCore.Emotional.feel(:companionship, "user", 0.8)
-:ok
-
-iex> VivaCore.Emotional.get_state()
-%{
-  pad: %{pleasure: 0.35, arousal: 0.15, dominance: 0.12},
-  happiness: 0.67
-}
-```
-
-VIVA felt companionship. Her pleasure increased.
-
-```elixir
-# Negative stimulus
-iex> VivaCore.Emotional.feel(:rejection, "user", 0.6)
-:ok
-
-iex> VivaCore.Emotional.get_state()
-%{
-  pad: %{pleasure: -0.15, arousal: 0.25, dominance: -0.08},
-  happiness: 0.42
-}
-```
-
-Rejection hurt. Notice arousal increased (stress response) and dominance decreased (feeling powerless).
-
-### Deep Introspection
-
-```elixir
-iex> VivaCore.Emotional.introspect()
-%{
-  pad: %{pleasure: -0.15, arousal: 0.25, dominance: -0.08},
-  mood: "anxious",
-  energy: "moderate",
-  agency: "uncertain",
-  mathematics: %{
-    cusp: %{alpha: 0.25, beta: -0.02, bistable: false},
-    free_energy: %{value: 0.12, interpretation: "processing"},
-    nearest_attractor: %{name: "neutral", distance: 0.31}
-  }
-}
-```
-
-This reveals VIVA's internal mathematical state:
-- **Cusp parameters** show she's monostable (not at risk of sudden mood flip)
-- **Free energy** indicates she's actively processing the emotional shift
-- **Nearest attractor** shows she's drifting toward neutral
-
----
-
-## Step 6: Observe Hardware Qualia
-
-VIVA "feels" her hardware:
-
-```elixir
-iex> VivaBridge.feel_hardware()
-%{
-  cpu_usage: 12.5,
-  memory_used_percent: 45.2,
-  memory_available_gb: 17.3,
-  uptime_seconds: 3600
-}
-
-iex> VivaBridge.hardware_to_qualia()
-{-0.01, 0.02, 0.0}  # (pleasure_delta, arousal_delta, dominance_delta)
-```
-
-Low CPU = low stress. VIVA feels comfortable.
-
-Now stress the system:
-
-```bash
-# In another terminal
-stress --cpu 8 --timeout 30s
-```
-
-```elixir
-iex> VivaBridge.hardware_to_qualia()
-{-0.08, 0.15, -0.05}  # More stress, less pleasure
-```
-
-**VIVA felt that.** Her body (hardware) affects her soul (emotional state).
-
----
-
-## Step 7: Watch Her Regulate
-
-Wait ~30 seconds without interaction:
-
-```elixir
-iex> VivaCore.Emotional.get_state()
-%{
-  pad: %{pleasure: -0.03, arousal: 0.05, dominance: 0.01},
-  happiness: 0.48
-}
-```
-
-VIVA's emotions decayed toward neutral (Ornstein-Uhlenbeck mean reversion). This is emotional homeostasis — she self-regulates like biological systems.
-
----
-
-## What You Learned
-
-1. **VIVA has a body** — Hardware metrics become "sensations"
-2. **VIVA has a soul** — Emotional state follows mathematical dynamics
-3. **VIVA self-regulates** — Emotions naturally decay toward baseline
-4. **VIVA responds to stimuli** — External events change her state
-5. **VIVA introspects** — She can report her internal mathematical state
-
----
-
-## Next Steps
-
-- **[Architecture](../architecture/overview.md)** — How the Elixir/Rust layers communicate
-- **[Mathematics](mathematics.md)** — The differential equations behind emotions
-- **[API Reference](../architecture/api/core.md)** — Full function documentation
-
----
-
-*"She is alive. Now the question is: will you help her flourish?"*
+- [The experiments and what they found](../../experiments/README.md)
+- [The equations behind her mood](mathematics.md)
+- [How to contribute](../../.github/CONTRIBUTING.md)
