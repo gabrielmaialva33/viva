@@ -3,10 +3,12 @@
 //// Regression tests pinning the VIVA-Link framing and checksum formats.
 
 import gleam/bit_array
+import gleam/erlang/process
 import gleeunit/should
 import viva/infra/hardware/cobs
 import viva/infra/hardware/crc8
 import viva/infra/hardware/packet
+import viva/infra/hardware/port_manager
 
 // =============================================================================
 // CRC-8 (polynomial 0x07, init 0x00 - same as SMBus)
@@ -157,3 +159,89 @@ fn list_of_sevens(n: Int) -> List(Int) {
 fn bytes_from_list(data: List(Int)) -> BitArray
 
 import gleam/list
+
+pub fn missing_serial_device_leaves_manager_usable_test() {
+  assert_unavailable("")
+  assert_unavailable("/dev/null")
+}
+
+fn assert_unavailable(device: String) {
+  let assert Ok(manager) = port_manager.start(device, 115_200)
+  port_manager.send(manager, packet.heartbeat(0))
+  process.send(manager, port_manager.HeartbeatTick)
+  process.send(manager, port_manager.PortClosed)
+  port_manager.send(manager, packet.heartbeat(1))
+  port_manager.get_stats(manager)
+  |> should.equal(port_manager.Stats(0, 0, 0, 0))
+  shutdown_manager(manager)
+}
+
+pub fn serial_port_transmits_receives_and_reconnects_test() {
+  with_serial_peer(fn(peer, device) {
+    let assert Ok(manager) = port_manager.start(device, 115_200)
+    let received = process.new_subject()
+    port_manager.subscribe(manager, received)
+    port_manager.get_stats(manager)
+    |> should.equal(port_manager.Stats(0, 0, 0, 0))
+
+    let sent = packet.heartbeat(42)
+    let framed = cobs.encode(packet.encode(sent))
+    port_manager.send(manager, sent)
+    exchange(peer, <<1, framed:bits>>) |> should.equal(framed)
+    port_manager.get_stats(manager).packets_sent |> should.equal(1)
+
+    let heartbeat = cobs.encode(packet.encode(packet.heartbeat(0)))
+    process.send(manager, port_manager.HeartbeatTick)
+    exchange(peer, <<1, heartbeat:bits>>) |> should.equal(heartbeat)
+
+    let assert <<first, rest:bits>> = framed
+    exchange(peer, <<2, first>>) |> should.equal(<<>>)
+    exchange(peer, <<2, rest:bits>>) |> should.equal(<<>>)
+    process.receive(received, 1000) |> should.equal(Ok(sent))
+
+    exchange(peer, <<2, first>>) |> should.equal(<<>>)
+    exchange(peer, <<3>>) |> should.equal(<<>>)
+    await_reconnect(manager, 100)
+
+    exchange(peer, <<2, framed:bits>>) |> should.equal(<<>>)
+    process.receive(received, 1000) |> should.equal(Ok(sent))
+    port_manager.send(manager, sent)
+    exchange(peer, <<1, framed:bits>>) |> should.equal(framed)
+    port_manager.get_stats(manager)
+    |> should.equal(port_manager.Stats(2, 2, 0, 1))
+    shutdown_manager(manager)
+  })
+}
+
+fn await_reconnect(
+  manager: process.Subject(port_manager.Message),
+  attempts: Int,
+) -> Nil {
+  case port_manager.get_stats(manager).reconnects, attempts {
+    1, _ -> Nil
+    _, 0 -> should.fail()
+    _, _ -> {
+      process.sleep(10)
+      await_reconnect(manager, attempts - 1)
+    }
+  }
+}
+
+fn shutdown_manager(manager: process.Subject(port_manager.Message)) -> Nil {
+  let assert Ok(pid) = process.subject_owner(manager)
+  let monitor = process.monitor(pid)
+  port_manager.shutdown(manager)
+  let assert Ok(process.ProcessDown(_, _, process.Normal)) =
+    process.new_selector()
+    |> process.select_specific_monitor(monitor, fn(down) { down })
+    |> process.selector_receive(1000)
+  Nil
+}
+
+type SerialPeer
+
+@external(erlang, "hardware_test_ffi", "with_serial_peer")
+fn with_serial_peer(run: fn(SerialPeer, String) -> Nil) -> Nil
+
+@external(erlang, "hardware_test_ffi", "exchange")
+fn exchange(peer: SerialPeer, command: BitArray) -> BitArray
