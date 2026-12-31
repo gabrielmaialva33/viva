@@ -103,17 +103,19 @@ pub fn tick(
 
   // 2. Imprinting: process critical period learning
   let #(new_imprint, _imprint_events) =
-    imprint.tick(
+    imprint.tick_with_input(
       cognitive.imprint,
-      current_pad.pleasure,
-      current_pad.arousal,
-      current_pad.dominance,
-      sensation.light,
-      sensation.sound,
-      sensation.touch,
-      sensation.entity,
-      body_energy,
-      tick_count,
+      imprint.TickInput(
+        pleasure: current_pad.pleasure,
+        arousal: current_pad.arousal,
+        dominance: current_pad.dominance,
+        light: sensation.light,
+        sound: sensation.sound,
+        touch: sensation.touch,
+        entity_present: sensation.entity,
+        body_energy: body_energy,
+        current_tick: tick_count,
+      ),
     )
 
   // 3. Inner life: verbalized self-reflection (includes reflexivity.observe)

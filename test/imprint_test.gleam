@@ -13,7 +13,9 @@ import viva/memory/imprint/motor
 import viva/memory/imprint/sensory
 import viva/memory/imprint/social
 import viva/memory/imprint/survival
-import viva/memory/imprint/types.{AttachmentChanged, SensoryLearned}
+import viva/memory/imprint/types.{
+  AttachmentChanged, CriticalPeriodEnded, MotorLearned, SensoryLearned,
+}
 
 // =============================================================================
 // LIFECYCLE
@@ -497,4 +499,167 @@ pub fn imprint_describe_returns_string_test() {
 
   // Should contain useful info
   { desc != "" } |> should.be_true()
+}
+
+pub fn tick_input_preserves_full_state_events_and_random_draws_test() {
+  let state = imprint.start(imprint.new_default(), 10)
+  let input =
+    imprint.TickInput(
+      pleasure: -0.625,
+      arousal: 0.75,
+      dominance: -0.25,
+      light: 599,
+      sound: 399,
+      touch: True,
+      entity_present: Some("visitor"),
+      body_energy: 0.125,
+      current_tick: 17,
+    )
+  let _ = hrr.random(1)
+  let seed = export_random_seed()
+  let #(sensory_state, sensory_events) =
+    sensory.observe(state.sensory, 599, 399, True, -0.625, 3.0, 17)
+  let #(social_state, social_events) =
+    social.observe_presence(
+      state.social,
+      Some("visitor"),
+      -0.625,
+      0.75,
+      3.0,
+      17,
+    )
+  let #(survival_state, survival_events) =
+    survival.evaluate(state.survival, 0.125, 599, 399, True, -0.625, 3.0, 17)
+  let expected = #(
+    imprint.ImprintState(
+      ..state,
+      sensory: sensory_state,
+      social: social_state,
+      survival: survival_state,
+      total_observations: 1,
+    ),
+    list.flatten([sensory_events, social_events, survival_events]),
+  )
+  let next_hrr = hrr.random(4)
+
+  let _ = restore_random_seed(seed)
+  imprint.tick_with_input(state, input) |> should.equal(expected)
+  hrr.random(4) |> should.equal(next_hrr)
+
+  let _ = restore_random_seed(seed)
+  imprint.tick(
+    state,
+    -0.625,
+    0.75,
+    -0.25,
+    599,
+    399,
+    True,
+    Some("visitor"),
+    0.125,
+    17,
+  )
+  |> should.equal(expected)
+  hrr.random(4) |> should.equal(next_hrr)
+}
+
+pub fn tick_input_preserves_expiry_and_inactive_state_test() {
+  let state = imprint.start(imprint.new_default(), 10)
+  let state = imprint.ImprintState(..state, total_observations: 7)
+  let input =
+    imprint.TickInput(0.625, 0.75, -0.25, 599, 399, True, None, 0.125, 1010)
+  let ended =
+    imprint.ImprintState(..state, active: False, current_intensity: 1.0)
+  let expected = #(ended, [CriticalPeriodEnded(7)])
+  let _ = hrr.random(1)
+  let seed = export_random_seed()
+  let next_hrr = hrr.random(4)
+  let _ = restore_random_seed(seed)
+
+  imprint.tick_with_input(state, input) |> should.equal(expected)
+  imprint.tick(state, 0.625, 0.75, -0.25, 599, 399, True, None, 0.125, 1010)
+  |> should.equal(expected)
+  imprint.tick_with_input(ended, input) |> should.equal(#(ended, []))
+  hrr.random(4) |> should.equal(next_hrr)
+}
+
+pub fn motor_input_preserves_full_pattern_and_reflex_test() {
+  let input =
+    motor.LearningInput("turn", 202, 104, True, 405, 157, False, -0.75, 17)
+  let pattern =
+    motor.MotorPattern("turn", 202, 104, True, 405, 157, False, -0.75, 0.75, 1)
+  let reflex = motor.Reflex(101, 52, True, "turn", 0.75)
+  let learned = motor.MotorImprint([pattern], [reflex], 1)
+  let events = [MotorLearned("turn", "negative")]
+  let config =
+    imprint.ImprintConfig(..imprint.default_config(), intensity_multiplier: 2.5)
+  let state = imprint.start(imprint.new(config), 10)
+  let learned_state = imprint.ImprintState(..state, motor: learned)
+
+  motor.learn_with_input(state.motor, input, 2.5)
+  |> should.equal(#(learned, events))
+  motor.learn(
+    state.motor,
+    "turn",
+    202,
+    104,
+    True,
+    405,
+    157,
+    False,
+    -0.75,
+    2.5,
+    17,
+  )
+  |> should.equal(#(learned, events))
+  imprint.learn_motor_with_input(state, input)
+  |> should.equal(#(learned_state, events))
+  imprint.learn_motor(state, "turn", 202, 104, True, 405, 157, False, -0.75, 17)
+  |> should.equal(#(learned_state, events))
+
+  let next =
+    motor.LearningInput(..input, pleasure_delta: 0.875, current_tick: 19)
+  let reinforced =
+    motor.MotorImprint(
+      [
+        motor.MotorPattern(
+          ..pattern,
+          effect: 0.71875,
+          confidence: 1.0,
+          observations: 2,
+        ),
+      ],
+      [motor.Reflex(..reflex, strength: 1.0)],
+      1,
+    )
+  imprint.learn_motor_with_input(learned_state, next)
+  |> should.equal(
+    #(imprint.ImprintState(..learned_state, motor: reinforced), []),
+  )
+}
+
+pub fn motor_input_does_not_learn_when_inactive_or_disabled_test() {
+  let input =
+    motor.LearningInput("turn", 202, 104, True, 405, 157, False, -0.75, 17)
+  let inactive = imprint.new_default()
+  let config = imprint.ImprintConfig(..inactive.config, motor_enabled: False)
+  let disabled = imprint.start(imprint.new(config), 10)
+
+  imprint.learn_motor_with_input(inactive, input)
+  |> should.equal(#(inactive, []))
+  imprint.learn_motor_with_input(disabled, input)
+  |> should.equal(#(disabled, []))
+  imprint.learn_motor(
+    disabled,
+    "turn",
+    202,
+    104,
+    True,
+    405,
+    157,
+    False,
+    -0.75,
+    17,
+  )
+  |> should.equal(#(disabled, []))
 }

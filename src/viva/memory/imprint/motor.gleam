@@ -23,6 +23,21 @@ pub type MotorImprint {
   )
 }
 
+/// An action and its observed effect
+pub type LearningInput {
+  LearningInput(
+    action_name: String,
+    before_light: Int,
+    before_sound: Int,
+    before_touch: Bool,
+    after_light: Int,
+    after_sound: Int,
+    after_touch: Bool,
+    pleasure_delta: Float,
+    current_tick: Int,
+  )
+}
+
 /// A motor pattern
 pub type MotorPattern {
   MotorPattern(
@@ -84,10 +99,34 @@ pub fn learn(
   after_touch: Bool,
   pleasure_delta: Float,
   intensity: Float,
-  _current_tick: Int,
+  current_tick: Int,
+) -> #(MotorImprint, List(ImprintEvent)) {
+  learn_with_input(
+    imprint,
+    LearningInput(
+      action_name: action_name,
+      before_light: before_light,
+      before_sound: before_sound,
+      before_touch: before_touch,
+      after_light: after_light,
+      after_sound: after_sound,
+      after_touch: after_touch,
+      pleasure_delta: pleasure_delta,
+      current_tick: current_tick,
+    ),
+    intensity,
+  )
+}
+
+/// Update motor patterns from an action observation and learning intensity.
+pub fn learn_with_input(
+  imprint: MotorImprint,
+  input: LearningInput,
+  intensity: Float,
 ) -> #(MotorImprint, List(ImprintEvent)) {
   // Check if pattern exists
-  let existing = list.find(imprint.patterns, fn(p) { p.action == action_name })
+  let existing =
+    list.find(imprint.patterns, fn(p) { p.action == input.action_name })
 
   let #(new_patterns, event) = case existing {
     Ok(pattern) -> {
@@ -95,13 +134,13 @@ pub fn learn(
       let updated =
         MotorPattern(
           ..pattern,
-          effect: { pattern.effect +. pleasure_delta *. intensity } /. 2.0,
+          effect: { pattern.effect +. input.pleasure_delta *. intensity } /. 2.0,
           confidence: float.min(pattern.confidence +. intensity *. 0.1, 1.0),
           observations: pattern.observations + 1,
         )
       let patterns =
         list.map(imprint.patterns, fn(p) {
-          case p.action == action_name {
+          case p.action == input.action_name {
             True -> updated
             False -> p
           }
@@ -112,36 +151,36 @@ pub fn learn(
       // New pattern
       let pattern =
         MotorPattern(
-          action: action_name,
-          before_light: before_light,
-          before_sound: before_sound,
-          before_touch: before_touch,
-          after_light: after_light,
-          after_sound: after_sound,
-          after_touch: after_touch,
-          effect: pleasure_delta,
+          action: input.action_name,
+          before_light: input.before_light,
+          before_sound: input.before_sound,
+          before_touch: input.before_touch,
+          after_light: input.after_light,
+          after_sound: input.after_sound,
+          after_touch: input.after_touch,
+          effect: input.pleasure_delta,
           confidence: intensity *. 0.3,
           observations: 1,
         )
-      let effect_desc = case pleasure_delta >. 0.0 {
+      let effect_desc = case input.pleasure_delta >. 0.0 {
         True -> "positive"
         False -> "negative"
       }
       #([pattern, ..imprint.patterns], [
-        MotorLearned(action: action_name, effect: effect_desc),
+        MotorLearned(action: input.action_name, effect: effect_desc),
       ])
     }
   }
 
   // Maybe learn reflex if strong stimulus-response
-  let new_reflexes = case float.absolute_value(pleasure_delta) >. 0.5 {
+  let new_reflexes = case float.absolute_value(input.pleasure_delta) >. 0.5 {
     True ->
       maybe_add_reflex(
         imprint.reflexes,
-        before_light,
-        before_sound,
-        before_touch,
-        action_name,
+        input.before_light,
+        input.before_sound,
+        input.before_touch,
+        input.action_name,
         intensity,
       )
     False -> imprint.reflexes

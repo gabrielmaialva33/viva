@@ -15,7 +15,9 @@ import gleam/float
 import gleam/int
 import gleam/list
 import gleam/option.{type Option}
-import viva/memory/imprint/motor.{type MotorImprint}
+import viva/memory/imprint/motor.{
+  type LearningInput, type MotorImprint, LearningInput,
+}
 import viva/memory/imprint/sensory.{type SensoryImprint}
 import viva/memory/imprint/social.{type SocialImprint}
 import viva/memory/imprint/survival.{type SurvivalImprint}
@@ -42,6 +44,21 @@ pub type ImprintConfig {
     survival_enabled: Bool,
     /// Name of primary attachment figure (default: "Gabriel")
     creator_name: String,
+  )
+}
+
+/// Observations supplied to imprinting for one tick
+pub type TickInput {
+  TickInput(
+    pleasure: Float,
+    arousal: Float,
+    dominance: Float,
+    light: Int,
+    sound: Int,
+    touch: Bool,
+    entity_present: Option(String),
+    body_energy: Float,
+    current_tick: Int,
   )
 }
 
@@ -177,7 +194,7 @@ pub fn tick(
   state: ImprintState,
   pleasure: Float,
   arousal: Float,
-  _dominance: Float,
+  dominance: Float,
   light: Int,
   sound: Int,
   touch: Bool,
@@ -185,8 +202,29 @@ pub fn tick(
   body_energy: Float,
   current_tick: Int,
 ) -> #(ImprintState, List(ImprintEvent)) {
+  tick_with_input(
+    state,
+    TickInput(
+      pleasure: pleasure,
+      arousal: arousal,
+      dominance: dominance,
+      light: light,
+      sound: sound,
+      touch: touch,
+      entity_present: entity_present,
+      body_energy: body_energy,
+      current_tick: current_tick,
+    ),
+  )
+}
+
+/// Process a single tick from its observation record.
+pub fn tick_with_input(
+  state: ImprintState,
+  input: TickInput,
+) -> #(ImprintState, List(ImprintEvent)) {
   // Check if critical period ended
-  case is_critical_period(state, current_tick) {
+  case is_critical_period(state, input.current_tick) {
     False ->
       case state.active {
         // Just ended - emit event and deactivate
@@ -210,12 +248,12 @@ pub fn tick(
         True ->
           sensory.observe(
             state.sensory,
-            light,
-            sound,
-            touch,
-            pleasure,
+            input.light,
+            input.sound,
+            input.touch,
+            input.pleasure,
             intensity,
-            current_tick,
+            input.current_tick,
           )
         False -> #(state.sensory, [])
       }
@@ -226,11 +264,11 @@ pub fn tick(
         True ->
           social.observe_presence(
             state.social,
-            entity_present,
-            pleasure,
-            arousal,
+            input.entity_present,
+            input.pleasure,
+            input.arousal,
             intensity,
-            current_tick,
+            input.current_tick,
           )
         False -> #(state.social, [])
       }
@@ -243,13 +281,13 @@ pub fn tick(
         True ->
           survival.evaluate(
             state.survival,
-            body_energy,
-            light,
-            sound,
-            touch,
-            pleasure,
+            input.body_energy,
+            input.light,
+            input.sound,
+            input.touch,
+            input.pleasure,
             intensity,
-            current_tick,
+            input.current_tick,
           )
         False -> #(state.survival, [])
       }
@@ -282,23 +320,32 @@ pub fn learn_motor(
   pleasure_delta: Float,
   current_tick: Int,
 ) -> #(ImprintState, List(ImprintEvent)) {
+  learn_motor_with_input(
+    state,
+    LearningInput(
+      action_name: action_name,
+      before_light: before_light,
+      before_sound: before_sound,
+      before_touch: before_touch,
+      after_light: after_light,
+      after_sound: after_sound,
+      after_touch: after_touch,
+      pleasure_delta: pleasure_delta,
+      current_tick: current_tick,
+    ),
+  )
+}
+
+/// Learn a motor response from its before/after observation record.
+pub fn learn_motor_with_input(
+  state: ImprintState,
+  input: LearningInput,
+) -> #(ImprintState, List(ImprintEvent)) {
   case state.config.motor_enabled && state.active {
     False -> #(state, [])
     True -> {
       let #(new_motor, events) =
-        motor.learn(
-          state.motor,
-          action_name,
-          before_light,
-          before_sound,
-          before_touch,
-          after_light,
-          after_sound,
-          after_touch,
-          pleasure_delta,
-          state.current_intensity,
-          current_tick,
-        )
+        motor.learn_with_input(state.motor, input, state.current_intensity)
       #(ImprintState(..state, motor: new_motor), events)
     }
   }
