@@ -142,6 +142,8 @@ const SEEDS = 24;
 const FAIR_LIVES = 200;
 /** Lives that end with two needs under 30% at the same time, which halves the time stress takes. */
 const JOINT = [9377, 9484];
+/** Lives that end in despair one second after the warning, by a last blow. */
+const SUDDEN = [9152, 9166, 9353];
 
 const jobs = {
   /** A busy visitor who guesses, skips or uses the page's buttons, and hurts her now and then. */
@@ -183,7 +185,7 @@ if (!isMainThread) {
   };
   const seeds = (count, from) => Array.from({ length: count }, (_, i) => from + i);
   const job = (name, list) => list.map((seed) => [name, seed]);
-  const heavy = pool([...job("busy", seeds(SEEDS, 1)), ...job("watched", seeds(SEEDS, 101)), ...job("fair", [...seeds(FAIR_LIVES, 9001), ...JOINT])]);
+  const heavy = pool([...job("busy", seeds(SEEDS, 1)), ...job("watched", seeds(SEEDS, 101)), ...job("fair", [...seeds(FAIR_LIVES, 9001), ...JOINT, ...SUDDEN])]);
   const ok = (what) => console.log(`ok  ${what}`);
 
   // The comparison has to notice a game that cheats, even where the page shows nothing.
@@ -336,6 +338,20 @@ if (!isMainThread) {
     assert(hand.view.pleasure < pleasure, "a blow by hand still hurts");
     until(hand, ({ truce }) => !truce);
     assert(hand.view.satiety < satiety || hand.view.activity === "foraging", "she still gets hungry");
+    const fenced = heal(304);
+    fenced.act("stay", true);
+    until(fenced, ({ truce, stay }) => !truce || !stay);
+    assert(fenced.view.dead || fenced.view.stress >= RISK || fenced.stay, "the end of the truce opens no fence");
+    // The same healing and the same truce, next to the bare soul.
+    const visitor = new Map([[0, ["carry", 3]], [1, ["stay", true]]]);
+    let healings = 0;
+    for (const seed of seeds(4, 301)) {
+      let truces = 0;
+      const cheat = (game, _, by) => { truces += by === "second" && game.truce; };
+      assert.equal(lockstep(seed, visitor, 1000, { band: 1, answer: true, cheat }), "", `seed ${seed}`);
+      healings += truces >= TRUCE;
+    }
+    assert(healings > 0, "no healing was compared");
     const asked = heal(302);
     asked.act("calm", false);
     clean(asked);
@@ -529,6 +545,10 @@ if (!isMainThread) {
   const shape = (x) => (typeof x === "string" ? (x.match(/(?<!\{)\{\w+\}(?!\})/g) ?? []).sort() : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, shape(v)])));
   const words = (lang) => JSON.parse(readFileSync(new URL(`../text/${lang}.json`, import.meta.url), "utf8"));
   for (const lang of ["pt-br", "zh-cn"]) assert.deepEqual(shape(words(lang)), shape(words("en")), lang);
+  for (const lang of ["en", "pt-br", "zh-cn"]) {
+    const { game } = words(lang).live;
+    assert.match(game.diary.stress_blow, new RegExp(`(?<!\\d)${RISK * 100}%`), `${lang}: the diary and the brake disagree about where a crisis starts`);
+  }
   ok("three languages");
 
   const results = await heavy;
@@ -545,6 +565,6 @@ if (!isMainThread) {
   const [warned, joint, despair] = [body, body.filter((life) => life.joint > 1), deaths.filter((life) => life.cause === "despair")].map(wait);
   assert(warned.length > 50 && warned[0] >= 10, `a body death comes ${warned[0]} s after the warning`);
   assert.equal(joint.length, JOINT.length, "the lives with two needs at once still end like that");
-  assert(!despair.length || despair[0] >= 10, `a death of despair comes ${despair[0]} s after the warning`);
-  ok(`at 30×, ${warned.length} body deaths come ${warned[0].toFixed(1)} s or more after the warning (two needs at once: ${joint[0].toFixed(1)}), ${despair.length} of despair ${despair[0]?.toFixed(1) ?? "none"} s`);
+  assert(despair.length >= SUDDEN.length && despair[0] >= 10, `a death of despair comes ${despair[0]} s after the warning`);
+  ok(`at 30×, ${warned.length} body deaths come ${warned[0].toFixed(1)} s or more after the warning (two needs at once: ${joint[0].toFixed(1)}), ${despair.length} of despair ${despair[0].toFixed(1)} s`);
 }

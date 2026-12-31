@@ -37,7 +37,7 @@ async function open(path, { width, height, fake = true, seed = 77, ...more }) {
   if (fake) await page.clock.install();
   await page.goto(base + path);
   await page.waitForSelector("html.alive");
-  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => Promise.all(['600 16px "Bricolage Grotesque"', '500 16px "Pixelify Sans"', '500 16px "Fusion Pixel"'].map((font) => document.fonts.load(font, "a信"))));
   page.run = async (ms) => {
     for (; ms > 0; ms -= 1000) await page.clock.runFor(Math.min(ms, 1000));
   };
@@ -60,7 +60,7 @@ async function open(path, { width, height, fake = true, seed = 77, ...more }) {
 const places = (page) => page.evaluate(() => Object.fromEntries(
   [...document.querySelectorAll("#panel button:not(.card *), #mode")].filter((node) => node.checkVisibility({ visibilityProperty: true })).map((node) => {
     const box = node.getBoundingClientRect();
-    return [node.id || JSON.stringify(node.dataset), [box.left + scrollX, box.top + scrollY, box.width, box.height].map(Math.round).join()];
+    return [node.id || JSON.stringify(node.dataset), [box.left + scrollX, box.top + scrollY, box.width, box.height]];
   }),
 ));
 const bottom = (page, selector) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().bottom + scrollY, selector);
@@ -75,12 +75,13 @@ async function visit(path, width, height, play) {
   await page.run(300);
   const first = await places(page);
   assert(Object.keys(first).length > 9);
-  const tall = height >= 800;
+  const tall = height >= (play || width > 720 ? 700 : 800);
   const look = async (name, ...decisions) => {
     await page.run(300);
     const now = await places(page);
     for (const [id, place] of Object.entries(now)) {
-      if (first[id]) assert.equal(place, first[id], `${at}, ${name}: ${id} moved`);
+      const moved = first[id] && place.map((x, i) => x - first[id][i]);
+      assert(!moved?.some((x) => Math.abs(x) > 1), `${at}, ${name}: ${id} moved by ${moved}`);
     }
     assert.equal(await wide(page), 0, `${at}, ${name}: wider than the screen`);
     if (tall) for (const id of decisions) assert(await bottom(page, id) <= height, `${at}, ${name}: ${id} ends at ${await bottom(page, id)}`);
@@ -168,8 +169,28 @@ async function mode(width, height, more = {}) {
   if (!more.reducedMotion) await page.press('[data-pace="1"]');
   await page.reload();
   await page.waitForSelector("html.play.alive");
+  await page.run(300);
   await page.press("#mode");
   await page.waitForFunction(() => !document.documentElement.classList.contains("play"));
+  await page.run(300);
+  assert.deepEqual(await page.evaluate(() => [scrollY, document.activeElement.id]), [90, "mode"], "a reload in game mode forgot the page");
+  await page.end();
+}
+
+/** With the keyboard, a page that ends in game mode is put away with the button that ended it. The focus goes on. */
+async function hands() {
+  const page = await open("pt-br/", { width: 1440, height: 900 });
+  await page.run(2500);
+  await page.dblclick("#mode");
+  await page.run(300);
+  assert.equal(await page.evaluate(() => document.documentElement.classList.contains("play")), true, "a double click goes in and stays in");
+  await page.press('[data-place="3"]');
+  await page.until("#later");
+  await page.focus("#later");
+  await page.keyboard.press("Enter");
+  await page.run(300);
+  assert.equal(await page.isVisible("#notebook"), false);
+  assert.equal(await page.evaluate(() => document.activeElement.id), "feed", "the focus was lost with the page");
   await page.end();
 }
 
@@ -202,9 +223,9 @@ async function answers(width, height) {
   return { worst: late.at(-1), median: late[late.length / 2], drawings };
 }
 
-const sizes = [[320, 568], [390, 844], [390, 853], [768, 1024], [1440, 853], [1440, 900]];
+const sizes = [[320, 568], [390, 844], [390, 853], [768, 1024], [1024, 768], [1440, 853], [1440, 900]];
 const visits = sizes.flatMap(([width, height]) => [false, true].map((play) => ["pt-br/", width, height, play]));
-visits.push(["", 390, 844, false], ["zh-cn/", 390, 844, false], ["", 1440, 900, true], ["zh-cn/", 320, 568, true]);
+visits.push(["", 390, 844, false], ["zh-cn/", 390, 844, false], ["", 1440, 900, true], ["zh-cn/", 320, 568, true], ["pt-br/", 360, 740, true]);
 try {
   // The clock first, with nothing else running.
   for (const [width, height] of [[390, 844], [1440, 900]]) {
@@ -217,6 +238,7 @@ try {
     ...visits.map((job) => () => visit(...job)),
     ...[[320, 568], [390, 844], [1440, 900]].map(([w, h]) => () => mode(w, h)),
     () => mode(390, 844, { reducedMotion: "reduce" }),
+    hands,
   ];
   const failures = [];
   await Promise.all(Array.from({ length: 5 }, async () => {
