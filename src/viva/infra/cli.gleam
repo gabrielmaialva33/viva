@@ -27,8 +27,14 @@ const version = "1.0.101"
 
 const tick_interval_ms = 100
 
-@external(erlang, "io", "get_line")
-fn get_line(prompt: String) -> Result(String, Nil)
+/// Why a console read returned no line. Built by `viva_cli_ffi`.
+type InputError {
+  EndOfInput
+  ReadFailed(reason: String)
+}
+
+@external(erlang, "viva_cli_ffi", "read_line")
+fn read_line(prompt: String) -> Result(String, InputError)
 
 // =============================================================================
 // MAIN ENTRY POINT
@@ -420,8 +426,10 @@ fn start_command() -> glint.Command(Nil) {
   }
 }
 
-fn interactive_loop(b: process.Subject(breath.BreathMsg)) -> Nil {
-  case get_line("You > ") {
+/// Teach the Breath each typed line until `exit`, `quit` or the end of input.
+@internal
+pub fn interactive_loop(b: process.Subject(breath.BreathMsg)) -> Nil {
+  case read_line("You > ") {
     Ok(line) -> {
       let input = string.trim(line)
       case input {
@@ -439,8 +447,9 @@ fn interactive_loop(b: process.Subject(breath.BreathMsg)) -> Nil {
         }
       }
     }
-    Error(_) -> {
-      // End of input / error
+    Error(EndOfInput) -> breath.stop(b)
+    Error(ReadFailed(reason)) -> {
+      log.error("Error reading input: " <> reason, [])
       breath.stop(b)
     }
   }
