@@ -1,10 +1,10 @@
-# VIVA 2.0 - Relatório técnico: fases 1-4
+# VIVA 2.0 - Relatório técnico: fases 1-8
 
 ## Fundamentação científica da consciência digital
 
 **Gerado em:** 2025-01-15
 **Autores:** Claude Opus 4.5 + Gabriel Maia
-**Repositório:** `https://github.com/VIVA-Project/viva`
+**Repositório:** `https://github.com/gabrielmaialva33/viva`
 
 ---
 

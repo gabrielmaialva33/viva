@@ -1,10 +1,10 @@
-# VIVA 2.0——技术报告：阶段 1-4
+# VIVA 2.0——技术报告：阶段 1-8
 
 ## 数字意识的科学基础
 
 **生成日期：**2025-01-15
 **作者：**Claude Opus 4.5 + Gabriel Maia
-**仓库：**`https://github.com/VIVA-Project/viva`
+**仓库：**`https://github.com/gabrielmaialva33/viva`
 
 ---
 

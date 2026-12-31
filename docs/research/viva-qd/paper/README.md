@@ -56,7 +56,7 @@ pandoc *.md -o viva_qd_gecco2025.pdf \
 
 **GECCO 2025** - Genetic and Evolutionary Computation Conference
 - Submission deadline: TBD (typically February)
-- Conference: July 2025, Melbourne, Australia
+- Conference: July 2025, Málaga, Spain
 - Track: Neuroevolution / Quality Diversity
 
 ## Authors

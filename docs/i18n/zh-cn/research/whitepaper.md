@@ -68,7 +68,7 @@ graph TD
         direction TB
         E[情绪<br/>GenServer]
         M[记忆<br/>向量存储]
-        S[感官<br/>PubHub]
+        S[感官<br/>PubSub]
     end
 
     subgraph Rust ["身体（内脏过程 60Hz+）"]

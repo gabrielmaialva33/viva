@@ -168,7 +168,7 @@ Comparing algorithm variants:
 
 **Key findings:**
 - QD improves coverage 4.8x over pure NEAT
-- Decoupled selection adds +9% coverage
+- Decoupled selection adds 9 percentage points of coverage
 - Hybrid NEAT-QD achieves best balance
 - GPU-accelerated NES (v9) provides additional gains
 

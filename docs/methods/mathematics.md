@@ -83,8 +83,8 @@ $$x^3 + \alpha x + \beta = 0$$
 
 | Condition | Behavior | Interpretation |
 |:----------|:---------|:---------------|
-| $\alpha > 0$ | Monostable | Single attractor (calm) |
-| $\alpha < 0$ | Bistable | Two attractors (stressed) |
+| $\Delta < 0$ | Monostable | Single attractor (calm). Always the case when $\alpha > 0$ |
+| $\Delta > 0$ | Bistable | Two attractors (stressed). Needs $\alpha < 0$ and a small $\beta$ |
 | $\Delta = 0$ | Bifurcation point | Critical transition |
 
 Where the discriminant is:
@@ -93,7 +93,7 @@ $$\Delta = -4\alpha^3 - 27\beta^2$$
 
 ### Hysteresis Phenomenon
 
-When $\alpha < 0$ (high arousal), VIVA enters a region of hysteresis. A small perturbation in $\beta$ (dominance) can trigger a sudden, discontinuous jump between stable states.
+When $\alpha < 0$ (high arousal) and $\beta$ is small enough for $\Delta > 0$, VIVA enters a region of hysteresis. A small perturbation in $\beta$ (dominance) can trigger a sudden, discontinuous jump between stable states.
 
 **Example:** Transitioning from Fear $\rightarrow$ Anger without passing through intermediate states.
 
@@ -127,9 +127,9 @@ Where:
 
 For real-time calculation:
 
-$$F \approx \underbrace{(\hat{s} - s)^2}_{\text{Prediction Error}} + \lambda \underbrace{\|Q - P_0\|^2}_{\text{Complexity Cost}}$$
+$$F \approx \underbrace{(\hat{o} - o)^2}_{\text{Prediction Error}} + \lambda \underbrace{\|Q - P_0\|^2}_{\text{Complexity Cost}}$$
 
-Where $\hat{s}$ is the predicted state, $s$ is the observed state, and $\lambda$ is the complexity weight.
+Where $\hat{o}$ is the predicted observation, $o$ is the actual one, and $\lambda$ is the complexity weight.
 
 ### Active Inference Loop
 

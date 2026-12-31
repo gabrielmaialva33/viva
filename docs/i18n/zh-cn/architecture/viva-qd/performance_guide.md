@@ -73,12 +73,14 @@ export PATH=$CUDA_HOME/bin:$PATH
 opt-level = 3
 lto = "fat"
 codegen-units = 1
-panic = "abort"
-target-cpu = "native"  # Via RUSTFLAGS
+strip = true
+debug = false
 
 [profile.release.build-override]
 opt-level = 3
 ```
+
+不要在 NIF 中加入 `panic = "abort"`：否则 Rust 一旦 panic，整个 Erlang 虚拟机都会停止，而不是返回一个错误。
 
 构建命令：
 
@@ -493,8 +495,8 @@ Total training throughput: 314,000 genome-generations/sec
 | CUDA 上下文 | 300MB |
 | cuFFT 计划 | 50MB |
 | 投影矩阵 | 128MB |
-| HRR 缓冲区（3x） | 192MB |
+| HRR 缓冲区（3x） | 192KB |
 | 批次权重 | 2.5KB/genome |
 | 批次激活值 | 1KB/genome |
-| **开销** | **~700MB** |
+| **开销** | **~480MB** |
 | **每批** | **~3.5KB/genome** |

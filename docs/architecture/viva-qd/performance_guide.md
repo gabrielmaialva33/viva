@@ -73,12 +73,15 @@ In `native/viva_glands/Cargo.toml`:
 opt-level = 3
 lto = "fat"
 codegen-units = 1
-panic = "abort"
-target-cpu = "native"  # Via RUSTFLAGS
+strip = true
+debug = false
 
 [profile.release.build-override]
 opt-level = 3
 ```
+
+Never add `panic = "abort"` to a NIF: a Rust panic would then stop the whole Erlang VM, instead of coming back as an
+error.
 
 Build with:
 
@@ -493,8 +496,8 @@ Before production runs:
 | CUDA context | 300MB |
 | cuFFT plans | 50MB |
 | Projection matrix | 128MB |
-| HRR buffers (3x) | 192MB |
+| HRR buffers (3x) | 192KB |
 | Batch weights | 2.5KB/genome |
 | Batch activations | 1KB/genome |
-| **Overhead** | **~700MB** |
+| **Overhead** | **~480MB** |
 | **Per batch** | **~3.5KB/genome** |

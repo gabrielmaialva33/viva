@@ -10,6 +10,9 @@ This document describes the technical architecture of VIVA in detail.
 - [Data Flow](#data-flow)
 - [Design Patterns](#design-patterns)
 - [Architectural Decisions](#architectural-decisions)
+- [Performance Metrics](#performance-metrics)
+- [Scalability](#scalability)
+- [References](#references)
 
 ---
 

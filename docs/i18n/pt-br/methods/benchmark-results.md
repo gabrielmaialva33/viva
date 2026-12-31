@@ -4,7 +4,7 @@
 
 Na otimização evolutiva, a VIVA alcança uma taxa de avaliações competitiva em relação à de frameworks de GPU consolidados. Esta suíte de benchmarks permite fazer comparações com rigor acadêmico, seguindo as convenções dos artigos sobre EvoJAX, Brax e OpenAI ES.
 
-**Hardware:** RTX 4090 (16GB de VRAM) + BEAM/OTP
+**Hardware:** RTX 4090 (24GB de VRAM) + BEAM/OTP
 **Data:** 2026-01-30
 
 ## Comparação da taxa de avaliações (evals/sec)

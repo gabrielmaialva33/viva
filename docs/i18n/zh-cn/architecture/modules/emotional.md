@@ -144,7 +144,7 @@ flowchart TD
 ```
 Mood[t] = alpha * Mood[t-1] + (1 - alpha) * Emotion[t]
 
-其中 alpha = 0.95（约 20 步半衰期）
+其中 alpha = 0.95（约 14 步半衰期）
 ```
 
 这意味着：

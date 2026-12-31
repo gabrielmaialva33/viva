@@ -306,7 +306,7 @@ flowchart TB
 ```
 
 ```elixir
-def calculate_optimal_arousal(current_pad) do
+def calculate_optimal_arousal(%{pleasure: pleasure, dominance: dominance}) do
   cond do
     # High dominance + positive -> can be excited
     dominance > 0.3 and pleasure > 0 -> 0.4

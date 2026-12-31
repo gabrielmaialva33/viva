@@ -24,8 +24,8 @@
 
 - [viva/neural/neat](api_reference.md#vivaneuralneat) - NEAT 神经进化
 - [viva/neural/holomap](api_reference.md#vivaneuralholomap) - MAP-Elites
-- [viva/glands](api_reference.md#vivaglands) - GPU HRR 运算
-- [viva/lifecycle/burn_physics](api_reference.md#vivaglands) - 旧版物理仿真辅助函数
+- [viva/neural/glands](api_reference.md#vivaneuralglands) - GPU HRR 运算
+- [viva/lifecycle/burn_physics](https://github.com/gabrielmaialva33/viva/blob/master/src/viva/lifecycle/burn_physics.gleam) - 旧版物理仿真辅助函数
 
 ### 性能
 

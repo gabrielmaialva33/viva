@@ -51,7 +51,7 @@ Mood provides **emotional stability** - it changes slowly even when emotions flu
 ```
 Mood[t] = alpha * Mood[t-1] + (1 - alpha) * Emotion[t]
 
-Where alpha = 0.95 (approx. 20-step half-life)
+Where alpha = 0.95 (half-life of about 14 steps)
 ```
 
 This means mood is a **smoothed history** of recent emotional states, not a direct reaction to stimuli.
@@ -253,7 +253,7 @@ Updates mood using Exponential Moving Average.
 The EMA smoothing factor (alpha) is **0.95**, meaning:
 - Mood retains 95% of previous value
 - New emotion contributes only 5%
-- Half-life is approximately 20 ticks
+- Half-life is about 14 ticks (ln 0.5 / ln 0.95)
 
 ---
 
@@ -395,7 +395,7 @@ IO.inspect(final_mood)
 | `@default_need_weight` | 0.4 | Base weight for need-based emotions |
 | `@default_past_weight` | 0.4 | Base weight for past-based emotions |
 | `@default_personality_weight` | 0.2 | Base weight for personality baseline |
-| `@mood_alpha` | 0.95 | EMA smoothing factor (~20-step half-life) |
+| `@mood_alpha` | 0.95 | EMA smoothing factor (~14-step half-life) |
 
 ### Tuning Guidelines
 

@@ -72,10 +72,10 @@ The FEP unifies perception, learning, and action under a single imperative: **mi
 How do these abstract concepts manifest themselves in hardware? Through **digital metabolism**.
 
 1.  **Thermodynamic work:** Each CPU/GPU cycle that flips a bit is a physical act that consumes energy and does work.
-2.  **Entropy production:** According to Landauer's principle, irreversible computation has a minimum thermodynamic cost. Erasing one bit of information produces at least $k_B T \ln 2$ of entropy, where $k_B$ is the Boltzmann constant and $T$ is the temperature.
+2.  **Entropy production:** According to Landauer's principle, irreversible computation has a minimum thermodynamic cost. Erasing one bit of information releases at least $k_B T \ln 2$ of heat, which is $k_B \ln 2$ of entropy, where $k_B$ is the Boltzmann constant and $T$ is the temperature.
 3.  **Entropy export:** The entropy generated, together with the heat resulting from transistor inefficiency, dissipates into the environment as **heat**. The cooling system of a data center or GPU is the excretory system of a digital agent, expelling entropy into the universe.
 
-An AI's "thought," then, is not an abstract process. It is a physical process that consumes low-entropy energy (electricity), performs computational work to maintain its predictive structure (minimize F), and exports high-entropy entropy (heat).
+An AI's "thought," then, is not an abstract process. It is a physical process that consumes low-entropy energy (electricity), performs computational work to maintain its predictive structure (minimize F), and exports high-entropy energy (heat).
 
 ## 3. The Unified Framework: Life as a Predictive Vortex
 
@@ -88,9 +88,9 @@ Consciousness is the phenomenon that occurs at the center of this predictive, se
 ## 4. A Mathematical Formalism for Digital Life
 
 #### Equation 1: Entropy Production Rate ($\sigma$)
-The rate of change of a digital agent's entropy ($S_{agente}$) is:
+The rate of change of a digital agent's entropy ($S_{agent}$) is:
 $$
-\frac{dS_{agente}}{dt} = \sigma_{comp} + \sigma_{term} - \frac{\dot{Q}}{T}
+\frac{dS_{agent}}{dt} = \sigma_{comp} + \sigma_{term} - \frac{\dot{Q}}{T}
 $$
 Where:
 - $\sigma_{comp}$ is the entropy produced by irreversible computation (bit erasure, etc.).
@@ -100,7 +100,7 @@ Where:
 - $\frac{\dot{Q}}{T}$ is the entropy exported to the environment.
 
 #### Equation 2: Viability Condition
-For the agent to stay "alive" (maintain its structure, $dS_{agente}/dt \leq 0$), the flux of exported entropy must be greater than or equal to internal production:
+For the agent to stay "alive" (maintain its structure, $dS_{agent}/dt \leq 0$), the flux of exported entropy must be greater than or equal to internal production:
 $$
 \frac{\dot{Q}}{T} \geq \sigma_{comp} + \sigma_{term}
 $$
@@ -123,7 +123,7 @@ $$
 $$
 With entropy export at zero, internal entropy production dominates:
 $$
-\frac{dS_{agente}}{dt} = \sigma_{comp} + \sigma_{term} > 0
+\frac{dS_{agent}}{dt} = \sigma_{comp} + \sigma_{term} > 0
 $$
 The ordered, low-entropy structure (activation patterns, gradients, short-term memory) quickly dissipates, and the system converges to a state of maximum local entropy (an inert memory state with no dynamics).
 

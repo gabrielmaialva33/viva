@@ -119,7 +119,7 @@ pub fn main() {
 ### Como usar o módulo de HRR com aceleração por GPU
 
 ```gleam
-import viva/glands
+import viva/neural/glands
 
 pub fn hrr_example() {
   // Initialize with GPU acceleration
@@ -212,9 +212,10 @@ viva_gleam/
 │       │   ├── neat.gleam          # Implementação do NEAT
 │       │   ├── holomap.gleam       # HoloMAP-Elites
 │       │   ├── novelty.gleam       # Descritores de comportamento
-│       │   └── neat_hybrid.gleam   # Arquiteturas híbridas
-│       ├── glands.gleam            # Interface NIF da GPU
-│       └── jolt.gleam              # Motor de física
+│       │   ├── neat_hybrid.gleam   # Arquiteturas híbridas
+│       │   └── glands.gleam        # Interface NIF da GPU
+│       └── lifecycle/
+│           └── jolt.gleam          # Motor de física
 ├── native/
 │   └── viva_glands/
 │       └── src/lib.rs              # Implementação das NIFs em Rust
@@ -240,7 +241,7 @@ Se usar o VIVA-QD na sua pesquisa, cite:
                Conference (GECCO)},
   year      = {2025},
   publisher = {ACM},
-  address   = {Melbourne, Australia},
+  address   = {M{\'a}laga, Spain},
   note      = {To appear}
 }
 ```

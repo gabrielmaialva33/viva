@@ -24,8 +24,8 @@ This directory contains technical reference documentation for VIVA-QD implementa
 
 - [viva/neural/neat](api_reference.md#vivaneuralneat) - NEAT neuroevolution
 - [viva/neural/holomap](api_reference.md#vivaneuralholomap) - MAP-Elites
-- [viva/glands](api_reference.md#vivaglands) - GPU HRR operations
-- [viva/lifecycle/burn_physics](api_reference.md#vivaglands) - Legacy physics helpers
+- [viva/neural/glands](api_reference.md#vivaneuralglands) - GPU HRR operations
+- [viva/lifecycle/burn_physics](https://github.com/gabrielmaialva33/viva/blob/master/src/viva/lifecycle/burn_physics.gleam) - Legacy physics helpers
 
 ### Performance
 

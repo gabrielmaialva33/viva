@@ -144,7 +144,7 @@ Humor é uma média de mudança lenta das emoções recentes, fornecendo estabil
 ```
 Mood[t] = alpha * Mood[t-1] + (1 - alpha) * Emotion[t]
 
-Onde alpha = 0.95 (~20-passos de meia-vida)
+Onde alpha = 0.95 (~14 passos de meia-vida)
 ```
 
 Isso significa:

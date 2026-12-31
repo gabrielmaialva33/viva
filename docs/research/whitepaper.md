@@ -68,7 +68,7 @@ graph TD
         direction TB
         E[Emotional<br/>GenServer]
         M[Memory<br/>Vector Store]
-        S[Senses<br/>PubHub]
+        S[Senses<br/>PubSub]
     end
 
     subgraph Rust ["THE BODY (Visceral Processes 60Hz+)"]

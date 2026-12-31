@@ -4,7 +4,7 @@
 
 VIVA achieves competitive throughput for evolutionary optimization compared to established GPU frameworks. This benchmark suite provides academic-grade comparisons following conventions from EvoJAX, Brax, and OpenAI ES papers.
 
-**Hardware:** RTX 4090 (16GB VRAM) + BEAM/OTP
+**Hardware:** RTX 4090 (24GB VRAM) + BEAM/OTP
 **Date:** 2026-01-30
 
 ## Throughput Comparison (evals/sec)

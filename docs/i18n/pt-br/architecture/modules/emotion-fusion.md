@@ -51,7 +51,7 @@ O humor dá **estabilidade emocional**: muda devagar mesmo quando as emoções o
 ```
 Mood[t] = alpha * Mood[t-1] + (1 - alpha) * Emotion[t]
 
-Onde alpha = 0.95 (aproximadamente 20 passos de meia-vida)
+Onde alpha = 0.95 (meia-vida de cerca de 14 passos)
 ```
 
 Isso significa que o humor é um **histórico suavizado** dos estados emocionais recentes, não uma reação direta aos estímulos.
@@ -262,7 +262,7 @@ Atualiza o humor pela média móvel exponencial.
 O fator de suavização EMA (alpha) é **0.95**, significando:
 - O humor retém 95% do valor anterior
 - Nova emoção contribui apenas 5%
-- Meia-vida é aproximadamente 20 ticks
+- Meia-vida é de cerca de 14 ticks (ln 0.5 / ln 0.95)
 
 ---
 
@@ -404,7 +404,7 @@ IO.inspect(final_mood)
 | `@default_need_weight` | 0.4 | Peso base para emoções baseadas em necessidade |
 | `@default_past_weight` | 0.4 | Peso base para emoções baseadas no passado |
 | `@default_personality_weight` | 0.2 | Peso inicial do valor de referência da personalidade |
-| `@mood_alpha` | 0.95 | Fator de suavização EMA (~20 passos de meia-vida) |
+| `@mood_alpha` | 0.95 | Fator de suavização EMA (~14 passos de meia-vida) |
 
 ### Diretrizes de Ajuste
 

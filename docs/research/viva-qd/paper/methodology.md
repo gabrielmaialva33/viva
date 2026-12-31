@@ -238,7 +238,7 @@ fn bind_gpu(&self, a: &[f32], b: &[f32]) -> Result<Vec<f32>, String> {
 Jolt Physics integration enables parallel simulation:
 
 ```gleam
-// Batch evaluate N genomes in parallel
+// The loop for each genome. viva/lifecycle/burn_physics runs it for the whole population in one NIF call.
 let results = list.map(genomes, fn(genome) {
   let env = environment.new()
   let episode = fitness.new_episode()

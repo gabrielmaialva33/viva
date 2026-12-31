@@ -8,7 +8,7 @@
 | `viva/neural/holomap` | MAP-Elites with HRR encoding |
 | `viva/neural/novelty` | Behavior descriptors and novelty |
 | `viva/neural/neat_hybrid` | NEAT with Conv/Attention modules |
-| `viva/glands` | GPU-accelerated HRR operations |
+| `viva/neural/glands` | GPU-accelerated HRR operations |
 | `viva/lifecycle/burn_physics` | Legacy physics batch simulation helpers |
 | `viva/lifecycle/jolt` | Jolt Physics engine bindings |
 
@@ -370,7 +370,7 @@ Computes archive statistics.
 
 ---
 
-## viva/glands
+## viva/neural/glands
 
 ### Types
 

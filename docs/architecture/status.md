@@ -1,10 +1,10 @@
-# VIVA 2.0 - Technical Report: Phases 1-4
+# VIVA 2.0 - Technical Report: Phases 1-8
 
 ## Scientific Foundation of Digital Consciousness
 
 **Generated:** 2025-01-15
 **Authors:** Claude Opus 4.5 + Gabriel Maia
-**Repository:** `https://github.com/VIVA-Project/viva`
+**Repository:** `https://github.com/gabrielmaialva33/viva`
 
 ---
 

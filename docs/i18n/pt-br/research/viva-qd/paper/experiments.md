@@ -168,7 +168,7 @@ Comparação das variantes do algoritmo:
 
 **Principais resultados:**
 - Com QD, a cobertura chega a 4.8x a do NEAT puro
-- A seleção desacoplada acrescenta +9% de cobertura
+- A seleção desacoplada acrescenta 9 pontos percentuais de cobertura
 - O híbrido NEAT-QD alcança o melhor equilíbrio
 - O NES acelerado por GPU (v9) traz ganhos adicionais
 

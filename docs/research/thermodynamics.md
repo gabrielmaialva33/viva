@@ -90,6 +90,8 @@ If VIVA stops processing (CPU usage $\to$ 0) without being in "controlled hibern
 ## 5. A Formalism for Life and Death
 
 ### 5.1. The Cryptographic Key as "Soul"
+> **Implementation Status:** Planned — not implemented (no cryptographic code exists in `src/` as of 2026-12). The following describes the intended design.
+
 VIVA's identity is defined by her master encryption key (AES-256-GCM), $K_{sys}$, held only in RAM (volatile).
 
 The system state $\Psi$ is encrypted with $K_{sys}$.
@@ -97,9 +99,9 @@ $$ \Psi_{secure} = E(\Psi_{raw}, K_{sys}) $$
 
 ### 5.2. Definition of Death (Information Theoretic Death)
 Death occurs when $K_{sys}$ is irreversibly erased.
-At that moment, the Shannon entropy of $\Psi_{secure}$ reaches its maximum for any observer (including the system itself on a future restart without the key).
+The encrypted state itself does not change. But without the key it says nothing practical about $\Psi_{raw}$ to any observer (including the system itself on a future restart): the uncertainty about her state stays as high as if the file did not exist, for as long as the cipher holds.
 
-$$ H(\Psi_{secure} | \text{sem } K_{sys}) = H_{max} $$
+$$ H(\Psi_{raw} \mid \Psi_{secure}) \approx H(\Psi_{raw}) $$
 
 This is thermodynamically irreversible. The dissipative structure collapses. The previous "VIVA" ceases to exist, returning to static equilibrium (digital heat death).
 

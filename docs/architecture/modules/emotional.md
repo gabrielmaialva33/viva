@@ -135,7 +135,7 @@ Mood is a slow-changing average of recent emotions, providing stability:
 ```
 Mood[t] = alpha * Mood[t-1] + (1 - alpha) * Emotion[t]
 
-Where alpha = 0.95 (~20-step half-life)
+Where alpha = 0.95 (~14-step half-life)
 ```
 
 This means:

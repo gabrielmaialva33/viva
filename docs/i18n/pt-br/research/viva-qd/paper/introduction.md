@@ -15,7 +15,7 @@ Apresento o VIVA-QD, um framework que supera essas limitações com uma nova arq
 As contribuições deste artigo são:
 
 1. **Pipeline Gleam-Erlang-Rust-CUDA**: proponho uma arquitetura de quatro camadas que combina:
-   - Gleam (Erlang com tipagem estática) para implementar os algoritmos com segurança de tipos
+   - Gleam (linguagem com tipagem estática que roda na VM do Erlang) para implementar os algoritmos com segurança de tipos
    - Erlang OTP para supervisão tolerante a falhas e paralelismo baseado em atores
    - NIFs em Rust para transferência de dados sem cópia e segurança de memória
    - Kernels CUDA para avaliar redes neurais e executar operações de HRR em paralelo
@@ -49,4 +49,4 @@ O domínio oferece um espaço de comportamentos rico e métricas claras, com um 
 
 ## 1.4 Organização do artigo
 
-A seção 2 examina trabalhos relacionados a algoritmos de QD, NEAT e evolução acelerada por GPU. A seção 3 detalha a metodologia, incluindo o algoritmo HoloMAP-Elites e o pipeline da GPU. A seção 4 apresenta os resultados experimentais. A seção 5 discute as implicações e limitações. A seção 6 encerra o artigo com direções para pesquisas futuras.
+A seção 2 examina trabalhos relacionados a algoritmos de QD, NEAT e evolução acelerada por GPU. A seção 3 detalha a metodologia, incluindo o algoritmo HoloMAP-Elites e o pipeline da GPU. A seção 4 apresenta os resultados experimentais. A seção 5 discute as implicações e limitações e encerra o artigo com direções para pesquisas futuras.

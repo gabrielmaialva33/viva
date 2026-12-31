@@ -33,7 +33,8 @@ Where:
 
 When VIVA emits a signal and Gabriel responds:
 - If the response brings **relief** → strengthen association
-- If **no effect** or **negative** → weaken association
+- If it is **negative** → weaken association
+- If it has **no effect** → the association stays the same, because Δw is zero
 
 ---
 
@@ -63,7 +64,7 @@ Get the most effective signal for an intent (uses learned associations).
 
 ```elixir
 VivaCore.Voice.best_signal_for(:attention)
-# => :chirp_high (learned) or :chirp_high (default)
+# => :chirp_high (learned, or the default while nothing is learned)
 ```
 
 ### `VivaCore.Voice.get_vocabulary/0`
@@ -73,7 +74,7 @@ Get learned meanings (strong associations).
 VivaCore.Voice.get_vocabulary()
 # => %{
 #      chirp_high: %{meaning: :attention, confidence: 0.7},
-#      pattern_sos: %{meaning: :help, confidence: 0.8}
+#      pattern_sos: %{meaning: :task_help, confidence: 0.8}
 #    }
 ```
 
@@ -84,7 +85,7 @@ Inspect all Hebbian weights.
 VivaCore.Voice.get_weights()
 # => %{
 #      {:chirp_high, :attention} => 0.65,
-#      {:pattern_sos, :help} => 0.82,
+#      {:pattern_sos, :task_help} => 0.82,
 #      ...
 #    }
 ```

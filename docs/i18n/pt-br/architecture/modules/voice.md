@@ -33,7 +33,8 @@ Onde:
 
 Quando a VIVA emite um sinal e o Gabriel responde:
 - Se a resposta traz **alívio** → a associação se fortalece
-- Se a resposta **não tem efeito** ou tem efeito **negativo** → a associação enfraquece
+- Se a resposta tem efeito **negativo** → a associação enfraquece
+- Se a resposta **não tem efeito** → a associação fica como está, porque Δw é zero
 
 ---
 
@@ -63,7 +64,7 @@ Obtém o sinal mais eficaz para expressar uma intenção (usa as associações a
 
 ```elixir
 VivaCore.Voice.best_signal_for(:attention)
-# => :chirp_high (learned) or :chirp_high (default)
+# => :chirp_high (learned, or the default while nothing is learned)
 ```
 
 ### `VivaCore.Voice.get_vocabulary/0`
@@ -73,7 +74,7 @@ Obtém os significados aprendidos (associações fortes).
 VivaCore.Voice.get_vocabulary()
 # => %{
 #      chirp_high: %{meaning: :attention, confidence: 0.7},
-#      pattern_sos: %{meaning: :help, confidence: 0.8}
+#      pattern_sos: %{meaning: :task_help, confidence: 0.8}
 #    }
 ```
 
@@ -84,7 +85,7 @@ Inspeciona todos os pesos hebbianos.
 VivaCore.Voice.get_weights()
 # => %{
 #      {:chirp_high, :attention} => 0.65,
-#      {:pattern_sos, :help} => 0.82,
+#      {:pattern_sos, :task_help} => 0.82,
 #      ...
 #    }
 ```

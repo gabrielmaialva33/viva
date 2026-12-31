@@ -75,7 +75,7 @@ $$x^3 + \alpha x + \beta = 0$$
 
 | Simbolo | Nome | Origem | Efeito |
 |:-------:|:-----|:-------|:-------|
-| $\alpha$ | Fator de divisao | Derivado de **Ativacao** (Arousal) | $\alpha > 0$: uniestavel; $\alpha < 0$: biestavel |
+| $\alpha$ | Fator de divisao | Derivado de **Ativacao** (Arousal) | $\alpha > 0$: uniestavel; $\alpha < 0$: pode ser biestavel, conforme $\beta$ |
 | $\beta$ | Fator normal | Derivado de **Dominancia** | Vies direcional (positivo/negativo) |
 
 ### 2.4 Superficie de Catastrofe

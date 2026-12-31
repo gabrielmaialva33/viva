@@ -8,7 +8,7 @@
 | `viva/neural/holomap` | MAP-Elites com codificação por HRR |
 | `viva/neural/novelty` | Descritores de comportamento e novidade |
 | `viva/neural/neat_hybrid` | NEAT com módulos de convolução e atenção |
-| `viva/glands` | Operações de HRR aceleradas por GPU |
+| `viva/neural/glands` | Operações de HRR aceleradas por GPU |
 | `viva/lifecycle/burn_physics` | Funções auxiliares da versão antiga para simulações de física em lote |
 | `viva/lifecycle/jolt` | Interface com o motor de física Jolt Physics |
 
@@ -370,7 +370,7 @@ Calcula as estatísticas do arquivo.
 
 ---
 
-## viva/glands
+## viva/neural/glands
 
 ### Tipos
 

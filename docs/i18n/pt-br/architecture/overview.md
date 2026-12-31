@@ -10,6 +10,9 @@ Este documento descreve em detalhes a arquitetura técnica da VIVA.
 - [Fluxo de dados](#fluxo-de-dados)
 - [Padrões de projeto](#padrões-de-projeto)
 - [Decisões de arquitetura](#decisões-de-arquitetura)
+- [Métricas de desempenho](#métricas-de-desempenho)
+- [Escalabilidade](#escalabilidade)
+- [Referências](#referências)
 
 ---
 

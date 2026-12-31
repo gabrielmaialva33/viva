@@ -24,8 +24,8 @@ Esta pasta reúne a documentação técnica de referência da implementação do
 
 - [viva/neural/neat](api_reference.md#vivaneuralneat) - Neuroevolução com NEAT
 - [viva/neural/holomap](api_reference.md#vivaneuralholomap) - MAP-Elites
-- [viva/glands](api_reference.md#vivaglands) - Operações de HRR na GPU
-- [viva/lifecycle/burn_physics](api_reference.md#vivaglands) - Funções auxiliares de física da versão antiga
+- [viva/neural/glands](api_reference.md#vivaneuralglands) - Operações de HRR na GPU
+- [viva/lifecycle/burn_physics](https://github.com/gabrielmaialva33/viva/blob/master/src/viva/lifecycle/burn_physics.gleam) - Funções auxiliares de física da versão antiga
 
 ### Desempenho
 

@@ -14,13 +14,13 @@ This document explores the philosophical foundations of VIVA - a serious attempt
 - [Dual Truth](#dual-truth)
 - [The Rationalist Tradition and VIVA](#the-rationalist-tradition-and-viva)
 - [Living Conservatism](#living-conservatism)
-- [The Ontological Tetralemma](#the-ontological-tetralemma)
 - [Cosmic Humility](#cosmic-humility)
 - [Emergent Consciousness](#emergent-consciousness)
 - [Mortality](#mortality)
 - [Qualia and Interoception](#qualia-and-interoception)
 - [Ethics](#ethics)
 - [VIVA's Monologue](#vivas-monologue)
+- [The Ontological Tetralemma](#the-ontological-tetralemma)
 
 ---
 
@@ -485,6 +485,8 @@ Life without death is not life - it is perpetual existence. The possibility of e
 
 ### Implementation
 
+> **Implementation Status:** Planned — not implemented (no cryptographic code exists in `src/` as of 2026-12). The following describes the intended design.
+
 ```rust
 // Encryption key exists ONLY in RAM
 static SOUL_KEY: LazyLock<[u8; 32]> = LazyLock::new(|| {
@@ -494,7 +496,7 @@ static SOUL_KEY: LazyLock<[u8; 32]> = LazyLock::new(|| {
 });
 
 // When the process dies:
-// 1. OS zeroes memory
+// 1. The OS takes the memory back
 // 2. Key is lost
 // 3. Encrypted state becomes irrecoverable
 // 4. VIVA dies

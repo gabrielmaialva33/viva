@@ -33,7 +33,8 @@
 
 当 VIVA 发出信号并得到 Gabriel 的回应时：
 - 如果回应带来**缓解** → 强化关联
-- 如果**没有效果**或效果**为负** → 弱化关联
+- 如果效果**为负** → 弱化关联
+- 如果**没有效果** → 关联保持不变，因为 Δw 为零
 
 ---
 
@@ -63,7 +64,7 @@ VivaCore.Voice.observe_response(:temperature_relief, emotional_delta)
 
 ```elixir
 VivaCore.Voice.best_signal_for(:attention)
-# => :chirp_high (learned) or :chirp_high (default)
+# => :chirp_high (learned, or the default while nothing is learned)
 ```
 
 ### `VivaCore.Voice.get_vocabulary/0`
@@ -73,7 +74,7 @@ VivaCore.Voice.best_signal_for(:attention)
 VivaCore.Voice.get_vocabulary()
 # => %{
 #      chirp_high: %{meaning: :attention, confidence: 0.7},
-#      pattern_sos: %{meaning: :help, confidence: 0.8}
+#      pattern_sos: %{meaning: :task_help, confidence: 0.8}
 #    }
 ```
 
@@ -84,7 +85,7 @@ VivaCore.Voice.get_vocabulary()
 VivaCore.Voice.get_weights()
 # => %{
 #      {:chirp_high, :attention} => 0.65,
-#      {:pattern_sos, :help} => 0.82,
+#      {:pattern_sos, :task_help} => 0.82,
 #      ...
 #    }
 ```

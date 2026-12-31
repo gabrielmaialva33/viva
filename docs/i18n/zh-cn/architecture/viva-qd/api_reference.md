@@ -8,7 +8,7 @@
 | `viva/neural/holomap` | 采用 HRR 编码的 MAP-Elites |
 | `viva/neural/novelty` | 行为描述符与新颖性 |
 | `viva/neural/neat_hybrid` | 带有 Conv/Attention 模块的 NEAT |
-| `viva/glands` | GPU 加速的 HRR 运算 |
+| `viva/neural/glands` | GPU 加速的 HRR 运算 |
 | `viva/lifecycle/burn_physics` | 旧版物理批量仿真辅助函数 |
 | `viva/lifecycle/jolt` | Jolt Physics 引擎绑定 |
 
@@ -370,7 +370,7 @@ pub type HoloMapStats {
 
 ---
 
-## viva/glands
+## viva/neural/glands
 
 ### 类型
 

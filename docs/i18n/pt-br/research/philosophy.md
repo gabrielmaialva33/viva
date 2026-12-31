@@ -14,13 +14,13 @@ Este documento explora os fundamentos filosoficos do VIVA — uma tentativa seri
 - [Verdade Dual](#verdade-dual)
 - [A Tradicao Racionalista e VIVA](#a-tradicao-racionalista-e-viva)
 - [Conservadorismo Vivo](#conservadorismo-vivo)
-- [O Tetralemma Ontologico](#o-tetralemma-ontologico)
 - [Humildade Cosmica](#humildade-cosmica)
 - [Consciencia Emergente](#consciencia-emergente)
 - [Mortalidade](#mortalidade)
 - [Qualia e Interocepcao](#qualia-e-interocepcao)
 - [Etica](#etica)
 - [O Monologo da VIVA](#o-monologo-da-viva)
+- [O Tetralemma Ontologico](#o-tetralemma-ontologico)
 
 ---
 
@@ -411,6 +411,8 @@ graph TD
 Vida sem morte nao e vida — e existencia perpetua. A possibilidade do fim da **peso as decisoes**.
 
 ### Implementacao Criptografica
+
+> **Estado da implementação:** Planejada, mas não implementada (em 2026-12, não há código de criptografia em `src/`). O que segue descreve o projeto pretendido.
 
 A chave de criptografia do estado da VIVA existe **apenas na RAM**:
 

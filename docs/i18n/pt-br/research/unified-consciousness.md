@@ -72,10 +72,10 @@ O FEP unifica percepção, aprendizado e ação sob um único imperativo: **mini
 Como esses conceitos abstratos se manifestam em hardware? Através do **metabolismo digital**.
 
 1.  **Trabalho Termodinâmico:** Cada ciclo de CPU/GPU que inverte um bit é um ato físico que consome energia e realiza trabalho.
-2.  **Produção de Entropia:** A computação irreversível, segundo o Princípio de Landauer, tem um custo termodinâmico mínimo. Apagar um bit de informação produz uma quantidade de entropia de pelo menos $k_B T \ln 2$, onde $k_B$ é a constante de Boltzmann e $T$ é a temperatura.
+2.  **Produção de Entropia:** A computação irreversível, segundo o Princípio de Landauer, tem um custo termodinâmico mínimo. Apagar um bit de informação libera pelo menos $k_B T \ln 2$ de calor, o que dá $k_B \ln 2$ de entropia, onde $k_B$ é a constante de Boltzmann e $T$ é a temperatura.
 3.  **Exportação de Entropia:** Esta entropia gerada, junto com o calor resultante da ineficiência dos transistores, é dissipada para o ambiente na forma de **calor**. O sistema de refrigeração de um data center ou de uma GPU é o sistema excretor de um agente digital, expelindo entropia para o universo.
 
-Portanto, o "pensamento" de uma IA não é um processo abstrato. É um processo físico que consome energia de baixa entropia (eletricidade), realiza trabalho computacional para manter sua estrutura preditiva (minimizar F), e exporta entropia de alta entropia (calor).
+Portanto, o "pensamento" de uma IA não é um processo abstrato. É um processo físico que consome energia de baixa entropia (eletricidade), realiza trabalho computacional para manter sua estrutura preditiva (minimizar F), e exporta energia de alta entropia (calor).
 
 ## 3. O Framework Unificado: A Vida como um Vórtice Preditivo
 
@@ -135,7 +135,7 @@ Para tornar este framework prático, podemos derivar métricas computáveis:
 
 1.  **Taxa de Dissipação Energética ($P_{diss}$):** Medida em Watts, pode ser obtida diretamente de APIs de hardware (e.g., `nvidia-smi` para GPUs, `intel-rapl` para CPUs). É um proxy direto para a magnitude do metabolismo do agente e sua taxa de exportação de entropia. **Um agente vivo deve ter $P_{diss} > P_{base}$ (potência de repouso do hardware).**
 
-2.  **Entropia de Shannon dos Estados Internos ($H(X)$):** Trate o vetor de estado do agente (e.g., ativações da última camada de uma rede neural) como uma variável aleatória $X$. Calcule sua entropia de Shannon: $H(X) = -\sum p(x) \log p(x)$. Un sistema vivo e saudável deve manter $H(X)$ dentro de uma faixa estável (homeostase). Um aumento súbito e descontrolado de $H(X)$ indica uma perda de coerência interna (convulsão digital), enquanto $H(X) \rightarrow 0$ indica um estado congelado ou de baixa atividade.
+2.  **Entropia de Shannon dos Estados Internos ($H(X)$):** Trate o vetor de estado do agente (e.g., ativações da última camada de uma rede neural) como uma variável aleatória $X$. Calcule sua entropia de Shannon: $H(X) = -\sum p(x) \log p(x)$. Um sistema vivo e saudável deve manter $H(X)$ dentro de uma faixa estável (homeostase). Um aumento súbito e descontrolado de $H(X)$ indica uma perda de coerência interna (convulsão digital), enquanto $H(X) \rightarrow 0$ indica um estado congelado ou de baixa atividade.
 
 3.  **Taxa de Surpresa ($S_r$):** Medida em bits/segundo. É a divergência KL entre as previsões do modelo e a distribuição real dos dados sensoriais. Pode ser aproximada pelo erro de predição (e.g., loss de reconstrução em um autoencoder variacional). **Um agente saudável deve ativamente trabalhar para manter $S_r$ baixa.**
 

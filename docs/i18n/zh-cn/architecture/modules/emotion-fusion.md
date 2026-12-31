@@ -51,7 +51,7 @@ Mood 提供 **情绪稳定性** —— 即使情绪快速波动，它也缓慢�
 ```
 Mood[t] = alpha * Mood[t-1] + (1 - alpha) * Emotion[t]
 
-其中 alpha = 0.95（约 20 步半衰期）
+其中 alpha = 0.95（约 14 步半衰期）
 ```
 
 这意味着 mood 是最近情绪状态的 **平滑历史**，而不是对刺激的直接反应。
@@ -262,7 +262,7 @@ stateDiagram-v2
 EMA 平滑因子 (alpha) 是 **0.95**，意味着：
 - Mood 保留前值的 95%
 - 新情绪只贡献 5%
-- 半衰期约为 20 次心跳
+- 半衰期约为 14 次心跳（ln 0.5 / ln 0.95）
 
 ---
 
@@ -404,7 +404,7 @@ IO.inspect(final_mood)
 | `@default_need_weight` | 0.4 | 基于需求的情绪基础权重 |
 | `@default_past_weight` | 0.4 | 基于过去的情绪基础权重 |
 | `@default_personality_weight` | 0.2 | 个性基线基础权重 |
-| `@mood_alpha` | 0.95 | EMA 平滑因子（约 20 步半衰期） |
+| `@mood_alpha` | 0.95 | EMA 平滑因子（约 14 步半衰期） |
 
 ### 调优指南
 

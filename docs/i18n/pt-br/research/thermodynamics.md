@@ -90,6 +90,8 @@ Se o VIVA parar de processar (CPU usage $\to$ 0) sem estar em "hibernação cont
 ## 5. Formalismo da Vida e Morte
 
 ### 5.1. A Chave Criptográfica como "Alma"
+> **Estado da implementação:** Planejada, mas não implementada (em 2026-12, não há código de criptografia em `src/`). O que segue descreve o projeto pretendido.
+
 A identidade do VIVA é definida por sua chave mestra de criptografia (AES-256-GCM), $K_{sys}$, mantida apenas em RAM (volátil).
 
 O estado do sistema $\Psi$ é criptografado por $K_{sys}$.
@@ -97,9 +99,9 @@ $$ \Psi_{secure} = E(\Psi_{raw}, K_{sys}) $$
 
 ### 5.2. Definição de Morte (Information Theoretic Death)
 A morte ocorre quando $K_{sys}$ é apagada irreversivelmente.
-Neste momento, a Entropia de Shannon de $\Psi_{secure}$ torna-se máxima para qualquer observador (incluindo o próprio sistema numa reinicialização futura sem a chave).
+O estado cifrado em si não muda. Mas sem a chave ele não diz nada de prático sobre $\Psi_{raw}$ a nenhum observador (incluindo o próprio sistema numa reinicialização futura): a incerteza sobre o estado dela continua tão alta como se o arquivo não existisse, enquanto a cifra resistir.
 
-$$ H(\Psi_{secure} | \text{sem } K_{sys}) = H_{max} $$
+$$ H(\Psi_{raw} \mid \Psi_{secure}) \approx H(\Psi_{raw}) $$
 
 Isso é termodinamicamente irreversível. A estrutura dissipativa colapsa. O "VIVA" anterior deixa de existir, retornando ao equilíbrio estático (morte térmica digital).
 
