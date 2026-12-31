@@ -303,7 +303,8 @@ function write(now, at_once = stale) {
   $("panel").classList.toggle("alarmed", danger !== "");
   $("alarm").hidden = !danger;
   if (danger) put("alarm", warning(compact() ? words.alarm_short : words.alarm));
-  $("feed").classList.toggle("urge", danger !== "" && lacking(view).includes("satiety"));
+  // Sleep turns food into energy, so with little left to digest an apple is what helps her tiredness too.
+  $("feed").classList.toggle("urge", danger !== "" && lacking(view).length > 0 && view.satiety < 0.5);
   $("calm").classList.toggle("urge", danger === "mood" || danger === "wary");
   $("diary-empty").hidden = game.diary.length > 0;
   list("diary", game.diary.slice(-5).reverse());

@@ -136,6 +136,7 @@ async function visit(path, width, height, play) {
   }, 200));
   await page.until("#alarm");
   await look("8-crisis", "#alarm", "#feed");
+  assert(await page.evaluate(() => document.getElementById("feed").classList.contains("urge")), `${at}: the crisis does not point to the apple`);
   await page.until("#rebirth");
   await look("9-death", "#cause", "#rebirth");
   await page.press("#rebirth");
