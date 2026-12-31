@@ -1,5 +1,7 @@
 //// Reproducible actors-versus-sequential ablation, with shared soul dynamics.
 //// Both paths use dt=0.1, identical seeded stimuli and resonance event order.
+//// Resonance and snapshot projection are shared; actor message delivery and
+//// snapshot requests remain separate from the sequential state updates.
 //// Telemetry/hardware sampling is off. Stop at lifecycle transitions: the
 //// sequential pool has no Creator/rebirth pipeline, so comparing past a death
 //// would change a second variable. Such a run is explicitly INCOMPLETE.
@@ -14,7 +16,6 @@ import gleam/io
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import viva/infra/supervisor
-import viva/soul/resonance
 import viva/soul/soul
 import viva/soul/soul_pool
 import viva/types.{type VivaSnapshot}
@@ -148,19 +149,8 @@ fn compare_ticks(
         list.fold(events, pool, fn(pool, event) {
           case dict.get(pool, event.target) {
             Error(_) -> pool
-            Ok(target) -> {
-              let old = target.emotional.pad
-              let next = resonance.apply_resonance(old, event, 0.5)
-              soul_pool.sequential_input(
-                pool,
-                event.target,
-                soul.Delta(
-                  next.pleasure -. old.pleasure,
-                  next.arousal -. old.arousal,
-                  next.dominance -. old.dominance,
-                ),
-              )
-            }
+            Ok(target) ->
+              dict.insert(pool, event.target, soul.resonate(target, event))
           }
         })
       // A liberated actor has stopped. Compare only surviving ids, never
@@ -244,18 +234,7 @@ fn actor_snapshots(
 }
 
 fn pool_snapshots(pool: soul_pool.SequentialPool) -> List(VivaSnapshot) {
-  list.map(dict.to_list(pool), fn(pair) {
-    let state = pair.1
-    types.VivaSnapshot(
-      state.id,
-      state.emotional.pad,
-      state.current_glyph,
-      state.alive,
-      state.tick_count,
-      state.life_number,
-      state.age,
-    )
-  })
+  list.map(dict.to_list(pool), fn(pair) { soul.snapshot(pair.1) })
 }
 
 fn mean_pad(snapshots: List(VivaSnapshot)) -> Pad {
