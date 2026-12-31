@@ -79,21 +79,21 @@ pub type SelfNarration {
 
 /// Create new inner life
 pub fn new() -> InnerLife {
-  InnerLife(
-    self_model: reflexivity.new(),
-    narrative: narrative.new(),
-    monologue: [],
-    voice_style: Reflective,
-    tick: 0,
-  )
+  initialize(reflexivity.new(), [])
 }
 
 /// Create inner life with initial state
 pub fn from_initial(initial_pad: Pad, initial_glyph: Glyph) -> InnerLife {
+  initialize(reflexivity.from_initial(initial_pad, initial_glyph), [
+    "I am beginning to exist...",
+  ])
+}
+
+fn initialize(self_model: SelfModel, monologue: List(String)) -> InnerLife {
   InnerLife(
-    self_model: reflexivity.from_initial(initial_pad, initial_glyph),
+    self_model:,
     narrative: narrative.new(),
-    monologue: ["I am beginning to exist..."],
+    monologue:,
     voice_style: Reflective,
     tick: 0,
   )

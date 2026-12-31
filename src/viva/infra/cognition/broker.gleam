@@ -9,6 +9,8 @@
 import gleam/int
 import gleam/list
 import gleam/option.{type Option}
+import viva/memory/narrative
+import viva/soul/reflexivity
 import viva_emotion/pad.{type Pad}
 import viva_glyph/glyph.{type Glyph}
 
@@ -132,12 +134,7 @@ pub type EventResponse {
 
 /// Create new cognitive broker
 pub fn new() -> CognitiveBroker {
-  CognitiveBroker(
-    history: [],
-    max_history: 100,
-    tick: 0,
-    handlers: default_handlers(),
-  )
+  new_with_history(100)
 }
 
 /// Create with custom max history
@@ -495,28 +492,45 @@ pub fn event_to_string(event: CognitiveEvent) -> String {
 
 /// Dimension to string
 pub fn dimension_to_string(dim: CognitiveDimension) -> String {
+  reflexivity.dimension_to_string(to_pad_dimension(dim))
+}
+
+/// Convert a broker dimension to its reflexivity equivalent.
+pub fn to_pad_dimension(dim: CognitiveDimension) -> reflexivity.PadDimension {
   case dim {
-    Pleasure -> "pleasure"
-    Arousal -> "arousal"
-    Dominance -> "dominance"
+    Pleasure -> reflexivity.Pleasure
+    Arousal -> reflexivity.Arousal
+    Dominance -> reflexivity.Dominance
   }
 }
 
 /// Direction to string
 pub fn direction_to_string(dir: ChangeDirection) -> String {
+  reflexivity.direction_to_string(to_change_direction(dir))
+}
+
+/// Convert a broker direction to its reflexivity equivalent.
+pub fn to_change_direction(
+  dir: ChangeDirection,
+) -> reflexivity.ChangeDirection {
   case dir {
-    Increasing -> "increasing"
-    Decreasing -> "decreasing"
+    Increasing -> reflexivity.Increasing
+    Decreasing -> reflexivity.Decreasing
   }
 }
 
 /// Relation to string
 pub fn relation_to_string(rel: LinkRelation) -> String {
+  narrative.relation_to_string(to_relation(rel))
+}
+
+/// Convert a broker relation to its narrative equivalent.
+pub fn to_relation(rel: LinkRelation) -> narrative.Relation {
   case rel {
-    Caused -> "caused"
-    Preceded -> "preceded"
-    Associated -> "associated"
-    Contrasted -> "contrasted"
+    Caused -> narrative.Caused
+    Preceded -> narrative.Preceded
+    Associated -> narrative.Associated
+    Contrasted -> narrative.Contrasted
   }
 }
 

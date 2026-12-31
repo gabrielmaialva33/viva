@@ -98,6 +98,12 @@ pub type SensationInput {
   )
 }
 
+/// Convert the soul's stored sensation for cognitive processing.
+pub fn to_sensory_input(sensation: SensationInput) -> cognition.SensoryInput {
+  let SensationInput(light, sound, touch, entity) = sensation
+  cognition.SensoryInput(light:, sound:, touch:, entity:)
+}
+
 /// Messages the Soul can receive
 pub type Message {
 
@@ -463,8 +469,7 @@ pub fn init(id: VivaId, config: VivaConfig) -> SoulState {
   let karma_bank =
     memory.KarmaBank(..karma_bank, total_karma: config.initial_karma)
 
-  // Initialize self-model from initial state
-  let self_model = reflexivity.from_initial(initial_pad, initial_glyph)
+  let inner_life = inner_life.from_initial(initial_pad, initial_glyph)
 
   // Initialize imprinting (start critical period immediately)
   let imprint_state =
@@ -490,7 +495,7 @@ pub fn init(id: VivaId, config: VivaConfig) -> SoulState {
     safety: safety.enter(safety.Safety(config.past.places), glyph.neutral()),
     healing: config.healing,
     legacy: config.legacy,
-    self_model: self_model,
+    self_model: inner_life.self_model,
     narrative: narrative.new(),
     imprint: imprint_state,
     last_sensation: SensationInput(
@@ -499,7 +504,7 @@ pub fn init(id: VivaId, config: VivaConfig) -> SoulState {
       touch: False,
       entity: None,
     ),
-    inner_life: inner_life.from_initial(initial_pad, initial_glyph),
+    inner_life: inner_life,
     noise_sigma: config.noise_sigma,
     noise_seed: random.from_int(config.seed),
   )
@@ -671,19 +676,11 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
 
       // Process all cognitive subsystems in one call
       let cognitive_state =
-        cognition.from_components(
+        cognition.new(
           state.self_model,
           state.narrative,
           state.imprint,
           state.inner_life,
-        )
-
-      let sensation =
-        cognition.SensoryInput(
-          light: state.last_sensation.light,
-          sound: state.last_sensation.sound,
-          touch: state.last_sensation.touch,
-          entity: state.last_sensation.entity,
         )
 
       let cog_result =
@@ -692,7 +689,7 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
           current_pad,
           new_glyph,
           state.current_glyph,
-          sensation,
+          to_sensory_input(state.last_sensation),
           new_body.energy,
           state.tick_count + 1,
         )

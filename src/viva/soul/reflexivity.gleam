@@ -112,27 +112,33 @@ pub type ChangeDirection {
 
 /// Create initial self-model (undefined identity)
 pub fn new() -> SelfModel {
-  SelfModel(
-    baseline_glyph: glyph.neutral(),
-    emotional_center: pad.neutral(),
-    emotional_range: initial_range(),
-    identity_strength: 0.0,
-    observations: 0,
-    last_change_tick: 0,
-    insight_history: [],
-    crisis_ticks: 0,
-    meta_level: 0,
-  )
+  initialize(glyph.neutral(), pad.neutral(), initial_range(), 0.0, 0)
 }
 
 /// Create self-model from initial state
 pub fn from_initial(initial_pad: Pad, initial_glyph: Glyph) -> SelfModel {
+  initialize(
+    initial_glyph,
+    initial_pad,
+    range_from_pad(initial_pad, 0.2),
+    0.1,
+    1,
+  )
+}
+
+fn initialize(
+  baseline_glyph: Glyph,
+  emotional_center: Pad,
+  emotional_range: PadRange,
+  identity_strength: Float,
+  observations: Int,
+) -> SelfModel {
   SelfModel(
-    baseline_glyph: initial_glyph,
-    emotional_center: initial_pad,
-    emotional_range: range_from_pad(initial_pad, 0.2),
-    identity_strength: 0.1,
-    observations: 1,
+    baseline_glyph:,
+    emotional_center:,
+    emotional_range:,
+    identity_strength:,
+    observations:,
     last_change_tick: 0,
     insight_history: [],
     crisis_ticks: 0,
