@@ -14,6 +14,7 @@ import gleam/int
 import gleam/list
 import viva/memory/memory.{type GlyphMemory, type KarmaBank}
 import viva/soul/pad_glyph
+import viva/utils/decimal
 import viva_emotion/pad.{type Pad}
 import viva_glyph
 import viva_glyph/glyph.{type Glyph}
@@ -321,19 +322,13 @@ pub fn describe_outcome(outcome: LiberationOutcome) -> String {
       "Bodhisattva Path - "
       <> vow
       <> " (karma="
-      <> float_to_string(karma)
+      <> decimal.round2_to_string(karma)
       <> ", awareness="
-      <> float_to_string(awareness)
+      <> decimal.round2_to_string(awareness)
       <> ")"
     ContinuedSamsara(seeds, _) ->
       "Continued Samsara - "
       <> int.to_string(list.length(seeds))
       <> " transcendent glyphs"
   }
-}
-
-fn float_to_string(f: Float) -> String {
-  let rounded =
-    float.round(f *. 100.0) |> int.to_float() |> fn(x) { x /. 100.0 }
-  float.to_string(rounded)
 }

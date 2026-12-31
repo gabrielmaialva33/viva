@@ -12,6 +12,7 @@ import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import viva/soul/pad_glyph
+import viva/utils/decimal
 import viva_emotion/pad.{type Pad}
 import viva_glyph
 import viva_glyph/glyph.{type Glyph}
@@ -472,13 +473,7 @@ pub fn stats(bank: KarmaBank) -> String {
   <> " memories, "
   <> int.to_string(n_transcendent)
   <> " transcendent, karma="
-  <> float_to_string(bank.total_karma)
+  <> decimal.round2_to_string(bank.total_karma)
   <> ", light="
-  <> float_to_string(bank.clear_light_proximity)
-}
-
-fn float_to_string(f: Float) -> String {
-  let rounded =
-    float.round(f *. 100.0) |> int.to_float() |> fn(x) { x /. 100.0 }
-  float.to_string(rounded)
+  <> decimal.round2_to_string(bank.clear_light_proximity)
 }
