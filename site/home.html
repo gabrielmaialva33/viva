@@ -44,7 +44,7 @@
       <noscript><img src="{{root}}{{art}}life.svg" alt=""><p>{{noscript}}</p></noscript>
     </div>
 
-    <div class="panel">
+    <div class="panel" id="panel">
       <div class="state">
         <p id="feeling"></p>
         <p id="history"></p>
@@ -132,7 +132,7 @@
         <div><dt>{{rest}}</dt><dd id="rest">80%</dd><i id="rest-bar"></i></div>
       </dl>
 
-      <section class="diary" aria-labelledby="diary-title">
+      <section class="diary" id="diary-part" aria-labelledby="diary-title">
         <h2 id="diary-title">{{diary}}</h2>
         <p id="diary-empty">{{diary_empty}}</p>
         <ol id="diary" class="entries"></ol>
