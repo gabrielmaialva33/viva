@@ -1,15 +1,45 @@
 // Time slows down when she is in danger, so there is time to help. It changes how fast her seconds go by on the screen,
 // never what happens in them.
+import { lacking } from "./body.js";
 
 /** Simulated seconds per real second in a crisis. */
 export const SLOW = 5;
 export const FAST = 30;
 
+/** Stress from here on is a crisis: the body gives out above 0.7. */
+export const RISK = 0.05;
+export const atRisk = (view) => !view.dead && view.stress >= RISK;
+/** Each need under 30% raises stress by the same amount, so two of them leave half the time. By how many there are. */
+const BODY = [SLOW, SLOW, 2, 1];
+
+/** Pleasure under this can pass −0.70, where a life ends, with a single blow of a storm. */
+export const LOW = -0.35;
+const RELIEF = 0.1; // it has to rise this much for the warning to end, or it would come and go with her mood
+/** The first second after the warning takes ten of the visitor's, because the next blow can be the last one. */
+const HOLD = 0.1;
+const ALERT = 1;
+/** Only a blow takes her that far, so out of the storms' reach there is nothing to slow down for. */
+export const sinks = (view, calm, already) =>
+  !view.dead && view.place >= 2 && !calm && view.pleasure < (already ? LOW + RELIEF : LOW);
+
+/** The fastest she may go by now. `sunk`: seconds since she began to sink, or null. `urgent`: a storm waits for an answer. */
+export function limit(view, { sunk, urgent }) {
+  if (sunk !== null) return sunk === 0 ? HOLD : ALERT;
+  if (atRisk(view)) return BODY[lacking(view).length];
+  return urgent ? SLOW : Infinity;
+}
+
+/**
+ * The speed to show. A crisis only ever slows: a pause stays a pause, and the chosen speed comes back by itself.
+ * `boost` is the fast-forward of the notebook.
+ */
+export const speed = (chosen, { most, boost }) => Math.min(boost ? FAST : chosen, most);
+
 /**
  * The clock of the page. Call it on every frame: it answers null when it is too soon to draw, or the real seconds since
  * the last drawing, never more than a quarter of one. `redraw` asks for a drawing now, and does not invent time.
  */
-export function clock(every = 80, most = 250) {
+export function clock(every = 30, most = 250) {
   let last = null;
   return (now, redraw = false) => {
     if (!redraw && last !== null && now - last < every) return null;
@@ -17,17 +47,4 @@ export function clock(every = 80, most = 250) {
     last = now;
     return passed;
   };
-}
-
-/** Stress from here on is a crisis. The body gives out above 0.7; from 0.1, 9 in 10 of those deaths leave 10 real seconds. */
-export const RISK = 0.1;
-export const atRisk = (view) => !view.dead && view.stress >= RISK;
-
-/**
- * The speed to show. A crisis is a storm waiting for an answer in the notebook, or her stress. It only ever slows: a
- * pause stays a pause, and the chosen speed comes back by itself. `boost` is the fast-forward of the notebook.
- */
-export function speed(chosen, { crisis, boost }) {
-  const wanted = boost ? FAST : chosen;
-  return crisis ? Math.min(wanted, SLOW) : wanted;
 }

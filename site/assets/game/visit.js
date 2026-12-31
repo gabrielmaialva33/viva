@@ -3,9 +3,11 @@
 import { happened } from "./journal.js";
 import { begin } from "./life.js";
 import * as notebook from "./notebook.js";
-import { atRisk, speed } from "./pace.js";
+import { atRisk, limit, sinks, speed } from "./pace.js";
 
 const DIARY = 30; // entries kept, for this life only
+/** Her seconds without storms after she heals. It only holds the storms off a little longer: anything else can still happen. */
+export const TRUCE = 60;
 
 /** `told` hears about every step: {before, after, by, lines, was, page}. */
 export function visit(soul, seed, { page = notebook.blank(), told = () => {} } = {}) {
@@ -14,6 +16,8 @@ export function visit(soul, seed, { page = notebook.blank(), told = () => {} } =
   let chosen = 5; // the speed the visitor asked for
   let boost = false;
   let owed = 0; // simulated seconds not lived yet
+  let sunk = null; // her seconds since one more storm could end her life
+  let truce = null; // her age when the storms come back
 
   function watch(before, after, by) {
     const lines = happened(before, after, by);
@@ -29,19 +33,32 @@ export function visit(soul, seed, { page = notebook.blank(), told = () => {} } =
     const answered = page.phase === "answered" && was.phase !== "answered";
     const over = after.dead || answered || lines.some((line) => line.kind === "trust");
     const dropped = by === "hurt" && was.phase !== "waiting" && page.phase === "waiting";
-    if (over || dropped) release();
+    if (answered && was.phase === "watching" && !life.calm) life.act("calm", true); // healed under the storms: the truce holds too
+    if (over || dropped) release(!after.dead && !dropped);
+    else if (truce !== null && after.age > truce - 0.5) {
+      truce = null;
+      life.act("calm", false);
+    }
+    if (!sinks(after, life.calm, sunk !== null)) sunk = null;
+    else if (sunk === null) sunk = 0;
+    else if (by === "world") sunk++;
     told({ before, after, by, lines, was, page });
   }
   function act(deed, value) {
+    if (deed === "calm") truce = null; // the visitor decides about the storms again
     const before = life.view;
     watch(before, life.act(deed, value), deed);
   }
   // Healed or dead, nothing the page asked for outlives its reason: the fence opens, the storms come back and the
-  // fast-forward ends.
-  function release() {
+  // fast-forward ends. After healing the storms stay away for a truce, if they had been stopped.
+  function release(healed = false) {
     boost = false;
     if (life.stay) life.act("stay", false);
-    if (life.calm) life.act("calm", false);
+    if (healed && life.calm) truce ??= life.view.age + TRUCE;
+    else {
+      truce = null;
+      if (life.calm) life.act("calm", false);
+    }
   }
 
   const game = {
@@ -53,8 +70,10 @@ export function visit(soul, seed, { page = notebook.blank(), told = () => {} } =
     get diary() { return diary; },
     get chosen() { return chosen; },
     get boost() { return boost; },
-    get crisis() { return page.urgent || atRisk(life.view); },
-    get pace() { return speed(chosen, { crisis: game.crisis, boost }); },
+    get truce() { return truce !== null; },
+    get sinking() { return sunk !== null; },
+    get most() { return limit(life.view, { sunk, urgent: page.urgent }); },
+    get pace() { return speed(chosen, { most: game.most, boost }); },
     record: life.record,
 
     second() {
@@ -76,6 +95,7 @@ export function visit(soul, seed, { page = notebook.blank(), told = () => {} } =
       if (!life.view.dead) return;
       release();
       life.act("next");
+      sunk = null;
       diary = [];
       page = notebook.reborn(page);
     },
