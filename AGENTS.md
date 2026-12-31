@@ -103,10 +103,17 @@ compile the CUDA NIF first — on a non-CUDA machine use plain `gleam build` /
   pid: failed souls resume the last checkpoint (every 16 ticks). State events
   are the latest 256, not a lifetime count. Exercise recovery with
   `test/supervisor_recovery_test.gleam` and rerun the seeded ablation.
+- Compute backends: `Pure` (CPU) is the reference and stays supported; `Nx`/`CUDA(_)` in `viva/neural/nx_backend` are
+  optional and need an external `VivaNx` provider. Share types, checks and dispatch between them, but never remove a
+  backend. `viva/soul`, `viva/memory` and `embodied/embodiment` must not import one. `infra/gpu` is a stub: only pass it
+  what `gpu.detect()` returns.
 - Type safety first: emotional states and memories are strongly typed. Past
   states are immutable; only the present mutates. Core logic pure, effects at the edges.
 
 ## Architecture
+
+`docs/architecture/overview.md` is the canonical description, `status.md` beside it says what is implemented, experimental
+or planned, and `backends.md` has the backend rules. Update them, in the three languages, when the code changes.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -183,7 +190,8 @@ site/                 public site (GitHub Pages); build.sh assembles it. home.ht
   them, change the kernel and run `node site/kernel/test/parity.mjs`; CI fails if they disagree.
 - `docs/assets/*.svg` are generated: edit `site/art.py`, `site/art-text.json` or `site/assets/sprites.js` and run
   `site/art.py`.
-- A new doc needs a shelf in `site/shelves.json`, or the site build fails. Docs about the old Elixir code go on `elixir`.
+- A new doc needs a shelf in `site/shelves.json`, or the site build fails. Docs about the old Elixir code go on `elixir`
+  and open with the archive notice; the old overview and status are in `docs/architecture/elixir/`.
 - The creature on the home page runs `soul.advance` in the browser. Everything it calls needs a JavaScript version: an
   `@external(erlang, …)` there needs an `@external(javascript, …)` too. Run `gleam test` in `site/live` on both targets
   after touching `soul`, `memory` or `embodied`.

@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `test_distill_ollama` and `test_llm_real` moved from `src/` to `test/`, so they no longer ship with the package. `gleam run -m <name>` still runs them.
 - All native code lives in `native/`: the C SIMD NIF moved from `c_src/` to `native/c/`. `make` targets, NIF names and the files in `priv/` are the same.
 - `docs/methods/getting-started.md` is about the Gleam version. It still told readers to install Elixir.
+- The architecture overview, project status, mathematics and hardware sensor pages describe the Gleam code. `docs/architecture/backends.md` is new: Pure/CPU is supported, Nx/EXLA is optional. Pages about the Elixir version say so at the top, and its overview and status moved to `docs/architecture/elixir/`.
 - The README pictures are drawn by `site/art.py` from the same sprites as the site. Three of them have a version for phones.
 - The public site lives in `site/`. Every address published before still works, through `site/legacy-paths.json`.
 
