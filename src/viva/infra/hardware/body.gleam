@@ -157,7 +157,7 @@ fn handle_message(state: State, msg: Message) -> actor.Next(State, Message) {
 
     SerialData(line) -> actor.continue(record_sensation(state, line))
 
-    PollSerial ->
+    PollSerial -> {
       case state.serial, state.self_subject {
         Some(ser), Some(self) -> {
           let next = case serial.read_line(ser, 100) {
