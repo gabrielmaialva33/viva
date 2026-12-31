@@ -245,4 +245,5 @@ site/                 public site (GitHub Pages); build.sh assembles it. home.ht
   (`eligible_share`, `moved_*`, `dose_*`); without it the output is the published one. Only an exploratory run exists:
   see `experiments/resonance/exploratory/NOTES.txt` and do not reuse its seeds. The confirmatory run is preregistered
   in `experiments/resonance/prereg.md` and has not run: do not edit that file, and never run its seeds (430000-430959,
-  530000-530959, 630000-630959) for a test or a trial.
+  530000-530959, 630000-630959) for a test or a trial. `experiments/resonance/analyse.py` applies its rules
+  and `uv run experiments/resonance/test_analyse.py` tests it on invented numbers.
