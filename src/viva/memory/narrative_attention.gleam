@@ -150,7 +150,6 @@ fn build_attended_chain(
           #(list.reverse([thought, ..thought_acc]), list.reverse(weight_acc))
         }
         Some(#(next_link, attn_weights)) -> {
-
           // Generate thought about transition
           let thought = attended_thought(current, next_link, style, ctx)
 
