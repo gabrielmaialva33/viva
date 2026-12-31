@@ -20,7 +20,22 @@ import viva/utils/range
 /// repository.
 pub const default_program = "priv/native/viva_inheritance"
 
-/// Changes with the format of the output, in `viva_inheritance.rs` too.
+/// What `default_program` is built from.
+const sources = [
+  "site/kernel/src/*.rs", "native/viva_inheritance/src/*.rs",
+  "native/viva_inheritance/Cargo.*",
+]
+
+/// What every run reports, in order. A shuffle that had something to move adds
+/// `moved_memories`.
+@internal
+pub const metrics = [
+  "early_hostile_share", "early_harms_per_hour", "hostile_share",
+  "late_hostile_share", "harms_per_hour", "deaths_per_hour", "mood",
+  "early_deaths", "liberated", "inherited_memories",
+]
+
+/// Changes with the format of the output, in `main.rs` of the program too.
 const protocol_version = "1"
 
 @external(erlang, "viva_engine_ffi", "run")
@@ -28,6 +43,9 @@ fn execute(
   program: String,
   args: List(String),
 ) -> Result(#(Int, String), String)
+
+@external(erlang, "viva_engine_ffi", "is_stale")
+fn is_stale(program: String, sources: List(String)) -> Bool
 
 /// Every seed in every condition, in the same order as on the BEAM.
 pub fn simulate(
@@ -38,6 +56,11 @@ pub fn simulate(
   use <- bool.guard(
     plan != inheritance.plan(plan.first_seed, plan.seeds, plan.field_seconds),
     Error("the native engine only runs the plan of the inheritance experiment"),
+  )
+  // An old program would answer with the numbers of an old soul.
+  use <- bool.guard(
+    program == default_program && is_stale(program, sources),
+    Error(program <> " is older than its source. Run: make native-inheritance"),
   )
   let args = [
     "--first-seed=" <> int.to_string(plan.first_seed),
@@ -104,10 +127,16 @@ pub fn parse(
   let key =
     [int.to_string(seed), inheritance.world(swapped), inheritance.name(arm)]
     |> string.join(",")
-  let #(keys, metrics) = list.unzip(rows)
-  case list.first(keys) == Ok(key) {
-    True -> Ok(#(condition, Run(seed, protocol.healed, metrics)))
-    False -> Error("the native engine did not answer in order at " <> key)
+  let #(keys, values) = list.unzip(rows)
+  let names = list.map(values, fn(v) { v.0 })
+  let complete =
+    names == metrics
+    || arm == inheritance.Shuffled
+    && names == list.append(metrics, ["moved_memories"])
+  case list.first(keys) == Ok(key), complete {
+    True, True -> Ok(#(condition, Run(seed, protocol.healed, values)))
+    False, _ -> Error("the native engine did not answer in order at " <> key)
+    True, False -> Error("the native engine sent other metrics for " <> key)
   }
 }
 

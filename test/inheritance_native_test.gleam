@@ -9,15 +9,17 @@ import viva_telemetry/log
 
 const header = "viva_inheritance 1 7 1 600"
 
-/// One value per arm, 0.5.
-fn rows() -> List(String) {
+/// The rows of one arm: every metric is 0.5.
+fn arm(world: String, arm: String, metrics: List(String)) -> List(String) {
+  use metric <- list.map(metrics)
+  string.join(["7", world, arm, metric, "3fe0000000000000"], ",")
+}
+
+/// One list of rows per arm.
+fn arms() -> List(List(String)) {
   use condition <- list.map(inheritance.conditions())
   let world = inheritance.world(condition.swapped)
-  "7,"
-  <> world
-  <> ","
-  <> inheritance.name(condition.arm)
-  <> ",mood,3fe0000000000000"
+  arm(world, inheritance.name(condition.arm), native.metrics)
 }
 
 fn parse(header: String, rows: List(String), count: Int) {
@@ -27,38 +29,52 @@ fn parse(header: String, rows: List(String), count: Int) {
 }
 
 pub fn a_complete_answer_becomes_the_runs_of_the_beam_test() {
-  let assert Ok(results) = parse(header, rows(), 10)
+  let assert Ok(results) = parse(header, list.flatten(arms()), 100)
   assert list.map(results, fn(r) { r.0 }) == inheritance.conditions()
+  let metrics = list.map(native.metrics, fn(name) { #(name, 0.5) })
   assert list.all(results, fn(r) {
-    r.1 == protocol.Run(7, protocol.healed, [#("mood", 0.5)])
+    r.1 == protocol.Run(7, protocol.healed, metrics)
   })
 }
 
 /// The engine never fills a gap: a wrong answer is no answer.
 pub fn a_wrong_answer_is_an_error_test() {
-  let assert [first, second, ..rest] = rows()
-  let wrong = fn(rows) {
-    result.is_error(parse(header, rows, list.length(rows)))
+  let rows = list.flatten(arms())
+  let assert [first, second, ..rest] = arms()
+  let error = fn(arms) {
+    let rows = list.flatten(arms)
+    let assert Error(why) = parse(header, rows, list.length(rows))
+    why
   }
   // Another version, or another plan.
-  assert result.is_error(parse("viva_inheritance 2 7 1 600", rows(), 10))
-  assert result.is_error(parse("viva_inheritance 1 8 1 600", rows(), 10))
+  assert result.is_error(parse("viva_inheritance 2 7 1 600", rows, 100))
+  assert result.is_error(parse("viva_inheritance 1 8 1 600", rows, 100))
   // Cut short.
-  assert result.is_error(parse(header, rows(), 11))
+  assert result.is_error(parse(header, rows, 101))
   assert result.is_error(native.parse("", inheritance.plan(7, 1, 600)))
   assert result.is_error(native.parse(header, inheritance.plan(7, 1, 600)))
   assert result.is_error(native.parse(
-    string.join([header, ..rows()], "\n"),
+    string.join([header, ..rows], "\n"),
     inheritance.plan(7, 1, 600),
   ))
   // An arm that is missing, repeated or out of place.
-  assert wrong([first, ..rest])
-  assert wrong([first, second, first, ..rest])
-  assert wrong([second, first, ..rest])
+  assert string.contains(error([first, ..rest]), "skipped")
+  assert string.contains(error([first, second, first, ..rest]), "skipped")
+  assert string.contains(error([second, first, ..rest]), "in order")
+  // A metric that is missing, or that belongs to another arm.
+  let odd = fn(metrics) {
+    error([arm("same", "empty", metrics), second, ..rest])
+  }
+  assert string.contains(odd(list.drop(native.metrics, 1)), "other metrics")
+  assert string.contains(
+    odd(list.append(native.metrics, ["moved_memories"])),
+    "other metrics",
+  )
   // A value that is not a number.
-  assert wrong(["7,same,empty,mood,7ff8000000000000", second, ..rest])
-  assert wrong(["7,same,empty,mood,0.5", second, ..rest])
-  assert wrong(["7,same,empty,mood", second, ..rest])
+  let bad = fn(row) { error([[row], ..arms()]) }
+  assert string.contains(bad("7,same,empty,mood,7ff8000000000000"), "invalid")
+  assert string.contains(bad("7,same,empty,mood,0.5"), "invalid")
+  assert string.contains(bad("7,same,empty,mood"), "invalid")
 }
 
 pub fn a_missing_or_failing_program_is_an_error_test() {
@@ -72,7 +88,8 @@ pub fn a_missing_or_failing_program_is_an_error_test() {
 
 pub fn the_program_only_knows_one_plan_test() {
   let harsh = protocol.Plan(..inheritance.plan(7, 1, 600), harm_chance: 0.9)
-  assert result.is_error(native.simulate("/bin/true", harsh))
+  let assert Error(why) = native.simulate("/bin/true", harsh)
+  assert string.contains(why, "only runs the plan")
 }
 
 /// Skipped without the program, like the tests of the NIFs. The complete
