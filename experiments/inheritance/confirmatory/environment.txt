@@ -1,0 +1,38 @@
+# Both nodes, before the run: the same script on each. Paths of the user's folder shortened to ~.
+
+== gato
+host=gato-arch kernel=7.3.11-zen1-2-zen arch=x86_64 cores=32
+model name	: 13th Gen Intel(R) Core(TM) i9-13900K
+avx2 fma avx_vnni bmi2 erms 
+ldd (GNU libc) 2.44
+glibc 2.44+r118+gac9a357efef1-1
+gcc-libs 16.2.1+r23+gd564253eb6c8-1
+openssl 4.1.1-1
+c4ffbff821afaa0fdf871390db8b4e7dfed32a3f35b4fb5f66855009476971e8  /usr/lib/libm.so.6
+a30b862c1f417aba632b2bf12a60e5148faffa419a44125c1432d2f16618138a  /usr/lib/libc.so.6
+f5fc7380f2ae46fa4053a64be04e7b98109f1066a4bbfff3c37042488aa0be0e  /usr/lib/libstdc++.so.6
+~/.local/share/mise/installs/erlang/28
+~/.local/share/mise/installs/erlang/28.5
+~/.local/share/mise/installs/erlang/28.5/bin/erl
+28.5
+aa3e6406b5a0eb5bce6994a4db0e16b79227de96863d5b2f0663403dbad6e265  ~/.local/share/mise/installs/erlang/28.5/erts-16.4/bin/beam.smp
+
+== acer
+host=archlinux kernel=7.3.11-zen1-2-zen arch=x86_64 cores=12
+model name	: 13th Gen Intel(R) Core(TM) i5-1335U
+avx2 fma avx_vnni bmi2 erms 
+ldd (GNU libc) 2.44
+glibc 2.44+r118+gac9a357efef1-1
+gcc-libs 16.2.1+r23+gd564253eb6c8-1
+openssl 4.1.1-1
+c4ffbff821afaa0fdf871390db8b4e7dfed32a3f35b4fb5f66855009476971e8  /usr/lib/libm.so.6
+a30b862c1f417aba632b2bf12a60e5148faffa419a44125c1432d2f16618138a  /usr/lib/libc.so.6
+f5fc7380f2ae46fa4053a64be04e7b98109f1066a4bbfff3c37042488aa0be0e  /usr/lib/libstdc++.so.6
+~/.local/share/mise/installs/erlang/28
+~/.local/share/mise/installs/erlang/28.5
+~/.local/share/mise/installs/erlang/28.5/bin/erl
+28.5
+0c0f7bd3677bf09a21539fd586df820f27bd8c863b658931efc15eda755d0fa0  ~/.local/share/mise/installs/erlang/28.5/erts-16.4/bin/beam.smp
+
+beam.smp differed between the nodes, so both ran the one in MANIFEST:
+aa3e6406b5a0eb5bce6994a4db0e16b79227de96863d5b2f0663403dbad6e265  ./otp/erts-16.4/bin/beam.smp

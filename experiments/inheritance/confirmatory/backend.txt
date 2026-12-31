@@ -26,3 +26,10 @@ reachable functions 307, modules 46
  viva_emotion@stimulus,viva_glyph,viva_glyph@glyph,viva_math@common,
  viva_math@cusp,viva_math@random,viva_math_random_ffi]
 native or GPU functions reachable: []
+
+# Shared objects loaded at run time, on gato, after one seed of the experiment (/proc/self/maps)
+shared objects: ["/etc/ld.so.cache","/usr/lib/ld-linux-x86-64.so.2",
+                 "/usr/lib/libc.so.6","/usr/lib/libgcc_s.so.1",
+                 "/usr/lib/libm.so.6","/usr/lib/libncursesw.so.6.6",
+                 "/usr/lib/libsctp.so.1.0.21","/usr/lib/libstdc++.so.6.0.36",
+                 "/usr/lib/libz.so.1.4"]
