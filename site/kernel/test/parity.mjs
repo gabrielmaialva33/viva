@@ -1,24 +1,62 @@
-// node test/parity.mjs [--all <folder of [[job, metrics], ...] references>]
+// The kernel against the Gleam build, which is always the reference, in what they share: everything but the last bit
+// of exp and log. Gleam takes those from the JavaScript engine, so here it borrows them from the kernel and the rest has
+// to be the same. Then what the kernel promises alone: engine.mjs.
+//   node test/parity.mjs [--all <folder of [[job, metrics], ...] references>]
+//   node test/parity.mjs --write    test/lives.txt again, only for a new ENGINE
+// The references of --all come from the Gleam build after the same `lend`.
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { load } from "../kernel.mjs";
+import { check as checkEngine, rewrite } from "./engine.mjs";
 
 const [, , mode, folder] = process.argv;
-if (mode !== undefined && (mode !== "--all" || !folder)) {
-  throw Error("usage: node test/parity.mjs [--all folder]");
+if (mode !== undefined && mode !== "--write" && (mode !== "--all" || !folder)) {
+  throw Error("usage: node test/parity.mjs [--all folder | --write]");
 }
 const binary = new URL("../target/wasm32-unknown-unknown/release/viva_kernel.wasm", import.meta.url);
 const bytes = await readFile(binary);
+const module = await WebAssembly.compile(bytes);
+const text = name => readFile(new URL(name, import.meta.url), "utf8");
+if (mode === "--write") await writeFile(new URL("lives.txt", import.meta.url), rewrite(module, await text("lives.txt")));
 const kernel = await load(bytes);
 console.log(`viva_kernel.wasm: ${bytes.length} bytes raw, ${gzipSync(bytes).length} gzip`);
 
+{
+  const start = performance.now();
+  const { wrong, vectors, runs } = checkEngine(module, await text("math.txt"), await text("lives.txt"));
+  assert.deepEqual(wrong, []);
+  assert.equal(kernel.engine, 2);
+  const seconds = ((performance.now() - start) / 1000).toFixed(1);
+  console.log(`engine ${kernel.engine}: ${vectors} lines of exp and log and ${runs} lives exact, no imports, ${seconds} s`);
+}
+
 // The page needs only the first channel. Check the second one at the ABI too.
-const { instance: { exports: raw } } = await WebAssembly.instantiate(bytes, { Math });
+const { exports: raw } = await WebAssembly.instantiate(module);
 const scratch = raw.memory.grow(1) * 65536;
 const traces = new Float64Array(raw.memory.buffer, scratch, 3120);
+/**
+ * From here on Gleam uses the exp and log of the kernel. It has nothing else that may vary: its root is exact.
+ * What this can no longer see is a wrong exp or log. MPFR judges those, in math.txt, and first the engine that Gleam
+ * would have used: it is only an approximation, but never far from the nearest double.
+ */
+function lend() {
+  const word = new BigInt64Array(1), number = new Float64Array(word.buffer);
+  const order = x => { number[0] = x; return word[0]; };
+  for (const [ours, host, from, to] of [[raw.math_exp, Math.exp, -40, 40], [raw.math_log, Math.log, 0, 2]]) {
+    for (let i = 1; i < 100_000; ++i) {
+      const x = from + (to - from) * i / 100_003;
+      const apart = order(ours(x)) - order(host(x));
+      assert.ok(apart >= -2n && apart <= 2n, `${host.name}(${x}): ${ours(x)}, here ${host(x)}`);
+    }
+  }
+  Math.exp = raw.math_exp;
+  Math.log = raw.math_log;
+  assert.equal(Math.pow(0.1, 0.5), Math.sqrt(0.1));
+}
+
 const jobs = {
   healing: kernel.healingRun,
   modules: kernel.modulesRun,
@@ -69,6 +107,9 @@ if (mode === "--all") {
     check(kind, rows);
   }
 } else {
+  const { tables } = await import("./tables.mjs");
+  assert.equal(await text("../src/ziggurat.rs"), tables, "src/ziggurat.rs is not what viva_math has");
+  lend();
   const lab = await import("../../live/build/dev/javascript/viva_live/viva_lab.mjs");
   const pairs = run => run.metrics.toArray();
   const sample = (kind, cases, reference) => check(kind, cases.map(args => [args, reference(...args)]));

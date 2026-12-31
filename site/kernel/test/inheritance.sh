@@ -10,6 +10,8 @@ mode=${1:-quick}
 [[ $# -le 1 && ($mode == quick || $mode == --all) ]] || { echo "usage: inheritance.sh [--all]" >&2; exit 2; }
 
 cargo test --quiet --locked --manifest-path native/viva_inheritance/Cargo.toml >&2
+# The engine of the site, compiled for this machine, has to repeat test/math.txt and test/lives.txt too.
+cargo test --quiet --locked --release --manifest-path site/kernel/Cargo.toml >&2
 make --silent native-inheritance >&2
 gleam build >&2
 program=priv/native/viva_inheritance

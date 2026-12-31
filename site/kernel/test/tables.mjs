@@ -1,5 +1,7 @@
-// Regenerate the checked-in tables only when the viva_math pin changes.
+// node test/tables.mjs regenerates the checked-in tables, only when the viva_math pin changes. parity.mjs compares them:
+// a life hardly ever meets the end of an interval, so no life would notice a wrong one.
 import { readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 
 const base = new URL("../../live/build/packages/viva_math/", import.meta.url);
 const source = await readFile(new URL("src/viva_math_exsss.mjs", base), "utf8");
@@ -21,4 +23,8 @@ for (const name of ["KI", "WI", "FI"]) {
   }
   result += "];\n";
 }
-await writeFile(new URL("../src/ziggurat.rs", import.meta.url), result);
+
+export const tables = result;
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await writeFile(new URL("../src/ziggurat.rs", import.meta.url), result);
+}
