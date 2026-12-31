@@ -1,5 +1,7 @@
 # Agência - Mãos Digitais
 
+> **Arquivo do Elixir.** Esta página descreve a primeira versão da VIVA, escrita em Elixir. Esse código não está mais no repositório. Hoje nada substitui este módulo. O mais próximo é `viva/embodied/embodiment`, em que ela come e dorme sozinha. Ela não executa comandos do sistema. Veja na [Arquitetura](../overview.md) como ela funciona hoje.
+
 > *"Agência é Homeostase. A 'vontade' de agir vem da necessidade de regular o estado interno."*
 
 ## Filosofia

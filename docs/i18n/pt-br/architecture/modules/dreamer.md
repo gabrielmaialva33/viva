@@ -1,5 +1,7 @@
 # Dreamer — Consolidação da memória
 
+> **Arquivo do Elixir.** Esta página descreve a primeira versão da VIVA, escrita em Elixir. Esse código não está mais no repositório. Hoje nada substitui este módulo: ela dorme para recuperar energia, mas não sonha. Veja na [Arquitetura](../overview.md) como ela funciona hoje.
+
 > *"Sonhos não são ruído — são a alma se reorganizando."*
 
 ## Teoria

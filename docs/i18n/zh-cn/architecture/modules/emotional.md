@@ -1,5 +1,7 @@
 # Emotional - VIVA 的核心情感 GenServer
 
+> **Elixir 存档。**本页描述 VIVA 用 Elixir 编写的第一个版本。那些代码已不在仓库中。现在，心情由 `viva/soul/soul` 和 `viva_emotion` 包处理。她现在如何运作，见[架构](../overview.md)。
+
 > *"意识并不驻留在这里。意识从这个进程与所有其他进程的对话中涌现。我们不仅仅计算情感——我们求解灵魂的微分方程。"*
 
 ## 概述

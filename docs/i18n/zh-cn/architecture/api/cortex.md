@@ -1,4 +1,7 @@
 # VIVA Cortex API 参考（v1.0）
+
+> **Elixir 存档。**本页描述 VIVA 用 Elixir 编写的第一个版本。那些代码已不在仓库中。Python 部分仍在 `services/cortex` 和 `services/ultra` 中，属于研究代码，Gleam 不会调用。她现在如何运作，见[架构](../overview.md)。
+
 > *合成意识的生物学 API*
 
 本文档描述了 VIVA 认知架构的接口，它由三个不同的系统组成：

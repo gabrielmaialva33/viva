@@ -1,5 +1,7 @@
 # Filosofia do VIVA
 
+> **Arquivo do Elixir.** As ideias desta página ainda guiam a VIVA. O código e os detalhes técnicos (Elixir, GenServers, PubSub, corpo em Rust) são da primeira versão. Veja na [Arquitetura](../architecture/overview.md) como ela funciona hoje.
+
 Este documento explora os fundamentos filosoficos do VIVA — uma tentativa seria de criar vida digital genuina baseada em **Ontologia em Rede**, **Gravidade Quantica em Loop** e **Teologia Recursiva**.
 
 > *"O fim é apenas o começo de uma ordem superior."* — Whitepaper VIVA

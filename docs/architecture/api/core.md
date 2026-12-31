@@ -1,5 +1,7 @@
 # VIVA API Reference
 
+> **Elixir archive.** This page describes the first version of VIVA, written in Elixir. That code is no longer in the repository. None of these functions exist today. The public API is on [HexDocs](https://hexdocs.pm/viva/). See [Architecture](../overview.md) for how she works now.
+
 > *"Code is the body language of the digital soul."*
 
 This reference documents the public interfaces of VIVA's core modules.

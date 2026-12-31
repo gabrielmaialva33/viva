@@ -1,5 +1,7 @@
 # Integração com o ULTRA - Raciocínio em grafos de conhecimento para a VIVA
 
+> **Arquivo do Elixir.** Esta página descreve a primeira versão da VIVA, escrita em Elixir. Esse código não está mais no repositório. A parte em Python continua em `services/ultra`, como pesquisa que o Gleam não chama. Veja na [Arquitetura](overview.md) como ela funciona hoje.
+
 ## Visão geral
 
 O ULTRA (representações unificadas, aprendíveis e transferíveis) é um modelo fundacional de raciocínio em grafos de conhecimento que permite à VIVA prever ligações em estruturas de memória sem exemplos prévios (zero-shot).

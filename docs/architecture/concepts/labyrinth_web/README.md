@@ -1,5 +1,7 @@
 # Labyrinth Web Visualization Concept
 
+> **Elixir archive.** This page describes the first version of VIVA, written in Elixir. That code is no longer in the repository. VIVA has no Phoenix today, so this view cannot run. The `viva_aion` package generates labyrinths, but nothing here uses it yet. See [Architecture](../../overview.md) for how she works now.
+
 Concept for a web view of the labyrinth using Phoenix LiveView.
 
 ## Files

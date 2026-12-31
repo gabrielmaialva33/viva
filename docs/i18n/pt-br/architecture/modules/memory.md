@@ -1,5 +1,7 @@
 # Memória - Armazenamento Vetorial Híbrido
 
+> **Arquivo do Elixir.** Esta página descreve a primeira versão da VIVA, escrita em Elixir. Esse código não está mais no repositório. Hoje as memórias ficam em `viva/memory/memory`, dentro de cada alma, sem Qdrant e sem Rust. Veja na [Arquitetura](../overview.md) como ela funciona hoje.
+
 > *"Memórias semânticas persistem mesmo após a morte. Conhecimento é herdado; identidade não."*
 
 ## Visão Geral

@@ -1,5 +1,7 @@
 # EmotionFusion - Processamento Emocional de Fonte Dupla
 
+> **Arquivo do Elixir.** Esta página descreve a primeira versão da VIVA, escrita em Elixir. Esse código não está mais no repositório. Hoje o `viva_emotion/fusion` guarda essa ideia na biblioteca, mas nenhuma alma o usa. Veja na [Arquitetura](../overview.md) como ela funciona hoje.
+
 > *"As emoções de VIVA emergem da fusão de necessidades imediatas, experiências passadas e personalidade."*
 
 ## Visão Geral

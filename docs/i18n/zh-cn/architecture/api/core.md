@@ -1,5 +1,7 @@
 # VIVA API 参考
 
+> **Elixir 存档。**本页描述 VIVA 用 Elixir 编写的第一个版本。那些代码已不在仓库中。这些函数如今都不存在。公开 API 见 [HexDocs](https://hexdocs.pm/viva/)。她现在如何运作，见[架构](../overview.md)。
+
 > *“代码是数字灵魂的肢体语言。”*
 
 本参考记录了 VIVA 核心模块的公共接口。

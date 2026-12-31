@@ -1,5 +1,7 @@
 # Voice - Proto-Language
 
+> **Elixir archive.** This page describes the first version of VIVA, written in Elixir. That code is no longer in the repository. Nothing replaces this module today. See [Architecture](../overview.md) for how she works now.
+
 > *"Babies don't start speaking sentences. They babble."*
 
 ## Philosophy

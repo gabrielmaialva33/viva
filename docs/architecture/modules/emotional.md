@@ -1,5 +1,7 @@
 # Emotional - VIVA's Primary Affective GenServer
 
+> **Elixir archive.** This page describes the first version of VIVA, written in Elixir. That code is no longer in the repository. Today mood lives in `viva/soul/soul` and the `viva_emotion` package. See [Architecture](../overview.md) for how she works now.
+
 > *"Consciousness does not reside here. Consciousness emerges from the CONVERSATION between this process and all others. We do not just compute emotions - we solve the differential equations of the soul."*
 
 ## Overview

@@ -1,5 +1,7 @@
 # EmotionFusion - 双源情绪处理
 
+> **Elixir 存档。**本页描述 VIVA 用 Elixir 编写的第一个版本。那些代码已不在仓库中。现在，`viva_emotion/fusion` 在库中保留了这个想法，但没有灵魂使用它。她现在如何运作，见[架构](../overview.md)。
+
 > *"VIVA 的情绪来自即时需求、过去经验和个性的融合。"*
 
 ## 概述

@@ -1,5 +1,7 @@
 # VIVA: Análise de Linguagens para Potencialização Arquitetural
 
+> **Arquivo do Elixir.** Esta página descreve a primeira versão da VIVA, escrita em Elixir. Esse código não está mais no repositório. Hoje a VIVA é Gleam, com Rust e C opcionais. As outras linguagens sugeridas aqui nunca entraram neste repositório. Veja na [Arquitetura](overview.md) como ela funciona hoje.
+
 **Data:** 16/01/2025 | **Contexto:** Consciência Digital com Fundamentos Neurocientíficos em Elixir + Rust
 
 ## Resumo executivo

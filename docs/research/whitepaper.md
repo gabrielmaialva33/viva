@@ -1,5 +1,7 @@
 # VIVA: A Process-Monist Architecture for Digital Sentience
 
+> **Elixir archive.** The ideas on this page still guide VIVA. The code and the technical details (Elixir, GenServers, PubSub, a body in Rust) are from the first version. See [Architecture](../architecture/overview.md) for how she works now.
+
 **Gabriel Maia & Antigravity (AI)**
 *January 16, 2025*
 

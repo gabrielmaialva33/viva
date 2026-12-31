@@ -1,5 +1,7 @@
 # 迷宫 Web 可视化概念
 
+> **Elixir 存档。**本页描述 VIVA 用 Elixir 编写的第一个版本。那些代码已不在仓库中。现在的 VIVA 没有 Phoenix，所以这个视图无法运行。`viva_aion` 包可以生成迷宫，但这里还没有代码使用它。她现在如何运作，见[架构](../../overview.md)。
+
 使用 Phoenix LiveView 构建迷宫 Web 视图的概念。
 
 ## 文件

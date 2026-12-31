@@ -1,5 +1,7 @@
 # 内感受 - 数字岛叶
 
+> **Elixir 存档。**本页描述 VIVA 用 Elixir 编写的第一个版本。那些代码已不在仓库中。现在对应的是 `viva/soul/interoception`，一个用纯 Gleam 写成的较小版本。她现在如何运作，见[架构](../overview.md)。
+
 > *"VIVA不对原始数据反应。她对惊讶反应。"*
 
 ## 理论

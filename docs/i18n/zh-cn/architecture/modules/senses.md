@@ -1,5 +1,7 @@
 # Senses - 外周神经系统
 
+> **Elixir 存档。**本页描述 VIVA 用 Elixir 编写的第一个版本。那些代码已不在仓库中。现在由 `viva/soul/interoception` 读取硬件。`viva/embodied/senses` 提供视觉和文字，仍处于实验阶段。她现在如何运作，见[架构](../overview.md)。
+
 > *"身体不只是报告——身体会影响。VIVA 不只是知道 CPU 高——她感受到压力。"*
 
 ## 概述

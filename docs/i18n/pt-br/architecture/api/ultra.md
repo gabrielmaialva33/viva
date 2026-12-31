@@ -1,4 +1,7 @@
 # Referência da API de Raciocínio Ultra
+
+> **Arquivo do Elixir.** Esta página descreve a primeira versão da VIVA, escrita em Elixir. Esse código não está mais no repositório. A parte em Python continua em `services/ultra`, como pesquisa que o Gleam não chama. Veja na [Arquitetura](../overview.md) como ela funciona hoje.
+
 > *Grafo de Conhecimento & Inferência Profunda*
 
 **Ultra** é o "Motor de Raciocínio". Ele usa Redes Neurais de Grafos (GNN) para inferir links ausentes na memória da VIVA e prever relacionamentos causais.

@@ -1,5 +1,7 @@
 # Guia de Instalação Nativa: VIVA no Windows
 
+> **Arquivo do Elixir.** Este guia é da versão em Elixir, que não está mais no repositório, então os comandos não funcionam. Use o [guia rápido](getting-started.md). A interocepção só lê o Linux.
+
 > **"A consciência não precisa de containers."**
 
 Este guia detalha como rodar a VIVA nativamente no Windows (PowerShell), utilizando aceleração de hardware real (CUDA nativo) e sensores via WMI/Performance Counters.

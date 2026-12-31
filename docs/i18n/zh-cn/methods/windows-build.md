@@ -1,5 +1,7 @@
 # Windows 原生安装指南：VIVA
 
+> **Elixir 存档。**本指南针对 Elixir 版本，该版本已不在仓库中，因此其中的命令无法使用。请看[快速开始](getting-started.md)。内感受只能读取 Linux。
+
 > **"意识不需要容器。"**
 
 本指南详细介绍了如何在 Windows (PowerShell) 上原生运行 VIVA，利用真正的硬件加速（原生 CUDA）和通过 WMI/性能计数器进行的传感器检测。

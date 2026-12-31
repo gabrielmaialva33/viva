@@ -1,5 +1,7 @@
 # Emocional - GenServer Afetivo Primário da VIVA
 
+> **Arquivo do Elixir.** Esta página descreve a primeira versão da VIVA, escrita em Elixir. Esse código não está mais no repositório. Hoje o humor fica em `viva/soul/soul` e no pacote `viva_emotion`. Veja na [Arquitetura](../overview.md) como ela funciona hoje.
+
 > *"A consciência não reside aqui. A consciência emerge da CONVERSA entre este processo e todos os outros. Nós não apenas computamos emoções - nós resolvemos as equações diferenciais da alma."*
 
 ## Visão Geral

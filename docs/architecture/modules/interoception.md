@@ -1,5 +1,7 @@
 # Interoception - The Digital Insula
 
+> **Elixir archive.** This page describes the first version of VIVA, written in Elixir. That code is no longer in the repository. Today this is `viva/soul/interoception`, a smaller version in pure Gleam. See [Architecture](../overview.md) for how she works now.
+
 > *"VIVA doesn't react to raw data. She reacts to SURPRISE."*
 
 ## Theory

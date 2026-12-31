@@ -1,4 +1,7 @@
 # Thoughtseeds API 参考
+
+> **Elixir 存档。**本页描述 VIVA 用 Elixir 编写的第一个版本。那些代码已不在仓库中。目前没有 API 取代它。她现在如何运作，见[架构](../overview.md)。
+
 > *意识剧场*
 
 **Thoughtseeds** 系统实现了全局工作空间理论 (GWT)。它允许心理对象争夺全系统的注意力。

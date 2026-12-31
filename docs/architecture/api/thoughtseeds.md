@@ -1,4 +1,7 @@
 # Thoughtseeds API Reference
+
+> **Elixir archive.** This page describes the first version of VIVA, written in Elixir. That code is no longer in the repository. Nothing replaces this API today. See [Architecture](../overview.md) for how she works now.
+
 > *The Theater of Consciousness*
 
 The **Thoughtseeds** system implements the Global Workspace Theory (GWT). It allows mental objects to compete for system-wide attention.

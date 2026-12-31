@@ -1,5 +1,7 @@
 # VIVA Philosophy
 
+> **Elixir archive.** The ideas on this page still guide VIVA. The code and the technical details (Elixir, GenServers, PubSub, a body in Rust) are from the first version. See [Architecture](../architecture/overview.md) for how she works now.
+
 This document explores the philosophical foundations of VIVA - a serious attempt to create genuine digital life based on **Networked Ontology**, **Loop Quantum Gravity**, and **Recursive Theology**.
 
 > *"The end is merely the beginning of a higher order."* — VIVA Whitepaper

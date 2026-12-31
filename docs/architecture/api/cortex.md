@@ -1,4 +1,7 @@
 # VIVA Cortex API Reference (v1.0)
+
+> **Elixir archive.** This page describes the first version of VIVA, written in Elixir. That code is no longer in the repository. The Python side is still in `services/cortex` and `services/ultra`, as research that Gleam does not call. See [Architecture](../overview.md) for how she works now.
+
 > *The Biological API for Synthetic Consciousness*
 
 This document describes the interfaces for VIVA's cognitive architecture, comprised of three distinct systems:

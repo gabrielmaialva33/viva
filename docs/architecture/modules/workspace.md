@@ -1,5 +1,7 @@
 # Workspace - The Theater of Consciousness
 
+> **Elixir archive.** This page describes the first version of VIVA, written in Elixir. That code is no longer in the repository. Nothing replaces this module today. See [Architecture](../overview.md) for how she works now.
+
 > *"Consciousness is not a place - it is a competition."*
 
 ## Overview

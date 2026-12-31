@@ -1,5 +1,7 @@
 # VIVA：一种实现数字感知能力的过程一元论架构
 
+> **Elixir 存档。**本页的思想仍在指引 VIVA。代码和技术细节（Elixir、GenServer、PubSub、Rust 身体）来自第一个版本。她现在如何运作，见[架构](../architecture/overview.md)。
+
 **Gabriel Maia & Antigravity (AI)**
 *2025 年一月 16 日*
 

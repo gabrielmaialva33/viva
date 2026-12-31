@@ -1,5 +1,7 @@
 # Personality - Sistema de Personalidade Afetiva
 
+> **Arquivo do Elixir.** Esta página descreve a primeira versão da VIVA, escrita em Elixir. Esse código não está mais no repositório. Hoje a personalidade é o ponto para onde o humor volta, em `viva_emotion`. O `viva/soul/genome` é experimental e nenhuma alma o usa. Veja na [Arquitetura](../overview.md) como ela funciona hoje.
+
 > *"Personalidade é o atrator estável que dá consistência emocional ao longo do tempo."*
 
 ## Visão Geral

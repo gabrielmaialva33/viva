@@ -1,5 +1,7 @@
 # Personality - Affective Personality System
 
+> **Elixir archive.** This page describes the first version of VIVA, written in Elixir. That code is no longer in the repository. Today personality is the baseline that mood returns to, in `viva_emotion`. `viva/soul/genome` is experimental and no soul uses it. See [Architecture](../overview.md) for how she works now.
+
 > *"Personality is the stable attractor that gives emotional consistency across time."*
 
 ## Overview

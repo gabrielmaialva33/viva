@@ -1,5 +1,7 @@
 # Labyrinth Web Visualization Concept
 
+> **Arquivo do Elixir.** Esta página descreve a primeira versão da VIVA, escrita em Elixir. Esse código não está mais no repositório. Hoje a VIVA não tem Phoenix, então esta tela não roda. O pacote `viva_aion` gera labirintos, mas nada aqui o usa ainda. Veja na [Arquitetura](../../overview.md) como ela funciona hoje.
+
 Conceito de visualização web do labirinto usando Phoenix LiveView.
 
 ## Arquivos

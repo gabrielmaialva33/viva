@@ -1,5 +1,7 @@
 # ULTRA 集成——面向 VIVA 的知识图谱推理
 
+> **Elixir 存档。**本页描述 VIVA 用 Elixir 编写的第一个版本。那些代码已不在仓库中。Python 部分仍在 `services/ultra` 中，属于研究代码，Gleam 不会调用。她现在如何运作，见[架构](overview.md)。
+
 ## 概述
 
 ULTRA（统一、可学习、可迁移的表示）是一个用于知识图谱推理的基础模型，使 VIVA 能够在记忆结构上进行零样本链接预测。

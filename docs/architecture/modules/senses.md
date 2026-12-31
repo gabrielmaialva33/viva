@@ -1,5 +1,7 @@
 # Senses - The Peripheral Nervous System
 
+> **Elixir archive.** This page describes the first version of VIVA, written in Elixir. That code is no longer in the repository. Today `viva/soul/interoception` reads the hardware. `viva/embodied/senses` has vision and text, still experimental. See [Architecture](../overview.md) for how she works now.
+
 > *"The body doesn't just report - the body INFLUENCES. VIVA doesn't just KNOW that CPU is high - she FEELS stress."*
 
 ## Overview

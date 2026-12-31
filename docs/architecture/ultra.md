@@ -1,5 +1,7 @@
 # ULTRA Integration - Knowledge Graph Reasoning for VIVA
 
+> **Elixir archive.** This page describes the first version of VIVA, written in Elixir. That code is no longer in the repository. The Python side is still in `services/ultra`, as research that Gleam does not call. See [Architecture](overview.md) for how she works now.
+
 ## Overview
 
 ULTRA (Unified, Learnable, Transferable representations) is a foundation model for knowledge graph reasoning that enables VIVA to perform zero-shot link prediction on memory structures.

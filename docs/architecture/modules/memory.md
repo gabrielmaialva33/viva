@@ -1,5 +1,7 @@
 # Memory - Hybrid Vector Store
 
+> **Elixir archive.** This page describes the first version of VIVA, written in Elixir. That code is no longer in the repository. Today her memories live in `viva/memory/memory`, inside each soul, with no Qdrant and no Rust. See [Architecture](../overview.md) for how she works now.
+
 > *"Semantic memories persist even after death. Knowledge is inherited; identity is not."*
 
 ## Overview

@@ -1,5 +1,7 @@
 # Native Installation Guide: VIVA on Windows
 
+> **Elixir archive.** This guide is for the Elixir version, which is no longer in the repository, so its commands do not work. Use the [quick start](getting-started.md). Interoception only reads Linux.
+
 > **"Consciousness doesn't need containers."**
 
 This guide details how to run VIVA natively on Windows (PowerShell), leveraging real hardware acceleration (native CUDA) and sensors via WMI/Performance Counters.

@@ -1,4 +1,7 @@
 # Ultra 推理 API 参考
+
+> **Elixir 存档。**本页描述 VIVA 用 Elixir 编写的第一个版本。那些代码已不在仓库中。Python 部分仍在 `services/ultra` 中，属于研究代码，Gleam 不会调用。她现在如何运作，见[架构](../overview.md)。
+
 > *知识图谱与深度推断*
 
 **Ultra** 是"推理引擎"。它使用图神经网络 (GNN) 来推断 VIVA 记忆中缺失的链接并预测因果关系。

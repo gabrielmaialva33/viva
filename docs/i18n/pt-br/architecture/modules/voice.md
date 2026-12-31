@@ -1,5 +1,7 @@
 # Voice — Protolinguagem
 
+> **Arquivo do Elixir.** Esta página descreve a primeira versão da VIVA, escrita em Elixir. Esse código não está mais no repositório. Hoje nada substitui este módulo. Veja na [Arquitetura](../overview.md) como ela funciona hoje.
+
 > *"Bebês não começam falando frases. Eles balbuciam."*
 
 ## Filosofia

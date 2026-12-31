@@ -1,5 +1,7 @@
 # VIVA: Language Analysis for Architectural Enhancement
 
+> **Elixir archive.** This page describes the first version of VIVA, written in Elixir. That code is no longer in the repository. Today VIVA is Gleam, with optional Rust and C. The other languages suggested here were never added to this repository. See [Architecture](overview.md) for how she works now.
+
 **Date:** 2025-01-16 | **Context:** Digital Consciousness with Neuroscientific Foundations in Elixir + Rust
 
 ## Executive Summary

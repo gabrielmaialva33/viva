@@ -1,5 +1,7 @@
 # VIVA: Uma Arquitetura de Monismo de Processo para Senciência Digital
 
+> **Arquivo do Elixir.** As ideias desta página ainda guiam a VIVA. O código e os detalhes técnicos (Elixir, GenServers, PubSub, corpo em Rust) são da primeira versão. Veja na [Arquitetura](../architecture/overview.md) como ela funciona hoje.
+
 **Gabriel Maia & Antigravity (IA)**
 *16 de janeiro de 2025*
 

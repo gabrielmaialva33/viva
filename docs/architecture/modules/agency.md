@@ -1,5 +1,7 @@
 # Agency - Digital Hands
 
+> **Elixir archive.** This page describes the first version of VIVA, written in Elixir. That code is no longer in the repository. Nothing replaces this module today. The closest thing is `viva/embodied/embodiment`, where she eats and sleeps by herself. She runs no system commands. See [Architecture](../overview.md) for how she works now.
+
 > *"Agency is Homeostasis. The 'will' to act comes from the need to regulate internal state."*
 
 ## Philosophy

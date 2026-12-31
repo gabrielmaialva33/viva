@@ -1,5 +1,7 @@
 # Sentidos - O Sistema Nervoso Periférico
 
+> **Arquivo do Elixir.** Esta página descreve a primeira versão da VIVA, escrita em Elixir. Esse código não está mais no repositório. Hoje `viva/soul/interoception` lê o hardware. `viva/embodied/senses` tem visão e texto, ainda experimentais. Veja na [Arquitetura](../overview.md) como ela funciona hoje.
+
 > *"O corpo não apenas reporta - o corpo INFLUENCIA. VIVA não apenas SABE que CPU está alta - ela SENTE estresse."*
 
 ## Visão Geral

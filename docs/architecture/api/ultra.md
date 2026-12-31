@@ -1,4 +1,7 @@
 # Ultra Reasoning API Reference
+
+> **Elixir archive.** This page describes the first version of VIVA, written in Elixir. That code is no longer in the repository. The Python side is still in `services/ultra`, as research that Gleam does not call. See [Architecture](../overview.md) for how she works now.
+
 > *Knowledge Graph & Deep Inference*
 
 **Ultra** is the "Reasoning Engine". It uses Graph Neural Networks (GNN) to infer missing links in VIVA's memory and predict causal relationships.
