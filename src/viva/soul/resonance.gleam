@@ -10,6 +10,8 @@ import gleam/float
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/result
+import gleam/set.{type Set}
 import viva/soul/pad_glyph
 import viva/utils/decimal
 import viva_emotion/pad.{type Pad}
@@ -70,6 +72,36 @@ pub type ResonancePool {
   )
 }
 
+/// Who resonates with whom, and how strongly.
+pub type Rule {
+  /// The rule the coordinator uses: `calculate_resonance` above the threshold
+  /// of the pool. At least two of four glyph tokens must be equal, so two
+  /// close moods in neighbouring bins do not resonate.
+  ExactGlyph
+  /// Closer moods resonate more, and moods `reach` or more apart in PAD space
+  /// not at all. There is no threshold. `gain` (0-1) scales the intensity.
+  Graded(reach: Float, gain: Float)
+}
+
+/// What resonance did over a period, one `record` per tick. Sums, so that a
+/// caller chooses the denominators.
+pub type Ledger {
+  Ledger(
+    /// Directed pairs that could have resonated
+    possible: Int,
+    /// Pairs that did
+    events: Int,
+    /// Unbroken runs of events between the same two souls
+    episodes: Int,
+    /// Sum of event intensities
+    intensity: Float,
+    /// Sum of the PAD distances the targets were moved
+    shift: Float,
+    /// Pairs that resonated in the last recorded tick
+    active: Set(#(VivaId, VivaId)),
+  )
+}
+
 // =============================================================================
 // POOL OPERATIONS
 // =============================================================================
@@ -122,16 +154,60 @@ pub fn calculate_resonance(viva_a: VivaState, viva_b: VivaState) -> Float {
     False -> 0.0
     True -> {
       // Base glyph similarity
-      let base_sim = viva_glyph.similarity(viva_a.glyph, viva_b.glyph)
-
-      // Amplified by arousal (intense emotions resonate more)
-      let arousal_a = viva_a.pad.arousal
-      let arousal_b = viva_b.pad.arousal
-      let arousal_amp = { arousal_a +. arousal_b } /. 2.0
-
-      // Amplification may double the score, but event intensity is in [0, 1].
-      float.min(1.0, base_sim *. { 1.0 +. arousal_amp })
+      viva_glyph.similarity(viva_a.glyph, viva_b.glyph)
+      |> amplify(viva_a.pad, viva_b.pad)
     }
+  }
+}
+
+/// Amplified by arousal (intense emotions resonate more)
+fn amplify(similarity: Float, a: Pad, b: Pad) -> Float {
+  let arousal_amp = { a.arousal +. b.arousal } /. 2.0
+
+  // Amplification may double the score, but event intensity is in [0, 1].
+  float.min(1.0, similarity *. { 1.0 +. arousal_amp })
+}
+
+/// How close two moods are: 1 when equal, falling in a straight line to 0 at
+/// `reach`. Nothing is close when `reach` is not positive.
+pub fn closeness(a: Pad, b: Pad, reach: Float) -> Float {
+  case reach >. 0.0 {
+    True -> float.max(0.0, 1.0 -. pad.distance(a, b) /. reach)
+    False -> 0.0
+  }
+}
+
+/// Intensity of the event between two souls under a rule, or an error when
+/// they do not resonate. `threshold` belongs to `ExactGlyph`.
+fn intensity(
+  source: VivaState,
+  target: VivaState,
+  rule: Rule,
+  threshold: Float,
+) -> Result(Float, Nil) {
+  let #(resonance, above) = case rule {
+    ExactGlyph -> #(calculate_resonance(source, target), threshold)
+    Graded(reach, gain) -> #(graded_resonance(source, target, reach, gain), 0.0)
+  }
+  case resonance >. above {
+    True -> Ok(resonance)
+    False -> Error(Nil)
+  }
+}
+
+/// Calculate graded resonance between two VIVAs
+pub fn graded_resonance(
+  viva_a: VivaState,
+  viva_b: VivaState,
+  reach: Float,
+  gain: Float,
+) -> Float {
+  case viva_a.alive && viva_b.alive {
+    False -> 0.0
+    True ->
+      closeness(viva_a.pad, viva_b.pad, reach)
+      |> amplify(viva_a.pad, viva_b.pad)
+      |> float.multiply(float.clamp(gain, 0.0, 1.0))
   }
 }
 
@@ -141,6 +217,16 @@ pub fn propagate(
   source: VivaState,
   tick: Int,
 ) -> #(ResonancePool, List(ResonanceEvent)) {
+  propagate_by(pool, source, tick, ExactGlyph)
+}
+
+/// Propagate resonance from source to all targets, under a chosen rule
+pub fn propagate_by(
+  pool: ResonancePool,
+  source: VivaState,
+  tick: Int,
+  rule: Rule,
+) -> #(ResonancePool, List(ResonanceEvent)) {
   // Find targets (all VIVAs except source)
   let targets = list.filter(pool.vivas, fn(v) { v.id != source.id && v.alive })
 
@@ -148,18 +234,19 @@ pub fn propagate(
   let events =
     targets
     |> list.filter_map(fn(target) {
-      let resonance = calculate_resonance(source, target)
-      case resonance >. pool.threshold {
-        True ->
-          Ok(ResonanceEvent(
-            source: source.id,
-            target: target.id,
-            glyph: source.glyph,
-            intensity: resonance,
-            tick: tick,
-          ))
-        False -> Error(Nil)
-      }
+      use intensity <- result.map(intensity(
+        source,
+        target,
+        rule,
+        pool.threshold,
+      ))
+      ResonanceEvent(
+        source: source.id,
+        target: target.id,
+        glyph: source.glyph,
+        intensity: intensity,
+        tick: tick,
+      )
     })
 
   // Add events to history (keeping limit)
@@ -167,6 +254,21 @@ pub fn propagate(
   let trimmed = list.take(all_events, pool.max_events)
 
   #(ResonancePool(..pool, events: trimmed), events)
+}
+
+/// Every sender resonates with every receiver that has another id. A group
+/// that listens to itself is both. The order of the events is part of the
+/// result, because applying them in another order rounds differently.
+pub fn exchange(
+  senders: List(VivaState),
+  receivers: List(VivaState),
+  tick: Int,
+  rule: Rule,
+) -> #(ResonancePool, List(ResonanceEvent)) {
+  let pool = list.fold(receivers, new_pool(), register)
+  use #(pool, events), source <- list.fold(senders, #(pool, []))
+  let #(pool, new_events) = propagate_by(pool, source, tick, rule)
+  #(pool, list.append(new_events, events))
 }
 
 /// Apply resonance effect on target
@@ -194,6 +296,45 @@ pub fn apply_resonance(
     *. scale
 
   pad.new(new_pleasure, new_arousal, new_dominance)
+}
+
+// =============================================================================
+// MEASUREMENT
+// =============================================================================
+
+/// A ledger with nothing recorded.
+pub fn new_ledger() -> Ledger {
+  Ledger(
+    possible: 0,
+    events: 0,
+    episodes: 0,
+    intensity: 0.0,
+    shift: 0.0,
+    active: set.new(),
+  )
+}
+
+/// Add one tick. `possible` counts the directed pairs of that tick and `shift`
+/// the distance its events moved their targets. Call it on quiet ticks too,
+/// or an episode would go on through the silence.
+pub fn record(
+  ledger: Ledger,
+  events: List(ResonanceEvent),
+  possible possible: Int,
+  shift shift: Float,
+) -> Ledger {
+  let active = set.from_list(list.map(events, fn(e) { #(e.source, e.target) }))
+  Ledger(
+    possible: ledger.possible + possible,
+    events: ledger.events + list.length(events),
+    episodes: ledger.episodes
+      + set.size(set.difference(active, minus: ledger.active)),
+    intensity: list.fold(events, ledger.intensity, fn(sum, e) {
+      sum +. e.intensity
+    }),
+    shift: ledger.shift +. shift,
+    active: active,
+  )
 }
 
 // =============================================================================

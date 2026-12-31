@@ -5,6 +5,7 @@
 import gleam/list
 import gleam/option.{None, Some}
 import gleeunit/should
+import viva/soul/pad_glyph
 import viva/soul/resonance
 import viva_emotion/pad
 import viva_glyph/glyph
@@ -221,6 +222,89 @@ pub fn update_viva_test() {
 
   // Pool should still have 1 viva
   list.length(pool.vivas) |> should.equal(1)
+}
+
+// =============================================================================
+// GRADED RULE
+// =============================================================================
+
+fn feeling(id: Int, mood: pad.Pad) -> resonance.VivaState {
+  resonance.VivaState(
+    ..create_test_viva(id),
+    pad: mood,
+    glyph: pad_glyph.encode(mood),
+  )
+}
+
+fn heard(
+  source: resonance.VivaState,
+  target: resonance.VivaState,
+  rule: resonance.Rule,
+) -> List(Float) {
+  let #(_, events) = resonance.exchange([source], [target], 0, rule)
+  list.map(events, fn(e) { e.intensity })
+}
+
+pub fn close_moods_in_neighbouring_bins_resonate_only_when_graded_test() {
+  let a = feeling(1, pad.new(0.1, 0.1, 0.1))
+  let b = feeling(2, pad.new(0.11, 0.11, 0.11))
+  assert heard(a, b, resonance.ExactGlyph) == []
+  let assert [intensity] = heard(a, b, resonance.Graded(1.0, 1.0))
+  assert intensity >. 0.9
+}
+
+pub fn closeness_falls_to_zero_at_the_reach_test() {
+  let at = fn(p) {
+    resonance.closeness(pad.neutral(), pad.new(p, 0.0, 0.0), 0.5)
+  }
+  assert at(0.0) == 1.0
+  assert at(0.25) == 0.5
+  assert at(0.5) == 0.0
+  assert at(0.9) == 0.0
+  assert resonance.closeness(pad.neutral(), pad.neutral(), 0.0) == 0.0
+}
+
+pub fn gain_scales_the_event_and_the_dead_are_silent_test() {
+  let a = feeling(1, pad.neutral())
+  let b = feeling(2, pad.new(0.5, 0.0, 0.0))
+  assert heard(a, b, resonance.Graded(1.0, 1.0)) == [0.5]
+  assert heard(a, b, resonance.Graded(1.0, 0.5)) == [0.25]
+  assert heard(a, b, resonance.Graded(1.0, 0.0)) == []
+  assert heard(a, b, resonance.Graded(0.5, 1.0)) == []
+  let dead = resonance.VivaState(..a, alive: False)
+  assert heard(dead, b, resonance.Graded(1.0, 1.0)) == []
+  assert heard(b, dead, resonance.Graded(1.0, 1.0)) == []
+}
+
+/// The exact rule is the old `propagate`, whatever the threshold.
+pub fn the_exact_rule_keeps_the_events_of_propagate_test() {
+  let a = feeling(1, pad.neutral())
+  let b = feeling(2, pad.new(0.9, 0.9, 0.9))
+  let pool = resonance.new_pool_with_threshold(-0.1) |> resonance.register(b)
+  let assert #(_, [event]) = resonance.propagate(pool, a, 7)
+  assert event == resonance.ResonanceEvent(1, 2, a.glyph, 0.0, 7)
+  assert resonance.propagate(pool, a, 7)
+    == resonance.propagate_by(pool, a, 7, resonance.ExactGlyph)
+}
+
+// =============================================================================
+// LEDGER
+// =============================================================================
+
+pub fn a_pause_starts_another_episode_test() {
+  let event = fn(source) {
+    resonance.ResonanceEvent(source, 9, glyph.neutral(), 0.5, 0)
+  }
+  let ledger =
+    [[event(1)], [event(1), event(2)], [], [event(1)]]
+    |> list.fold(resonance.new_ledger(), fn(ledger, events) {
+      resonance.record(ledger, events, possible: 2, shift: 0.25)
+    })
+  assert ledger.possible == 8
+  assert ledger.events == 4
+  assert ledger.episodes == 3
+  assert ledger.intensity == 2.0
+  assert ledger.shift == 1.0
 }
 
 // =============================================================================
