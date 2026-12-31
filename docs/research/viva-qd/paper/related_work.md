@@ -30,7 +30,7 @@ Quality-Diversity (QD) optimization represents a paradigm shift from single-obje
 
 **PGPE-GPU** and **OpenAI-ES** implementations demonstrate that population-based methods can benefit enormously from GPU parallelism when network architectures are fixed.
 
-**Accelerated Differential Evolution** (Wang et al., 2020) achieves 100x speedups using CUDA, but the approach is limited to direct weight encoding.
+**GPU-based Differential Evolution** (Wang et al., 2013) reports speedups of up to 75x over the CPU, but it optimizes real vectors of fixed length, not network topologies.
 
 Our contribution differs by:
 1. Supporting variable-topology networks (NEAT)

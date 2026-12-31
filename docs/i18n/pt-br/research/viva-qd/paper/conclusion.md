@@ -122,3 +122,5 @@ Fiz esta pesquisa no GATO-PC, em Capão Bonito, Brasil. Agradeço às comunidade
 13. Tang, Y., Tian, Y., & Ha, D. (2022). EvoJAX: Hardware-accelerated neuroevolution. arXiv preprint arXiv:2202.05008.
 
 14. Vassiliades, V., Chatzilygeroudis, K., & Mouret, J. B. (2018). Using centroidal voronoi tessellations to scale up the multidimensional archive of phenotypic elites algorithm. IEEE Transactions on Evolutionary Computation.
+
+15. Wang, H., Rahnamayan, S., & Wu, Z. (2013). Parallel differential evolution with self-adapting control parameters and generalized opposition-based learning for solving high-dimensional optimization problems. Journal of Parallel and Distributed Computing, 73(1), 62-73.

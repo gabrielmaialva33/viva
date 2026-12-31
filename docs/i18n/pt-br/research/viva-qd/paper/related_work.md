@@ -30,7 +30,7 @@ O **EvoJAX** (Tang et al., 2022) implementa algoritmos de neuroevolução em JAX
 
 As implementações de **PGPE-GPU** e **OpenAI-ES** mostram que métodos baseados em populações podem ganhar muito com o paralelismo da GPU quando as arquiteturas das redes são fixas.
 
-A **evolução diferencial acelerada** (Wang et al., 2020) consegue uma aceleração de 100x com CUDA, mas o método se limita à codificação direta dos pesos.
+A **evolução diferencial em GPU** (Wang et al., 2013) relata ganhos de até 75x sobre a CPU, mas otimiza vetores reais de tamanho fixo, não topologias de rede.
 
 Este trabalho se distingue por:
 1. Dar suporte a redes de topologia variável (NEAT)
