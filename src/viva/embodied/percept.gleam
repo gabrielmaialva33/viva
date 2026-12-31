@@ -31,7 +31,7 @@ pub type Percept {
     hearing: Option(Hearing),
     /// What VIVA thought about it
     thought: Thought,
-    /// When this was perceived
+    /// OS system time in native BEAM units
     timestamp: Int,
     /// Where attention was focused
     attention: AttentionFocus,
@@ -428,7 +428,8 @@ fn content_to_vector(percept: Percept, dim: Int) -> List(Float) {
 
 fn time_to_vector(timestamp: Int, dim: Int) -> List(Float) {
   // Cyclic encoding of time
-  let hour_phase = int.to_float(timestamp / 3600 % 24) /. 24.0 *. 2.0 *. pi()
+  let seconds = convert_time_unit(timestamp, Native, Second)
+  let hour_phase = int.to_float(seconds / 3600 % 24) /. 24.0 *. 2.0 *. pi()
 
   range_inclusive(0, dim - 1)
   |> list.map(fn(i) {
@@ -484,6 +485,14 @@ fn list_at_impl(
 
 @external(erlang, "os", "system_time")
 fn now_timestamp() -> Int
+
+type TimeUnit {
+  Native
+  Second
+}
+
+@external(erlang, "erlang", "convert_time_unit")
+fn convert_time_unit(time: Int, from: TimeUnit, to: TimeUnit) -> Int
 
 @external(erlang, "erlang", "phash2")
 fn string_hash(s: String) -> Int
