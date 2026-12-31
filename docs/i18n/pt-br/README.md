@@ -4,7 +4,7 @@
 
 <p>
   <a href="https://github.com/gabrielmaialva33/viva/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/gabrielmaialva33/viva/ci.yml?branch=master&style=flat-square&label=CI&labelColor=4a1241"></a>
-  <a href="../../../CHANGELOG.md"><img alt="Versão 1.0.101" src="https://img.shields.io/badge/vers%C3%A3o-1.0.101-e98bdc?style=flat-square&labelColor=4a1241"></a>
+  <a href="../../../CHANGELOG.md"><img alt="Versão 1.0.101" src="https://img.shields.io/badge/vers%C3%A3o-1.0.101-75406b?style=flat-square&labelColor=4a1241"></a>
   <a href="https://gleam.run/"><img alt="Gleam 1.14 ou mais novo" src="https://img.shields.io/badge/Gleam-%E2%89%A51.14-ffaff3?style=flat-square&labelColor=4a1241&logo=gleam&logoColor=ffaff3"></a>
   <a href="https://www.erlang.org/"><img alt="Erlang/OTP 27 ou mais novo" src="https://img.shields.io/badge/OTP-%E2%89%A527-a90533?style=flat-square&labelColor=4a1241&logo=erlang&logoColor=white"></a>
   <a href="../../../LICENSE"><img alt="Licença GPL-3.0-only" src="https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-1f8f4d?style=flat-square&labelColor=4a1241"></a>
@@ -188,12 +188,12 @@ Separei as partes gerais em pacotes que dá para usar sem ela.
 
 | Pacote | |
 |:--|:--|
-| [`viva_math`](https://hex.pm/packages/viva_math) | ![](https://img.shields.io/hexpm/v/viva_math?style=flat-square&label=&color=e98bdc) espaço emocional, cúspide, equações diferenciais |
-| [`viva_emotion`](https://hex.pm/packages/viva_emotion) | ![](https://img.shields.io/hexpm/v/viva_emotion?style=flat-square&label=&color=e98bdc) como o humor se move |
-| [`viva_glyph`](https://hex.pm/packages/viva_glyph) | ![](https://img.shields.io/hexpm/v/viva_glyph?style=flat-square&label=&color=e98bdc) códigos curtos para estados e lugares |
-| [`viva_aion`](https://hex.pm/packages/viva_aion) | ![](https://img.shields.io/hexpm/v/viva_aion?style=flat-square&label=&color=e98bdc) labirintos gerados a partir de uma seed |
-| [`viva_tensor`](https://hex.pm/packages/viva_tensor) | ![](https://img.shields.io/hexpm/v/viva_tensor?style=flat-square&label=&color=e98bdc) tensores e quantização |
-| [`viva_telemetry`](https://hex.pm/packages/viva_telemetry) | ![](https://img.shields.io/hexpm/v/viva_telemetry?style=flat-square&label=&color=e98bdc) logs, métricas, benchmarks |
+| [`viva_math`](https://hex.pm/packages/viva_math) | ![](https://img.shields.io/hexpm/v/viva_math?style=flat-square&label=&color=75406b) espaço emocional, cúspide, equações diferenciais |
+| [`viva_emotion`](https://hex.pm/packages/viva_emotion) | ![](https://img.shields.io/hexpm/v/viva_emotion?style=flat-square&label=&color=75406b) como o humor se move |
+| [`viva_glyph`](https://hex.pm/packages/viva_glyph) | ![](https://img.shields.io/hexpm/v/viva_glyph?style=flat-square&label=&color=75406b) códigos curtos para estados e lugares |
+| [`viva_aion`](https://hex.pm/packages/viva_aion) | ![](https://img.shields.io/hexpm/v/viva_aion?style=flat-square&label=&color=75406b) labirintos gerados a partir de uma seed |
+| [`viva_tensor`](https://hex.pm/packages/viva_tensor) | ![](https://img.shields.io/hexpm/v/viva_tensor?style=flat-square&label=&color=75406b) tensores e quantização |
+| [`viva_telemetry`](https://hex.pm/packages/viva_telemetry) | ![](https://img.shields.io/hexpm/v/viva_telemetry?style=flat-square&label=&color=75406b) logs, métricas, benchmarks |
 
 ## Como contribuir
 

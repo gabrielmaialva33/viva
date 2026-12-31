@@ -47,7 +47,12 @@
       "away": "somewhere else",
       "back": "back in the same place",
       "with": "with healing",
-      "without": "without healing"
+      "without": "without healing",
+      "short": [
+        "three blows",
+        "away",
+        "back"
+      ]
     }
   },
   "pt-br": {
@@ -85,6 +90,7 @@
         "o tempo todo"
       ],
       "memories": "Lembranças deste lugar",
+      "memories_short": "Lembranças do lugar",
       "memories_note": "as boas e as dolorosas",
       "rest": "Repouso",
       "rest_note": "onde o humor assenta"
@@ -98,7 +104,12 @@
       "away": "em outro lugar",
       "back": "de volta ao mesmo lugar",
       "with": "com cura",
-      "without": "sem cura"
+      "without": "sem cura",
+      "short": [
+        "três golpes",
+        "fora",
+        "de volta"
+      ]
     }
   },
   "zh-cn": {
@@ -149,7 +160,12 @@
       "away": "换到别处",
       "back": "回到原处",
       "with": "有愈合",
-      "without": "没有愈合"
+      "without": "没有愈合",
+      "short": [
+        "三次打击",
+        "离开",
+        "返回"
+      ]
     }
   }
 }

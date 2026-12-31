@@ -24,7 +24,7 @@ const HURT = edit(AWAKE, {
   6: ".obbbbbbrrbbo.", 7: ".obkbbbbbbkbo.", 9: ".obkbbbbbbkbo.", 10: ".obbbbkkbbbbo.", 11: ".obbbkbbkbbbo.",
 });
 const SAD = edit(AWAKE, { 10: ".obbbbkkbbbbo.", 11: ".obbbkbbkbbbo." });
-const HEALED = edit(AWAKE, { 5: "..obbbbbttbo..", 6: ".obbbbbbttbbo." });
+const HEALED = edit(AWAKE, { 5: "..obbbbnttno..", 6: ".obbbbbnttnbo." });
 const EGG = grid(`
 .............. .............. ......oo...... .....obbo..... ....obbbbo.... ...obbybbbo... ...obbbbbbo...
 ..obbbbbybbo.. ..obybbbbbbo.. ..obbbbbbbbo.. ..obbbbbybbo.. ...obbbbbbo... ....oooooo.... ..............`);

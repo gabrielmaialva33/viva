@@ -4,7 +4,7 @@
 # ///
 """Draw the pictures of the README and the reports, in every language.
 
-Usage: site/art.py [picture...]     (header, life, how, healing, icons, social; all by default)
+Usage: site/art.py [picture...]     (a name from PICTURES, icons or social; all by default)
 
 The sprites come from site/assets/sprites.js and the words from site/art-text.json. Letters become shapes, because
 GitHub loads no font for an image. Needs Node, rsvg-convert, and Noto Sans CJK for the Chinese small print. Fusion Pixel is
@@ -171,19 +171,18 @@ def life(new):
     return p
 
 
-def how(new):
-    """What moves her mood. Above the ground, what happens to her; below it, what pulls her back."""
-    say = (p := new(960, 660, "how_alt")).say["how"]
-    ground, unit = 268, 6
-    p.box(0, 0, 960, 660, SKY)
-    p.box(0, ground, 960, 392, SOIL)
-    for i in range(70):  # grass and pebbles, always the same ones
-        x, roll = (i * 389) % 160 * unit, (i * 7919) % 97
+def ground(p, y, unit):
+    """Grass and pebbles, always the same ones."""
+    across, down = p.width // unit, (p.height - y) // unit - 6
+    for i in range(across * down // 130):
+        x, roll = (i * 389) % across * unit, (i * 7919) % 97
         if roll < 50:
-            p.box(x, ground - unit, unit, unit, art["COLORS"]["g"])
+            p.box(x, y - unit, unit, unit, art["COLORS"]["g"])
         else:
-            p.box(x, ground + 18 + (i * 613) % 60 * unit, unit, unit, SOIL_DARK)
+            p.box(x, y + 3 * unit + (i * 613) % down * unit, unit, unit, SOIL_DARK)
 
+
+def roads(p, unit):
     def road(points, color=INK, dash=False, head=True, width=1):
         """Squares along horizontal and vertical stretches, ending in an arrow head."""
         squares = []
@@ -200,16 +199,36 @@ def how(new):
                 for side in (-i, i):
                     p.box(bx + (side * unit if dy else 0), by + (side * unit if dx else 0), unit, unit, color)
 
-    def plate(cx, y, title, note, w):
+    return road
+
+
+def plates(p, unit):
+    def plate(cx, y, title, note, w, h=84, sizes=(26, 18)):
         """A stone in the ground with a name on it."""
-        h = 84
         x = round((cx - w / 2) / unit) * unit
         w = round(w / unit) * unit
         p.box(x + unit, y, w - 2 * unit, h, INK)
         p.box(x, y + unit, w, h - 2 * unit, INK)
         p.box(x + unit, y + unit, w - 2 * unit, h - 2 * unit, art["COLORS"]["b"])
-        p.write(title, cx, y + 38, 26, "middle")
-        p.small(note, cx, y + 65, 18, "middle", SOFT)
+        p.write(title, cx, y + h * .45, sizes[0], "middle")
+        p.small(note, cx, y + h * .77, sizes[1], "middle", SOFT)
+
+    return plate
+
+
+def snore(p, letters, unit):
+    for x, y, w in letters:
+        p.sprite(["k" * w] + ["." * (w - 1 - i) + "k" + "." * i for i in range(1, w - 1)] + ["k" * w], x, y, unit)
+
+
+def how(new):
+    """What moves her mood. Above the ground, what happens to her; below it, what pulls her back."""
+    say = (p := new(960, 660, "how_alt")).say["how"]
+    grass, unit = 268, 6
+    p.box(0, 0, 960, 660, SKY)
+    p.box(0, grass, 960, 392, SOIL)
+    ground(p, grass, unit)
+    road, plate = roads(p, unit), plates(p, unit)
 
     # Above: she, the storm that hits her and the calm that follows.
     p.sprite(SCENERY["cloud"], 36, 40, 5)
@@ -217,14 +236,13 @@ def how(new):
     p.sprite(SMALL["bolt"], 318, 122, 6)
     p.sprite(SMALL["bigApple"], 372, 150, 6)
     p.write(say["events"], 448, 78, 26)
-    p.sprite(SEED["AWAKE"], 560, ground - 112, 8)
+    p.sprite(SEED["AWAKE"], 560, grass - 112, 8)
     p.write(say["mood"], 616, 140, 30, "middle")
     p.write(say["calm"], 106, 142, 26, "middle")
     p.small(say["calm_note"], 106, 168, 18, "middle", SOFT)
     p.write(say["body"], 822, 140, 26, "middle")
     p.sprite(SMALL["bigApple"], 768, 168, 6)
-    for x, y, w in ((840, 180, 5), (876, 156, 3)):  # z z
-        p.sprite(["k" * w] + ["." * (w - 1 - i) + "k" + "." * i for i in range(1, w - 1)] + ["k" * w], x, y, unit)
+    snore(p, [(840, 180, 5), (876, 156, 3)], unit)
 
     # Roots.
     road([(432, 204), (540, 204)])
@@ -247,45 +265,120 @@ def how(new):
     return p
 
 
-def healing(new):
-    p = new(1280, 440, "healing_alt")
-    say, dot = p.say["healing"], 4
+def how_narrow(new):
+    """The same picture for a phone: 352 pixels wide, drawn at its real size."""
+    say = (p := new(352, 704, "how_alt")).say["how"]
+    grass, unit = 336, 4
+    p.box(0, 0, 352, 704, SKY)
+    p.box(0, grass, 352, 368, SOIL)
+    ground(p, grass, unit)
+    road, plate = roads(p, unit), plates(p, unit)
+
+    p.write(say["calm"], 16, 30, 20)
+    p.small(say["calm_note"], 16, 50, 16, fill=SOFT)
+    p.sprite(SCENERY["cloud"], 16, 60, 3)
+    p.write(say["body"], 336, 30, 20, "end")
+    p.sprite(SMALL["bigApple"], 264, 52, 4)
+    snore(p, [(296, 60, 5), (320, 44, 3)], unit)
+    p.write(say["events"], 48, 186, 20)
+    p.sprite(SCENERY["storm"], 48, 196, 3)
+    p.sprite(SMALL["bolt"], 80, 254, 4)
+    p.sprite(SMALL["bigApple"], 108, 280, 4)
+    p.sprite(SEED["AWAKE"], 218, grass - 70, 5)
+    p.write(say["mood"], 253, grass - 80, 20, "middle")
+
+    road([(144, 300), (208, 300)])
+    p.small(say["push"], 174, 284, 16, "middle")
+    road([(32, 108), (32, 448)], dash=True)
+    p.small(say["weaken"][0], 48, 124, 16)
+    p.small(say["weaken"][1], 48, 144, 16)
+    road([(88, 292), (88, 448)])
+    p.small(say["store"][0], 104, 386, 16)
+    p.small(say["store"][1], 104, 406, 16)
+    road([(336, 88), (336, 600)])
+    p.small(say["move"], 330, 584, 16, "end")
+    road([(60, 532), (60, 644), (136, 644)])
+    p.small(say["move"], 72, 624, 16)
+    road([(252, 604), (252, 352)], RED, width=2)
+    p.small(say["pull"][0], 238, 564, 16, "end")
+    p.small(say["pull"][1], 238, 584, 16, "end")
+    plate(124, 460, say.get("memories_short", say["memories"]), say["memories_note"], 232, 72, (18, 16))
+    plate(248, 612, say["rest"], say["rest_note"], 200, 72, (20, 16))
+    return p
+
+
+def life_narrow(new):
+    p = new(352, 260, "life_alt")
+    p.box(0, 0, 352, 260, SKY)
+    faces = ("EGG", "AWAKE", "EAT", "HURT", "HEALED", "GHOST", "EGG")
+    for i, (face, word) in enumerate(zip(faces, p.say["life"], strict=True)):
+        row, column = divmod(i, 4)
+        cx, top = 44 + column * 88 + row * 44, row * 130
+        if column == 0:
+            p.box(0, top + 78, 352, 52 if row else 32, SOIL)
+        p.sprite(SEED[face], cx - 28, top + 22 + (4 if face == "EGG" else 0) - (6 if face == "GHOST" else 0), 4)
+        p.write(word, cx, top + 101, 18, "middle")
+    return p
+
+
+def plot(p, left, right, top, tall, dot):
+    """Both lines of docs/assets/healing-trace.csv on a grid of `dot` pixels. Returns the two scales."""
     with open(ROOT / "docs/assets/healing-trace.csv", newline="") as file:
         rows = [{k: float(v) for k, v in row.items()} for row in csv.DictReader(file)]
-    end = rows[-1]["seconds"]
-    x = lambda seconds: 96 + seconds / end * 1120
-    y = lambda gap: 148 - gap / .30 * 228
-    p.box(0, 0, 1280, 440, TINT)
-    p.write(say["title"], 40, 56, 34)
-    p.small(say["note"], 40, 88, fill=SOFT)
-    p.box(round(x(1200)), 116, round(x(1500) - x(1200)), 268, "#fbcff3")
+    end, wide = rows[-1]["seconds"], right - left
+    x = lambda seconds: left + seconds / end * wide
+    y = lambda gap: top - gap * tall
+    p.box(round(x(1200)), top - 8 * dot, round(x(1500) - x(1200)), round(.31 * tall) + 8 * dot, "#fbcff3")
     for gap in (0, -.1, -.2, -.3):
         if gap:
-            p.add(f'<path d="M96 {y(gap):.0f}h1120" stroke="#f0c3e8"/>')
+            p.add(f'<path d="M{left} {y(gap):.0f}h{wide}" stroke="#f0c3e8"/>')
         else:
-            p.add(f'<path d="M96 {y(gap) + 2:.0f}h1120" stroke="{INK}" stroke-width="4" stroke-dasharray="4 8"/>')
-        p.small(p.say["number"](gap), 84, y(gap) + 6, 17, "end", SOFT)
-    for minute in range(0, 26, 5):
-        p.small(f"{minute} {p.say['minutes']}", x(minute * 60), 414, 17, "middle", SOFT)
-
-    def line(name, color):
-        """The same line on the pixel grid of the creature: one square is 5.6 seconds by 0.005."""
+            p.add(f'<path d="M{left} {y(gap) + dot / 2:.0f}h{wide}" stroke="{INK}" stroke-width="{dot}" stroke-dasharray="{dot} {2 * dot}"/>')
+        p.small(p.say["number"](gap), left - 12 if wide > 400 else left - 6, y(gap) + 6, 17 if wide > 400 else 14, "end", SOFT)
+    for name, color in (("without_healing", RED), ("with_healing", GREEN)):
         drawn, before, i = "", None, 0
-        for column in range(280):
-            seconds = column * dot / 1120 * end
+        for column in range(wide // dot):
+            seconds = column * dot / wide * end
             while i + 1 < len(rows) and rows[i + 1]["seconds"] <= seconds:
                 i += 1
             a, b = rows[i], rows[min(i + 1, len(rows) - 1)]
             part = (seconds - a["seconds"]) / ((b["seconds"] - a["seconds"]) or 1)
             level = round(y(a[name] + (b[name] - a[name]) * part) / dot) * dot
-            top = level if before is None or abs(before - level) <= dot else min(level, before + (dot if level > before else -dot))
-            low = level if before is None or abs(before - level) <= dot else max(level, before + (dot if level > before else -dot))
-            drawn += f"M{96 + column * dot} {top}h{dot}v{low - top + dot}h-{dot}z"
+            near = before is None or abs(before - level) <= dot
+            step = 0 if near else dot if level > before else -dot
+            high = level if near else min(level, before + step)
+            low = level if near else max(level, before + step)
+            drawn += f"M{left + column * dot} {high}h{dot}v{low - high + dot}h-{dot}z"
             before = level
         p.add(f'<path d="{drawn}" fill="{color}"/>')
+    return x, y
 
-    line("without_healing", RED)
-    line("with_healing", GREEN)
+
+def healing_narrow(new):
+    p = new(352, 300, "healing_alt")
+    say = p.say["healing"]
+    p.box(0, 0, 352, 300, TINT)
+    x, y = plot(p, 36, 336, 60, 640, 2)
+    for minute in (0, 20, 25):
+        p.small(f"{minute} {p.say['minutes']}" if minute == 25 else str(minute), x(minute * 60), 286, 15, "middle", SOFT)
+    for i, (key, color) in enumerate((("with", GREEN), ("without", RED))):
+        p.box(36 + i * 146, 16, 12, 12, color)
+        p.small(say[key], 54 + i * 146, 28, 15)
+    p.small(say["short"][0], x(170), y(-.27), 15)
+    p.small(say["short"][1], x(1350), y(-.29), 15, "middle")
+    p.small(say["short"][2], x(1490), y(-.17), 15, "end")
+    return p
+
+
+def healing(new):
+    p = new(1280, 440, "healing_alt")
+    say = p.say["healing"]
+    p.box(0, 0, 1280, 440, TINT)
+    p.write(say["title"], 40, 56, 34)
+    p.small(say["note"], 40, 88, fill=SOFT)
+    x, y = plot(p, 96, 1216, 148, 760, 4)
+    for minute in range(0, 26, 5):
+        p.small(f"{minute} {p.say['minutes']}", x(minute * 60), 414, 17, "middle", SOFT)
     p.sprite(SEED["HURT"], round(x(62)), round(y(-.285)) - 56, 5)
     p.small(say["blows"], x(62) + 84, y(-.25) + 4, 19)
     p.sprite(SEED["HEALED"], round(x(735)), round(y(0)) - 56, 4)
@@ -306,8 +399,8 @@ def icons():
     for name, (face, label) in rows.items():
         drawing = SEED[face] if face else ["." * 14] + [row[:14] for row in flower]
         (ROOT / f"docs/assets/icon-{name}.svg").write_text(
-            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="{label}">'
-            f'<rect width="96" height="96" rx="14" fill="{SKY}"/><g shape-rendering="crispEdges">{sprite(drawing, 13, 13, 5)}</g></svg>\n'
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72" role="img" aria-label="{label}">'
+            f'<rect width="72" height="72" rx="8" fill="{SKY}"/><g shape-rendering="crispEdges">{sprite(drawing, 8, 8, 4)}</g></svg>\n'
         )
 
 
@@ -328,7 +421,10 @@ def social(new):
     path.unlink()
 
 
-PICTURES = {"header": header, "life": life, "how": how, "healing": healing}
+PICTURES = {
+    "header": header, "life": life, "how": how, "healing": healing,
+    "life-narrow": life_narrow, "how-narrow": how_narrow, "healing-narrow": healing_narrow,
+}
 
 
 def main(wanted):

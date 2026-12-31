@@ -4,7 +4,7 @@
 
 <p>
   <a href="https://github.com/gabrielmaialva33/viva/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/gabrielmaialva33/viva/ci.yml?branch=master&style=flat-square&label=CI&labelColor=4a1241"></a>
-  <a href="../../../CHANGELOG.md"><img alt="版本 1.0.101" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-1.0.101-e98bdc?style=flat-square&labelColor=4a1241"></a>
+  <a href="../../../CHANGELOG.md"><img alt="版本 1.0.101" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-1.0.101-75406b?style=flat-square&labelColor=4a1241"></a>
   <a href="https://gleam.run/"><img alt="Gleam 1.14 或更高版本" src="https://img.shields.io/badge/Gleam-%E2%89%A51.14-ffaff3?style=flat-square&labelColor=4a1241&logo=gleam&logoColor=ffaff3"></a>
   <a href="https://www.erlang.org/"><img alt="Erlang/OTP 27 或更高版本" src="https://img.shields.io/badge/OTP-%E2%89%A527-a90533?style=flat-square&labelColor=4a1241&logo=erlang&logoColor=white"></a>
   <a href="../../../LICENSE"><img alt="许可证 GPL-3.0-only" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-GPL--3.0-1f8f4d?style=flat-square&labelColor=4a1241"></a>
@@ -175,12 +175,12 @@ experiments/healing/run.sh | diff - experiments/healing/healing.csv
 
 | 包 | |
 |:--|:--|
-| [`viva_math`](https://hex.pm/packages/viva_math) | ![](https://img.shields.io/hexpm/v/viva_math?style=flat-square&label=&color=e98bdc) 情绪空间、尖点突变、微分方程 |
-| [`viva_emotion`](https://hex.pm/packages/viva_emotion) | ![](https://img.shields.io/hexpm/v/viva_emotion?style=flat-square&label=&color=e98bdc) 心情如何变化 |
-| [`viva_glyph`](https://hex.pm/packages/viva_glyph) | ![](https://img.shields.io/hexpm/v/viva_glyph?style=flat-square&label=&color=e98bdc) 状态和地方的短编码 |
-| [`viva_aion`](https://hex.pm/packages/viva_aion) | ![](https://img.shields.io/hexpm/v/viva_aion?style=flat-square&label=&color=e98bdc) 由种子生成的迷宫 |
-| [`viva_tensor`](https://hex.pm/packages/viva_tensor) | ![](https://img.shields.io/hexpm/v/viva_tensor?style=flat-square&label=&color=e98bdc) 张量与量化 |
-| [`viva_telemetry`](https://hex.pm/packages/viva_telemetry) | ![](https://img.shields.io/hexpm/v/viva_telemetry?style=flat-square&label=&color=e98bdc) 日志、指标、基准测试 |
+| [`viva_math`](https://hex.pm/packages/viva_math) | ![](https://img.shields.io/hexpm/v/viva_math?style=flat-square&label=&color=75406b) 情绪空间、尖点突变、微分方程 |
+| [`viva_emotion`](https://hex.pm/packages/viva_emotion) | ![](https://img.shields.io/hexpm/v/viva_emotion?style=flat-square&label=&color=75406b) 心情如何变化 |
+| [`viva_glyph`](https://hex.pm/packages/viva_glyph) | ![](https://img.shields.io/hexpm/v/viva_glyph?style=flat-square&label=&color=75406b) 状态和地方的短编码 |
+| [`viva_aion`](https://hex.pm/packages/viva_aion) | ![](https://img.shields.io/hexpm/v/viva_aion?style=flat-square&label=&color=75406b) 由种子生成的迷宫 |
+| [`viva_tensor`](https://hex.pm/packages/viva_tensor) | ![](https://img.shields.io/hexpm/v/viva_tensor?style=flat-square&label=&color=75406b) 张量与量化 |
+| [`viva_telemetry`](https://hex.pm/packages/viva_telemetry) | ![](https://img.shields.io/hexpm/v/viva_telemetry?style=flat-square&label=&color=75406b) 日志、指标、基准测试 |
 
 ## 参与贡献
 
