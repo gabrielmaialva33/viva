@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>404 | VIVA</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#ffaff3">
+  <link rel="icon" type="image/svg+xml" href="/viva/assets/egg.svg">
+  <link rel="stylesheet" href="/viva/assets/site.css">
+  <style>
+    body { min-height: 100vh; display: grid; grid-template-rows: 1fr auto; background: var(--sky); }
+    main { display: grid; justify-items: center; align-content: end; text-align: center; padding: 32px 16px 0; }
+    main img { width: 168px; height: 168px; image-rendering: pixelated; animation: float 3s steps(6) infinite alternate; }
+    @keyframes float { to { transform: translateY(-24px); } }
+    @media (prefers-reduced-motion: reduce) { main img { animation: none; } }
+    h1 { font-size: clamp(32px, 5vw, 56px); margin: 24px 0 8px; }
+    p { margin: 0; max-width: 34em; }
+    nav { background: var(--soil); margin-top: 32px; padding: 32px 16px 48px; display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: center; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/viva/assets/ghost.svg" alt="">
+    <h1 id="title">There's nothing alive at this address</h1>
+    <p id="text">The page may have moved. She's still living on the home page.</p>
+  </main>
+  <nav><a id="home" href="/viva/">See her</a> <a id="docs" href="/viva/reader.html">Read the docs</a></nav>
+  <script>
+    const lang = ["pt-br", "zh-cn"].find((code) => location.pathname.includes(`/${code}/`)) ?? (/^pt/i.test(navigator.language) ? "pt-br" : /^zh/i.test(navigator.language) ? "zh-cn" : null);
+    const words = {
+      "pt-br": ["pt-BR", "Não há nada vivo neste endereço", "A página pode ter mudado de lugar. Ela continua viva na página inicial.", "Ver a VIVA", "Ler os documentos"],
+      "zh-cn": ["zh-CN", "这个地址没有生命", "页面可能已经搬走。她仍然活在首页上。", "去看她", "阅读文档"],
+    }[lang];
+    if (words) {
+      const set = (id, text) => (document.getElementById(id).textContent = text);
+      [document.documentElement.lang] = words;
+      ["title", "text", "home", "docs"].forEach((id, i) => set(id, words[i + 1]));
+      document.getElementById("home").href = `/viva/${lang}/`;
+      document.getElementById("docs").href = `/viva/reader.html?doc=docs/i18n/${lang}/README.md`;
+    }
+  </script>
+</body>
+</html>

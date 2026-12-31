@@ -36,7 +36,7 @@ packages = [
   { name = "viva_aion", version = "1.0.102", build_tools = ["gleam"], requirements = ["gleam_stdlib", "logging"], otp_app = "viva_aion", source = "hex", outer_checksum = "0DBFA3438C6886DE1BD70DC199A6851B9DD127A3BDB99962605400EEC6C150A9" },
   { name = "viva_emotion", version = "1.1.102", build_tools = ["gleam"], requirements = ["gleam_stdlib", "viva_math"], otp_app = "viva_emotion", source = "hex", outer_checksum = "623B48AB8695ABBC9384F15F33EA015CE4E252CB11740B74D55C887FC50C0877" },
   { name = "viva_glyph", version = "1.0.103", build_tools = ["gleam"], requirements = ["gleam_community_maths", "gleam_stdlib", "logging"], otp_app = "viva_glyph", source = "hex", outer_checksum = "B51036EFEDEEBAB6150652D2C601F7C3166B67213FBBFC4E678D254583C289F7" },
-  { name = "viva_math", version = "1.2.104", build_tools = ["gleam"], requirements = ["gleam_stdlib"], otp_app = "viva_math", source = "hex", outer_checksum = "2EB79345F8FA996D997B73D5D53157E4ADD47C14BF636ADC00CC39F732B7BC9B" },
+  { name = "viva_math", version = "1.2.104", build_tools = ["gleam"], requirements = ["gleam_stdlib"], source = "git", repo = "https://github.com/gabrielmaialva33/viva_math", commit = "b4f62b6ea309042b2c9616148ad1a091cd10f504" },
   { name = "viva_telemetry", version = "1.0.103", build_tools = ["gleam"], requirements = ["gleam_json", "gleam_stdlib", "simplifile"], otp_app = "viva_telemetry", source = "hex", outer_checksum = "A07BDD20735D5F6AEBC3EDADEAB372974F989EC30721265177C2128B3E8AA16B" },
   { name = "viva_tensor", version = "2.2.107", build_tools = ["gleam"], requirements = ["gleam_erlang", "gleam_json", "gleam_stdlib", "simplifile", "viva_math", "viva_telemetry"], otp_app = "viva_tensor", source = "hex", outer_checksum = "1B6915D666346B5A762E4A453C7382CD3477E91FDC113505D05A7B1857072959" },
 ]
@@ -47,4 +47,4 @@ gleeunit = { version = ">= 1.0.0 and < 2.0.0" }
 viva = { path = "../.." }
 viva_emotion = { version = ">= 1.1.0 and < 2.0.0" }
 viva_glyph = { version = ">= 1.0.102 and < 2.0.0" }
-viva_math = { version = ">= 1.2.0 and < 2.0.0" }
+viva_math = { git = "https://github.com/gabrielmaialva33/viva_math", ref = "b4f62b6ea309042b2c9616148ad1a091cd10f504" }

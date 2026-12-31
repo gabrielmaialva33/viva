@@ -1,0 +1,47 @@
+/* The living figures inside the reports. */
+.live { margin: 40px 0 56px; }
+.live h2 { margin: 0 0 12px; }
+.live .stage { margin: 24px 0; }
+.live .picture { position: relative; background: linear-gradient(var(--sky) 40%, var(--soil) 40%); overflow: hidden; }
+.live canvas { display: block; image-rendering: pixelated; }
+.live p { margin: 0 0 12px; }
+.live .names { position: relative; height: 2.2rem; font: 600 .84rem/1.2 var(--text); }
+.live .names span { position: absolute; bottom: 6px; transform: translateX(-50%); text-align: center; white-space: nowrap; border-bottom: 4px solid var(--soil); padding-bottom: 2px; }
+.live .names .scarred { border-color: var(--blow); } .live .names .healed { border-color: var(--leaf); }
+.live .ticks { position: relative; height: 1.7rem; font-size: .78rem; margin-top: 6px; }
+.live .ticks span { position: absolute; white-space: nowrap; }
+.live .ticks span:last-child { left: auto !important; right: 0; text-align: right; }
+.live .ticks span:nth-child(2) { transform: translateX(-100%); padding-right: 10px; }
+.live .key { font-size: .84rem; margin: 8px 0 16px; }
+.live .dotted { margin-left: 16px; white-space: nowrap; }
+.live .dotted::before { content: ""; display: inline-block; width: 30px; height: 12px; margin-right: 8px; vertical-align: -1px; background: repeating-linear-gradient(90deg, var(--shell) 0 4px, var(--soil) 4px 12px) 0 50% / 100% 4px no-repeat, var(--soil); }
+.live .scrub { display: grid; grid-template-columns: 1fr 5em; gap: 16px; align-items: center; margin-bottom: 16px; font-weight: 600; font-size: .89rem; font-variant-numeric: tabular-nums; }
+.live input[type="range"] { appearance: none; width: 100%; height: 44px; margin: 0; background: linear-gradient(var(--ink) 0 0) 0 50% / 100% 4px no-repeat; cursor: pointer; }
+.live input[type="range"]::-webkit-slider-thumb { appearance: none; width: 20px; height: 28px; background: var(--ink); border: 0; border-radius: 0; }
+.live input[type="range"]::-moz-range-thumb { width: 20px; height: 28px; background: var(--ink); border: 0; border-radius: 0; }
+.live .controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 16px; }
+.live .status { font-size: .89rem; min-height: 1.6em; font-variant-numeric: tabular-nums; }
+.live .button.strong { font-size: .95rem; padding: 10px 20px; }
+
+.live .arm { margin-bottom: 20px; }
+.live .arm-name { display: flex; flex-wrap: wrap; gap: 0 28px; align-items: baseline; font-size: .89rem; font-variant-numeric: tabular-nums; }
+.live .arm-name strong { font: 500 1.25rem/1.3 var(--title); margin-right: auto; }
+.live .arm-name b { font-size: 1.05rem; }
+.live .arm + .arm { margin-bottom: 4px; }
+.live .places { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; font-size: .84rem; font-weight: 600; margin-bottom: 16px; }
+
+.live .places small { display: block; font-size: .72rem; color: var(--blow); }
+
+.live .reproduce { border-top: 4px solid var(--soil); padding-top: 20px; }
+.live .cells { width: min(100%, 717px); margin: 8px 0 12px; }
+.live .verdict { font: 500 1.35rem/1.3 var(--title); margin-top: 8px; }
+.live .reproduce .wide { max-height: 26rem; overflow: auto; margin-top: 8px; }
+.live th { position: sticky; top: 0; background: var(--shell); }
+.live td { font-variant-numeric: tabular-nums; padding-block: 5px; }
+.live .differs td { background: var(--sky); }
+@media (max-width: 719px) {
+  .live .names { height: 3rem; font-size: .78rem; }
+  .live .names span { white-space: normal; width: 27%; }
+  .live .ticks { height: 3rem; }
+  .live .ticks span { white-space: normal; width: 5em; }
+}

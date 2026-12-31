@@ -1,0 +1,21 @@
+{
+  "figure": "twins",
+  "job": "healing",
+  "csv": "healing.csv",
+  "trace": "docs/assets/healing-trace.csv",
+  "seeds": [201, 240],
+  "words": {
+    "en": {
+      "title": "Watch it happen",
+      "text": "Three copies of her with the same random numbers. Two of them take three blows in the first five seconds. At minute 20 all three go somewhere else, and at minute 25 they come back."
+    },
+    "pt-br": {
+      "title": "Veja acontecer",
+      "text": "Três cópias dela com os mesmos números aleatórios. Duas levam três golpes nos primeiros cinco segundos. No minuto 20 as três vão para outro lugar, e no minuto 25 elas voltam."
+    },
+    "zh-cn": {
+      "title": "亲眼看它发生",
+      "text": "三个她的副本，使用同样的随机数。其中两个在最初五秒内挨了三次打击。第 20 分钟三个都去了别处，第 25 分钟又回来。"
+    }
+  }
+}
