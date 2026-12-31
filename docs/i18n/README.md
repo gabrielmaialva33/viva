@@ -3,7 +3,10 @@
 English in `docs/` is canonical. Each language mirrors its paths: `docs/research/whitepaper.md` is translated in
 `docs/i18n/<language>/research/whitepaper.md`. The exception is `docs/i18n/<language>/README.md`, which translates the
 `README.md` at the root of the repository. `docs/README.md` is a copy of that file with its links adjusted. Translated
-images are in `docs/i18n/<language>/assets/`.
+images are in `docs/i18n/<language>/assets/`. Reports in `experiments/` are translated in
+`docs/i18n/<language>/experiments/`.
+
+The site build stops if a page is missing in any language.
 
 [`revisions.csv`](revisions.csv) records which revision of the original each translation follows:
 

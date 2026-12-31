@@ -16,7 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rebirth keeps the past. The 32 strongest memories, at their real age, and the learned safety of each place pass to the next life. `VivaConfig.legacy: 0` starts every life empty, as before.
 - `gleam run -- lives`: does a remembered life help the next one? Results in `experiments/rebirth/report.md`.
 - New public site. A soul lives on the home page: `soul.advance` compiled to JavaScript, in a small world where she can be fed, hurt and moved. English, Portuguese and Chinese. The docs reader has a searchable index and marks docs written for the old Elixir version.
-- `soul.advance` compiles to JavaScript and gives the same numbers as on Erlang when noise is off.
+- `soul.advance` compiles to JavaScript and gives the same numbers as on Erlang, noise included.
+- Living figures. The three experiment reports show the souls they are about, and a button repeats the whole experiment in the visitor's browser and compares it with the published CSV.
+- A WebAssembly kernel in Rust runs thousands of souls at once in the browser, with the same numbers as the Gleam code. The home page has a field of them.
+- Every page of the site is in English, Portuguese and Chinese. It also opens without a connection after the first visit.
 - `make jolt` builds the Jolt Physics NIF, with physics tests in the crate and in the Gleam suite and a CI job for both.
 
 ### Changed
@@ -28,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `module_ablation`, added after 1.0.101, lives in `src/viva/experiments/`. Commands and output are the same.
 - `test_distill_ollama` and `test_llm_real` moved from `src/` to `test/`, so they no longer ship with the package. `gleam run -m <name>` still runs them.
 - All native code lives in `native/`: the C SIMD NIF moved from `c_src/` to `native/c/`. `make` targets, NIF names and the files in `priv/` are the same.
+- `docs/methods/getting-started.md` is about the Gleam version. It still told readers to install Elixir.
+- The README pictures are drawn by `site/art.py` from the same sprites as the site. Three of them have a version for phones.
 - The public site lives in `site/`. Every address published before still works, through `site/legacy-paths.json`.
 
 ### Fixed

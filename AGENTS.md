@@ -155,7 +155,8 @@ test/                 gleeunit suite; native tests skip through nif_guard. test_
 docs/                 research/, methods/, architecture/ (English is canonical); i18n/<lang>/ mirrors the same paths
 experiments/          one folder per experiment: prereg.md, report.md, run.sh, raw CSV
 site/                 public site (GitHub Pages); build.sh assembles it. home.html + text/<lang>.json make the home pages,
-                      reader.html opens any doc, live/ compiles the soul to JavaScript, shelves.json orders the docs,
+                      reader.html opens any doc, live/ compiles the soul and the experiments to JavaScript, kernel/ is
+                      the same step in Rust for WebAssembly, art.py draws the README pictures, shelves.json orders the docs,
                       legacy-paths.json keeps old addresses
 .github/              CI (ci.yml, pages.yml); CODEOWNERS is at the root
 ```
@@ -173,7 +174,15 @@ site/                 public site (GitHub Pages); build.sh assembles it. home.ht
 - Commit `prereg.md` before a confirmatory run. If there was no preregistration, say so; never write one afterwards.
 - The site publishes `docs/` and `experiments/` as they are, so their paths are public. When moving a published file,
   point its old address to the new path in `site/legacy-paths.json`. `make site` builds it in `dist/`
-  (needs Python 3, jq and Node).
+  (needs Python 3, jq, Node and Rust's `wasm32-unknown-unknown` target).
+- Every doc and report exists in English, `pt-br` and `zh-cn`, or the site build fails. Reports are translated in
+  `docs/i18n/<lang>/experiments/`.
+- An experiment gets a living figure from `experiments/<name>/live.json` and `<!-- live: <name> -->` in its report. The
+  recipe is in `site/README.md`.
+- `site/kernel` copies the arithmetic of `soul`, `memory`, `embodied` and the experiment protocol. After changing one of
+  them, change the kernel and run `node site/kernel/test/parity.mjs`; CI fails if they disagree.
+- `docs/assets/*.svg` are generated: edit `site/art.py`, `site/art-text.json` or `site/assets/sprites.js` and run
+  `site/art.py`.
 - A new doc needs a shelf in `site/shelves.json`, or the site build fails. Docs about the old Elixir code go on `elixir`.
 - The creature on the home page runs `soul.advance` in the browser. Everything it calls needs a JavaScript version: an
   `@external(erlang, …)` there needs an `@external(javascript, …)` too. Run `gleam test` in `site/live` on both targets
@@ -187,7 +196,7 @@ site/                 public site (GitHub Pages); build.sh assembles it. home.ht
 - Version `1.0.101` (VIVA `X.Y.NNN` scheme). Deps: `viva_tensor` 2.2.x,
   `viva_math` 1.2.x, `viva_telemetry` 1.0.x, `viva_emotion` 1.1.x,
   `viva_aion` 1.0.x, `viva_glyph` 1.0.x, `mist` 6.x, `glint` 1.x.
-- Tests: 733 (2026-12-31, Gleam 1.20.0 / OTP 28). `test/nif_guard.gleam` skips the ones that need
+- Tests: 785 (2026-12-31, Gleam 1.20.0 / OTP 28). `test/nif_guard.gleam` skips the ones that need
   `viva_burn.so`/`viva_llm.so`/`libviva_jolt.so`. Soul-pool throughput reported by the maintainer: 3.14M soul-ticks/sec.
 - Cleanup in progress: `arduino/`, legacy UI simulator, `scripts/`, `src/site/`
   deleted; game-specific modules in `src/viva/embodied/` removed.
