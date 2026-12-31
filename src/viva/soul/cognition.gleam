@@ -2,9 +2,6 @@
 ////
 //// Extracted from soul.gleam tick handler to reduce complexity.
 //// Single function that processes all cognitive subsystems.
-////
-//// Before: soul.gleam tick had 10 sequential operations
-//// After: soul.gleam calls cognition.tick() for cognitive part
 
 import gleam/option.{type Option}
 import viva/memory/imprint.{type ImprintState}
@@ -18,7 +15,7 @@ import viva_glyph/glyph.{type Glyph}
 // TYPES
 // =============================================================================
 
-/// Grouped cognitive state (for future refactoring)
+/// Grouped cognitive state
 pub type CognitiveState {
   CognitiveState(
     self_model: SelfModel,

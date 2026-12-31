@@ -2,12 +2,10 @@
 ////
 //// Single actor managing multiple souls internally.
 //// Eliminates per-soul message overhead.
-////
-//// Before: 100 souls = 100 actors = 100 messages/tick
-//// After:  100 souls = 1 actor = 1 message/tick
 
 import gleam/dict.{type Dict}
 import gleam/erlang/process.{type Subject}
+import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/otp/actor
@@ -16,7 +14,6 @@ import viva/soul/soul
 import viva/types.{type VivaConfig, type VivaId}
 import viva_emotion/pad.{type Pad}
 import viva_glyph/glyph.{type Glyph}
-import viva_math/common
 
 /// Complete souls executed sequentially in the calling process.
 /// The original lightweight momentum pool below retains its existing behavior.
@@ -374,7 +371,7 @@ fn do_spawn(
         alive: True,
         mood_momentum: pad.neutral(),
         decay_rate: 0.01,
-        name: "VIVA-" <> int_to_string(id),
+        name: "VIVA-" <> int.to_string(id),
         life_number: 1,
       )
   }
@@ -447,14 +444,11 @@ fn tick_soul(soul: SoulState, dt: Float) -> SoulState {
       let decay_factor = 1.0 -. soul.decay_rate *. dt
       let new_momentum = pad.scale(soul.mood_momentum, decay_factor)
 
-      // Clamp PAD to valid range
-      let clamped_pad = clamp_pad(new_pad)
-
-      let new_glyph = pad_glyph.encode(clamped_pad)
+      let new_glyph = pad_glyph.encode(new_pad)
 
       SoulState(
         ..soul,
-        pad: clamped_pad,
+        pad: new_pad,
         glyph: new_glyph,
         mood_momentum: new_momentum,
         tick: soul.tick + 1,
@@ -494,36 +488,4 @@ fn do_apply_delta_all(
       SoulState(..soul, mood_momentum: new_momentum)
     })
   PoolState(..state, souls: new_souls)
-}
-
-// =============================================================================
-// HELPERS
-// =============================================================================
-
-fn clamp_pad(p: Pad) -> Pad {
-  pad.new(
-    common.clamp(p.pleasure, -1.0, 1.0),
-    common.clamp(p.arousal, -1.0, 1.0),
-    common.clamp(p.dominance, -1.0, 1.0),
-  )
-}
-
-fn int_to_string(n: Int) -> String {
-  case n {
-    0 -> "0"
-    1 -> "1"
-    2 -> "2"
-    3 -> "3"
-    4 -> "4"
-    5 -> "5"
-    6 -> "6"
-    7 -> "7"
-    8 -> "8"
-    9 -> "9"
-    _ -> {
-      let div = n / 10
-      let rem = n % 10
-      int_to_string(div) <> int_to_string(rem)
-    }
-  }
 }

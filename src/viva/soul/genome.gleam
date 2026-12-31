@@ -5,8 +5,6 @@
 //// - Chromosome B: Resistances (emotional inertia)
 //// - Modulator Genes: crisis_sensitivity, social_contagion, recovery_gene
 //// - Epigenetic System: Methylation that modifies gene expression
-////
-//// Based on Qwen3 validation (10/10) - "Emotional Genomics Artificial"
 
 import gleam/int
 import gleam/list
@@ -169,8 +167,8 @@ fn neurotic_genome() -> Genome {
   Genome(
     chromosome_a: ChromosomeA(
       primary_attractor: PadVector(-0.6, 0.8, -0.7),
-      secondary_attractors: [],
       // No escape routes
+      secondary_attractors: [],
       pleasure_allele: Recessive,
       arousal_allele: Dominant,
       dominance_allele: Recessive,
@@ -180,23 +178,23 @@ fn neurotic_genome() -> Genome {
       arousal_inertia: 0.95,
       dominance_inertia: 0.88,
       state_inertia: [
-        #("Stressed", 0.99),
         // Almost impossible to leave
+        #("Stressed", 0.99),
       ],
     ),
     modulators: ModulatorGenes(
-      crisis_sensitivity: 0.95,
       // Hypersensitive
+      crisis_sensitivity: 0.95,
       social_contagion: 0.7,
-      recovery_gene: 0.05,
       // Almost no recovery
-      rupture_threshold: 0.4,
+      recovery_gene: 0.05,
       // Low threshold
+      rupture_threshold: 0.4,
     ),
     epigenetics: EpigeneticState(
       methylation: 0.3,
-      trauma_methylation: 0.5,
       // Born with some trauma
+      trauma_methylation: 0.5,
       healing_factor: 0.1,
       methylation_history: [],
     ),
@@ -210,16 +208,16 @@ fn optimist_genome() -> Genome {
     chromosome_a: ChromosomeA(
       primary_attractor: PadVector(0.8, 0.5, 0.6),
       secondary_attractors: [
-        #(PadVector(0.95, 0.9, 0.8), 0.3),
         // Easy to reach excited
+        #(PadVector(0.95, 0.9, 0.8), 0.3),
       ],
       pleasure_allele: Dominant,
       arousal_allele: Dominant,
       dominance_allele: Dominant,
     ),
     chromosome_b: ChromosomeB(
-      pleasure_inertia: 0.4,
       // Flexible in pleasure
+      pleasure_inertia: 0.4,
       arousal_inertia: 0.5,
       dominance_inertia: 0.5,
       state_inertia: [
@@ -228,13 +226,13 @@ fn optimist_genome() -> Genome {
       ],
     ),
     modulators: ModulatorGenes(
-      crisis_sensitivity: 0.05,
       // Nearly immune!
+      crisis_sensitivity: 0.05,
       social_contagion: 0.6,
-      recovery_gene: 0.85,
       // Fast recovery
-      rupture_threshold: 0.95,
+      recovery_gene: 0.85,
       // Very hard to break
+      rupture_threshold: 0.95,
     ),
     epigenetics: new_epigenetics(),
   )
@@ -256,16 +254,16 @@ fn energetic_genome() -> Genome {
     ),
     chromosome_b: ChromosomeB(
       pleasure_inertia: 0.3,
-      arousal_inertia: 0.25,
       // Very low - changes fast
+      arousal_inertia: 0.25,
       dominance_inertia: 0.35,
-      state_inertia: [],
       // No state-specific inertia
+      state_inertia: [],
     ),
     modulators: ModulatorGenes(
       crisis_sensitivity: 0.7,
-      social_contagion: 0.8,
       // Highly influenced by others
+      social_contagion: 0.8,
       recovery_gene: 0.7,
       rupture_threshold: 0.6,
     ),
@@ -588,7 +586,7 @@ pub fn crossover(parent_a: Genome, parent_b: Genome) -> Genome {
     }
     /. 2.0
 
-  // Modulators: average with slight variation
+  // Modulators: average the parental values
   let offspring_sensitivity =
     {
       parent_a.modulators.crisis_sensitivity
@@ -605,7 +603,7 @@ pub fn crossover(parent_a: Genome, parent_b: Genome) -> Genome {
     { parent_a.modulators.recovery_gene +. parent_b.modulators.recovery_gene }
     /. 2.0
 
-  // Epigenetics: inherit some trauma (70% from parents + 30% random)
+  // Epigenetics: inherit 70% of the average parental trauma methylation
   let inherited_trauma =
     {
       parent_a.epigenetics.trauma_methylation
@@ -749,12 +747,12 @@ fn sigmoid(x: Float) -> Float {
 fn exp(x: Float) -> Float
 
 // =============================================================================
-// SIMULATION V3 - POPULATION GENETICS (Qwen3 Recommendations)
+// SIMULATION V3 - POPULATION GENETICS
 // =============================================================================
 
 /// Drift types for population monitoring
 pub type DriftType {
-  /// Population accumulating trauma (methylation > baseline * 1.8)
+  /// Population accumulating trauma (average methylation > baseline + 0.15)
   TraumaDrift
   /// Population developing "toxic resilience" (methylation < baseline * 0.3)
   ResilienceDrift
@@ -783,37 +781,20 @@ pub fn detect_epigenetic_drift(
   let avg_methylation = average_methylation(genomes)
   let baseline_methyl = baseline.epigenetics.methylation
 
-  // Calculate deviation from baseline
-  let deviation = float_abs(avg_methylation -. baseline_methyl)
-
   // High trauma accumulation (avg significantly higher than baseline)
   case avg_methylation >. baseline_methyl +. 0.15 {
-    True -> TraumaDrift
     // Population accumulating trauma → collapse after ~7,500 ticks
+    True -> TraumaDrift
     False -> {
       // Toxic resilience (avg significantly lower than baseline, but only if baseline is high enough)
       case
         baseline_methyl >. 0.2 && avg_methylation <. baseline_methyl -. 0.15
       {
-        True -> ResilienceDrift
         // "Toxic resilience" - can't process real crises
-        False -> {
-          // Within normal range
-          case deviation <. 0.1 {
-            True -> NoDrift
-            False -> NoDrift
-            // Minor drift, still considered healthy
-          }
-        }
+        True -> ResilienceDrift
+        False -> NoDrift
       }
     }
-  }
-}
-
-fn float_abs(x: Float) -> Float {
-  case x <. 0.0 {
-    True -> 0.0 -. x
-    False -> x
   }
 }
 
@@ -997,7 +978,7 @@ fn average_fluency(genomes: List(Genome)) -> Float {
 }
 
 // =============================================================================
-// SURVIVAL PROTOCOLS (Qwen3 Emergency Recommendations)
+// SURVIVAL PROTOCOLS
 // =============================================================================
 // These prevent 100% population collapse between 7,200-7,800 ticks
 

@@ -276,9 +276,8 @@ pub fn observe(
 ) -> SelfModel {
   let n = self_model.observations + 1
 
-  // Exponential moving average for emotional center
+  // Learning rate for the emotional center's exponential moving average
   let alpha = 0.1
-  // Learning rate
   let new_center =
     pad.new(
       self_model.emotional_center.pleasure
@@ -306,7 +305,7 @@ pub fn observe(
   }
 
   // Identity strength grows with observations (asymptotic to 1.0)
-  let n_float = to_float(n)
+  let n_float = int.to_float(int.max(n, 0))
   let new_strength = 1.0 -. { 1.0 /. { 1.0 +. n_float *. 0.1 } }
 
   // Detect significant change
@@ -373,8 +372,8 @@ pub fn observe_with_insight(
 
 /// Expand range to include current PAD (with damping)
 fn expand_range(range: PadRange, p: Pad) -> PadRange {
-  let expand_rate = 0.1
   // How fast range expands
+  let expand_rate = 0.1
 
   PadRange(
     pleasure_min: case p.pleasure <. range.pleasure_min {
@@ -463,8 +462,8 @@ pub fn who_am_i(self_model: SelfModel) -> SelfDescription {
 /// Am I changing? Check if recent observations show drift
 pub fn am_i_changing(self_model: SelfModel, current_tick: Int) -> Bool {
   let ticks_since_change = current_tick - self_model.last_change_tick
-  ticks_since_change < 100
   // Changed within last 100 ticks
+  ticks_since_change < 100
 }
 
 /// How stable am I? (0.0 = volatile, 1.0 = very stable)
@@ -567,13 +566,14 @@ pub fn meta_cognize(self_model: SelfModel) -> MetaCognition {
 
   // Insight frequency: insights per 100 observations
   let freq = case obs > 0 {
-    True -> to_float(insight_count) /. to_float(obs) *. 100.0
+    True -> int.to_float(insight_count) /. int.to_float(obs) *. 100.0
     False -> 0.0
   }
 
   // Crisis detection: more than 10 consecutive ticks with high drift
   let in_crisis = self_model.crisis_ticks > 10
-  let severity = float.min(1.0, to_float(self_model.crisis_ticks) /. 50.0)
+  let severity =
+    float.min(1.0, int.to_float(int.max(self_model.crisis_ticks, 0)) /. 50.0)
 
   // Awareness increases with meta-level
   let aware = self_model.meta_level >= 3
@@ -613,7 +613,8 @@ pub type IdentityCrisis {
 /// Check identity crisis status
 pub fn check_crisis(self_model: SelfModel) -> IdentityCrisis {
   let active = self_model.crisis_ticks > 10
-  let severity = float.min(1.0, to_float(self_model.crisis_ticks) /. 50.0)
+  let severity =
+    float.min(1.0, int.to_float(int.max(self_model.crisis_ticks, 0)) /. 50.0)
 
   // Find trigger from recent insights
   let trigger = case self_model.insight_history {
@@ -644,8 +645,8 @@ pub fn resolve_crisis(
     baseline_glyph: current_glyph,
     emotional_center: current_pad,
     emotional_range: range_from_pad(current_pad, 0.3),
-    identity_strength: self_model.identity_strength *. 0.8,
     // Slight identity weakening
+    identity_strength: self_model.identity_strength *. 0.8,
     observations: self_model.observations,
     last_change_tick: self_model.observations,
     insight_history: self_model.insight_history,
@@ -683,12 +684,4 @@ pub fn last_insight(self_model: SelfModel) -> Option(Insight) {
     [recent, ..] -> Some(recent)
     [] -> None
   }
-}
-
-// =============================================================================
-// HELPERS
-// =============================================================================
-
-fn to_float(n: Int) -> Float {
-  int.to_float(int.max(n, 0))
 }

@@ -1,7 +1,6 @@
 //// Soul - The heart of VIVA
 ////
 //// Actor that maintains emotional state (PAD) and evolves via O-U dynamics.
-//// Now integrated with Glyph, KarmaBank, and full lifecycle.
 
 import gleam/erlang/process.{type Subject}
 import gleam/float
@@ -90,10 +89,10 @@ pub type SoulState {
 /// Sensory input for imprinting
 pub type SensationInput {
   SensationInput(
+    // 0-1023
     light: Int,
     // 0-1023
     sound: Int,
-    // 0-1023
     touch: Bool,
     entity: Option(String),
   )
@@ -417,7 +416,7 @@ pub fn get_monologue(soul: Subject(Message)) -> List(String) {
 }
 
 // =============================================================================
-// INTERNAL
+// PURE TRANSITIONS
 // =============================================================================
 
 /// Configure the next life of a soul: the same nature, and the strongest part
@@ -580,10 +579,8 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
   case input {
     // === Commands ===
     Stimulate(stimulus, intensity) -> {
-      // Apply stimulus
       let emotional = viva_emotion.feel(state.emotional, stimulus, intensity)
 
-      // Update glyph
       let new_glyph = pad_glyph.encode(viva_emotion.get_pad(emotional))
 
       let hurts = is_painful(state, stimulus)
@@ -663,16 +660,13 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
         evolve_emotional(embodied, state.noise_sigma, state.noise_seed, dt)
       let emotional = viva_emotion.EmotionalState(..next, config: config)
 
-      // Update glyph
       let new_glyph = pad_glyph.encode(viva_emotion.get_pad(emotional))
 
       // Update clear light proximity
       let karma_bank = memory.update_clear_light(state.karma_bank, new_glyph)
 
-      // Karma bank tick
       let karma_bank = memory.advance(karma_bank, dt)
 
-      // Get current PAD for cognitive processing
       let current_pad = viva_emotion.get_pad(emotional)
 
       // Process all cognitive subsystems in one call
@@ -703,25 +697,22 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
           state.tick_count + 1,
         )
 
-      // Build new state with cognitive results
-      let new_state =
-        SoulState(
-          ..state,
-          emotional: emotional,
-          current_glyph: new_glyph,
-          karma_bank: karma_bank,
-          body: new_body,
-          self_model: cog_result.self_model,
-          narrative: cog_result.narrative,
-          imprint: cog_result.imprint,
-          inner_life: cog_result.inner_life,
-          tick_count: state.tick_count + 1,
-          age: state.age +. dt,
-          recollection: memory.fade(state.recollection, dt),
-          safety: safety.stay(state.safety, dt),
-          noise_seed: noise_seed,
-        )
-      new_state
+      SoulState(
+        ..state,
+        emotional: emotional,
+        current_glyph: new_glyph,
+        karma_bank: karma_bank,
+        body: new_body,
+        self_model: cog_result.self_model,
+        narrative: cog_result.narrative,
+        imprint: cog_result.imprint,
+        inner_life: cog_result.inner_life,
+        tick_count: state.tick_count + 1,
+        age: state.age +. dt,
+        recollection: memory.fade(state.recollection, dt),
+        safety: safety.stay(state.safety, dt),
+        noise_seed: noise_seed,
+      )
     }
 
     Delta(pleasure, arousal, dominance) -> {
@@ -825,7 +816,6 @@ fn handle_message(
     }
 
     ApplyBodyStimulus(stimulus) -> {
-      // Apply stimulus to body (feed, rest, energize, etc)
       let new_body = embodiment.apply_stimulus(state.body, stimulus)
       actor.continue(SoulState(..state, body: new_body))
     }
@@ -834,8 +824,8 @@ fn handle_message(
       // Store sensory input for imprinting (processed on next Tick)
       let sensation =
         SensationInput(
-          light: clamp_int(light, 0, 1023),
-          sound: clamp_int(sound, 0, 1023),
+          light: int.clamp(light, 0, 1023),
+          sound: int.clamp(sound, 0, 1023),
           touch: touch,
           entity: entity,
         )
@@ -964,7 +954,6 @@ fn handle_message(
     }
 
     GetMonologue(reply) -> {
-      // Get recent thoughts
       let thoughts = inner_life.get_monologue(state.inner_life)
       process.send(reply, thoughts)
       actor.continue(state)
@@ -985,20 +974,12 @@ fn compute_trajectory(from: Glyph, to: Glyph) -> Option(Glyph) {
   case from_tokens, to_tokens {
     [f1, f2, f3, f4], [t1, t2, t3, t4] -> {
       // Delta normalized to [0, 255]
-      let d1 = clamp_int(128 + { t1 - f1 }, 0, 255)
-      let d2 = clamp_int(128 + { t2 - f2 }, 0, 255)
-      let d3 = clamp_int(128 + { t3 - f3 }, 0, 255)
-      let d4 = clamp_int(128 + { t4 - f4 }, 0, 255)
+      let d1 = int.clamp(128 + { t1 - f1 }, 0, 255)
+      let d2 = int.clamp(128 + { t2 - f2 }, 0, 255)
+      let d3 = int.clamp(128 + { t3 - f3 }, 0, 255)
+      let d4 = int.clamp(128 + { t4 - f4 }, 0, 255)
       Some(glyph.new([d1, d2, d3, d4]))
     }
     _, _ -> None
-  }
-}
-
-fn clamp_int(value: Int, min: Int, max: Int) -> Int {
-  case value {
-    v if v < min -> min
-    v if v > max -> max
-    v -> v
   }
 }
