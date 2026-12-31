@@ -240,5 +240,9 @@ site/                 public site (GitHub Pages); build.sh assembles it. home.ht
 - Resonance: `soul/resonance` has two rules. `ExactGlyph` is what the coordinator, the parity check and every published
   experiment use; `Graded(reach, gain)` pulls more the closer two moods are, and only `gleam run -- resonance`
   (`src/viva/experiments/coupling.gleam`) uses it. Its four arms are `off`, `exact`, `graded` and `shuffled`, each with a
-  twin world where one soul is hurt. `Ledger` counts frequency, intensity, duration and distance moved. Only an
-  exploratory run exists: see `experiments/resonance/exploratory/NOTES.txt` and do not reuse its seeds.
+  twin world where one soul is hurt. `Ledger` counts frequency, intensity, duration and distance moved. `--replay` adds
+  the arm `replay` (her own partners, recorded and heard 60 s late) and the readouts of the preregistration
+  (`eligible_share`, `moved_*`, `dose_*`); without it the output is the published one. Only an exploratory run exists:
+  see `experiments/resonance/exploratory/NOTES.txt` and do not reuse its seeds. The confirmatory run is preregistered
+  in `experiments/resonance/prereg.md` and has not run: do not edit that file, and never run its seeds (430000-430959,
+  530000-530959, 630000-630959) for a test or a trial.
