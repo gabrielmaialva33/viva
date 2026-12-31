@@ -89,7 +89,7 @@ function lockstep(seed, plan, seconds, { band = null, answer = false, cheat = ()
     } else if (trusts || answered) {
       ways.stay = false;
       if (answered && was === "watching") ways.calm = true;
-      if (ways.calm) truce ??= after.age + 60;
+      if (ways.calm) truce = after.age + 60;
     } else if (truce !== null && after.age > truce - 0.5) {
       truce = null;
       ways.calm = false;

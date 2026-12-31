@@ -18,9 +18,10 @@ const RELIEF = 0.1; // it has to rise this much for the warning to end, or it wo
 /** The first second after the warning takes ten of the visitor's, because the next blow can be the last one. */
 const HOLD = 0.1;
 const ALERT = 1;
-/** Only a blow takes her that far, so out of the storms' reach there is nothing to slow down for. */
-export const sinks = (view, calm, already) =>
-  !view.dead && view.place >= 2 && !calm && view.pleasure < (already ? LOW + RELIEF : LOW);
+/** Can a storm hurt her in the next second? From a safe place too, if she can leave: she walks and is hit in one step. */
+export const exposed = (view, { stay, calm }) => !calm && (view.place >= 2 || !stay);
+export const sinks = (view, ways, already) =>
+  !view.dead && exposed(view, ways) && view.pleasure < (already ? LOW + RELIEF : LOW);
 
 /** The fastest she may go by now. `sunk`: seconds since she began to sink, or null. `urgent`: a storm waits for an answer. */
 export function limit(view, { sunk, urgent }) {
@@ -39,7 +40,7 @@ export const speed = (chosen, { most, boost }) => Math.min(boost ? FAST : chosen
  * The clock of the page. Call it on every frame: it answers null when it is too soon to draw, or the real seconds since
  * the last drawing, never more than a quarter of one. `redraw` asks for a drawing now, and does not invent time.
  */
-export function clock(every = 30, most = 250) {
+export function clock(every = 15, most = 250) {
   let last = null;
   return (now, redraw = false) => {
     if (!redraw && last !== null && now - last < every) return null;

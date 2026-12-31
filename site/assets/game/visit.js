@@ -39,8 +39,11 @@ export function visit(soul, seed, { page = notebook.blank(), told = () => {} } =
       truce = null;
       life.act("calm", false);
     }
-    if (!sinks(after, life.calm, sunk !== null)) sunk = null;
-    else if (sunk === null) sunk = 0;
+    if (!sinks(after, life, sunk !== null)) sunk = null;
+    else if (sunk === null) {
+      sunk = 0;
+      owed = 0; // the held second is a whole one, whoever began it
+    }
     else if (by === "world") sunk++;
     told({ before, after, by, lines, was, page });
   }
@@ -54,7 +57,7 @@ export function visit(soul, seed, { page = notebook.blank(), told = () => {} } =
   function release(healed = false) {
     boost = false;
     if (life.stay) life.act("stay", false);
-    if (healed && life.calm) truce ??= life.view.age + TRUCE;
+    if (healed && life.calm) truce = life.view.age + TRUCE;
     else {
       truce = null;
       if (life.calm) life.act("calm", false);
