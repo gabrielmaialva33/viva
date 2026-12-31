@@ -734,6 +734,9 @@ pub type Pair {
 /// blow, both from the listener of the spared field: to the wounded soul as
 /// struck and to her as spared. A pair counts if both souls are alive in both
 /// fields then, and all together in at least one second of that minute.
+///
+/// The dose is what the listener received from the wounded soul in the same
+/// minute of the struck field: intensity times seconds. It is descriptive.
 @internal
 pub fn wounded_pairs(spared: Field, struck: Field) -> List(Pair) {
   let seconds =
