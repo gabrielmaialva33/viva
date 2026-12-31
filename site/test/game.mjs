@@ -49,9 +49,10 @@ function visitor(seed, seconds) {
 }
 
 /**
- * Lives one life twice, step by step: the game as the page runs it, and a reference with nothing but bare calls to the
- * soul. The reference never reads the game's record. It does what the visitor did, and lets go of the fence or the
- * storms only when its own world gives one of the reasons the game has to. Returns the first difference, or "".
+ * Lives one life twice, step by step: the game as the page runs it, and a reference with bare calls to the soul. The
+ * reference never asks the game anything. It has its own world, its own switches and its own copy of the notebook, fed
+ * with what it sees in its own world, and decides from them what the visitor does next. Returns the first difference in
+ * her, in the switches or in the notebook, or "".
  *
  * `plan` is what the visitor does in her world and when. `band` is the guess, or null for "skip it"; `answer` is
  * whether they press the page's button. `cheat` is a game that breaks the rule.
@@ -60,49 +61,65 @@ function lockstep(seed, plan, seconds, { band = null, answer = false, cheat = ()
   const game = visit(soul, seed);
   game.choose(30);
   let world = soul.new$(seed);
-  let [stay, calm] = [false, false];
+  let page = notebook.blank();
+  const ways = { stay: false, calm: false };
   let found = "";
 
-  const check = (t, by, before) => {
-    const after = soul.look(world);
-    const risen = after.stress >= RISK && before.stress < RISK;
-    const trusts = after.trust > TRUSTS && after.harms_here + after.harms_before > 0;
-    if (stay && !game.stay && (after.dead || trusts || risen || by === "hurt")) stay = false;
-    if (calm && !game.calm && (after.dead || trusts || by === "hurt")) calm = false;
-    if (after.dead && (game.stay || game.calm)) found ||= `second ${t}, ${by}: something outlives her`;
-    if (stay !== game.stay || calm !== game.calm) found ||= `second ${t}, ${by}: a switch nobody touched`;
-    const difference = differ(world, game.world);
+  const compare = (t, by) => {
+    const difference = differ(world, game.world) || differ(page, game.page, "page") ||
+      differ(ways, { stay: game.stay, calm: game.calm }, "switches");
     if (difference) found ||= `second ${t}, ${by}: ${difference}`;
   };
-  const step = (t, by, theirs, mine) => {
+  /** The reference sees what it did, and lets go of what it should. */
+  const change = (by, next) => {
     const before = soul.look(world);
+    world = next;
+    const after = soul.look(world);
+    const was = page.phase;
+    if (after.stress >= RISK && before.stress < RISK && !after.dead) ways.stay = false;
+    page = notebook.see(page, before, after, by, ways);
+    const trusts = by === "world" && before.place === after.place && after.harms_here + after.harms_before > 0 &&
+      before.trust <= TRUSTS && after.trust > TRUSTS;
+    const dropped = by === "hurt" && was !== "waiting" && page.phase === "waiting";
+    if (after.dead || trusts || dropped || (page.phase === "answered" && was !== "answered")) ways.stay = ways.calm = false;
+  };
+  const deeds = {
+    feed: () => change("feed", soul.feed(world)),
+    hurt: () => change("hurt", soul.hurt(world)),
+    carry: (place) => change("carry", soul.carry(world, place)),
+    stay: (on) => { ways.stay = on; change("stay", world); },
+    calm: (on) => { ways.calm = on; change("calm", world); },
+  };
+  const step = (t, by, theirs, mine) => {
     theirs();
     cheat(game, t, by);
     mine();
-    check(t, by, before);
-  };
-  const bare = {
-    feed: () => { world = soul.feed(world); },
-    hurt: () => { world = soul.hurt(world); },
-    carry: (place) => { world = soul.carry(world, place); },
-    stay: (on) => { stay = on; },
-    calm: (on) => { calm = on; },
+    compare(t, by);
   };
 
   for (let t = 0; t < seconds && !found; t++) {
-    if (soul.look(world).dead) step(t, "rebirth", game.rebirth, () => { world = soul.next_life(world); });
-    const [deed, value] = plan.get(t) ?? [];
-    if (deed) step(t, deed, () => game.act(deed, value), () => bare[deed](value));
-    const { phase } = game.page;
-    // What the page's own buttons do to her world is written here too, not read from the game.
-    if (answer && phase === "rescue") step(t, "rescue", game.shelter, () => bare.carry(1));
-    if (phase === "asking") step(t, "guess", () => (band === null ? game.later() : game.guess(band)), () => {});
-    if (answer && ["asking", "watching"].includes(game.page.phase) && (!game.stay || !game.calm || game.view.place !== 3)) {
-      step(t, "shelter", game.shelter, () => { stay = calm = true; bare.carry(3); });
+    if (soul.look(world).dead) {
+      step(t, "rebirth", game.rebirth, () => { world = soul.next_life(world); page = notebook.reborn(page); });
     }
-    if (game.page.phase === "watching" && t % 7 === 0) step(t, "hasten", game.hasten, () => {});
-    if (game.page.phase === "answered") step(t, "again", game.again, () => {});
-    step(t, "second", game.second, () => { world = soul.second(world, stay, calm); });
+    const [deed, value] = plan.get(t) ?? [];
+    if (deed) step(t, deed, () => game.act(deed, value), () => deeds[deed](value));
+    // What the page's own buttons do to her world is written here too, not read from the game.
+    if (answer && page.phase === "rescue") step(t, "rescue", game.shelter, () => deeds.carry(1));
+    if (page.phase === "asking" && band === null) step(t, "skip", game.later, () => { page = notebook.later(page); });
+    if (page.phase === "asking") {
+      step(t, "guess", () => game.guess(band), () => { page = notebook.guess(page, band); change("guess", world); });
+    }
+    if (answer && page.phase === "watching" && notebook.missing(soul.look(world), ways) !== "") {
+      step(t, "shelter", game.shelter, () => {
+        if (!ways.calm) deeds.calm(true);
+        if (!ways.stay) deeds.stay(true);
+        if (soul.look(world).place !== 3) deeds.carry(3);
+      });
+    }
+    if (page.phase === "watching" && t % 7 === 0) step(t, "hasten", game.hasten, () => {});
+    if (page.phase === "answered") step(t, "again", game.again, () => { page = notebook.again(page); });
+    // One second of hers, through the clock the page uses.
+    step(t, "second", () => game.pass(1 / game.pace), () => change("world", soul.second(world, ways.stay, ways.calm)));
   }
   lockstep.last = game;
   return found;
@@ -167,7 +184,25 @@ if (!isMainThread) {
   };
   assert.equal(lockstep(5, plan, 300), "");
   for (const [name, cheat] of Object.entries(cheats)) assert.notEqual(lockstep(5, plan, 300, { cheat }), "", `not caught: ${name}`);
-  ok(`${Object.keys(cheats).length} planted cheats are caught`);
+
+  // These hide behind something the visitor did, so each one gets the visit it needs.
+  const held = new Map([[0, ["carry", 3]], [1, ["stay", true]]]);
+  const hit = new Map([[0, ["stay", true]], [1, ["calm", true]], [2, ["hurt"]]]);
+  const hidden = {
+    "lets go of her after a blow by hand": [hit, {}, (game, _, by) => by === "hurt" && (game.act("stay", false), game.act("calm", false))],
+    "feeds her while the page is open": [held, { band: 1, answer: true }, (game, t, by) => {
+      if (t !== 0 || by !== "carry") return;
+      const { pass } = game;
+      game.pass = (real) => (game.page.phase === "watching" && game.act("feed"), pass(real));
+    }],
+    "makes up a question": [new Map(), { band: 1, answer: true }, (game, t, by) =>
+      t === 1 && by === "second" && Object.assign(game.page, { phase: "asking", urgent: true, at: 1 })],
+  };
+  for (const [name, [visitor, how, cheat]] of Object.entries(hidden)) {
+    assert.equal(lockstep(3, visitor, 100, how), "", name);
+    assert.notEqual(lockstep(3, visitor, 100, { ...how, cheat }), "", `not caught: ${name}`);
+  }
+  ok(`${Object.keys(cheats).length + Object.keys(hidden).length} planted cheats are caught`);
 
   // Seed and deeds are the whole life.
   assert.equal(lockstep(6, visitor(6, 900), 900, { band: 1, answer: true }), "");
@@ -225,8 +260,7 @@ if (!isMainThread) {
     const { phase, answer, urgent } = game.page;
     assert.deepEqual([phase, answer.guess, urgent, game.view.place], ["answered", seed % 3, false, 3], `seed ${seed}`);
     assert(game.view.trust > TRUSTS);
-    const rule = notebook.calmNeeded(answer.lived, answer.blows);
-    assert(Math.abs(answer.calm - rule) < 11, `calm ${answer.calm}, rule ${rule}`);
+    assert.equal(answer.calm, Math.floor(notebook.calmNeeded(answer.lived, answer.blows)) + 1, "the first second past the rule");
     bands[notebook.bandOf(answer.calm)]++;
     clean(game);
   }
@@ -397,6 +431,15 @@ if (!isMainThread) {
     assert.equal(game.page.phase, "answered");
     clean(game);
   }
+  // A blow after the deadline asks again from the start. It does not keep an old question open.
+  {
+    const ways = { stay: true, calm: false };
+    const at = (age) => ({ ...visit(soul, 1).view, place: 3, event: "hurt", trust: 0, harms_here: 1, harms_before: 0, calm_here: 0, lived_here: 10, age });
+    const first = notebook.see(notebook.blank(), at(0), at(1), "world", ways);
+    const soon = notebook.see(first, at(1), at(notebook.WINDOW), "world", ways);
+    const late = notebook.see(first, at(1), at(notebook.WINDOW + 2), "world", ways);
+    assert.deepEqual([soon.at, late.at], [1, notebook.WINDOW + 2]);
+  }
   assert.deepEqual([599, 600, 900, 901].map(notebook.bandOf), [0, 1, 1, 2]);
   // Nobody answers: she may heal or the page may end, but it never waits forever.
   for (const seed of seeds(10, 360)) {
@@ -413,7 +456,7 @@ if (!isMainThread) {
   const done = heal(301).page;
   notebook.save(good, done);
   assert.deepEqual(notebook.load(good).answer, done.answer);
-  const broken = ["", "{", "null", "[]", '{"version":0}', '{"version":1}', '{"version":1,"answer":{"guess":7,"calm":1,"blows":1,"lived":1}}', '{"version":1,"answer":{"guess":0,"calm":0,"blows":1,"lived":0}}',
+  const broken = ["", "{", "null", "[]", '{"version":0}', '{"version":1}', '{"version":1,"answer":{"guess":7,"calm":1,"blows":1,"lived":1}}', '{"version":1,"answer":{"guess":0,"calm":0,"blows":1,"lived":0}}', '{"version":1,"answer":{"guess":1,"calm":600,"blows":1,"lived":0}}',
     good.value.replace(/"calm":\d+/, '"calm":"<b>"'), good.value.replace('"version":1', '"version":2')];
   for (const value of broken) assert.deepEqual(notebook.load(box(value)), notebook.blank(), value);
   assert.deepEqual(notebook.load(null), notebook.blank());
