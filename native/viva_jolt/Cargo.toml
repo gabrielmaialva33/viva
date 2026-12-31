@@ -13,12 +13,12 @@ crate-type = ["cdylib"]
 
 [dependencies]
 rustler = "0.36"
-# Use joltc-sys from local jolt-rust repo (has ContactListener support)
-joltc-sys = { path = "../../repos/jolt-rust/crates/joltc-sys" }
+# Pinned by commit because the crates.io release (0.3.1, May 2024) has no ContactListener. This is the upstream
+# head src/lib.rs was written against; it carries JoltC d8c12dc and JoltPhysics 5.3.0 as submodules. See README.md.
+joltc-sys = { git = "https://github.com/SecondHalfGames/jolt-rust", rev = "ad50c8956bc7f1106ccb805dfa8a908bc1965e94" }
 
 [profile.release]
 lto = "fat"
 codegen-units = 1
-panic = "abort"
 strip = true
 opt-level = 3

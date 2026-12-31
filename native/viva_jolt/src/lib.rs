@@ -4,7 +4,7 @@
 //!
 //! v0.2.0 - ContactListener support via jolt-rust's joltc-sys
 
-use rustler::{Atom, Encoder, Env, OwnedEnv, LocalPid, ResourceArc, Term};
+use rustler::{Atom, Encoder, Env, ResourceArc, Term};
 use std::collections::VecDeque;
 use std::ffi::c_void;
 use std::sync::{Mutex, Once};
@@ -150,7 +150,7 @@ unsafe extern "C" fn on_contact_added(
     manifold: *const JPC_ContactManifold,
     _settings: *mut JPC_ContactSettings,
 ) {
-    let state = &mut *(self_ as *mut Mutex<ContactListenerState>);
+    let state = &*(self_ as *const Mutex<ContactListenerState>);
     if let Ok(mut state) = state.lock() {
         let body1_id = JPC_Body_GetID(body1);
         let body2_id = JPC_Body_GetID(body2);
@@ -176,7 +176,7 @@ unsafe extern "C" fn on_contact_persisted(
     manifold: *const JPC_ContactManifold,
     _settings: *mut JPC_ContactSettings,
 ) {
-    let state = &mut *(self_ as *mut Mutex<ContactListenerState>);
+    let state = &*(self_ as *const Mutex<ContactListenerState>);
     if let Ok(mut state) = state.lock() {
         let body1_id = JPC_Body_GetID(body1);
         let body2_id = JPC_Body_GetID(body2);
@@ -199,7 +199,7 @@ unsafe extern "C" fn on_contact_removed(
     self_: *mut c_void,
     sub_shape_pair: *const JPC_SubShapeIDPair,
 ) {
-    let state = &mut *(self_ as *mut Mutex<ContactListenerState>);
+    let state = &*(self_ as *const Mutex<ContactListenerState>);
     if let Ok(mut state) = state.lock() {
         let pair = &*sub_shape_pair;
         if let (Some(idx1), Some(idx2)) = (state.find_body_index(pair.Body1ID), state.find_body_index(pair.Body2ID)) {
@@ -472,6 +472,8 @@ impl PhysicsWorld {
         };
 
         let body_id = JPC_BodyInterface_CreateAndAddBody(self.body_interface, &settings, activation);
+        // *_Create hands over one reference; the body now holds its own.
+        JPC_Shape_Release(shape);
 
         let index = self.bodies.len() as u32;
         self.bodies.push(body_id);
@@ -788,6 +790,9 @@ impl Drop for PhysicsWorld {
 struct WorldResource {
     world: Mutex<PhysicsWorld>,
 }
+
+#[rustler::resource_impl]
+impl rustler::Resource for WorldResource {}
 
 // =============================================================================
 // NIFs - WORLD
@@ -1158,9 +1163,105 @@ fn motion_type_from_atom(atom: Atom) -> JPC_MotionType {
 // NIF INIT
 // =============================================================================
 
-rustler::init!("Elixir.Viva.Jolt.Native", load = load);
+rustler::init!("Elixir.Viva.Jolt.Native");
 
-fn load(env: Env, _info: Term) -> bool {
-    rustler::resource!(WorldResource, env);
-    true
+// =============================================================================
+// TESTS
+// =============================================================================
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const DT: f32 = 1.0 / 60.0;
+
+    fn world_with_floor() -> (PhysicsWorld, u32) {
+        let mut world = PhysicsWorld::new();
+        let floor = world.create_box([0.0, -1.0, 0.0], [50.0, 1.0, 50.0], JPC_MOTION_TYPE_STATIC);
+        (world, floor)
+    }
+
+    fn step(world: &mut PhysicsWorld, n: u32) {
+        for _ in 0..n {
+            world.step(DT);
+        }
+    }
+
+    #[test]
+    fn free_fall_follows_gravity() {
+        let mut world = PhysicsWorld::new();
+        let ball = world.create_sphere([0.0, 100.0, 0.0], 0.5, JPC_MOTION_TYPE_DYNAMIC);
+        step(&mut world, 60);
+
+        // Ideal fall after 1 s: 4.905 m at 9.81 m/s. Leaves room for the integrator and Jolt's default damping.
+        let fallen = 100.0 - world.get_position(ball).unwrap()[1];
+        let speed = -world.get_velocity(ball).unwrap()[1];
+        assert!((4.7..5.1).contains(&fallen), "fell {fallen} m");
+        assert!((9.4..9.9).contains(&speed), "speed {speed} m/s");
+        assert_eq!(world.tick(), 60);
+    }
+
+    #[test]
+    fn sphere_comes_to_rest_on_the_floor() {
+        let (mut world, floor) = world_with_floor();
+        let ball = world.create_sphere([0.0, 3.0, 0.0], 0.5, JPC_MOTION_TYPE_DYNAMIC);
+        step(&mut world, 600);
+
+        let y = world.get_position(ball).unwrap()[1];
+        assert!((y - 0.5).abs() < 0.05, "rest height {y}");
+        assert!(!world.is_active(ball), "still awake");
+        assert!(world.get_position(floor).unwrap()[1] == -1.0);
+    }
+
+    #[test]
+    fn contact_listener_reports_the_impact_once_read() {
+        let (mut world, floor) = world_with_floor();
+        let ball = world.create_sphere([0.0, 1.0, 0.0], 0.5, JPC_MOTION_TYPE_DYNAMIC);
+        assert!(!world.has_contact_events());
+        step(&mut world, 60);
+
+        let events = world.get_contact_events();
+        let added = events
+            .iter()
+            .find(|e| matches!(e.event_type, ContactEventType::Added))
+            .expect("no contact added");
+        let mut pair = [added.body1_index, added.body2_index];
+        pair.sort();
+        assert_eq!(pair, [floor, ball]);
+        assert!(added.normal[1].abs() > 0.99, "normal {:?}", added.normal);
+        assert!(!world.has_contact_events());
+    }
+
+    #[test]
+    fn ray_hits_the_wall_and_misses_the_void() {
+        let mut world = PhysicsWorld::new();
+        let wall = world.create_box([10.0, 5.0, 0.0], [1.0, 5.0, 5.0], JPC_MOTION_TYPE_STATIC);
+        world.optimize();
+
+        let (body, fraction, point) = world.cast_ray([0.0, 5.0, 0.0], [20.0, 0.0, 0.0]).unwrap();
+        assert_eq!(body, wall);
+        assert!((fraction - 0.45).abs() < 1e-3, "fraction {fraction}");
+        assert!((point[0] - 9.0).abs() < 1e-2, "point {point:?}");
+        assert!(world.cast_ray([0.0, 5.0, 0.0], [-20.0, 0.0, 0.0]).is_none());
+    }
+
+    #[test]
+    fn kinematic_body_reaches_its_target() {
+        let mut world = PhysicsWorld::new();
+        let body = world.create_capsule([5.0, 2.0, 0.0], 0.9, 0.4, JPC_MOTION_TYPE_KINEMATIC);
+        assert!(world.move_kinematic(body, [5.0, 2.0, 3.0], [0.0, 0.0, 0.0, 1.0], DT));
+        world.step(DT);
+
+        let [x, y, z] = world.get_position(body).unwrap();
+        assert!((x - 5.0).abs() < 1e-3 && (y - 2.0).abs() < 1e-3 && (z - 3.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn unknown_body_and_invalid_shape_do_not_crash() {
+        let mut world = PhysicsWorld::new();
+        assert!(world.get_position(7).is_none());
+        assert!(!world.set_position(7, [0.0; 3]));
+        assert_eq!(world.create_sphere([0.0; 3], -1.0, JPC_MOTION_TYPE_DYNAMIC), u32::MAX);
+        assert_eq!(world.body_count(), 0);
+    }
 }

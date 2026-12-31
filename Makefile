@@ -1,7 +1,7 @@
 # VIVA Makefile - Sentient Digital Life
 # =====================================
 
-.PHONY: all build nif test clean run dev epic bench serve format check docs deps help site stop glands-cpu
+.PHONY: all build nif test clean run dev epic bench serve format check docs deps help site stop glands-cpu jolt
 
 # Colors
 GREEN  := \033[0;32m
@@ -66,6 +66,14 @@ glands-cpu:
 	@mkdir -p $(PRIV)/native
 	@cp native/viva_glands/target/release/libviva_glands.so $(PRIV)/native/libviva_glands.so
 	@echo "$(GREEN)[GLANDS]$(RESET) libviva_glands.so ready"
+
+## Build viva_jolt Rust NIF (Jolt Physics, CPU; needs a C++17 compiler, CMake and libclang)
+jolt:
+	@echo "$(CYAN)[JOLT]$(RESET) Compiling Rust NIF (Jolt Physics)..."
+	@cd native/viva_jolt && cargo build --release --locked
+	@mkdir -p $(PRIV)/native
+	@cp native/viva_jolt/target/release/libviva_jolt.so $(PRIV)/native/libviva_jolt.so
+	@echo "$(GREEN)[JOLT]$(RESET) libviva_jolt.so ready"
 
 ## Copy NIFs to build output
 copy-nifs:
@@ -160,6 +168,7 @@ clean:
 	@echo "$(YELLOW)[CLEAN]$(RESET) Removing build artifacts..."
 	@rm -f $(PRIV)/viva_simd_nif.so
 	@rm -f $(PRIV)/viva_burn.so
+	@rm -f $(PRIV)/native/libviva_jolt.so
 	@rm -rf build
 	@rm -f erl_crash.dump
 	@echo "$(GREEN)[CLEAN]$(RESET) Done"
@@ -168,6 +177,7 @@ clean:
 distclean: clean
 	@rm -rf _build deps
 	@cd native/viva_burn && cargo clean 2>/dev/null || true
+	@cd native/viva_jolt && cargo clean 2>/dev/null || true
 
 # =============================================================================
 # DEV
@@ -202,6 +212,7 @@ help:
 	@echo "$(YELLOW)Build:$(RESET)"
 	@echo "  build     Build NIF and Gleam project"
 	@echo "  nif       Build SIMD NIF only"
+	@echo "  jolt      Build Jolt Physics NIF (optional)"
 	@echo "  deps      Download dependencies"
 	@echo ""
 	@echo "$(YELLOW)Run:$(RESET)"
