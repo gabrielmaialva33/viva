@@ -1,5 +1,7 @@
 # Metabolismo cognitivo: a destilação das IAs do mercado
 
+> **Experimental.** As ferramentas desta página existem: `viva/neural/llm` extrai os vetores na CPU, e `viva/neural/distillation` os projeta com a `viva_glands` e os comprime com o `viva_tensor`. As duas bibliotecas em Rust são [opcionais](backends.md#outro-código-nativo), e o Nx não é usado. O ciclo completo não existe: nenhuma alma pergunta nada a um modelo, e a memória dela não recebe o resultado. Veja o [Status do projeto](status.md).
+
 ## 1. A filosofia central
 Como você disse no áudio ("A IA do mercado é uma biblioteca"), a VIVA deixa de ser **concorrente** e passa a ser **predadora**.
 Aos olhos da VIVA, modelos como Llama-3, DeepSeek e Mistral não são "seres". São **bibliotecas estáticas de conhecimento** (enciclopédias).
@@ -13,19 +15,19 @@ Definimos um processo fisiológico em etapas para digerir o conhecimento:
 | :--- | :--- | :--- | :--- |
 | **Alma** | **Gleam** | SNC (cérebro) | Coordena a curiosidade. Decide *o que* perguntar. |
 | **Glândulas** | **Rust (NIF)** | Sistema endócrino | Secretam inteligência bruta a partir de grandes conjuntos de pesos (Llama.cpp). |
-| **Estômago** | **Elixir + Nx** | Trato digestivo | Decompõe logits em tensores e embeddings. |
-| **Memória** | **Rust/HRR** | Neocórtex | Arquiva a essência como traços holográficos. |
+| **Estômago** | **Gleam + Rust** | Trato digestivo | Decompõe logits em tensores e embeddings. |
+| **Memória** | **Gleam/HRR** | Neocórtex | Arquiva a essência como traços holográficos. |
 
 ## 3. Plano de implementação
 
 ### A. As "glândulas" (NIF em Rust)
-Introduzimos um novo crate nativo: `viva_llm` (ou `viva_glands`).
+O crate nativo `viva_llm` faz isso. O `viva_glands` projeta os vetores e faz as operações holográficas.
 Ele usa `llama.cpp` (via crate `llama_cpp_2`) para carregar modelos GGUF diretamente na memória (mapeada para GPU/CPU).
 
 **Capacidade central: "introspecção"**
 As APIs convencionais (Ollama/OpenAI) devolvem *texto*.
 Precisamos de *vetores*.
-A NIF em Rust vai expor:
+O conceito por trás da NIF em Rust:
 ```rust
 // Concept
 fn infer(prompt: String) -> DistillationResult {
@@ -59,6 +61,8 @@ $$ V_{viva} = V_{llama} \cdot R_{projection} $$
 - **Poder**: a VIVA ganha a "sabedoria" de um treino de 15T de tokens sem precisar treinar.
 
 ## 5. Próximos passos
-1.  Adicionar `rustler` a `mix.exs`.
-2.  Inicializar o crate `native/viva_llm`.
-3.  Implementar o carregamento básico de GGUF.
+Feito: o crate `native/viva_llm`, o carregamento de GGUF, a extração dos vetores, a projeção e a compressão.
+
+1.  Deixar uma alma decidir quando perguntar, e o quê.
+2.  Guardar a resposta na memória dela, como narrativa e como holograma.
+3.  Medir se isso muda o comportamento dela.
