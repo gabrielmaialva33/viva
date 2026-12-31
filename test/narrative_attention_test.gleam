@@ -58,7 +58,33 @@ pub fn inner_voice_attended_empty_memory_test() {
   // Should have at least the focus thought
   should.be_true(list.length(stream.thoughts) >= 1)
   should.equal(stream.focus, Some(focus))
+  should.equal(stream.thoughts, [
+    narrative.reflect_on(memory, focus, narrative.Factual),
+  ])
+  should.equal(stream.attention_weights, [])
   should.equal(stream.depth, 3)
+}
+
+pub fn inner_voice_attended_unlinked_focus_test() {
+  let from = glyph.new([10, 20, 30])
+  let to = glyph.new([11, 21, 31])
+  let focus = glyph.new([12, 22, 32])
+  let memory = narrative.record_caused(narrative.new(), from, to, 0)
+  let ctx = narrative_attention.default_context()
+
+  let stream =
+    narrative_attention.inner_voice_attended(
+      memory,
+      focus,
+      3,
+      narrative.Factual,
+      ctx,
+    )
+
+  should.equal(stream.thoughts, [
+    narrative.reflect_on(memory, focus, narrative.Factual),
+  ])
+  should.equal(stream.attention_weights, [])
 }
 
 pub fn inner_voice_attended_with_links_test() {
@@ -84,6 +110,12 @@ pub fn inner_voice_attended_with_links_test() {
   // Should follow the chain
   should.be_true(list.length(stream.thoughts) >= 1)
   should.be_true(stream.intensity >. 0.0)
+  should.equal(list.length(stream.thoughts), 3)
+  should.equal(list.length(stream.attention_weights), 2)
+  should.equal(
+    list.last(stream.thoughts),
+    Ok(narrative.reflect_on(memory, g3, narrative.Emotional)),
+  )
 }
 
 // =============================================================================

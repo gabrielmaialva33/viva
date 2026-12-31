@@ -10,7 +10,7 @@
 
 import gleam/float
 import gleam/list
-import gleam/option.{type Option, Some}
+import gleam/option.{type Option, None, Some}
 import viva/memory/narrative.{
   type NarrativeLink, type NarrativeMemory, type NarrativeResult, type Thought,
   type VoiceStyle, FromAssociation, FromCausal,
@@ -143,16 +143,13 @@ fn build_attended_chain(
       // Get candidate links from current glyph
       let candidates = narrative.what_resulted(memory, current, 10)
 
-      case candidates {
-        [] -> {
+      case attend_to_candidates(candidates, current, ctx) {
+        None -> {
           // No more links, generate final thought
           let thought = narrative.reflect_on(memory, current, style)
           #(list.reverse([thought, ..thought_acc]), list.reverse(weight_acc))
         }
-        _ -> {
-          // Use attention to weight candidates
-          let #(next_link, attn_weights) =
-            attend_to_candidates(candidates, current, ctx)
+        Some(#(next_link, attn_weights)) -> {
 
           // Generate thought about transition
           let thought = attended_thought(current, next_link, style, ctx)
@@ -185,34 +182,33 @@ fn attend_to_candidates(
   candidates: List(NarrativeResult),
   current: Glyph,
   ctx: NarrativeContext,
-) -> #(NarrativeLink, Tensor) {
-  // Build query from current context
-  let query = build_query_vector(current, ctx)
+) -> Option(#(NarrativeLink, Tensor)) {
+  case candidates {
+    [] -> None
+    [first, ..] -> {
+      // Build query from current context
+      let query = build_query_vector(current, ctx)
 
-  // Build keys from candidates
-  let keys = list.map(candidates, fn(c) { link_to_vector(c.link) })
+      // Build keys from candidates
+      let keys = list.map(candidates, fn(c) { link_to_vector(c.link) })
 
-  // Compute attention scores
-  let scores = compute_attention_scores(query, keys, ctx.temperature)
+      // Compute attention scores
+      let scores = compute_attention_scores(query, keys, ctx.temperature)
 
-  // Apply softmax to get weights
-  let weights = softmax_list(scores)
-  let weights_tensor = tensor.from_list(weights)
+      // Apply softmax to get weights
+      let weights = softmax_list(scores)
+      let weights_tensor = tensor.from_list(weights)
 
-  // Select candidate with highest attention weight
-  let selected_idx = argmax_list(weights)
-  let selected = case list.drop(candidates, selected_idx) |> list.first() {
-    Ok(c) -> c.link
-    Error(_) -> {
-      // Fallback to first candidate
-      case list.first(candidates) {
+      // Select candidate with highest attention weight
+      let selected_idx = argmax_list(weights)
+      let selected = case list.drop(candidates, selected_idx) |> list.first() {
         Ok(c) -> c.link
-        Error(_) -> panic as "No candidates"
+        Error(_) -> first.link
       }
+
+      Some(#(selected, weights_tensor))
     }
   }
-
-  #(selected, weights_tensor)
 }
 
 /// Build query vector from current glyph and context
