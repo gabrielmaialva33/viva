@@ -7,6 +7,7 @@
 //// - forward_gpu uses nx_backend for GPU-accelerated convolution
 //// - forward uses Pure Gleam (portable, no deps)
 //// - forward_auto selects backend based on input size
+//// - without an Nx provider, nx_backend runs the same operations on the CPU
 
 import gleam/float
 import gleam/int

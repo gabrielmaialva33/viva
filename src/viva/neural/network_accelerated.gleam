@@ -71,7 +71,7 @@ pub fn forward_with_backend(
   input: Tensor,
   backend: Backend,
 ) -> Result(#(Tensor, NetworkCache), TensorError) {
-  case backend {
+  case nx_backend.effective_backend(backend) {
     Pure -> network.forward(net, input)
     Nx | CUDA(_) -> forward_nx(net, input)
   }
@@ -170,7 +170,7 @@ pub fn predict_batch_with_backend(
   inputs: List(Tensor),
   backend: Backend,
 ) -> Result(List(Tensor), TensorError) {
-  case backend {
+  case nx_backend.effective_backend(backend) {
     Pure -> network.predict_batch(net, inputs)
     Nx | CUDA(_) -> Ok(predict_batch_nx(net, inputs))
   }
@@ -219,7 +219,7 @@ pub fn backward_with_backend(
   loss_gradient: Tensor,
   backend: Backend,
 ) -> Result(NetworkGradients, TensorError) {
-  case backend {
+  case nx_backend.effective_backend(backend) {
     Pure -> network.backward(net, cache, loss_gradient)
     Nx | CUDA(_) -> backward_nx(net, cache, loss_gradient)
   }
@@ -304,7 +304,7 @@ pub fn update_sgd_with_backend(
   learning_rate: Float,
   backend: Backend,
 ) -> Result(Network, TensorError) {
-  case backend {
+  case nx_backend.effective_backend(backend) {
     Pure -> network.update_sgd(net, gradients, learning_rate)
     Nx | CUDA(_) -> update_sgd_nx(net, gradients, learning_rate)
   }
