@@ -35,6 +35,7 @@ let drawn = ""; // what the picture shows, to draw it again only when that chang
 let moments = 0; // changes in the graph
 let ringing = ""; // the danger already announced
 let truced = false;
+let struck = false; // the last second raised her stress
 let shown = true;
 const tick = ticker();
 let redraw = true;
@@ -67,6 +68,7 @@ function told({ before, after, by, lines, was, page }) {
   }
   if (page.phase === "answered" && was.phase !== "answered") notebook.save(storage, page);
   stale ||= page !== was;
+  if (by === "world") struck = after.stress > before.stress;
   const danger = dangerOf(after);
   const alarmed = danger && danger !== ringing && (!ringing || danger === "mood");
   ringing = danger;
@@ -154,8 +156,8 @@ function cause() {
   }), last_blow);
 }
 
-/** What the page warns about: "mood", "body" (stress going up), "easing" (going down) or "". */
-const dangerOf = (her) => (game.sinking ? "mood" : !atRisk(her) ? "" : lacking(her).length ? "body" : "easing");
+/** What the page warns about: "mood", "body" (a need raises her stress), "blow" (a storm just did), "easing" (it goes down) or "". */
+const dangerOf = (her) => (game.sinking ? "mood" : !atRisk(her) ? "" : lacking(her).length ? "body" : struck ? "blow" : "easing");
 const warning = () =>
   fill(words.alarm[dangerOf(view)], { stress: percent(view.stress), lack: lack(), pleasure: signed(view.pleasure) });
 
@@ -243,7 +245,8 @@ function writePage() {
   if (answered) put("rule", fill(words.rule, { lived: exact(page.answer.lived), blows: page.answer.blows }));
   // What had the focus is gone: go on from the next step, or from the title.
   if (held && !opened && !held.checkVisibility()) {
-    (["shelter", "hasten"].map($).find((button) => button.checkVisibility()) ?? $("page-title")).focus({ preventScroll: true });
+    // In game mode a page that ends is put away whole, so there it is the first of the controls.
+    ["shelter", "hasten", "page-title", "feed"].map($).find((node) => node.checkVisibility())?.focus({ preventScroll: true });
   }
 }
 
@@ -358,23 +361,24 @@ const phone = matchMedia("(max-width: 719px)");
  */
 function reserve() {
   const panel = $("panel");
+  const copies = [];
+  /** Copies of `node`, one for each state. The function it returns gives the height of the tallest, after all are in place. */
   const measure = (node, states) => {
-    const copy = node.cloneNode(true);
-    copy.hidden = false;
-    copy.style.cssText = "position: absolute; visibility: hidden; --feeling: 0px; --status: 0px; --page: 0px;";
-    if (!node.matches(".card")) copy.style.width = "100%";
-    if (node.matches(".status")) copy.style.display = "block";
-    panel.append(copy);
-    const part = (id) => (copy.id === id ? copy : copy.querySelector(`#${id}`));
-    const tallest = Math.max(...states.map((state) => {
+    const mine = states.map((state) => {
+      const copy = node.cloneNode(true);
+      copy.hidden = false;
+      copy.style.cssText = "position: absolute; visibility: hidden; --feeling: 0px; --status: 0px; --history: 0px; --page: 0px;";
+      if (!node.matches(".card")) copy.style.width = "100%";
+      if (node.matches(".status")) copy.style.display = "block";
       for (const [id, value] of Object.entries(state)) {
-        part(id).hidden = value === false;
-        if (typeof value === "string") part(id).textContent = value;
+        const part = copy.id === id ? copy : copy.querySelector(`#${id}`);
+        part.hidden = value === false;
+        if (typeof value === "string") part.textContent = value;
       }
-      return copy.offsetHeight;
-    }));
-    copy.remove();
-    return tallest;
+      return copy;
+    });
+    copies.push(...mine);
+    return () => Math.max(...mine.map((copy) => copy.offsetHeight));
   };
   const wide = {
     n: 88, m: 88, s: 88, life: 88, age: "88 min", ago: "88 min", stress: "88", time: fill(words.exact, { m: 88, s: 88 }),
@@ -394,6 +398,8 @@ function reserve() {
     ? [{ history: false, alarm: false, life }, ...alarms.map((alarm) => ({ history: false, life: false, alarm }))]
     : [...(playing() ? [""] : past).map((history) => ({ history, life, alarm: false })), ...alarms.map((alarm) => ({ history: false, life, alarm }))]);
 
+  const memories = phone.matches && !playing() ? measure($("history"), past.map((history) => ({ history }))) : () => 0;
+
   const parts = ["guesses", "progress", "trust-part", "shelter", "rescue", "hasten", "again", "later", "why"];
   const page = (sentence, ...shown) => ({
     ...Object.fromEntries(parts.map((id) => [id, shown.includes(id)])), "page-text": says(sentence), "calm-time": wide.time,
@@ -410,11 +416,8 @@ function reserve() {
     ...[words.right, words.wrong, words.unguessed].flatMap((told) =>
       [words.truce, words.freed].map((free) => page(join(told, free), "progress", "again", "why"))),
   ];
-  const why = $("why").open;
-  $("why").open = false;
   const pages = measure($("notebook"), states);
   const question = measure($("notebook"), [asking]);
-  $("why").open = why;
   // On a phone the card of a death also takes the row of the buttons she no longer needs.
   const care = $("feed").parentElement;
   const row = phone.matches ? care.offsetHeight + parseFloat(getComputedStyle(care).marginTop) : 0;
@@ -422,11 +425,19 @@ function reserve() {
     ...["body", "body_late"].map((key) => ({ cause: join(says(text.died[key]), text.died.blow), lapsed: true })),
     ...["despair", "age"].map((key) => ({ cause: says(text.died[key]), lapsed: true })),
   ]);
-  panel.parentElement.style.setProperty("--page", `${Math.max(pages, death - row)}px`);
-  panel.style.setProperty("--feeling", `${feelings}px`);
-  panel.style.setProperty("--status", `${status}px`);
+  // All of them in one layout, which matters on a slow phone.
+  copies.forEach((copy) => copy.querySelector("#why")?.removeAttribute("open"));
+  panel.append(...copies);
+  const heights = {
+    feeling: feelings(), status: status(), history: memories(), row, page: Math.max(pages(), death() - row), question: question(),
+  };
+  copies.forEach((copy) => copy.remove());
+  panel.parentElement.style.setProperty("--page", `${heights.page}px`);
+  panel.style.setProperty("--feeling", `${heights.feeling}px`);
+  panel.style.setProperty("--status", `${heights.status}px`);
+  panel.style.setProperty("--history", `${heights.history}px`);
   panel.style.setProperty("--row", `${row}px`);
-  return question;
+  return heights.question;
 }
 
 let measured = "";
@@ -450,7 +461,7 @@ function fit() {
   else {
     const under = Math.max(question, $("feed").getBoundingClientRect().bottom - $("panel").getBoundingClientRect().top) + 16;
     const free = innerHeight - document.querySelector(".scene").offsetTop - under;
-    scale = Math.max(4, Math.min(12, Math.floor(free / HEIGHT)));
+    scale = Math.max(innerHeight < 800 ? 3 : 4, Math.min(12, Math.floor(free / HEIGHT)));
   }
   canvas.width = Math.ceil(width / scale);
   canvas.height = play ? HORIZON : HEIGHT;
@@ -542,7 +553,8 @@ let leaving = false;
 const enter = $("mode").textContent;
 function mode(play) {
   if (play === playing()) return;
-  if (play) left = { top: scrollY, focus: document.activeElement };
+  // After a reload only the history knows where the page was.
+  if (play) left = { top: window.history.state?.top ?? scrollY, focus: document.activeElement === document.body ? $("mode") : document.activeElement };
   document.documentElement.classList.toggle("play", play);
   $("mode").textContent = play ? words.leave : enter;
   fit();
@@ -557,9 +569,10 @@ function leave() {
   leaving = true;
   window.history.back();
 }
-$("mode").addEventListener("click", () => {
+$("mode").addEventListener("click", (event) => {
+  if (event.detail > 1) return; // the second half of a double click would undo the first
   if (playing()) return leave();
-  window.history.pushState({ play: true }, "");
+  window.history.pushState({ play: true, top: scrollY }, "");
   mode(true);
 });
 addEventListener("popstate", () => mode(Boolean(window.history.state?.play)));
@@ -570,7 +583,7 @@ document.documentElement.classList.add("alive");
 fit();
 if (window.history.state?.play) mode(true); // reloaded in the middle of a game
 addEventListener("resize", fit);
-document.fonts?.ready.then(() => {
+document.fonts?.addEventListener("loadingdone", () => {
   measured = ""; // the letters changed size
   fit();
 });

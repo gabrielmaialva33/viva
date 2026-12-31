@@ -126,7 +126,8 @@
       "alarm": {
         "body": "Stress {stress}% and rising: {lack}. Over 70% she can die.",
         "easing": "Stress {stress}%, going down. Over 70% she can die.",
-        "mood": "Her pleasure fell to {pleasure}. Below −0.70 she dies. Stop the storms or take her away."
+        "mood": "Her pleasure fell to {pleasure}. Below −0.70 she dies. Stop the storms or take her away.",
+        "blow": "Stress {stress}%, after a blow. Over 70% she can die."
       },
       "waiting": "This page opens when a storm hurts her at the brambles. There's food there, so she can stay until she trusts the place.",
       "waiting_calm": "You stopped the storms. This page opens if one comes back and hurts her at the brambles.",
@@ -156,7 +157,7 @@
         "fed": "You gave her an apple. Fed: {satiety}%.",
         "carried": "You took her to {to}.",
         "opened": "Her stress rose, so she's free to leave again.",
-        "stress_blow": "A blow pushed her stress past 10%."
+        "stress_blow": "A blow pushed her stress past 5%."
       },
       "short": "{need} at {level}%",
       "waiting_marked": "You hurt her at the brambles, so the blows there aren't only the storm's any more. This page won't open again in this visit.",
@@ -172,8 +173,7 @@
       "leave": "Leave game mode",
       "played": "Game mode. Escape, or the browser's back button, leaves it.",
       "now": "now {speed}×",
-      "truce": "She can leave again. The storms come back after 60 s of hers.",
-      "stress_blow": "A blow pushed her stress past 5%."
+      "truce": "She can leave again. The storms come back after 60 s of hers."
     }
   },
   "harm": "This isn't looking after her. It's the blow my experiments use, and three in a row can kill her. It doesn't open or fill any page.",
@@ -196,8 +196,8 @@
   "guess0": "Under 10",
   "guess1": "10 to 15",
   "guess2": "Over 15",
-  "later": "Skip",
-  "shelter": "Shelter her here",
+  "later": "Skip for this life",
+  "shelter": "Shelter her",
   "calm_time": "Calm time at the brambles",
   "trust": "Her trust in the brambles",
   "hasten": "Go to 30×",
