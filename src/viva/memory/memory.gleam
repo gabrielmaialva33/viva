@@ -41,6 +41,8 @@ pub type GlyphMemory {
     access_count: Int,
     /// Bank clock when it was created, in simulated seconds
     felt_at: Float,
+    /// Whether it records a blow
+    painful: Bool,
   )
 }
 
@@ -81,7 +83,16 @@ pub type Recollection {
     feeling: Pad,
     /// Amount of evidence behind it (0-1), fading once evoked
     confidence: Float,
+    /// The part that comes from blows, before fading
+    pain: Trace,
+    /// Everything else lived there, before fading
+    other: Trace,
   )
+}
+
+/// A mean feeling and the memory weight behind it.
+pub type Trace {
+  Trace(feeling: Pad, weight: Float)
 }
 
 /// Memories a life can hold; beyond this the weakest one is forgotten.
@@ -159,6 +170,18 @@ pub fn store(
   trajectory: Option(Glyph),
   intensity: Float,
 ) -> KarmaBank {
+  remember(bank, g, context_g, trajectory, intensity, painful: False)
+}
+
+/// Store a memory, saying whether it records a blow.
+pub fn remember(
+  bank: KarmaBank,
+  g: Glyph,
+  context_g: Glyph,
+  trajectory: Option(Glyph),
+  intensity: Float,
+  painful painful: Bool,
+) -> KarmaBank {
   // Calculate karmic weight based on intensity
   let karma_weight = calculate_karma(intensity)
 
@@ -173,6 +196,7 @@ pub fn store(
       created_at: bank.tick,
       access_count: 0,
       felt_at: bank.clock,
+      painful: painful,
     )
 
   KarmaBank(
@@ -213,28 +237,58 @@ fn strength(memory: GlyphMemory, clock: Float) -> Float {
 /// Evoke what the past felt like in a context. `None` when nothing matches.
 /// Only soul memories qualify, because their glyphs encode PAD directly.
 pub fn recollect(bank: KarmaBank, context: Glyph) -> Option(Recollection) {
-  let #(total, feeling) =
-    list.fold(bank.memories, #(0.0, pad.neutral()), fn(acc, m) {
+  let nothing = Trace(pad.neutral(), 0.0)
+  let #(all, pain, other) =
+    list.fold(bank.memories, #(nothing, nothing, nothing), fn(acc, m) {
       let match = viva_glyph.similarity(m.context_glyph, context)
       case match >=. min_context_match {
         False -> acc
         True -> {
+          let #(all, pain, other) = acc
           let weight = match *. strength(m, bank.clock)
-          let total = acc.0 +. weight
-          case total >. 0.0 {
-            // Running weighted mean stays inside the PAD cube.
-            True -> #(
-              total,
-              pad.lerp(acc.1, pad_glyph.decode(m.glyph), weight /. total),
-            )
-            False -> acc
+          let felt = Trace(pad_glyph.decode(m.glyph), weight)
+          case m.painful {
+            True -> #(join(all, felt), join(pain, felt), other)
+            False -> #(join(all, felt), pain, join(other, felt))
           }
         }
       }
     })
-  case total >. 0.0 {
-    True -> Some(Recollection(feeling, total /. { total +. 1.0 }))
+  case all.weight >. 0.0 {
+    True ->
+      Some(Recollection(
+        all.feeling,
+        evidence(all.weight),
+        pain: pain,
+        other: other,
+      ))
     False -> None
+  }
+}
+
+/// Weighted mean of two traces, which stays inside the PAD cube.
+fn join(a: Trace, b: Trace) -> Trace {
+  let total = a.weight +. b.weight
+  case total >. 0.0 {
+    True -> Trace(pad.lerp(a.feeling, b.feeling, b.weight /. total), total)
+    False -> a
+  }
+}
+
+fn evidence(weight: Float) -> Float {
+  weight /. { weight +. 1.0 }
+}
+
+/// Feeling and confidence once the pain is held back by `trust` (0-1). What
+/// was lived there without pain keeps its full weight, so a place that
+/// became good can feel good.
+pub fn hold_back_pain(r: Recollection, trust: Float) -> #(Pad, Float) {
+  let held = Trace(..r.pain, weight: r.pain.weight *. { 1.0 -. trust })
+  let left = join(r.other, held)
+  let before = evidence(r.pain.weight +. r.other.weight)
+  case trust >. 0.0 && before >. 0.0 {
+    True -> #(left.feeling, r.confidence *. evidence(left.weight) /. before)
+    False -> #(r.feeling, r.confidence)
   }
 }
 

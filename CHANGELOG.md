@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `gleam run -- modules`: factorial ablation of memory, body, resonance and cusp. Results in `docs/MODULE_ABLATION.md`.
 - `VivaConfig.body_influence` scales how much of the body a soul feels.
+- Healing. Calm time lived in a place holds back its painful memories, measured against how often that place used to hurt; a new blow brings the fear back at once. `VivaConfig.healing: False` turns it off.
+- `gleam run -- healing`: does she tell places that became safe from dangerous ones? Results in `docs/HEALING.md`.
+
+### Changed
+
+- `gleam run -- modules` is about ten times faster and its output is reproducible byte for byte.
 
 ## [1.0.101] - 2026-12-31
 

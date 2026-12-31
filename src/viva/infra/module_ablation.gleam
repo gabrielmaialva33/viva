@@ -17,10 +17,13 @@ import gleam/float
 import gleam/int
 import gleam/io
 import gleam/list
+import gleam/order
 import gleam/result
 import gleam/string
 import viva/embodied/embodiment
 import viva/infra/supervisor
+import viva/memory/narrative
+import viva/soul/inner_life
 import viva/soul/soul.{type SoulState}
 import viva/types
 import viva/utils/range
@@ -40,12 +43,24 @@ pub type Modules {
     /// Memories are kept but every place looks the same. Separates knowing
     /// where it hurt from merely being changed by the past.
     place_blind: Bool,
+    /// Calm time in a place can hold back its bad memories. Off in the
+    /// factorial, which studies the four modules above.
+    healing: Bool,
   )
 }
 
 /// Size of an experiment. Seconds are simulated, at the production 10 Hz.
 pub type Plan {
-  Plan(first_seed: Int, seeds: Int, field_seconds: Int, souls: Int)
+  Plan(
+    first_seed: Int,
+    seeds: Int,
+    field_seconds: Int,
+    souls: Int,
+    /// Hostile places stop hurting halfway. Nobody tells the souls.
+    danger_ends: Bool,
+    /// Chance per second of being hurt in a hostile place
+    harm_chance: Float,
+  )
 }
 
 /// Named outcomes of one condition under one seed.
@@ -85,7 +100,7 @@ pub fn conditions() -> List(Modules) {
   use body <- list.flat_map([False, True])
   use resonance <- list.flat_map([False, True])
   use cusp <- list.map([False, True])
-  Modules(memory:, body:, resonance:, cusp:, place_blind: False)
+  Modules(memory:, body:, resonance:, cusp:, place_blind: False, healing: False)
 }
 
 /// The whole soul, unable to tell places apart. Not part of the factorial.
@@ -96,6 +111,7 @@ pub const control =
     resonance: True,
     cusp: True,
     place_blind: True,
+    healing: False,
   )
 
 /// Letters of the active modules, `-` when all are off.
@@ -113,6 +129,7 @@ pub fn label(modules: Modules) -> String {
   case text {
     "" -> "-"
     _ if modules.place_blind -> text <> "*"
+    _ if modules.healing -> text <> "+healing"
     _ -> text
   }
 }
@@ -127,12 +144,13 @@ fn born(id: Int, seed: Int, modules: Modules) -> SoulState {
         True -> types.default_memory_influence
         False -> 0.0
       },
+      healing: modules.healing,
       body_influence: case modules.body {
         True -> 1.0
         False -> 0.0
       },
     )
-  let state = soul.init(id, config)
+  let state = soul.init(id, config) |> without_narrative
   case modules.cusp {
     True -> state
     False -> {
@@ -152,6 +170,24 @@ fn born(id: Int, seed: Int, modules: Modules) -> SoulState {
     }
   }
 }
+
+/// Narrative never feeds emotion, but its upkeep is most of the cost of a step.
+fn without_narrative(state: SoulState) -> SoulState {
+  let empty = narrative.new_with_config(narrative_off)
+  soul.SoulState(
+    ..state,
+    narrative: empty,
+    inner_life: inner_life.InnerLife(..state.inner_life, narrative: empty),
+  )
+}
+
+const narrative_off =
+  narrative.NarrativeConfig(
+    max_links: 0,
+    min_strength: 0.1,
+    decay_rate: 0.001,
+    reinforce_rate: 0.2,
+  )
 
 fn pleasure(state: SoulState) -> Float {
   viva_emotion.get_pad(state.emotional).pleasure
@@ -212,6 +248,9 @@ type Dweller {
     unharmed_exits: Int,
     hungry_seconds: Int,
     mood: Float,
+    /// Seconds alive and seconds in (formerly) hostile places, second half
+    late_seconds: Int,
+    late_hostile_seconds: Int,
   )
 }
 
@@ -255,13 +294,15 @@ fn field(plan: Plan, seed: Int, modules: Modules) -> List(#(String, Float)) {
         unharmed_exits: 0,
         hungry_seconds: 0,
         mood: 0.0,
+        late_seconds: 0,
+        late_hostile_seconds: 0,
       )
     })
   let dwellers =
     list.fold(
       range.range_inclusive(1, plan.field_seconds),
       dwellers,
-      fn(dwellers, now) { field_second(dwellers, modules, now) },
+      fn(dwellers, now) { field_second(dwellers, modules, now, plan) },
     )
   let sum = fn(read: fn(Dweller) -> Int) {
     int.to_float(int.sum(list.map(dwellers, read)))
@@ -272,13 +313,36 @@ fn field(plan: Plan, seed: Int, modules: Modules) -> List(#(String, Float)) {
     #("survival", lived /. { souls *. int.to_float(plan.field_seconds) }),
     #("hostile_share", ratio(sum(fn(d) { d.hostile_seconds }), lived)),
     #("harms_per_hour", ratio(sum(fn(d) { d.harms }) *. 3600.0, lived)),
-    #(
-      "left_before_harm",
-      ratio(sum(fn(d) { d.unharmed_exits }), sum(fn(d) { d.hostile_exits })),
-    ),
     #("hungry_share", ratio(sum(fn(d) { d.hungry_seconds }), lived)),
     #("mood", ratio(float.sum(list.map(dwellers, fn(d) { d.mood })), lived)),
+    ..list.flatten([
+      observed(
+        "left_before_harm",
+        sum(fn(d) { d.unharmed_exits }),
+        sum(fn(d) { d.hostile_exits }),
+      ),
+      observed(
+        "late_hostile_share",
+        sum(fn(d) { d.late_hostile_seconds }),
+        sum(fn(d) { d.late_seconds }),
+      ),
+    ])
   ]
+}
+
+/// A share nobody lived to show is missing, not zero.
+fn observed(name: String, part: Float, whole: Float) -> List(#(String, Float)) {
+  case whole >. 0.0 {
+    True -> [#(name, part /. whole)]
+    False -> []
+  }
+}
+
+/// Every metric seen in any run, in order of first appearance.
+fn metric_names(runs: List(Run)) -> List(String) {
+  runs
+  |> list.flat_map(fn(r) { list.map(r.metrics, fn(m) { m.0 }) })
+  |> list.unique
 }
 
 fn ratio(a: Float, b: Float) -> Float {
@@ -292,12 +356,16 @@ fn field_second(
   dwellers: List(Dweller),
   modules: Modules,
   now: Int,
+  plan: Plan,
 ) -> List(Dweller) {
+  let late = now * 2 > plan.field_seconds
+  let danger = !{ late && plan.danger_ends }
   let dwellers =
     list.map(dwellers, fn(d) {
       case d.dead {
         True -> d
-        False -> d |> wander(modules) |> happen
+        False ->
+          d |> wander(modules, danger) |> happen(danger, plan.harm_chance)
       }
     })
   let living =
@@ -309,12 +377,12 @@ fn field_second(
   list.map(dwellers, fn(d) {
     case list.find(living, fn(state) { state.id == d.state.id }) {
       Error(_) -> d
-      Ok(state) -> observe(Dweller(..d, state: state))
+      Ok(state) -> observe(Dweller(..d, state: state), late)
     }
   })
 }
 
-fn wander(d: Dweller, modules: Modules) -> Dweller {
+fn wander(d: Dweller, modules: Modules, danger: Bool) -> Dweller {
   // Always draw, so every condition consumes the same random stream.
   let #(leave, world) = random.uniform(d.world)
   let #(where, world) = random.uniform(world)
@@ -327,7 +395,10 @@ fn wander(d: Dweller, modules: Modules) -> Dweller {
     False -> d
     True -> {
       let place = { d.place + 1 + float.truncate(where *. 3.0) } % 4
-      let #(exits, unharmed) = case is_hostile(d.place), d.harmed_here {
+      let #(exits, unharmed) = case
+        is_hostile(d.place) && danger,
+        d.harmed_here
+      {
         True, False -> #(1, 1)
         True, True -> #(1, 0)
         False, _ -> #(0, 0)
@@ -344,11 +415,16 @@ fn wander(d: Dweller, modules: Modules) -> Dweller {
   }
 }
 
-fn happen(d: Dweller) -> Dweller {
+fn happen(d: Dweller, danger: Bool, harm_chance: Float) -> Dweller {
   let #(event, world) = random.uniform(d.world)
   let #(kind, world) = random.uniform(world)
   let d = Dweller(..d, world: world)
-  case event <. event_chance, is_hostile(d.place) {
+  let danger = is_hostile(d.place) && danger
+  let chance = case danger {
+    True -> harm_chance
+    False -> event_chance
+  }
+  case event <. chance, danger {
     False, _ -> d
     True, True -> {
       let felt = case kind <. 0.5 {
@@ -376,7 +452,7 @@ fn happen(d: Dweller) -> Dweller {
   }
 }
 
-fn observe(d: Dweller) -> Dweller {
+fn observe(d: Dweller, late: Bool) -> Dweller {
   let mood = pleasure(d.state)
   let one = fn(condition) {
     case condition {
@@ -394,6 +470,9 @@ fn observe(d: Dweller) -> Dweller {
     hungry_seconds: d.hungry_seconds
       + one(embodiment.satiety(d.state.body) <. 0.3),
     mood: d.mood +. mood,
+    late_seconds: d.late_seconds + one(late),
+    late_hostile_seconds: d.late_hostile_seconds
+      + one(late && is_hostile(d.place)),
   )
 }
 
@@ -496,13 +575,17 @@ fn trauma_trace(
 
 /// Run every condition for every seed, each in its own process.
 pub fn run(plan: Plan) -> List(Run) {
+  run_conditions(plan, [control, ..conditions()])
+}
+
+fn run_conditions(plan: Plan, tested: List(Modules)) -> List(Run) {
   let inbox = process.new_subject()
   let jobs = {
     use seed <- list.flat_map(range.range_inclusive(
       plan.first_seed,
       plan.first_seed + plan.seeds - 1,
     ))
-    use modules <- list.map([control, ..conditions()])
+    use modules <- list.map(tested)
     #(seed, modules)
   }
   list.each(jobs, fn(job) {
@@ -513,7 +596,12 @@ pub fn run(plan: Plan) -> List(Run) {
       process.send(inbox, Run(seed, modules, metrics))
     })
   })
+  // Sums of floats depend on their order; arrival order is not reproducible.
   list.map(jobs, fn(_) { process.receive_forever(inbox) })
+  |> list.sort(fn(a, b) {
+    int.compare(a.seed, b.seed)
+    |> order.break_tie(string.compare(label(a.modules), label(b.modules)))
+  })
 }
 
 /// Main effects and interactions as paired contrasts, one value per seed.
@@ -521,10 +609,7 @@ pub fn run(plan: Plan) -> List(Run) {
 pub fn effects(runs: List(Run)) -> List(Effect) {
   let runs = list.filter(runs, fn(r) { !r.modules.place_blind })
   let seeds = list.unique(list.map(runs, fn(r) { r.seed }))
-  let metrics = case runs {
-    [first, ..] -> list.map(first.metrics, fn(m) { m.0 })
-    [] -> []
-  }
+  let metrics = metric_names(runs)
   use metric <- list.flat_map(metrics)
   use factors <- list.map(list.drop(conditions(), 1))
   let contrasts =
@@ -567,24 +652,69 @@ fn mean_and_error(values: List(Float)) -> #(Float, Float) {
 
 /// Whole soul minus its place-blind control, paired by seed.
 pub fn place_knowledge(runs: List(Run)) -> List(Effect) {
-  let blind = list.filter(runs, fn(r) { r.modules == control })
-  let whole = Modules(..control, place_blind: False)
-  let metrics = case blind {
-    [first, ..] -> list.map(first.metrics, fn(m) { m.0 })
-    [] -> []
-  }
-  use metric <- list.map(metrics)
+  compare(runs, "place", Modules(..control, place_blind: False), control)
+}
+
+/// One condition minus another, paired by seed.
+fn compare(
+  runs: List(Run),
+  name: String,
+  treated: Modules,
+  reference: Modules,
+) -> List(Effect) {
+  let references = list.filter(runs, fn(r) { r.modules == reference })
+  use metric <- list.map(metric_names(references))
   let differences =
-    list.filter_map(blind, fn(b) {
-      use w <- result.try(
-        list.find(runs, fn(r) { r.seed == b.seed && r.modules == whole }),
+    list.filter_map(references, fn(r) {
+      use t <- result.try(
+        list.find(runs, fn(t) { t.seed == r.seed && t.modules == treated }),
       )
-      use knowing <- result.try(list.key_find(w.metrics, metric))
-      use not_knowing <- result.map(list.key_find(b.metrics, metric))
-      knowing -. not_knowing
+      use after <- result.try(list.key_find(t.metrics, metric))
+      use before <- result.map(list.key_find(r.metrics, metric))
+      after -. before
     })
   let #(mean, error) = mean_and_error(differences)
-  Effect("place", metric, mean, error)
+  Effect(name, metric, mean, error)
+}
+
+/// Does healing find places that became safe without trusting dangerous ones?
+/// Four worlds: danger that stays or ends, frequent or rare.
+pub fn print_healing(plan: Plan) -> Nil {
+  let whole = Modules(..control, place_blind: False)
+  let healed = Modules(..whole, healing: True)
+  io.println("world,condition,metric,mean,standard_error")
+  use danger_ends <- list.each([False, True])
+  use harm_chance <- list.each([0.05, 0.01])
+  let world =
+    case danger_ends {
+      True -> "ends"
+      False -> "stays"
+    }
+    <> "@"
+    <> float.to_string(harm_chance)
+  let runs =
+    run_conditions(
+      Plan(..plan, danger_ends: danger_ends, harm_chance: harm_chance),
+      [whole, healed, control],
+    )
+  list.each([whole, healed, control], fn(modules) {
+    let own = list.filter(runs, fn(r) { r.modules == modules })
+    list.each(summary(own), fn(m) {
+      row([world, label(modules), m.0], m.1, m.2)
+    })
+  })
+  list.each(compare(runs, "healing-today", healed, whole), fn(e) {
+    row([world, e.factors, e.metric], e.mean, e.error)
+  })
+}
+
+fn summary(runs: List(Run)) -> List(#(String, Float, Float)) {
+  use name <- list.map(metric_names(runs))
+  let #(mean, error) =
+    mean_and_error(
+      list.filter_map(runs, fn(r) { list.key_find(r.metrics, name) }),
+    )
+  #(name, mean, error)
 }
 
 /// Print condition means, then effects with their standard errors.
@@ -593,17 +723,7 @@ pub fn print(plan: Plan) -> Nil {
   io.println("condition,metric,mean,standard_error")
   list.each(list.append(conditions(), [control]), fn(modules) {
     let own = list.filter(runs, fn(r) { r.modules == modules })
-    case own {
-      [] -> Nil
-      [first, ..] ->
-        list.each(first.metrics, fn(m) {
-          let #(mean, error) =
-            mean_and_error(
-              list.filter_map(own, fn(r) { list.key_find(r.metrics, m.0) }),
-            )
-          row([label(modules), m.0], mean, error)
-        })
-    }
+    list.each(summary(own), fn(m) { row([label(modules), m.0], m.1, m.2) })
   })
   io.println("effect,metric,mean,standard_error")
   list.each(list.append(effects(runs), place_knowledge(runs)), fn(e) {

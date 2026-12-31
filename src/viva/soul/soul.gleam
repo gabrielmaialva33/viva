@@ -12,6 +12,7 @@ import viva/embodied/embodiment.{type Body, type BodyStimulus}
 import viva/memory/imprint.{type ImprintState}
 import viva/memory/memory.{type GlyphMemory, type KarmaBank, type Recollection}
 import viva/memory/narrative.{type NarrativeMemory}
+import viva/memory/safety.{type Safety}
 import viva/soul/cognition
 import viva/soul/inner_life.{type InnerLife}
 import viva/soul/pad_glyph
@@ -63,6 +64,10 @@ pub type SoulState {
     memory_influence: Float,
     /// How much of the body offset reaches the setpoint
     body_influence: Float,
+    /// Learned safety of each place
+    safety: Safety,
+    /// Whether learned safety holds back bad memories
+    healing: Bool,
     /// Self-model (reflexivity)
     self_model: SelfModel,
     /// Narrative memory (causal links)
@@ -459,6 +464,8 @@ pub fn init(id: VivaId, config: VivaConfig) -> SoulState {
     recollection: None,
     memory_influence: config.memory_influence,
     body_influence: config.body_influence,
+    safety: safety.new(glyph.neutral()),
+    healing: config.healing,
     self_model: self_model,
     narrative: narrative.new(),
     imprint: imprint_state,
@@ -487,12 +494,29 @@ pub type Input {
 /// repeated memories cannot push the target beyond what was really felt.
 fn remember_into(target: Pad, state: SoulState) -> Pad {
   case state.recollection {
-    Some(r) if state.memory_influence >. 0.0 ->
-      pad.lerp(
-        target,
-        r.feeling,
-        float.min(state.memory_influence, 1.0) *. r.confidence,
-      )
+    Some(r) if state.memory_influence >. 0.0 -> {
+      let pull = fn(evoked: #(Pad, Float)) {
+        pad.lerp(
+          target,
+          evoked.0,
+          float.min(state.memory_influence, 1.0) *. evoked.1,
+        )
+      }
+      let feared = pull(#(r.feeling, r.confidence))
+      case state.healing {
+        False -> feared
+        True -> {
+          let healed =
+            pull(memory.hold_back_pain(r, safety.trust(state.safety)))
+          // A blow taken in a good mood can be a pleasant memory: healing
+          // must never leave her worse than remembering would.
+          case healed.pleasure >. feared.pleasure {
+            True -> healed
+            False -> feared
+          }
+        }
+      }
+    }
     _ -> target
   }
 }
@@ -537,6 +561,8 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
       // Update glyph
       let new_glyph = pad_glyph.encode(viva_emotion.get_pad(emotional))
 
+      let hurts = is_painful(state, stimulus)
+
       // Evoke the past before storing, so nothing recalls itself.
       let recollection = case intensity >. 0.3 {
         True -> memory.recollect(state.karma_bank, state.context_glyph)
@@ -547,12 +573,13 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
       let karma_bank = case intensity >. 0.3 {
         True -> {
           let trajectory = compute_trajectory(state.current_glyph, new_glyph)
-          memory.store(
+          memory.remember(
             state.karma_bank,
             new_glyph,
             state.context_glyph,
             trajectory,
             intensity,
+            painful: hurts,
           )
         }
         False -> state.karma_bank
@@ -580,6 +607,11 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
         current_glyph: new_glyph,
         karma_bank: karma_bank,
         recollection: recollection,
+        // Too weak to be remembered still means the place is not calm.
+        safety: case intensity >. 0.0 && hurts {
+          True -> safety.hurt(state.safety)
+          False -> state.safety
+        },
         narrative: new_narrative,
       )
     }
@@ -661,6 +693,7 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
           tick_count: state.tick_count + 1,
           age: state.age +. dt,
           recollection: memory.fade(state.recollection, dt),
+          safety: safety.stay(state.safety, dt),
           noise_seed: noise_seed,
         )
       new_state
@@ -689,8 +722,16 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
         ..state,
         context_glyph: context,
         recollection: memory.recollect(state.karma_bank, context),
+        safety: safety.enter(state.safety, context),
       )
   }
+}
+
+/// Pain is what the stimulus means to this soul, not how it felt after
+/// clamping: a blow still counts when pleasure is already at the floor.
+fn is_painful(state: SoulState, felt: Stimulus) -> Bool {
+  stimulus.to_pad_delta_with(felt, state.emotional.stimulus_weights).pleasure
+  <. 0.0
 }
 
 /// Feel another soul's emotion, shared by actors and sequential harnesses.

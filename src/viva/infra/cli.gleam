@@ -51,6 +51,7 @@ pub fn main() {
   |> glint.add(at: ["compare"], do: compare_command())
   |> glint.add(at: ["ablation"], do: ablation_command())
   |> glint.add(at: ["modules"], do: modules_command())
+  |> glint.add(at: ["healing"], do: healing_command())
   |> glint.run(normalize_ablation_args(argv.load().arguments))
 }
 
@@ -111,16 +112,51 @@ fn modules_command() -> glint.Command(Nil) {
   )
   use souls <- glint.flag(glint.int_flag("souls") |> glint.flag_default(8))
   use first <- glint.flag(glint.int_flag("first-seed") |> glint.flag_default(1))
+  use ends <- glint.flag(
+    glint.bool_flag("danger-ends")
+    |> glint.flag_default(False)
+    |> glint.flag_help("Hostile places become safe halfway"),
+  )
   use _, _, flags <- glint.command()
   case seeds(flags), seconds(flags), souls(flags), first(flags) {
-    Ok(seeds), Ok(seconds), Ok(souls), Ok(first) ->
+    Ok(seeds), Ok(seconds), Ok(souls), Ok(first)
+      if seeds > 0 && seconds > 0 && souls > 0
+    ->
       module_ablation.print(module_ablation.Plan(
         first_seed: first,
         seeds: seeds,
         field_seconds: seconds,
         souls: souls,
+        danger_ends: ends(flags) == Ok(True),
+        harm_chance: 0.05,
       ))
-    _, _, _, _ -> io.println("Invalid flags: expected integers")
+    _, _, _, _ -> io.println("Invalid flags: expected positive integers")
+  }
+}
+
+/// Healing experiment: safe places versus dangerous ones
+fn healing_command() -> glint.Command(Nil) {
+  use <- glint.command_help(
+    "Does healing tell safe places from dangerous ones? (CSV)",
+  )
+  use <- glint.unnamed_args(glint.EqArgs(0))
+  use seeds <- glint.flag(glint.int_flag("seeds") |> glint.flag_default(4))
+  use seconds <- glint.flag(
+    glint.int_flag("seconds") |> glint.flag_default(3600),
+  )
+  use first <- glint.flag(glint.int_flag("first-seed") |> glint.flag_default(1))
+  use _, _, flags <- glint.command()
+  case seeds(flags), seconds(flags), first(flags) {
+    Ok(seeds), Ok(seconds), Ok(first) if seeds > 0 && seconds > 0 ->
+      module_ablation.print_healing(module_ablation.Plan(
+        first_seed: first,
+        seeds: seeds,
+        field_seconds: seconds,
+        souls: 8,
+        danger_ends: False,
+        harm_chance: 0.05,
+      ))
+    _, _, _ -> io.println("Invalid flags: expected positive integers")
   }
 }
 
