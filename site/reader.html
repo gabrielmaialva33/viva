@@ -453,7 +453,7 @@
     renderer.heading = function(text, level, raw) {
       const slug = raw.toLowerCase()
         .replace(/<[^>]*>/g, '')
-        .replace(/[^\w\s-]/g, '')
+        .replace(/[^\p{L}\p{N}_\s-]/gu, '')
         .replace(/\s+/g, '-')
         .trim();
 
@@ -571,6 +571,13 @@
           // Folders and source code are not on the site
           link.href = REPO + path + url.hash;
         }
+      });
+
+      // Images too: the page itself is at the root of the site
+      div.querySelectorAll('img').forEach(img => {
+        const src = img.getAttribute('src');
+        if (!src || /^([a-z][a-z0-9+.-]*:|\/)/i.test(src)) return;
+        img.setAttribute('src', new URL(src, `https://repo.invalid/${basePath}`).pathname.slice(1));
       });
 
       return div.innerHTML;
