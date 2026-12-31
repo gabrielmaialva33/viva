@@ -340,8 +340,5 @@ pub fn describe_outcome(outcome: LiberationOutcome) -> String {
 fn float_to_string(f: Float) -> String {
   let rounded =
     float.round(f *. 100.0) |> int.to_float() |> fn(x) { x /. 100.0 }
-  erlang_float_to_list(rounded)
+  float.to_string(rounded)
 }
-
-@external(erlang, "erlang", "float_to_list")
-fn erlang_float_to_list(f: Float) -> String
