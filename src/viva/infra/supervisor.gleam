@@ -338,7 +338,11 @@ fn do_process_death(state: SupervisorState, id: VivaId) -> SupervisorState {
       let #(outcome, _phases) = bardo.run_bardo_cycle(final_glyph, karma_bank)
 
       // Register event
-      let liberated = bardo.is_liberation(outcome)
+      // Partial liberation is still a vow to return, not a terminal exit.
+      let liberated = case outcome {
+        bardo.FullLiberation(..) -> True
+        bardo.BodhisattvaPath(..) | bardo.ContinuedSamsara(..) -> False
+      }
       let event =
         types.Died(
           id: id,

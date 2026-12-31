@@ -80,3 +80,16 @@ pub fn full_liberation_stops_actor_test() {
   assert dict.size(state.souls) == 0
   let assert Ok(process.ProcessDown(reason: process.Normal, ..)) = stopped
 }
+
+/// Partial liberation returns to the same identity to fulfill the vow.
+pub fn bodhisattva_returns_test() {
+  let #(sup, member) = at_clear_light(1.0)
+  supervisor.kill_viva(sup, 1)
+  let state = supervisor.get_state(sup)
+  assert dict.get(state.souls, 1) == Ok(member)
+  let snapshot = soul.get_snapshot(member)
+  process.send(sup, supervisor.Stop)
+  assert snapshot.alive && snapshot.life_number == 2
+  let assert [types.Reborn(1, 2), types.BardoComplete(1, False), ..] =
+    state.events
+}
