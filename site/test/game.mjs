@@ -140,6 +140,8 @@ function lockstep(seed, plan, seconds, { band = null, answer = false, cheat = ()
 const SECONDS = 1200;
 const SEEDS = 24;
 const FAIR_LIVES = 200;
+/** Lives that end with two needs under 30% at the same time, which halves the time stress takes. */
+const JOINT = [9377, 9484];
 
 const jobs = {
   /** A busy visitor who guesses, skips or uses the page's buttons, and hurts her now and then. */
@@ -181,7 +183,7 @@ if (!isMainThread) {
   };
   const seeds = (count, from) => Array.from({ length: count }, (_, i) => from + i);
   const job = (name, list) => list.map((seed) => [name, seed]);
-  const heavy = pool([...job("busy", seeds(SEEDS, 1)), ...job("watched", seeds(SEEDS, 101)), ...job("fair", seeds(FAIR_LIVES, 9001))]);
+  const heavy = pool([...job("busy", seeds(SEEDS, 1)), ...job("watched", seeds(SEEDS, 101)), ...job("fair", [...seeds(FAIR_LIVES, 9001), ...JOINT])]);
   const ok = (what) => console.log(`ok  ${what}`);
 
   // The comparison has to notice a game that cheats, even where the page shows nothing.
@@ -542,6 +544,7 @@ if (!isMainThread) {
   const body = deaths.filter((life) => life.cause === "body");
   const [warned, joint, despair] = [body, body.filter((life) => life.joint > 1), deaths.filter((life) => life.cause === "despair")].map(wait);
   assert(warned.length > 50 && warned[0] >= 10, `a body death comes ${warned[0]} s after the warning`);
+  assert.equal(joint.length, JOINT.length, "the lives with two needs at once still end like that");
   assert(!despair.length || despair[0] >= 10, `a death of despair comes ${despair[0]} s after the warning`);
-  ok(`at 30×, ${warned.length} body deaths come ${warned[0].toFixed(1)} s or more after the warning (two needs at once: ${joint[0]?.toFixed(1) ?? "none"}, ${joint.length} lives), ${despair.length} of despair ${despair[0]?.toFixed(1) ?? "none"} s`);
+  ok(`at 30×, ${warned.length} body deaths come ${warned[0].toFixed(1)} s or more after the warning (two needs at once: ${joint[0].toFixed(1)}), ${despair.length} of despair ${despair[0]?.toFixed(1) ?? "none"} s`);
 }
