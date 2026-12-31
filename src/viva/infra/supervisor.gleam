@@ -20,6 +20,7 @@ import gleam/result
 import viva/infra/soul_batch as batch
 import viva/infra/telemetry/server.{type Broadcaster}
 import viva/infra/telemetry/soul_world
+import viva/infra/tick_plan
 import viva/lifecycle/bardo
 import viva/lifecycle/creator.{type Creator}
 import viva/memory/world.{type World}
@@ -31,26 +32,14 @@ import viva_glyph/glyph
 import viva_telemetry/log
 
 // =============================================================================
-// NATURAL DEATH CRITERIA
+// LIMITS (those of one tick are in tick_plan)
 // =============================================================================
 
-/// Pleasure threshold below which soul falls into despair
-/// PAD range is -1.0 to 1.0
-const despair_threshold: Float = -0.7
-
-const checkpoint_interval = 16
-
 const event_limit = 256
-
-const max_misses = 3
 
 const max_recoveries = 3
 
 const recovery_window_ms = 10_000
-
-const tick_budget_ms = 750
-
-const snapshot_budget_ms = 200
 
 // =============================================================================
 // TYPES
@@ -511,9 +500,9 @@ fn handle_input(
         Error(reason) -> actor.stop_abnormal(reason)
       }
     Command(KillViva(id)) ->
-      next(deaths(c, [id], True, batch.now() + snapshot_budget_ms))
+      next(deaths(c, [id], True, tick_plan.snapshot_deadline(batch.now())))
     Command(ProcessDeath(id)) ->
-      next(deaths(c, [id], False, batch.now() + snapshot_budget_ms))
+      next(deaths(c, [id], False, tick_plan.snapshot_deadline(batch.now())))
     Command(GlobalTick(dt)) -> next(do_global_tick(c, dt))
     Command(ApplyInteroception) -> {
       let _ = do_apply_interoception(state)
@@ -798,14 +787,16 @@ fn tick_registry(
 fn do_global_tick(c: Coordinator, dt: Float) {
   let state = c.registry.state
   let started = batch.now()
-  let deadline = started + tick_budget_ms
+  let deadline = tick_plan.tick_deadline(started)
   let order = dict.to_list(state.souls)
   dict.each(state.souls, fn(_, member) { soul.tick(member, dt) })
   // Reserve part of the same deadline for the post-resonance barrier.
   let snapshots =
-    batch.request(state.souls, started + snapshot_budget_ms, fn(member, reply) {
-      process.send(member, soul.GetSnapshot(reply))
-    })
+    batch.request(
+      state.souls,
+      tick_plan.snapshot_deadline(started),
+      fn(member, reply) { process.send(member, soul.GetSnapshot(reply)) },
+    )
   let ordered = list.filter_map(order, fn(pair) { dict.get(snapshots, pair.0) })
   let #(pool, events) = propagate_snapshots(ordered, state.tick)
   list.each(events, fn(event) {
@@ -814,60 +805,26 @@ fn do_global_tick(c: Coordinator, dt: Float) {
       Error(_) -> Nil
     }
   })
-  let tick = state.tick + 1
-  let checkpoint = tick % checkpoint_interval == 0
+  let checkpoint = tick_plan.checkpoint_due(state.tick + 1)
   let responsive = dict.take(state.souls, dict.keys(snapshots))
   let observed =
     batch.request(responsive, deadline, fn(member, reply) {
       process.send(member, soul.Observe(checkpoint, reply))
     })
-  let changes =
-    dict.fold(observed, dict.new(), fn(acc, id, observation) {
-      case observation.checkpoint {
-        Some(saved) -> dict.insert(acc, id, saved)
-        None -> acc
-      }
-    })
-  let dying =
-    list.filter_map(order, fn(pair) {
-      case dict.get(observed, pair.0) {
-        Ok(o)
-          if o.expired
-          || o.snapshot.pad.pleasure <. despair_threshold
-          || o.suffering
-        -> Ok(pair.0)
-        _ -> Error(Nil)
-      }
-    })
-  let misses =
-    dict.fold(state.souls, dict.new(), fn(acc, id, _) {
-      case dict.has_key(observed, id) {
-        True -> acc
-        False ->
-          dict.insert(
-            acc,
-            id,
-            result.unwrap(dict.get(c.registry.misses, id), 0) + 1,
-          )
-      }
-    })
-  process.call(c.vault, 5000, Tick(pool, misses, changes, _))
-  let c = Coordinator(..c, registry: tick_registry(c.registry, pool, misses))
-  use c <- result.try(deaths(c, dying, True, deadline))
+  let plan = tick_plan.decide(order, observed, c.registry.misses)
+  process.call(c.vault, 5000, Tick(pool, plan.misses, plan.checkpoints, _))
+  let registry = tick_registry(c.registry, pool, plan.misses)
+  let c = Coordinator(..c, registry: registry)
+  use c <- result.try(deaths(c, plan.dying, True, deadline))
   // Replace before processing queued ticks. The old pid's eventual DOWN
   // cannot match the replacement, even when the entire batch timed out.
   use c <- result.try(
-    list.try_fold(order, c, fn(current, pair) {
-      case dict.get(misses, pair.0) {
-        Ok(count) if count >= max_misses -> {
-          terminate(pair.1)
-          recover(current, pair.0)
-        }
-        _ -> Ok(current)
-      }
+    list.try_fold(plan.silent, c, fn(current, pair) {
+      terminate(pair.1)
+      recover(current, pair.0)
     }),
   )
-  Ok(broadcast_telemetry(c, observed, dying, dt, deadline))
+  Ok(broadcast_telemetry(c, observed, plan.dying, dt, deadline))
 }
 
 fn broadcast_telemetry(
