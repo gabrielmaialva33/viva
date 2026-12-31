@@ -49,6 +49,28 @@ pub fn bounded_indexes_test() {
   assert narrative.record_caused(disabled, a, b, 1) == disabled
 }
 
+/// A short glyph and its zero-padded form share a bucket but not a link.
+pub fn distinct_glyphs_with_equal_hash_test() {
+  let short = glyph.new([11])
+  let padded = glyph.new([11, 0, 0, 0])
+  let other = glyph.new([17])
+  let mem =
+    narrative.new()
+    |> narrative.record_caused(short, other, 1)
+    |> narrative.record_caused(padded, other, 2)
+    |> narrative.record_caused(short, other, 3)
+    |> narrative.record_caused(other, short, 4)
+    |> narrative.record_caused(other, padded, 5)
+    |> narrative.record_caused(other, padded, 6)
+  assert mem.link_count == 4
+  let assert [a] = narrative.what_resulted(mem, short, 10)
+  let assert [b] = narrative.what_resulted(mem, padded, 10)
+  let assert [c] = narrative.what_caused(mem, short, 10)
+  let assert [d] = narrative.what_caused(mem, padded, 10)
+  assert a.link.occurrences == 2 && b.link.occurrences == 1
+  assert c.link.occurrences == 1 && d.link.occurrences == 2
+}
+
 pub fn new_creates_empty_memory_test() {
   let mem = narrative.new()
 

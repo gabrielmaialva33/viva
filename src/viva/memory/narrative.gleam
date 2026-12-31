@@ -276,7 +276,9 @@ fn find_link(
     Ok(links) -> {
       links
       |> list.find(fn(link) {
-        glyph.equals(link.effect, effect) && link.relation == relation
+        glyph.equals(link.cause, cause)
+        && glyph.equals(link.effect, effect)
+        && link.relation == relation
       })
       |> option.from_result
     }
@@ -333,7 +335,8 @@ fn update_link(
     Ok(links) -> {
       list.map(links, fn(link) {
         case
-          glyph.equals(link.effect, updated.effect)
+          glyph.equals(link.cause, updated.cause)
+          && glyph.equals(link.effect, updated.effect)
           && link.relation == updated.relation
         {
           True -> updated
@@ -350,6 +353,7 @@ fn update_link(
       list.map(links, fn(link) {
         case
           glyph.equals(link.cause, updated.cause)
+          && glyph.equals(link.effect, updated.effect)
           && link.relation == updated.relation
         {
           True -> updated
@@ -438,7 +442,8 @@ pub fn what_caused(
     Ok(links) -> {
       links
       |> list.filter(fn(link) {
-        link.relation == Caused || link.relation == Preceded
+        glyph.equals(link.effect, effect)
+        && { link.relation == Caused || link.relation == Preceded }
       })
       |> list.map(fn(link) {
         NarrativeResult(link: link, relevance: link.strength)
@@ -462,7 +467,8 @@ pub fn what_resulted(
     Ok(links) -> {
       links
       |> list.filter(fn(link) {
-        link.relation == Caused || link.relation == Preceded
+        glyph.equals(link.cause, cause)
+        && { link.relation == Caused || link.relation == Preceded }
       })
       |> list.map(fn(link) {
         NarrativeResult(link: link, relevance: link.strength)
@@ -485,7 +491,9 @@ pub fn what_associated(
   case dict.get(memory.links_by_cause, hash) {
     Ok(links) -> {
       links
-      |> list.filter(fn(link) { link.relation == Associated })
+      |> list.filter(fn(link) {
+        glyph.equals(link.cause, g) && link.relation == Associated
+      })
       |> list.map(fn(link) {
         NarrativeResult(link: link, relevance: link.strength)
       })
@@ -917,7 +925,7 @@ fn average_or_default(values: List(Float), default: Float) -> Float {
 // HELPERS
 // =============================================================================
 
-/// Hash for glyph using positional encoding (avoids collisions)
+/// Bucket key only: glyphs of different lengths may collide.
 /// [t1, t2, t3, t4] -> t1 + t2*256 + t3*65536 + t4*16777216
 fn glyph_hash(g: Glyph) -> Int {
   case g.tokens {
