@@ -34,6 +34,8 @@ under `native/` provide GPU/SIMD acceleration.
   `Cargo.toml` features before building; `viva_burn` has a `cpu` feature.
 - The C SIMD NIF (`native/c/viva_simd_nif.c`) needs `gcc` with AVX2/FMA and the
   Erlang headers (`make nif`).
+- `native/viva_jolt` is CPU-only and optional (`make jolt copy-nifs`). It needs a C++17 compiler, `make`, CMake
+  and libclang, plus network on the first build. See `native/viva_jolt/README.md`.
 
 ## Commands
 
@@ -55,10 +57,13 @@ gleam run -- modules | healing | lives      # experiments (src/viva/experiments/
 # Manual programs in test/ (gleam test does not run them)
 gleam run -m test_distill_ollama            # distillation math on random vectors; needs no model
 gleam run -m test_llm_real                  # needs priv/viva_llm.so and models/Qwen3-32B-Q4_K_M.gguf
+
+# Jolt physics demo (needs make jolt copy-nifs)
+gleam run -m viva/lifecycle/jolt_test
 ```
 
 `Makefile` targets (read it before using — several assume a GPU host):
-`build` (= `nif` + `burn` + `gleam build` + `copy-nifs`), `nif`, `burn`,
+`build` (= `nif` + `burn` + `gleam build` + `copy-nifs`), `nif`, `burn`, `jolt`,
 `copy-nifs`, `deps`, `run`, `run-n TICKS=100`, `epic`, `serve` (telemetry on
 :8080), `stop`, `test`, `bench`, `check`, `format`, `lint`, `docs`, `clean`,
 `distclean`, `dev` (needs `watchexec`), `status`. `make build`/`make test`
@@ -73,6 +78,8 @@ compile the CUDA NIF first — on a non-CUDA machine use plain `gleam build` /
   `CUDARC_CUDA_VERSION=13040` when the toolkit is 13.5; do the same when calling cargo directly.
 - **`llvm-sys` is locked to 231.0.1** in `native/viva_burn/Cargo.lock`: 231.0.6 breaks `pliron-llvm`
   (tracel-ai/cubecl#2522). Do not run a plain `cargo update` there.
+- **`joltc-sys` is pinned to a git commit** in `native/viva_jolt/Cargo.toml`: the crates.io release lacks the
+  ContactListener API. Newer upstream commits change the Jolt version; rerun the crate tests before moving the pin.
 - **Never set `panic = "abort"`** in a NIF crate: a Rust panic would kill the whole VM.
 - **Closed dependency ranges** (`< X.0.0`) in `gleam.toml` are deliberate —
   don't loosen them without a reason and a test run.
@@ -170,8 +177,8 @@ site/                 public site (GitHub Pages); build.sh assembles it, legacy-
 - Version `1.0.101` (VIVA `X.Y.NNN` scheme). Deps: `viva_tensor` 2.2.x,
   `viva_math` 1.2.x, `viva_telemetry` 1.0.x, `viva_emotion` 1.1.x,
   `viva_aion` 1.0.x, `viva_glyph` 1.0.x, `mist` 6.x, `glint` 1.x.
-- Tests: 684 (2026-12-31, Gleam 1.20.0 / OTP 28). `test/nif_guard.gleam` skips the ones that need
-  `viva_burn.so`/`viva_llm.so`. Soul-pool throughput reported by the maintainer: 3.14M soul-ticks/sec.
+- Tests: 689 (2026-12-31, Gleam 1.20.0 / OTP 28). `test/nif_guard.gleam` skips the ones that need
+  `viva_burn.so`/`viva_llm.so`/`libviva_jolt.so`. Soul-pool throughput reported by the maintainer: 3.14M soul-ticks/sec.
 - Cleanup in progress: `arduino/`, legacy UI simulator, `scripts/`, `src/site/`
   deleted; game-specific modules in `src/viva/embodied/` removed.
 - Experiments: `VivaConfig.noise_sigma`/`seed` make the O-U noise
@@ -193,5 +200,3 @@ site/                 public site (GitHub Pages); build.sh assembles it, legacy-
 - Rebirth: `soul.heir` builds the next life's config (nature, `legacy` strongest memories, learned places); a new
   per-soul switch must be copied there. Only `memory.own` memories reach the Creator. `gleam run -- lives` measures
   it; see `experiments/rebirth/report.md`.
-- `native/viva_jolt` does not build: its `joltc-sys` path dependency is missing and the published crate
-  lacks the ContactListener API.

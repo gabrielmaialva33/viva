@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `gleam run -- healing`: does she tell places that became safe from dangerous ones? Results in `experiments/healing/report.md`.
 - Rebirth keeps the past. The 32 strongest memories, at their real age, and the learned safety of each place pass to the next life. `VivaConfig.legacy: 0` starts every life empty, as before.
 - `gleam run -- lives`: does a remembered life help the next one? Results in `experiments/rebirth/report.md`.
+- `make jolt` builds the Jolt Physics NIF, with physics tests in the crate and in the Gleam suite and a CI job for both.
 
 ### Changed
 
@@ -26,6 +27,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `test_distill_ollama` and `test_llm_real` moved from `src/` to `test/`, so they no longer ship with the package. `gleam run -m <name>` still runs them.
 - All native code lives in `native/`: the C SIMD NIF moved from `c_src/` to `native/c/`. `make` targets, NIF names and the files in `priv/` are the same.
 - The public site lives in `site/`. Every address published before still works, through `site/legacy-paths.json`.
+
+### Fixed
+
+- `native/viva_jolt` builds from a clean clone. Its `joltc-sys` dependency pointed to a folder that was never in the repository; it is now pinned to the upstream commit the code was written for.
+- `viva_jolt` no longer aborts the VM on a Rust panic, and creating a body no longer leaks its shape.
 
 ## [1.0.101] - 2026-12-31
 
