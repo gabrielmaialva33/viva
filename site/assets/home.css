@@ -50,6 +50,9 @@ html:not(.alive) :is(.panel, #world, #mode) { display: none; }
 .card .button.strong { font-size: 1rem; padding: 10px 18px; }
 /* The way to help her stays where it is when a storm brings the question back. */
 .deciding .lead { min-height: var(--lead); }
+#notebook { display: flex; flex-direction: column; }
+#notebook:not(.deciding) .steps { order: 1; }
+#why { order: 2; }
 .choices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; }
 .card details { margin-top: 4px; }
 .quiet { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 10px 6px; min-height: 44px; cursor: pointer; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
@@ -180,14 +183,17 @@ footer p { grid-column: 1 / -1; margin: 32px 0 0; }
 /* Game mode: the same page and the same life, with only the picture, how she is and the controls. The notebook opens over
    the sky when there is something to decide. What is put away keeps its width, so the field below isn't measured again. */
 html.play { overflow-anchor: none; scroll-behavior: auto; }
-.play .place { min-height: 100dvh; display: flex; flex-direction: column; background: var(--soil); }
-.play .place { position: relative; --over: 72px; --room: calc(var(--scene) - var(--over) - 22 * var(--art)); }
-.play .scene { flex: 1; min-height: calc(var(--page) + var(--over) + 22 * var(--art, 3px)); display: flex; align-items: end; background: var(--sky); }
+.play .place { display: flex; flex-direction: column; background: var(--soil); }
+.play .place { position: relative; height: 100dvh; min-height: 600px; --over: 72px; --room: calc(var(--scene) - var(--over) - 22 * var(--art)); }
+.play .scene { flex: 1; min-height: 0; display: flex; align-items: end; background: var(--sky); }
 .play :is(.skip, .top, .intro h1, .intro p, main, footer) { visibility: hidden; position: absolute; left: 0; right: 0; height: 0; min-height: 0; padding-block: 0; margin-block: 0; overflow: clip; }
 .play .panel :is(.graph-label, .diary, #experiment, .mood, #history, .body small) { display: none; }
 .play .panel { position: static; padding-block: 10px 16px; grid-template: "feeling do time" auto "status go body" 1fr / minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr); }
 .play .card { grid-area: auto; position: absolute; top: var(--over); left: var(--edge); width: calc(100% - 2 * var(--edge) - 8px); max-width: 36em; min-height: 0; max-height: var(--room); overflow: auto; margin: 0 4px; }
 .play .over #death { grid-row: auto; min-height: 0; margin: 0 4px; }
+/* A page too long for the screen scrolls under its buttons, which stay in sight. */
+.play .card :is(.steps, #rebirth) { position: sticky; bottom: 0; }
+.play .steps { background: var(--shell); padding: 2px 0; }
 .play .waiting #notebook:not(.copy) { display: none; }
 .play .care { margin-top: 8px; }
 .play .time { grid-area: time; position: static; margin-top: 8px; flex-wrap: wrap; }
@@ -197,6 +203,7 @@ html.play { overflow-anchor: none; scroll-behavior: auto; }
   .play .panel { grid-template: "feeling do" auto "status go" auto "time body" auto / minmax(0, 1fr) minmax(0, 1.2fr); }
 }
 /* On a small screen all of her care and how she is fit under the picture, or beside it when the phone lies down. */
+@media (min-width: 900px) and (min-height: 501px) { .play .place { --over: 20px; } } /* the page and the way out fit side by side */
 @media (max-width: 719px), (max-height: 500px) {
   .play .place { --over: 12px; --edge: max(12px, env(safe-area-inset-left), env(safe-area-inset-right)); --exit: 4.6rem; height: 100dvh; min-height: 0; }
   .play .scene { position: static; min-height: 0; }
@@ -228,14 +235,15 @@ html.play { overflow-anchor: none; scroll-behavior: auto; }
   .play .body div { font-size: .8rem; line-height: 1.2; }
   .play .body i { height: 6px; margin-top: 2px; }
   .play .card { padding: 4px 12px 0; }
+  .play .track { flex: none; }
   .play .card p { font-size: .82rem; line-height: 1.3; margin-top: 2px; }
   .play .card .choices { margin-top: 6px; gap: 2px 4px; }
   .play .card :is(.button, .quiet) { font-size: min(.82rem, 3.8vw); padding: 8px min(10px, 2.2vw); }
   .play .calm-time { flex-wrap: nowrap; font-size: .78rem; }
   .play .calm-time b { font-size: 1rem; white-space: nowrap; }
-  .play .deciding { display: flex; flex-direction: column; min-height: min(var(--page), var(--room)); }
+  .play .deciding { min-height: min(var(--page), var(--room)); }
   .play .deciding .lead { min-height: 0; }
-  .play .deciding .steps { margin-top: auto; }
+  .play .deciding .steps { order: 1; margin-top: auto; }
   .play .card :is(.scale, #why) { display: none; }
   .play .track { height: 14px; margin-top: 4px; }
   .play .track b { top: 4px; height: 6px; }
@@ -243,9 +251,7 @@ html.play { overflow-anchor: none; scroll-behavior: auto; }
   .play #trust-part { margin: 8px 0 0; }
   .play #trust-part div { font-size: .78rem; line-height: 1.2; }
   .play #trust-part i { height: 6px; margin-top: 2px; }
-  /* A page too long for the smallest screens scrolls under its buttons, which stay in sight. */
-  .play .card :is(.steps, #rebirth) { position: sticky; bottom: 0; }
-  .play .steps { background: var(--shell); padding: 4px 0; }
+  .play .steps { padding: 4px 0; }
   .play .over #death { position: relative; top: 0; left: 0; grid-area: 3 / 1 / 7 / -1; width: calc(100% - 8px); max-width: none; height: 0; min-height: 100%; max-height: none; }
   .play .card #rebirth { margin: 10px 4px 12px; }
   .play .over :is(.time, .body) { visibility: hidden; }

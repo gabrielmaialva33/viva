@@ -236,7 +236,7 @@ function writePage() {
   const { phase } = page;
   const watching = phase === "watching";
   const answered = phase === "answered";
-  $("notebook").classList.toggle("deciding", !$("shelter").hidden);
+  $("notebook").classList.toggle("deciding", phase === "asking" || watching);
   $("panel").classList.toggle("waiting", phase === "waiting" && !view.dead); // before the focus: it hides the card
   const held = $("notebook").contains(document.activeElement) ? document.activeElement : null;
   // A decision opened: who plays with the keyboard is somewhere past it, so Tab would miss it.
@@ -456,18 +456,17 @@ function reserve() {
   const asking = page(brief ? words.question_short : join(words.retry, words.question), "guesses", "shelter", "later");
   // Everything the shelter button can be under. It stays put when a storm brings the question back.
   const sheltering = [
-    asking, page(storm, "shelter", "later"), page(elsewhere, "shelter", "later"),
+    page(settled, "progress", "trust-part", "hasten"), page(storm, "shelter", "later"), page(elsewhere, "shelter", "later"),
     page(storm, "progress", "trust-part", "shelter"), page(loose, "progress", "trust-part", "shelter"),
   ];
   const states = [
     ...["waiting", "waiting_calm", "waiting_quiet", "waiting_long", "waiting_marked", "rescued"].map((key) => page(words[key])),
     page(words.rescue, "rescue", "later"),
-    page(settled, "progress", "trust-part", "hasten"),
     ...[words.right, words.wrong, words.unguessed].flatMap((told) =>
       [words.truce, words.freed].map((free) => page(join(told, free), "progress", "again", "why"))),
   ];
   const pages = measure($("notebook"), states);
-  const decisions = measure($("notebook"), sheltering);
+  const [questions, decisions] = [[asking], sheltering].map((list) => measure($("notebook"), list));
   // On a phone the card of a death also takes the row of the buttons she no longer needs.
   const care = $("feed").parentElement;
   const row = phone.matches && !playing() ? care.offsetHeight + parseFloat(getComputedStyle(care).marginTop) : 0;
@@ -479,12 +478,13 @@ function reserve() {
   copies.forEach((copy) => copy.querySelector("#why")?.removeAttribute("open"));
   panel.append(...copies);
   const above = (copy) => copy.querySelector(".lead").offsetHeight;
-  const lead = decisions(above);
-  const question = lead + decisions((copy) => copy.offsetHeight - above(copy));
+  const under = (copy) => copy.offsetHeight - above(copy);
+  const lead = Math.max(questions(above), decisions(above));
+  const question = lead + questions(under);
   const feeling = feelings();
   const heights = {
     "--feeling": feeling, "--status": Math.max(status(), warnings() - feeling), "--history": memories(), "--row": row, "--lead": lead,
-    "--page": Math.max(pages(), question, brief ? 0 : death() - row), // on a small screen the death takes the place of the controls
+    "--page": Math.max(pages(), question, lead + decisions(under), brief ? 0 : death() - row), // on a small screen the death takes the place of the controls
   };
   copies.forEach((copy) => copy.remove());
   for (const [name, height] of Object.entries(heights)) panel.parentElement.style.setProperty(name, `${height}px`);

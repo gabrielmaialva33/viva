@@ -85,14 +85,6 @@
             <button class="button" data-guess="1">{{guess1}}</button>
             <button class="button" data-guess="2">{{guess2}}</button>
           </div>
-          <div id="progress" hidden>
-            <p class="calm-time"><span>{{calm_time}}</span> <b id="calm-time"></b></p>
-            <div class="track" id="track" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
-            <p class="scale" aria-hidden="true"><span>10 min</span><span>15 min</span></p>
-            <dl class="numbers" id="trust-part">
-              <div><dt>{{trust}}</dt><dd id="trust"></dd><i id="trust-bar"></i></div>
-            </dl>
-          </div>
         </div>
         <div class="choices steps">
           <button class="button strong" id="shelter" hidden>{{shelter}}</button>
@@ -100,6 +92,14 @@
           <button class="button" id="hasten" hidden>{{hasten}}</button>
           <button class="button" id="again" hidden>{{again}}</button>
           <button class="quiet" id="later" hidden>{{later}}</button>
+        </div>
+        <div id="progress" hidden>
+          <p class="calm-time"><span>{{calm_time}}</span> <b id="calm-time"></b></p>
+          <div class="track" id="track" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+          <p class="scale" aria-hidden="true"><span>10 min</span><span>15 min</span></p>
+          <dl class="numbers" id="trust-part">
+            <div><dt>{{trust}}</dt><dd id="trust"></dd><i id="trust-bar"></i></div>
+          </dl>
         </div>
         <details id="why" data-phase="answered" hidden>
           <summary>{{why}}</summary>
