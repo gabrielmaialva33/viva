@@ -373,14 +373,7 @@ pub fn to_memory_vector(percept: Percept) -> List(Float) {
   let time_vec = time_to_vector(percept.timestamp, dim)
 
   // Bind components (simplified: weighted sum, normalized)
-  range_inclusive(0, dim - 1)
-  |> list.map(fn(i) {
-    let a = list_at(attention_vec, i, 0.0)
-    let e = list_at(emotion_vec, i, 0.0)
-    let c = list_at(content_vec, i, 0.0)
-    let t = list_at(time_vec, i, 0.0)
-    a *. 0.3 +. e *. 0.3 +. c *. 0.3 +. t *. 0.1
-  })
+  mix_vectors(dim, attention_vec, emotion_vec, content_vec, time_vec, [])
   |> normalize_vector()
 }
 
@@ -459,24 +452,34 @@ fn normalize_vector(vec: List(Float)) -> List(Float) {
   }
 }
 
-fn list_at(lst: List(Float), index: Int, default: Float) -> Float {
-  list_at_impl(lst, index, default, 0)
+fn mix_vectors(
+  remaining: Int,
+  attention: List(Float),
+  emotion: List(Float),
+  content: List(Float),
+  time: List(Float),
+  acc: List(Float),
+) -> List(Float) {
+  case remaining {
+    0 -> list.reverse(acc)
+    _ -> {
+      let #(a, attention) = take_component(attention)
+      let #(e, emotion) = take_component(emotion)
+      let #(c, content) = take_component(content)
+      let #(t, time) = take_component(time)
+      let weighted = a *. 0.3 +. e *. 0.3 +. c *. 0.3 +. t *. 0.1
+      mix_vectors(remaining - 1, attention, emotion, content, time, [
+        weighted,
+        ..acc
+      ])
+    }
+  }
 }
 
-fn list_at_impl(
-  lst: List(Float),
-  target: Int,
-  default: Float,
-  current: Int,
-) -> Float {
-  case lst {
-    [] -> default
-    [head, ..tail] -> {
-      case current == target {
-        True -> head
-        False -> list_at_impl(tail, target, default, current + 1)
-      }
-    }
+fn take_component(vector: List(Float)) -> #(Float, List(Float)) {
+  case vector {
+    [] -> #(0.0, [])
+    [value, ..rest] -> #(value, rest)
   }
 }
 
