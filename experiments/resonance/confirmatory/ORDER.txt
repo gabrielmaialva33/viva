@@ -1,0 +1,7 @@
+2026-12-31T19:29:13-03:00 criteria fixed
+2026-12-31T19:29:13-03:00 prereg.md sha256 231371ab90bded9c122938da2e9d08da71d49c781b4da3cd9649b526b8b5bc6a
+2026-12-31T19:29:13-03:00 design.py sha256 1399f65e1affb799642ce1af3a45fcf23724a09bf79d6ea00c42bdebe3f666ce
+2026-12-31T19:29:13-03:00 base commit 47d88a77edc8001ef157be3e2c0670c03c21a51c
+
+Not frozen yet: the code of the fifth arm and the new readouts, the analysis, the manifest and the map of shards.
+Not run.
