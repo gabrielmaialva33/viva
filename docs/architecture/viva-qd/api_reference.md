@@ -758,16 +758,22 @@ case glands.init(glands.default_config()) {
 }
 ```
 
-### Option Types
+### Lookups
 
-Position lookups return `Option`:
+Jolt body lookups return `Result(T, Nil)`. The only failure is a `BodyId` that the world does not have, so there is no
+message:
 
 ```gleam
-case option.Some(pos) {
-    io.println("Red ball at: " <> vec3_to_string(pos))
-  }
-  option.None -> {
-    io.println("Red ball pocketed")
+import gleam/float
+import gleam/io
+import viva/lifecycle/jolt
+
+pub fn print_height(world: jolt.World, body: jolt.BodyId) -> Nil {
+  case jolt.get_position(world, body) {
+    Ok(position) -> io.println("Height: " <> float.to_string(position.y))
+    Error(Nil) -> io.println("No such body")
   }
 }
 ```
+
+`neat.get_best` and `holomap.tournament_select` return `Option` instead.
