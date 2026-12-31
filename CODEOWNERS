@@ -13,6 +13,7 @@
 # Documentação
 *.md @gabrielmaialva33
 /docs/ @gabrielmaialva33
+/experiments/ @gabrielmaialva33
 
 # CI/CD
 /.github/ @gabrielmaialva33

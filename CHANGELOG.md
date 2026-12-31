@@ -9,17 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `gleam run -- modules`: factorial ablation of memory, body, resonance and cusp. Results in `docs/MODULE_ABLATION.md`.
+- `gleam run -- modules`: factorial ablation of memory, body, resonance and cusp. Results in `experiments/module-ablation/report.md`.
 - `VivaConfig.body_influence` scales how much of the body a soul feels.
 - Healing. Calm time lived in a place holds back its painful memories, measured against how often that place used to hurt; a new blow brings the fear back at once. `VivaConfig.healing: False` turns it off.
-- `gleam run -- healing`: does she tell places that became safe from dangerous ones? Results in `docs/HEALING.md`.
+- `gleam run -- healing`: does she tell places that became safe from dangerous ones? Results in `experiments/healing/report.md`.
 - Rebirth keeps the past. The 32 strongest memories, at their real age, and the learned safety of each place pass to the next life. `VivaConfig.legacy: 0` starts every life empty, as before.
-- `gleam run -- lives`: does a remembered life help the next one? Results in `docs/REBIRTH.md`.
+- `gleam run -- lives`: does a remembered life help the next one? Results in `experiments/rebirth/report.md`.
 
 ### Changed
 
 - The license is now the GNU General Public License, version 3 (`GPL-3.0-only`). Earlier releases keep the license they were published with.
 - `gleam run -- modules` is about ten times faster and its output is reproducible byte for byte.
+- Each experiment has its own folder in `experiments/`, with criteria, report, raw output and command.
 
 ## [1.0.101] - 2026-12-31
 

@@ -1,7 +1,9 @@
 # Healing: does she learn that a place became safe?
 
+Date: 2026-12-31 · Code: `eda7a18` · Command: [`run.sh`](run.sh) · Criteria: [`prereg.md`](prereg.md)
+
 Memory made souls avoid places that hurt them, and made trauma last eleven times longer
-([`MODULE_ABLATION.md`](MODULE_ABLATION.md)). It also kept them away from places that had stopped hurting.
+([module ablation](../module-ablation/report.md)). It also kept them away from places that had stopped hurting.
 Raw output: [`healing.csv`](healing.csv).
 
 ```bash
@@ -22,7 +24,7 @@ the place keep their weight, and so do the painful ones in the bank.
 - Only time lived in the place counts. Staying away teaches nothing.
 - One new blow brings the fear back at once, even one too weak to be remembered.
 - Healing never lowers the mood below what remembering would give.
-- Fear inherited from another life can heal too, and healing is inherited with it ([`REBIRTH.md`](REBIRTH.md)).
+- Fear inherited from another life can heal too, and healing is inherited with it ([rebirth](../rebirth/report.md)).
 - She is never told whether a place is hostile.
 - `VivaConfig.healing: False` gives the previous behaviour, byte for byte in the `modules` output.
 

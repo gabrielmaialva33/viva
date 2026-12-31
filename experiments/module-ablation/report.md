@@ -1,11 +1,16 @@
 # Module ablation
 
+Date: 2026-12-31 · Code: `e1b6183` · Command: [`run.sh`](run.sh) · Criteria: [none fixed before the run](prereg.md)
+
 Which modules change what a soul does, and do they produce anything together
 that they do not produce alone? Raw output: [`module_ablation.csv`](module_ablation.csv).
 
 ```bash
 gleam run -- modules --seeds=20 --seconds=1800 --souls=8 --first-seed=1
 ```
+
+Since `eda7a18` the command also prints `late_hostile_share` and orders the rows differently. Of the 331 stored
+rows, 330 come out unchanged; the survival of `MBRC` differs by 0.00001, from the order of a floating-point sum.
 
 ## Design
 

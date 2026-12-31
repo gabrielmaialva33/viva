@@ -1,5 +1,7 @@
 # Rebirth: does a remembered life help the next one?
 
+Date: 2026-12-31 · Code: `568b13c` · Command: [`run.sh`](run.sh) · Criteria: [`prereg.md`](prereg.md)
+
 Until now a soul was reborn with the last feeling of its previous life and an empty memory.
 Raw output: [`lives.csv`](lives.csv).
 
@@ -12,7 +14,7 @@ gleam run -- lives --seeds=160 --first-seed=301   # about a minute on 24 cores
 - The 32 strongest memories pass to the next life (`VivaConfig.legacy`, 0 gives an empty past).
 - They keep their age. Birth is time zero for the new life, so they are dated before it and old wounds do not
   reopen.
-- What was learned about the safety of each place passes too ([`HEALING.md`](HEALING.md)). Otherwise she would
+- What was learned about the safety of each place passes too ([healing](../healing/report.md)). Otherwise she would
   inherit the fear without the healing.
 - Only memories made in a life reach the collective when it ends. An inherited one was already shared.
 - Total karma still starts from the seed of the new life, so inherited memories do not affect liberation.
