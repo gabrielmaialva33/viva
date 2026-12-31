@@ -95,8 +95,6 @@ fn run_case(count: Int, ticks: Int, seed: Int, sigma: Float) -> CaseReport {
               report,
             )
           process.send(sup, supervisor.Stop)
-          // Also stop any soul removed by a simulated liberation.
-          stop_actors(actors)
           result
         }
       }
@@ -165,7 +163,14 @@ fn compare_ticks(
             }
           }
         })
-      let a = actor_snapshots(actors)
+      // A liberated actor has stopped. Compare only surviving ids, never
+      // zip the shorter snapshot list with the original sequential pool.
+      let a = actor_snapshots(sup_state.souls)
+      let pool = case dict.size(sup_state.souls) == dict.size(pool) {
+        True -> pool
+        False ->
+          dict.filter(pool, fn(id, _) { dict.has_key(sup_state.souls, id) })
+      }
       let b = pool_snapshots(pool)
       let report =
         CaseReport(

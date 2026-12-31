@@ -363,6 +363,7 @@ fn do_process_death(state: SupervisorState, id: VivaId) -> SupervisorState {
       // If not liberated, rebirth
       let #(final_creator, final_souls, final_events) = case liberated {
         True -> {
+          process.send(soul_subject, soul.Stop)
           let bardo_event = types.BardoComplete(id: id, liberated: True)
           #(new_creator, new_souls, [bardo_event, event, ..state.events])
         }

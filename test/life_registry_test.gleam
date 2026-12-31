@@ -2,6 +2,7 @@ import gleam/dict
 import gleam/erlang/process
 import gleam/option.{None, Some}
 import viva/infra/supervisor
+import viva/memory/memory
 import viva/soul/soul
 import viva/types
 
@@ -48,4 +49,34 @@ pub fn mismatched_import_is_rejected_test() {
   let result = supervisor.start_with_souls(dict.from_list([#(2, member)]))
   process.send(member, soul.Stop)
   let assert Error(_) = result
+}
+
+fn at_clear_light(karma: Float) {
+  let state = soul.init(1, types.default_config("test"))
+  let bank =
+    memory.KarmaBank(
+      ..state.karma_bank,
+      clear_light_proximity: 1.0,
+      total_karma: karma,
+    )
+  let assert Ok(member) =
+    soul.start_from_state(soul.SoulState(..state, karma_bank: bank))
+  let assert Ok(sup) =
+    supervisor.start_with_souls(dict.from_list([#(1, member)]))
+  #(sup, member)
+}
+
+/// A final departure releases the actor as well as its registry entry.
+pub fn full_liberation_stops_actor_test() {
+  let #(sup, member) = at_clear_light(0.0)
+  let assert Ok(pid) = process.subject_owner(member)
+  let down =
+    process.new_selector()
+    |> process.select_specific_monitor(process.monitor(pid), fn(msg) { msg })
+  supervisor.kill_viva(sup, 1)
+  let state = supervisor.get_state(sup)
+  let stopped = process.selector_receive(down, 1000)
+  process.send(sup, supervisor.Stop)
+  assert dict.size(state.souls) == 0
+  let assert Ok(process.ProcessDown(reason: process.Normal, ..)) = stopped
 }
