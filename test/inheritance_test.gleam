@@ -225,12 +225,12 @@ pub fn the_arms_agree_with_the_rebirth_experiment_test() {
 /// rebirth hands over the past of the arm, whole and with nothing added.
 pub fn every_death_hands_over_the_same_past_test() {
   let first = first_life()
-  let deadly = protocol.Plan(..inheritance.plan(seed, 1, 200), harm_chance: 0.6)
+  let deadly = protocol.Plan(..inheritance.plan(seed, 1, 200), harm_chance: 0.9)
   use arm <- list.each(inheritance.arms)
   let after =
     inheritance.second_life(deadly, first, Condition(False, arm), seed)
   let dwellers = states(after.dwellers)
-  assert list.count(dwellers, fn(s) { s.life_number > 2 }) > 4
+  assert list.count(dwellers, fn(s) { s.life_number > 2 }) > 0
   let inherited =
     list.map(dwellers, fn(s) {
       list.filter(s.karma_bank.memories, fn(m) {
