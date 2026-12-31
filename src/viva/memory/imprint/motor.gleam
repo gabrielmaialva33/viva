@@ -2,6 +2,7 @@
 ////
 //// Tracks learned motor patterns during critical period.
 
+import gleam/float
 import gleam/list
 import gleam/option.{type Option}
 import viva/memory/imprint/types.{type ImprintEvent, MotorLearned}
@@ -95,7 +96,7 @@ pub fn learn(
         MotorPattern(
           ..pattern,
           effect: { pattern.effect +. pleasure_delta *. intensity } /. 2.0,
-          confidence: min_float(pattern.confidence +. intensity *. 0.1, 1.0),
+          confidence: float.min(pattern.confidence +. intensity *. 0.1, 1.0),
           observations: pattern.observations + 1,
         )
       let patterns =
@@ -133,7 +134,7 @@ pub fn learn(
   }
 
   // Maybe learn reflex if strong stimulus-response
-  let new_reflexes = case abs_float(pleasure_delta) >. 0.5 {
+  let new_reflexes = case float.absolute_value(pleasure_delta) >. 0.5 {
     True ->
       maybe_add_reflex(
         imprint.reflexes,
@@ -197,7 +198,7 @@ fn maybe_add_reflex(
   case existing {
     Ok(r) -> {
       let updated =
-        Reflex(..r, strength: min_float(r.strength +. intensity *. 0.2, 1.0))
+        Reflex(..r, strength: float.min(r.strength +. intensity *. 0.2, 1.0))
       list.map(reflexes, fn(r2) {
         case r2.action == action {
           True -> updated
@@ -216,19 +217,5 @@ fn maybe_add_reflex(
         )
       [reflex, ..reflexes]
     }
-  }
-}
-
-fn min_float(a: Float, b: Float) -> Float {
-  case a <. b {
-    True -> a
-    False -> b
-  }
-}
-
-fn abs_float(a: Float) -> Float {
-  case a <. 0.0 {
-    True -> 0.0 -. a
-    False -> a
   }
 }
