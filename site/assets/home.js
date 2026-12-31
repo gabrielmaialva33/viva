@@ -235,6 +235,7 @@ function writePage() {
   const { phase } = page;
   const watching = phase === "watching";
   const answered = phase === "answered";
+  $("notebook").classList.toggle("deciding", !$("shelter").hidden);
   $("panel").classList.toggle("waiting", phase === "waiting" && !view.dead); // before the focus: it hides the card
   const held = $("notebook").contains(document.activeElement) ? document.activeElement : null;
   // A decision opened: who plays with the keyboard is somewhere past it, so Tab would miss it.
@@ -398,7 +399,7 @@ const small = matchMedia("(max-width: 719px), (max-height: 500px)"); // where ga
 /**
  * Give what changes by itself the room of its longest version, so a storm or an alarm moves no button. Each one is
  * measured on a copy, laid out where the real one is and gone before the browser paints. Returns the height of the
- * question, which has to fit on the first screen.
+ * question, which has to fit on the first screen, or in game mode that of the tallest page, which can't cover her.
  */
 function reserve() {
   const panel = $("panel");
@@ -410,7 +411,7 @@ function reserve() {
     const mine = states.map((state) => {
       const copy = node.cloneNode(true);
       copy.hidden = false;
-      copy.style.cssText = "position: absolute; visibility: hidden; --feeling: 0px; --status: 0px; --history: 0px; --page: 0px; --row: 0px; --lead: 0px;";
+      copy.style.cssText = "position: absolute; visibility: hidden; --feeling: 0px; --status: 0px; --history: 0px; --page: 0px; --row: 0px; --lead: 0px; min-height: 0; max-height: none;";
       copy.classList.add("copy");
       if (!node.matches(".card")) copy.style.width = `${node.offsetWidth || inner}px`;
       if (node.matches(".status")) copy.style.display = "block";
@@ -422,7 +423,7 @@ function reserve() {
       return copy;
     });
     copies.push(...mine);
-    return (part) => Math.max(...mine.map((copy) => (part ? copy.querySelector(part) : copy).offsetHeight));
+    return (height = (copy) => copy.offsetHeight) => Math.max(...mine.map(height));
   };
   const wide = {
     n: 88, m: 88, s: 88, life: 88, age: "88 min", ago: "88 min", stress: "88", time: fill(words.exact, { m: 88, s: 88 }),
@@ -468,7 +469,7 @@ function reserve() {
   const decisions = measure($("notebook"), sheltering);
   // On a phone the card of a death also takes the row of the buttons she no longer needs.
   const care = $("feed").parentElement;
-  const row = phone.matches ? care.offsetHeight + parseFloat(getComputedStyle(care).marginTop) : 0;
+  const row = phone.matches && !playing() ? care.offsetHeight + parseFloat(getComputedStyle(care).marginTop) : 0;
   const death = measure($("death"), [
     ...["body", "body_late"].map((key) => ({ cause: join(says(text.died[key]), text.died.blow), lapsed: true })),
     ...["despair", "age"].map((key) => ({ cause: says(text.died[key]), lapsed: true })),
@@ -476,16 +477,17 @@ function reserve() {
   // All of them in one layout, which matters on a slow phone.
   copies.forEach((copy) => copy.querySelector("#why")?.removeAttribute("open"));
   panel.append(...copies);
-  const lead = decisions(".lead");
-  const question = decisions();
+  const above = (copy) => copy.querySelector(".lead").offsetHeight;
+  const lead = decisions(above);
+  const question = lead + decisions((copy) => copy.offsetHeight - above(copy));
   const feeling = feelings();
   const heights = {
     "--feeling": feeling, "--status": Math.max(status(), warnings() - feeling), "--history": memories(), "--row": row, "--lead": lead,
-    "--page": Math.max(pages(), question, death() - row),
+    "--page": Math.max(pages(), question, brief ? 0 : death() - row), // on a small screen the death takes the place of the controls
   };
   copies.forEach((copy) => copy.remove());
   for (const [name, height] of Object.entries(heights)) panel.parentElement.style.setProperty(name, `${height}px`);
-  return question;
+  return playing() ? heights["--page"] : question;
 }
 
 let measured = "";
@@ -493,7 +495,7 @@ function fit() {
   const width = document.documentElement.clientWidth;
   const play = playing();
   // The bar of a phone's browser comes and goes with the scroll. That is no reason to move everything.
-  const shape = `${width} ${play} ${phone.matches ? innerWidth > innerHeight : innerHeight}`;
+  const shape = `${width} ${play} ${phone.matches && !play ? innerWidth > innerHeight : innerHeight}`;
   if (shape === measured) return;
   measured = shape;
   canvas.height = 1; // out of the way of the measures
@@ -647,7 +649,7 @@ new IntersectionObserver(([entry]) => {
   shown = entry.isIntersecting;
   wake();
 }).observe(document.querySelector(".place"));
-document.addEventListener("visibilitychange", wake);
+document.addEventListener("visibilitychange", () => (document.hidden ? rest() : wake()));
 document.documentElement.classList.add("alive");
 fit();
 if (window.history.state?.play) mode(true); // reloaded in the middle of a game

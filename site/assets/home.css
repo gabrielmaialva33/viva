@@ -1,4 +1,4 @@
-.place { --edge: max(clamp(16px, 4vw, 64px), calc((100vw - 100rem) / 2)); background: linear-gradient(var(--sky) 0 50%, var(--soil) 50%); overflow: hidden; }
+.place { --feeling: 0px; --status: 0px; --history: 0px; --row: 0px; --edge: max(clamp(16px, 4vw, 64px), calc((100vw - 100rem) / 2)); background: linear-gradient(var(--sky) 0 50%, var(--soil) 50%); overflow: hidden; }
 .top, .intro { background: var(--sky); }
 .intro { padding: 8px var(--edge) 0; display: grid; grid-template-columns: auto minmax(0, 33em); gap: 8px 48px; align-items: end; justify-content: space-between; }
 .intro h1 { font-size: clamp(36px, 3.6vw, 88px); }
@@ -17,12 +17,17 @@
 .graph-label i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; background: conic-gradient(var(--blow) 0 0) 0 0/3px 3px no-repeat, conic-gradient(var(--blow) 0 0) 6px 0/3px 3px no-repeat, conic-gradient(var(--blow) 0 0) 3px 3px/3px 3px no-repeat, conic-gradient(var(--blow) 0 0) 0 6px/3px 3px no-repeat, conic-gradient(var(--blow) 0 0) 6px 6px/3px 3px no-repeat; }
 .graph-label i.exit { width: 3px; background: var(--ink); }
 html:not(.alive) #meadow-part { display: none; }
-html:not(.alive) :is(.graph-label, .time, .panel, #world, #mode) { display: none; }
+html:not(.alive) :is(.panel, #world, #mode) { display: none; }
+/* With scripts on the way, what they light up already has its place, and what comes after it starts below the screen. */
+@media (scripting: enabled) {
+  html:not(.alive) :is(.panel, #world, #mode) { display: block; visibility: hidden; }
+  html:not(.alive) #world { width: 1px; height: 288px; }
+  html:not(.alive) .panel { height: 100vh; overflow: hidden; }
+}
 .scene noscript { display: block; padding: 24px clamp(16px, 4vw, 64px); background: var(--sky); }
 
 /* What changes by itself keeps the room of its longest version (home.js, `reserve`), so no control moves under a finger. */
 .panel {
-  --feeling: 0px; --status: 0px; --history: 0px; --row: 0px;
   position: relative; background: var(--soil); padding: 8px var(--edge) 40px; display: grid; gap: 0 48px; align-items: start;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 14em);
   grid-template-rows: auto auto auto auto auto 1fr auto;
@@ -43,6 +48,8 @@ html:not(.alive) :is(.graph-label, .time, .panel, #world, #mode) { display: none
 .card .note { font-size: .89rem; line-height: 1.5; }
 #rebirth { margin-top: 18px; }
 .card .button.strong { font-size: 1rem; padding: 10px 18px; }
+/* The way to help her stays where it is when a storm brings the question back. */
+.deciding .lead { min-height: var(--lead); }
 .choices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; }
 .card details { margin-top: 4px; }
 .quiet { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 10px 6px; min-height: 44px; cursor: pointer; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
@@ -174,13 +181,14 @@ footer p { grid-column: 1 / -1; margin: 32px 0 0; }
    the sky when there is something to decide. What is put away keeps its width, so the field below isn't measured again. */
 html.play { overflow-anchor: none; scroll-behavior: auto; }
 .play .place { min-height: 100dvh; display: flex; flex-direction: column; background: var(--soil); }
-.play .scene { flex: 1; min-height: calc(var(--page) + 80px + 22 * var(--art, 3px)); display: flex; align-items: end; background: var(--sky); }
+.play .place { position: relative; --over: 72px; --room: calc(var(--scene) - var(--over) - 22 * var(--art)); }
+.play .scene { flex: 1; min-height: calc(var(--page) + var(--over) + 22 * var(--art, 3px)); display: flex; align-items: end; background: var(--sky); }
 .play :is(.skip, .top, .intro h1, .intro p, main, footer) { visibility: hidden; position: absolute; left: 0; right: 0; height: 0; min-height: 0; padding-block: 0; margin-block: 0; overflow: clip; }
 .play .panel :is(.graph-label, .diary, #experiment, .mood, #history, .body small) { display: none; }
-.play .panel { padding-block: 10px 16px; grid-template: "feeling do time" auto "status go body" 1fr / minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr); }
-.play .card { grid-area: auto; position: absolute; top: calc(72px - var(--scene, 0px)); left: var(--edge); width: calc(100% - 2 * var(--edge) - 8px); max-width: 36em; min-height: 0; margin: 4px; }
-.play .over #death { grid-row: auto; min-height: 0; margin: 4px; }
-.play .waiting #notebook { display: none; }
+.play .panel { position: static; padding-block: 10px 16px; grid-template: "feeling do time" auto "status go body" 1fr / minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr); }
+.play .card { grid-area: auto; position: absolute; top: var(--over); left: var(--edge); width: calc(100% - 2 * var(--edge) - 8px); max-width: 36em; min-height: 0; max-height: var(--room); overflow: auto; margin: 0 4px; }
+.play .over #death { grid-row: auto; min-height: 0; margin: 0 4px; }
+.play .waiting #notebook:not(.copy) { display: none; }
 .play .care { margin-top: 8px; }
 .play .time { grid-area: time; position: static; margin-top: 8px; flex-wrap: wrap; }
 .play .time p { flex-basis: 100%; }
@@ -188,13 +196,67 @@ html.play { overflow-anchor: none; scroll-behavior: auto; }
 @media (max-width: 1099px) {
   .play .panel { grid-template: "feeling do" auto "status go" auto "time body" auto / minmax(0, 1fr) minmax(0, 1.2fr); }
 }
-@media (max-width: 719px) {
-  .play .panel { padding-block: 4px 10px; grid-template: "feeling" auto "status" auto "do" auto "go" auto "time" auto "body" auto / minmax(0, 1fr); }
-  .play :is(.go > p, #time) { display: none; }
-  .play .time { flex-wrap: nowrap; column-gap: 8px; }
-  .play .time .button { flex: none; }
-  .play .time p { flex: none; order: 1; }
-  .play .body { margin-top: 6px; gap: 4px 20px; }
-  .play .go small { display: none; }
-  .play #feeling { font-size: 1.1rem; }
+/* On a small screen all of her care and how she is fit under the picture, or beside it when the phone lies down. */
+@media (max-width: 719px), (max-height: 500px) {
+  .play .place { --over: 12px; --edge: max(12px, env(safe-area-inset-left), env(safe-area-inset-right)); --exit: 4.6rem; height: 100dvh; min-height: 0; }
+  .play .scene { position: static; min-height: 0; }
+  .play #mode { top: calc(var(--scene) + 8px); right: var(--edge); }
+  .play #mode { padding-inline: 10px; font-size: .82rem; }
+  .play #mode span { display: none; }
+  .play .panel { padding-block: 6px 4px; gap: 4px 0; align-content: start; grid-template: repeat(6, auto) / repeat(12, minmax(0, 1fr)); grid-template-areas: none; }
+  .play .status, .play .go { display: contents; }
+  .play #feeling { grid-area: 1 / 1 / 2 / -1; min-height: max(var(--feeling), 26px); font-size: 1rem; padding-right: var(--exit); }
+  .play :is(#life, #alarm) { font-size: .78rem; line-height: 1.25; margin: 0; padding-right: var(--exit); max-width: none; }
+  .play #alarm { border-left-width: 4px; padding-left: 8px; }
+  .play #life { grid-area: 2 / 1 / 3 / -1; min-height: max(var(--status), 22px); }
+  .play #alarm { grid-area: 1 / 1 / 3 / -1; min-height: 0; align-self: start; }
+  .play .alarmed :is(#feeling, #life) { display: block; visibility: hidden; }
+  .play .do { grid-area: 3 / 1 / 4 / -1; margin: 0; gap: 0; flex-wrap: nowrap; }
+  .play .do .button { flex: 1 1 auto; }
+  .play :is(.care > p, #time, .go small) { display: none; }
+  .play .panel :is(.care, .time) .button { min-width: 0; padding-inline: 2px; font-size: min(.82rem, 3.7vw); }
+  .play [data-place="1"] { grid-area: 4 / 1 / 5 / span 3; }
+  .play [data-place="0"] { grid-area: 4 / 4 / 5 / span 3; }
+  .play [data-place="3"] { grid-area: 4 / 7 / 5 / span 3; }
+  .play [data-place="2"] { grid-area: 4 / 10 / 5 / span 3; }
+  .play #stay { grid-row: 5; grid-column: 1 / span 5; }
+  .play .panel .time { grid-row: 5; grid-column: 6 / -1; margin: 0; gap: 0; flex-wrap: nowrap; align-items: start; }
+  .play .time .button { flex: 1 1 0; }
+  .play .time p { display: contents; }
+  .play #now:not(:empty) { position: absolute; right: var(--edge); top: calc(var(--scene) - 1.9rem); padding: 0 8px; background: var(--shell); font-size: .8rem; }
+  .play .body { grid-area: 6 / 1 / 7 / -1; margin: 0; gap: 2px 16px; }
+  .play .body div { font-size: .8rem; line-height: 1.2; }
+  .play .body i { height: 6px; margin-top: 2px; }
+  .play .card { padding: 4px 12px 0; }
+  .play .card p { font-size: .82rem; line-height: 1.3; margin-top: 2px; }
+  .play .card .choices { margin-top: 6px; gap: 2px 4px; }
+  .play .card :is(.button, .quiet) { font-size: min(.82rem, 3.8vw); padding: 8px min(10px, 2.2vw); }
+  .play .calm-time { flex-wrap: nowrap; font-size: .78rem; }
+  .play .calm-time b { font-size: 1rem; white-space: nowrap; }
+  .play .deciding { display: flex; flex-direction: column; min-height: min(var(--page), var(--room)); }
+  .play .deciding .lead { min-height: 0; }
+  .play .deciding .steps { margin-top: auto; }
+  .play .card :is(.scale, #why) { display: none; }
+  .play .track { height: 14px; margin-top: 4px; }
+  .play .track b { top: 4px; height: 6px; }
+  .play .track i.guess { box-shadow: 0 2px 0 var(--shell), 0 5px 0 var(--ink); }
+  .play #trust-part { margin: 8px 0 0; }
+  .play #trust-part div { font-size: .78rem; line-height: 1.2; }
+  .play #trust-part i { height: 6px; margin-top: 2px; }
+  /* A page too long for the smallest screens scrolls under its buttons, which stay in sight. */
+  .play .card :is(.steps, #rebirth) { position: sticky; bottom: 0; }
+  .play .steps { background: var(--shell); padding: 4px 0; }
+  .play .over #death { position: relative; top: 0; left: 0; grid-area: 3 / 1 / 7 / -1; width: calc(100% - 8px); max-width: none; height: 0; min-height: 100%; max-height: none; }
+  .play .card #rebirth { margin: 10px 4px 12px; }
+  .play .over :is(.time, .body) { visibility: hidden; }
+  .play #page-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* it still gets the focus */
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .play .place { --beside: min(52vw, 26rem); flex-direction: row; }
+  .play .intro { display: contents; }
+  .play .scene { min-width: 0; }
+  .play .panel { flex: none; width: var(--beside); }
+  .play #mode { top: 8px; }
+  .play #now:not(:empty) { right: calc(var(--beside) + 12px); }
+  .play #notebook { width: calc(100% - var(--beside) - var(--edge) - 12px); }
 }
