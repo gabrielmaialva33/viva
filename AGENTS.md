@@ -23,7 +23,7 @@ The `viva_*` Hex packages are the "DNA": `viva_math`, `viva_emotion`,
 ## Toolchain & environment
 
 - Gleam `>= 1.14`, target `erlang`, `gleam_otp` 1.x API. CI (`.github/workflows/ci.yml`)
-  runs Gleam 1.14.0 / OTP 27. Locally Gleam 1.17 / OTP 28 work.
+  runs Gleam 1.20.0 / OTP 28.
 - **`rebar3` is required.** `hpack_erl` (pulled in by `mist` → `glisten`/`gramps`)
   is an Erlang dependency built with rebar3. Without it `gleam build` fails with
   `The program 'rebar3' was not found`. Install it with mise
@@ -40,7 +40,7 @@ The `viva_*` Hex packages are the "DNA": `viva_math`, `viva_emotion`,
 ```bash
 gleam deps download
 gleam build                 # Gleam only — NIFs are not required to compile
-gleam test                  # gleeunit smoke suite in test/
+gleam test                  # gleeunit suite in test/
 gleam check                 # type check
 gleam format src test       # mandatory before commit (CI runs --check)
 gleam docs build
@@ -62,12 +62,13 @@ compile the CUDA NIF first — on a non-CUDA machine use plain `gleam build` /
 
 ## Gotchas that BREAK the build
 
-- **`gleam_stdlib` is pinned `>= 0.34.0 and < 0.71.0`** (locked at 0.70.0 in
-  `manifest.toml`). Published `viva_aion` and `viva_glyph` still call
-  `list.range`, removed in stdlib 0.71. Do **not** bump the pin or run
-  `gleam update`. Both deps were migrated locally to a `range_int` helper on 2026-11-01
-  (uncommitted); to unpin, publish them, then allow 1.x here. Call sites in this repo already use `int.range`
-  or `viva/utils/range.range_inclusive`.
+- **No `list.range`.** It was removed in stdlib 0.71. Use `viva/utils/range.range_inclusive`;
+  `int.range` is a fold with an exclusive upper bound, not a drop-in.
+- **CUDA 13.5 and the Rust crates.** `cudarc` 0.19.10 knows CUDA up to 13.4. The Makefile exports
+  `CUDARC_CUDA_VERSION=13040` when the toolkit is 13.5; do the same when calling cargo directly.
+- **`llvm-sys` is locked to 231.0.1** in `native/viva_burn/Cargo.lock`: 231.0.6 breaks `pliron-llvm`
+  (tracel-ai/cubecl#2522). Do not run a plain `cargo update` there.
+- **Never set `panic = "abort"`** in a NIF crate: a Rust panic would kill the whole VM.
 - **Closed dependency ranges** (`< X.0.0`) in `gleam.toml` are deliberate —
   don't loosen them without a reason and a test run.
 - **NIF stubs.** Every NIF registered in Rust/C must have a stub in the matching
@@ -75,11 +76,7 @@ compile the CUDA NIF first — on a non-CUDA machine use plain `gleam build` /
   editing a NIF: `cargo build --release` in the crate, copy the `.so` into
   `priv/` (Makefile `burn` does this for `viva_burn`), then `make copy-nifs` so
   `build/dev/erlang/viva/priv/` gets it too.
-- **Formatting.** `gleam format --check src test` currently flags 13 pre-existing
-  files in `src/` (`embodied/senses/realtime_vision`, `infra/benchmark{,_simd,_standard}`,
-  `memory/{hrr,world}`, `neural/{attention,conv,holomap,holoneat,neat_gpu,normalization,regularization}`).
-  CI `lint` fails until they are formatted; do it in a dedicated commit, not mixed
-  into feature diffs. `test/` is clean.
+- **Formatting.** `gleam format --check src test` is clean; CI enforces it.
 
 ## Gleam rules (project-wide)
 
@@ -133,18 +130,17 @@ src/ffi/              Erlang FFI + NIF stubs: Elixir.Viva.{Burn,Glands,Jolt,Llm}
 native/               Rust NIF crates: viva_burn (CUDA), viva_glands, viva_jolt (physics), viva_llm
 c_src/                viva_simd_nif.c (AVX2/FMA)
 services/             Python research (cortex, ultra) — NOT wired to the Gleam code
-test/                 smoke suite: hrr_smoke_test, neural_smoke_test, soul_smoke_test, viva_test
-docs/, .github/       docs; CI (ci.yml, test.yml, pages.yml); CODEOWNERS
+test/                 gleeunit suite; native tests skip through nif_guard
+docs/, .github/       docs; CI (ci.yml, pages.yml); CODEOWNERS
 ```
 
 ## Status (as documented by the maintainer)
 
 - Version `1.0.100` (VIVA `X.Y.NNN` scheme). Deps: `viva_tensor` 2.2.x,
   `viva_math` 1.2.x, `viva_telemetry` 1.0.x, `viva_emotion` 1.1.x,
-  `viva_aion` 1.0.x, `viva_glyph` 1.0.x, `mist` 6.x, `lustre` 5.x, `glint` 1.x.
-- The test suite deleted in `3d5d5ef` was restored on 2026-11-01 (uncommitted at the time
-  of writing): 570 tests, 9 skipped via `test/nif_guard.gleam` when `viva_burn.so`/`viva_llm.so`
-  are absent. `sinuca*` tests were dropped (modules no longer exist). Reported soul-pool throughput: 3.14M soul-ticks/sec.
+  `viva_aion` 1.0.x, `viva_glyph` 1.0.x, `mist` 6.x, `glint` 1.x.
+- Tests: 647 (2026-12-31, Gleam 1.20.0 / OTP 28). `test/nif_guard.gleam` skips the ones that need
+  `viva_burn.so`/`viva_llm.so`. Soul-pool throughput reported by the maintainer: 3.14M soul-ticks/sec.
 - Cleanup in progress: `arduino/`, legacy UI simulator, `scripts/`, `src/site/`
   deleted; game-specific modules in `src/viva/embodied/` removed.
 - Experiments: `VivaConfig.noise_sigma`/`seed` make the O-U noise
@@ -153,6 +149,7 @@ docs/, .github/       docs; CI (ci.yml, test.yml, pages.yml); CODEOWNERS
   sequentially in one process. Body rates are per simulated second; the body shifts the O-U target,
   not PAD directly. With 5 souls / 800 ticks / seed 42, both sigma 0 and 0.05 finish `IDENTICAL`
   without the old pleasure/arousal saturation. This tests execution parity, not emergence.
-- Baseline 2026-11-01 (Gleam 1.17 / OTP 28, rebar3 3.28, no NIFs, no CUDA): `gleam build` ok,
-  `gleam test` 6 passed (smoke suite), 13 pre-existing `src/` files fail `gleam format --check`. Full table in the
-  workspace `AGENTS.md` table one directory up.
+- Self-care (`embodied/embodiment.live`): the body forages when hungry and sleeps when tired. Sleep turns
+  food into energy, so `FoodSupply(0.0)` is fatal and plenty is not immortality (old age and despair remain).
+- `native/viva_jolt` does not build: its `joltc-sys` path dependency is missing and the published crate
+  lacks the ContactListener API.

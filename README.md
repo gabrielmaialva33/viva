@@ -5,9 +5,9 @@
 [![Gleam](https://img.shields.io/badge/Gleam-FFAFF3?style=for-the-badge&logo=gleam&logoColor=black)](https://gleam.run/)
 [![BEAM](https://img.shields.io/badge/BEAM-A90533?style=for-the-badge&logo=erlang&logoColor=white)](https://www.erlang.org/)
 [![OTP](https://img.shields.io/badge/OTP_27+-4B275F?style=for-the-badge)](https://www.erlang.org/doc/design_principles/des_princ)
-[![Tests](https://img.shields.io/badge/tests-smoke_suite-FFA500?style=for-the-badge)](./test)
+[![Tests](https://img.shields.io/badge/tests-passing-228B22?style=for-the-badge)](./test)
 [![Version](https://img.shields.io/badge/version-1.0.100-CD5C5C?style=for-the-badge)](./CHANGELOG.md)
-[![License](https://img.shields.io/badge/license-MIT-228B22?style=for-the-badge)](./LICENSE)
+[![License](https://img.shields.io/badge/license-VNCL_(non--commercial)-228B22?style=for-the-badge)](./LICENSE)
 
 **[🇧🇷 Português](docs/pt-br/README.md)** · **[🇺🇸 English](docs/en/README.md)** · **[🇨🇳 中文](docs/zh-cn/README.md)**
 
@@ -58,7 +58,7 @@ flowchart LR
 |:----------------|:-----------------------------------------------|
 | **Language**    | Pure Gleam (type-safe functional)              |
 | **Runtime**     | BEAM/OTP 27+                                   |
-| **Tests**       | Minimal smoke suite (full suite being rebuilt) |
+| **Tests**       | 647 tests, native ones skip without the libraries |
 | **Performance** | 3.14M soul-ticks/sec                           |
 
 ---
@@ -178,9 +178,11 @@ $$dX(t) = \theta(\mu - X(t))dt + \sigma dW(t)$$
 | Bardo (Death/Rebirth state machine) |   ✅    |
 | Cryptographic mortality (AES-256) |   ⏳ planned   |
 | OTP 1.0+ Migration    |   ✅    |
-| Test suite rebuild    |   ✅ (570 tests restored 2026-11)   |
+| Test suite rebuild    |   ✅    |
 | Advanced Neural       |   🔄   |
 | Embodiment (3D)       |   ⏳    |
+| OTP supervision (crash recovery) |   ✅    |
+| Self-care (forages, sleeps) |   ✅    |
 | Autonomy              |   ⏳    |
 
 ---
@@ -189,7 +191,7 @@ $$dX(t) = \theta(\mu - X(t))dt + \sigma dW(t)$$
 
 ```bash
 git checkout -b feature/your-feature
-gleam test  # smoke suite must pass
+gleam test
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.

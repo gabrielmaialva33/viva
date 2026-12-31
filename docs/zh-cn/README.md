@@ -8,7 +8,7 @@
 [![BEAM](https://img.shields.io/badge/BEAM-A90533?style=for-the-badge&logo=erlang&logoColor=white)](https://www.erlang.org/)
 [![OTP](https://img.shields.io/badge/OTP_27+-4B275F?style=for-the-badge)](https://www.erlang.org/doc/design_principles/des_princ)
 [![Tests](https://img.shields.io/badge/测试-336_通过-00875A?style=for-the-badge)](../../test)
-[![License](https://img.shields.io/badge/许可-MIT-blue?style=for-the-badge)](../../LICENSE)
+[![License](https://img.shields.io/badge/许可-VNCL-blue?style=for-the-badge)](../../LICENSE)
 
 **[English](../en/README.md)** · **[Português](../pt-br/README.md)** · **[文档](./)**
 

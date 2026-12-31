@@ -1,7 +1,7 @@
 # VIVA-QD: GPU-Accelerated Quality-Diversity Neuroevolution
 
 [![GECCO 2025](https://img.shields.io/badge/GECCO-2025-blue)](https://gecco-2025.sigevo.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: VNCL](https://img.shields.io/badge/License-VNCL-yellow.svg)](../LICENSE)
 [![Gleam](https://img.shields.io/badge/Gleam-1.14-pink)](https://gleam.run)
 [![CUDA](https://img.shields.io/badge/CUDA-12.3-green)](https://developer.nvidia.com/cuda-toolkit)
 
@@ -280,7 +280,7 @@ If you use VIVA-QD in your research, please cite:
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](../LICENSE) for details.
+This project is licensed under the VIVA Non-Commercial License. See [LICENSE](../LICENSE) for details.
 
 ---
 

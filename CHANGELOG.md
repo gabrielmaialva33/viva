@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Self-care: bodies forage when hungry and sleep when tired. Before, nothing restored energy and every soul started suffering after about ten simulated minutes. A famine is still fatal.
+- OTP supervision tree. A crashed or stalled soul resumes the same life from its last checkpoint without affecting the others, and a coordinator crash keeps every living soul.
+- CPU build of `viva_glands` (`make glands-cpu`).
+
+### Changed
+
+- Metabolism is measured per simulated second and shifts the emotional setpoint, so souls no longer saturate at the PAD limits.
+- `gleam_stdlib` 1.x; unused `lustre` dependency removed. Rust crates moved to Burn 0.22, Candle 0.11 and Rustler 0.39.
+- HRR binding is a circular convolution, and dense layers store weights output-first. Networks saved by earlier versions must be retrained.
+
+- `SupervisorState.events` keeps the latest 256 events; `get_stats` counts all of them. A tick with 50 souls takes 1.8 ms instead of 7.7 ms.
+
+### Fixed
+
+- CMA-ES sampled with transposed eigenvectors, which inverted learned correlations.
+- Rebirth keeps the identity of the soul, and liberated souls stop.
+- Self-model, karma, imprint and narrative bookkeeping defects across the soul and memory modules.
+- Native stubs, input validation and scheduling of the SIMD, Burn and GPU modules.
+- A Rust panic in `viva_glands` no longer aborts the VM.
+- The Pages workflow no longer runs a deleted site generator.
+
 ### 🚀 Gleam OTP 1.0+ Migration (2025-01-25)
 
 **Complete migration to gleam_otp 1.0+ API** - Breaking changes handled:
