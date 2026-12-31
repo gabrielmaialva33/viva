@@ -138,8 +138,18 @@ native/               Rust NIF crates: viva_burn (CUDA), viva_glands, viva_jolt 
 c_src/                viva_simd_nif.c (AVX2/FMA)
 services/             Python research (cortex, ultra) — NOT wired to the Gleam code
 test/                 gleeunit suite; native tests skip through nif_guard
-docs/, .github/       docs; CI (ci.yml, pages.yml); CODEOWNERS
+docs/                 research/, methods/, architecture/ (English is canonical); i18n/<lang>/ mirrors the same paths
+experiments/          one folder per experiment: prereg.md, report.md, run.sh, raw CSV
+site/                 public site (GitHub Pages); build.sh assembles it, legacy-paths.json keeps old addresses
+.github/              CI (ci.yml, pages.yml); CODEOWNERS is at the root
 ```
+
+## Docs, experiments and site
+
+- Write docs in English first. After translating, update `docs/i18n/revisions.csv` (rules in `docs/i18n/README.md`).
+- Commit `prereg.md` before a confirmatory run. If there was no preregistration, say so; never write one afterwards.
+- The site publishes `docs/` and `experiments/` as they are, so their paths are public. When moving a published file,
+  point its old address to the new path in `site/legacy-paths.json`. `make site` builds it in `dist/`.
 
 ## Status (as documented by the maintainer)
 
@@ -162,12 +172,12 @@ docs/, .github/       docs; CI (ci.yml, pages.yml); CODEOWNERS
   (`soul.Enter`), and `Step` blends it into the O-U target; it fades and never adds an impulse. `age`/`lifespan` are
   simulated seconds, never ticks. Banks hold `memory.capacity` memories.
 - `gleam run -- modules` (`src/viva/infra/module_ablation.gleam`) tests which modules change behaviour; see
-  `docs/MODULE_ABLATION.md`. Rerun it when a module starts or stops feeding emotion. `--seeds=2`
+  `experiments/module-ablation/report.md`. Rerun it when a module starts or stops feeding emotion. `--seeds=2`
   takes seconds.
 - Healing: `memory/safety` counts calm time per place and `Step` uses it to hold back painful memories only. Its
-  switch is `VivaConfig.healing` (off in the factorial). `gleam run -- healing` measures it; see `docs/HEALING.md`.
+  switch is `VivaConfig.healing` (off in the factorial). `gleam run -- healing` measures it; see `experiments/healing/report.md`.
 - Rebirth: `soul.heir` builds the next life's config (nature, `legacy` strongest memories, learned places); a new
   per-soul switch must be copied there. Only `memory.own` memories reach the Creator. `gleam run -- lives` measures
-  it; see `docs/REBIRTH.md`.
+  it; see `experiments/rebirth/report.md`.
 - `native/viva_jolt` does not build: its `joltc-sys` path dependency is missing and the published crate
   lacks the ContactListener API.
