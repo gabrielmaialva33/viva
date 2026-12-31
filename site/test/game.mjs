@@ -130,8 +130,8 @@ function lockstep(seed, plan, seconds, { band = null, answer = false, cheat = ()
     }
     if (page.phase === "watching" && t % 7 === 0) step(t, "hasten", game.hasten, () => {});
     if (page.phase === "answered") step(t, "again", game.again, () => { page = notebook.again(page); });
-    // One second of hers, through the clock the page uses.
-    step(t, "second", () => game.pass(1 / game.pace), () => change("world", soul.second(world, ways.stay, ways.calm)));
+    // One second of hers, through the clock the page uses and in frames too short for a second, as on the screen.
+    step(t, "second", () => { for (const part of [0.3, 0.3, 0.3, 0.1 + 1e-9]) game.pass(part / game.pace); }, () => change("world", soul.second(world, ways.stay, ways.calm)));
   }
   lockstep.last = game;
   return found;
@@ -140,6 +140,7 @@ function lockstep(seed, plan, seconds, { band = null, answer = false, cheat = ()
 const SECONDS = 1200;
 const SEEDS = 24;
 const FAIR_LIVES = 200;
+const HEEDED = 300;
 /** Lives that end with two needs under 30% at the same time, which halves the time stress takes. */
 const JOINT = [9377, 9484];
 /** Lives that end in despair one second after the warning, by a last blow. */
@@ -150,6 +151,28 @@ const jobs = {
   busy: (seed) => lockstep(seed, visitor(seed, SECONDS), SECONDS, { band: [null, 0, 1, 2][seed % 4], answer: seed % 3 > 0 }),
   /** Somebody who only watches and guesses. */
   watched: (seed) => lockstep(seed, new Map(), SECONDS, { band: seed % 3 }),
+  /**
+   * Somebody who keeps her in the bushes and answers the first warning of her mood in one of three ways: takes her to the
+   * tree without holding her there, stops the storms and brings them back, or takes her out and back. Real seconds from
+   * the warning to her death, or how long the clock stayed slow if she lived.
+   */
+  heeds(seed) {
+    const game = visit(soul, seed);
+    game.choose(30);
+    game.act("carry", 3);
+    game.act("stay", true);
+    let [now, warned] = [0, null];
+    const frames = (count) => { for (let i = 0; i < count && !game.view.dead; i++) now += 32, game.pass(0.032); };
+    while (!game.view.dead && game.view.age < 3600 && !game.sinking) frames(1);
+    if (game.view.dead || !game.sinking) return null;
+    warned = now;
+    frames(15);
+    if (seed % 3 === 0) game.act("stay", false), game.act("carry", 1);
+    else if (seed % 3 === 1) game.act("calm", true), frames(6), game.act("calm", false);
+    else game.act("carry", 1), frames(6), game.act("carry", 3);
+    while (!game.view.dead && game.sinking && now - warned < 600_000) frames(1);
+    return { dead: game.view.dead, real: (now - warned) / 1000 };
+  },
   /** A death nobody prevents, at the fastest speed: real seconds from the last time the clock slowed to the end. */
   fair(seed) {
     const game = visit(soul, seed);
@@ -185,7 +208,7 @@ if (!isMainThread) {
   };
   const seeds = (count, from) => Array.from({ length: count }, (_, i) => from + i);
   const job = (name, list) => list.map((seed) => [name, seed]);
-  const heavy = pool([...job("busy", seeds(SEEDS, 1)), ...job("watched", seeds(SEEDS, 101)), ...job("fair", [...seeds(FAIR_LIVES, 9001), ...JOINT, ...SUDDEN])]);
+  const heavy = pool([...job("busy", seeds(SEEDS, 1)), ...job("watched", seeds(SEEDS, 101)), ...job("fair", [...seeds(FAIR_LIVES, 9001), ...JOINT, ...SUDDEN]), ...job("heeds", seeds(HEEDED, 1))]);
   const ok = (what) => console.log(`ok  ${what}`);
 
   // The comparison has to notice a game that cheats, even where the page shows nothing.
@@ -214,6 +237,14 @@ if (!isMainThread) {
       if (t !== 0 || by !== "carry") return;
       const { pass } = game;
       game.pass = (real) => (game.page.phase === "watching" && game.act("feed"), pass(real));
+    }],
+    "feeds her between two seconds": [held, { band: 1, answer: true }, (game, t, by) => {
+      if (t !== 0 || by !== "carry") return;
+      const { pass } = game;
+      game.pass = (real) => {
+        if (game.page.phase === "watching" && real * game.pace < 0.9) game.world.state.body.satiety = 1;
+        pass(real);
+      };
     }],
     "makes up a question": [new Map(), { band: 1, answer: true }, (game, t, by) =>
       t === 1 && by === "second" && Object.assign(game.page, { phase: "asking", urgent: true, at: 1 })],
@@ -358,6 +389,28 @@ if (!isMainThread) {
     asked.act("calm", true);
     until(asked, ({ view }) => view.age > 1e9, TRUCE * 2);
     assert(asked.view.dead || asked.calm, "a shelter the visitor asked for is theirs to end");
+    // Healed in one place and then in another, the second healing gets its own whole truce.
+    const twice = visit(soul, 3);
+    twice.choose(30);
+    twice.act("carry", 3);
+    twice.act("stay", true);
+    until(twice, ({ page }) => page.phase === "asking");
+    twice.guess(1);
+    twice.shelter();
+    until(twice, ({ view }) => view.age >= 667);
+    twice.act("carry", 1);
+    twice.act("hurt");
+    until(twice, ({ truce }) => truce);
+    assert(twice.truce && twice.view.place === 1);
+    twice.act("stay", true);
+    until(twice, ({ view }, start = twice.first ??= twice.view.age) => view.age >= start + 57);
+    assert(twice.truce);
+    twice.act("carry", 3);
+    until(twice, ({ page }) => page.phase === "answered");
+    const again = twice.view.age;
+    assert(twice.truce && twice.page.phase === "answered");
+    until(twice, ({ truce }) => !truce);
+    assert.equal(Math.round(twice.view.age - again), TRUCE, "the second truce was cut short");
     const gone = heal(303);
     for (let i = 0; i < 40 && !gone.view.dead; i++) gone.act("hurt");
     assert.equal(gone.view.dead, true, "the truce doesn't keep her alive");
@@ -555,7 +608,8 @@ if (!isMainThread) {
   results.slice(0, 2 * SEEDS).forEach((found, i) => assert.equal(found, "", `life ${i}, ${found}`));
   ok(`${2 * SEEDS} lives of ${SECONDS} s are identical with and without the game, every second`);
 
-  const deaths = results.slice(2 * SEEDS).filter((life) => life.dead);
+  const fair = FAIR_LIVES + JOINT.length + SUDDEN.length;
+  const deaths = results.slice(2 * SEEDS, 2 * SEEDS + fair).filter((life) => life.dead);
   for (const { cause, stress, wellbeing, pleasure } of deaths) {
     if (cause === "body") assert(stress > STRESS_LIMIT && wellbeing < WELLBEING_LIMIT);
     if (cause === "despair") assert(pleasure < DESPAIR);
@@ -567,4 +621,11 @@ if (!isMainThread) {
   assert.equal(joint.length, JOINT.length, "the lives with two needs at once still end like that");
   assert(despair.length >= SUDDEN.length && despair[0] >= 10, `a death of despair comes ${despair[0]} s after the warning`);
   ok(`at 30×, ${warned.length} body deaths come ${warned[0].toFixed(1)} s or more after the warning (two needs at once: ${joint[0].toFixed(1)}), ${despair.length} of despair ${despair[0].toFixed(1)} s`);
+
+  // Doing what the warning says, or switching things on and off after it, never makes the end come sooner.
+  const heeded = results.slice(2 * SEEDS + fair).filter(Boolean);
+  const [lost, saved] = [true, false].map((dead) => wait(heeded.filter((life) => life.dead === dead)));
+  assert(lost.length > 5 && lost[0] >= 10, `${lost.length} deaths, one ${lost[0]} s after the visitor heeded the warning`);
+  assert(saved.length > lost.length);
+  ok(`${heeded.length} warnings heeded: ${lost.length} still die, ${lost[0].toFixed(1)} s later or more; the clock is back to 30× in ${saved[saved.length >> 1].toFixed(0)} s for half of the others, ${saved.at(-1).toFixed(0)} at most`);
 }
