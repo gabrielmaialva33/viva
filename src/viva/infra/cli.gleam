@@ -22,7 +22,7 @@ import viva_emotion/stimulus
 import viva_telemetry/log
 
 // Must match the package version in gleam.toml (VIVA X.Y.NNN scheme).
-const version = "1.0.100"
+const version = "1.0.101"
 
 const tick_interval_ms = 100
 

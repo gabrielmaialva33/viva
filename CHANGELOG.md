@@ -7,14 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.101] - 2026-12-31
+
 ### Added
 
+- Memories shape emotion. A strong stimulus, or entering a context, evokes what was felt there before; the feeling pulls the emotional setpoint by up to 30% and fades over minutes. `VivaConfig.memory_influence: 0.0` turns it off.
+- `VivaConfig.lifespan`, in simulated seconds, kept across rebirths.
 - Self-care: bodies forage when hungry and sleep when tired. Before, nothing restored energy and every soul started suffering after about ten simulated minutes. A famine is still fatal.
 - OTP supervision tree. A crashed or stalled soul resumes the same life from its last checkpoint without affecting the others, and a coordinator crash keeps every living soul.
 - CPU build of `viva_glands` (`make glands-cpu`).
 
 ### Changed
 
+- Old age is measured in simulated seconds instead of ticks, and the default life lasts one day (it was 10,000 ticks, about 17 minutes at 10 Hz).
+- A soul keeps its 512 strongest memories, so a long life has bounded memory.
 - Metabolism is measured per simulated second and shifts the emotional setpoint, so souls no longer saturate at the PAD limits.
 - `gleam_stdlib` 1.x; unused `lustre` dependency removed. Rust crates moved to Burn 0.22, Candle 0.11 and Rustler 0.39.
 - HRR binding is a circular convolution, and dense layers store weights output-first. Networks saved by earlier versions must be retrained.

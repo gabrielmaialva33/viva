@@ -9,7 +9,7 @@
 import viva/infra/cli
 
 /// VIVA version
-pub const version = "0.1.0"
+pub const version = "1.0.101"
 
 // =============================================================================
 // MAIN
