@@ -16,6 +16,11 @@ export function visit(soul, seed, { page = notebook.blank(), told = () => {} } =
 
   function watch(before, after, by) {
     const lines = happened(before, after, by);
+    // The fence is not a cage: it opens by itself when her stress rises.
+    if (life.stay && atRisk(after) && !atRisk(before)) {
+      life.act("stay", false);
+      lines.push({ kind: "opened", age: after.age, place: after.place });
+    }
     diary = [...diary, ...lines].slice(-DIARY);
     const was = page;
     page = notebook.see(page, before, after, by, life);

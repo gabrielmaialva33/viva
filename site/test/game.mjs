@@ -331,6 +331,23 @@ if (!isMainThread) {
     clean(game);
     assert.deepEqual([game.view.dead, game.page.note, game.diary.length, game.pace], [false, "", 0, 30]);
   }
+  // The fence opens by itself when her stress rises, and the visitor can still close it.
+  {
+    const game = visit(soul, 355);
+    game.act("carry", 0);
+    game.act("stay", true);
+    until(game, ({ view }) => view.stress >= RISK);
+    assert.deepEqual([game.view.dead, game.stay, game.diary.at(-1).kind], [false, false, "opened"]);
+    game.act("stay", true);
+    game.second();
+    assert.equal(game.stay, true);
+  }
+  // A place she lived in for hours forgives too slowly to be a page, and the page says so instead of waiting in silence.
+  {
+    const view = { ...visit(soul, 1).view, place: notebook.BRAMBLES, event: "hurt", harms_here: 1, harms_before: 0, calm_here: 0, lived_here: 4000 };
+    const page = notebook.see(notebook.blank(), view, view, "world", { stay: false, calm: false });
+    assert.deepEqual([page.phase, page.note], ["waiting", "long"]);
+  }
   // Nobody answers: she may heal or the page may end, but it never waits forever.
   for (const seed of seeds(10, 360)) {
     const game = storm(seed);

@@ -57,7 +57,8 @@ export function see(page, before, after, by, ways) {
     if (!storm || page.quiet) return page;
     if (after.place === THORNS) return { ...close(page), phase: "rescue", at: after.age, urgent: true };
     const short = calmNeeded(livedBefore(after), hurtHere(after)) <= LONGEST;
-    return page.marked || !short ? page : { ...close(page), phase: "asking", at: after.age, urgent: true };
+    if (!page.marked && !short) return { ...page, note: "long" };
+    return page.marked ? page : { ...close(page), phase: "asking", at: after.age, urgent: true };
   }
   const late = after.age - page.at > WINDOW;
   if (page.phase === "rescue") {
@@ -72,7 +73,7 @@ export function see(page, before, after, by, ways) {
   }
   if (after.place === BRAMBLES && after.trust > TRUSTS) {
     return {
-      ...page, phase: "answered", urgent: false,
+      ...page, phase: "answered", urgent: false, note: "healed",
       answer: { guess: page.guess, calm: Math.round(after.calm_here), blows: hurtHere(after), lived: Math.round(livedBefore(after)) },
     };
   }

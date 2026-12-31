@@ -41,7 +41,9 @@ const her = { x: PLACE_X[view.place], target: PLACE_X[view.place], flip: false }
 const flash = { hurt: 0, bolt: 0, kind: 0, apple: 0 };
 
 const fill = (sentence, values) => sentence.replace(/\{(\w+)\}/g, (_, key) => values[key]);
-const signed = (x) => (Math.abs(x) < 0.005 ? "0.00" : `${x < 0 ? "−" : "+"}${Math.abs(x).toFixed(2)}`);
+const point = document.documentElement.lang.startsWith("pt") ? "," : ".";
+const decimal = (x, digits) => x.toFixed(digits).replace(".", point);
+const signed = (x) => (Math.abs(x) < 0.005 ? decimal(0, 2) : `${x < 0 ? "−" : "+"}${decimal(Math.abs(x), 2)}`);
 const span = (seconds) =>
   seconds < 60 ? fill(text.seconds, { n: Math.round(seconds) }) : fill(text.minutes, { n: Math.floor(seconds / 60) });
 
@@ -72,7 +74,7 @@ function told({ before, after, by, lines, was, page }) {
   // Read aloud what the visitor caused, a death, a crisis, a page that opens or ends and a change of trust. One of
   // them, the most important, and never every second.
   if (after.dead && !before.dead) say(join(ending(), cause()));
-  else if (page.phase !== was.phase && page.phase !== "waiting") say(join(pageText(page), page.phase === "answered" && words.freed));
+  else if (page.phase !== was.phase && page.phase !== "waiting") say(pageText(page));
   else if (atRisk(after) && !atRisk(before)) say(warning());
   else if (lines.length && by !== "world") say(lines.map(sentence).join(text.space));
   else if (lines.some((line) => line.kind === "trust")) say(join(history(), words.freed));
@@ -141,10 +143,12 @@ const lack = () => {
 
 // She dies right past a limit, so these round away from it: "70.0%, over 70%" would explain nothing.
 function cause() {
-  return fill(text.died[view.cause], {
-    pleasure: `−${(Math.ceil(-view.pleasure * 1000) / 1000).toFixed(3)}`,
-    stress: (Math.ceil(view.stress * 1000) / 10).toFixed(1),
-    wellbeing: (Math.floor(view.wellbeing * 1000) / 10).toFixed(1),
+  // Stress falls slowly, so it can end her after every need is back above 30%.
+  const told = view.cause === "body" && lacking(view).length === 0 ? "body_late" : view.cause;
+  return fill(text.died[told], {
+    pleasure: `−${decimal(Math.ceil(-view.pleasure * 1000) / 1000, 3)}`,
+    stress: decimal(Math.ceil(view.stress * 1000) / 10, 1),
+    wellbeing: decimal(Math.floor(view.wellbeing * 1000) / 10, 1),
     lack: lack(), age: span(view.age),
   });
 }
@@ -161,11 +165,14 @@ function pageText(page) {
     case "answered": {
       const { guess, calm } = page.answer;
       const told = guess === null ? words.unguessed : guess === notebook.bandOf(calm) ? words.right : words.wrong;
-      return fill(told, { time: exact(calm), guess: named });
+      const free = page.note === "healed" && !game.stay && !game.calm;
+      return join(fill(told, { time: exact(calm), guess: named }), free && words.freed);
     }
     default:
       if (page.note === "rescued") return words.rescued;
       if (page.marked) return words.waiting_marked;
+      if (page.quiet) return words.waiting_quiet;
+      if (page.note === "long") return words.waiting_long;
       return game.calm ? words.waiting_calm : words.waiting;
   }
 }
@@ -174,7 +181,7 @@ function sentence({ kind, place, from, gap, chance, pleasure, need, level, satie
   const line = kind === "left" && gap < 0.005 ? "left_level" : kind;
   return fill(words.diary[line], {
     at: words.at[place], to: words.to[place], from: words.from[from ?? place],
-    gap: gap?.toFixed(2), chance: chance && percent(chance), pleasure: pleasure !== undefined && signed(pleasure),
+    gap: gap !== undefined && decimal(gap, 2), chance: chance && percent(chance), pleasure: pleasure !== undefined && signed(pleasure),
     need: words.needs[need], level: level !== undefined && percent(level), satiety: satiety && percent(satiety),
     calm: calm && exact(calm),
   });
@@ -198,12 +205,17 @@ const put = (id, sentence) => {
   if ($(id).textContent !== sentence) $(id).textContent = sentence;
 };
 
+let shownPhase = game.page.phase;
 function writePage() {
   const { page } = game;
   const { phase } = page;
   const watching = phase === "watching";
   const answered = phase === "answered";
   const held = $("notebook").contains(document.activeElement) ? document.activeElement : null;
+  // A decision opened: who plays with the keyboard is somewhere past it, so Tab would miss it.
+  const opened = phase !== shownPhase && ["rescue", "asking"].includes(phase);
+  if (opened && $("panel").contains(document.activeElement)) $("page-title").focus({ preventScroll: true });
+  shownPhase = phase;
   put("page-text", pageText(page));
   $("panel").classList.toggle("paged", phase !== "waiting");
   document.querySelectorAll("[data-phase]").forEach((part) => (part.hidden = part.dataset.phase !== phase));
@@ -227,7 +239,7 @@ function writePage() {
   $("track").querySelectorAll("i").forEach((band, i) => band.classList.toggle("guess", i === page.guess));
   if (answered) put("rule", fill(words.rule, { lived: exact(page.answer.lived), blows: page.answer.blows }));
   // What had the focus is gone: go on from the next step, or from the title.
-  if (held && !held.checkVisibility()) {
+  if (held && !opened && !held.checkVisibility()) {
     (["shelter", "hasten"].map($).find((button) => button.checkVisibility()) ?? $("page-title")).focus({ preventScroll: true });
   }
 }
@@ -268,7 +280,7 @@ function write(now, at_once = stale) {
   writePage();
   if (view.dead === $("death").hidden) {
     // Show the new button before hiding the old ones, so focus has a place to go.
-    const held = ["care", "alarm", "notebook"].some((id) => $(id).contains(document.activeElement));
+    const held = $("panel").contains(document.activeElement);
     if (view.dead) {
       put("cause", cause());
       list("last", game.diary.slice(-3).reverse());

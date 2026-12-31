@@ -77,9 +77,10 @@
     "copied": "Copiado",
     "selected": "Selecionado, agora copie",
     "died": {
-      "despair": "O prazer dela caiu para {pleasure}. Abaixo de −0.70, a vida acaba.",
+      "despair": "O prazer dela caiu para {pleasure}. Abaixo de −0,70, a vida acaba.",
       "body": "Duas coisas ao mesmo tempo: estresse em {stress}%, acima de 70%, e bem-estar em {wellbeing}%, abaixo de 30%. O estresse subiu porque isto estava abaixo de 30%: {lack}.",
-      "age": "Ela viveu os {age} que eu dei a uma vida."
+      "age": "Ela viveu os {age} que eu dei a uma vida.",
+      "body_late": "Duas coisas ao mesmo tempo: estresse em {stress}%, acima de 70%, e bem-estar em {wellbeing}%, abaixo de 30%. As necessidades já tinham voltado a passar de 30%, mas o estresse demora mais a cair."
     },
     "said": {
       "reborn": "Ela nasceu de novo. Lembranças que trouxe: {n}."
@@ -142,7 +143,7 @@
       "missed": "No ritmo em que este lugar a machucava, {n} golpes já deviam ter vindo e não vieram. Ela precisa de uns 10.",
       "right": "Foram {time} de calma. Você marcou {guess}, e foi isso que aconteceu.",
       "wrong": "Foram {time} de calma. Você marcou {guess}.",
-      "rule": "Por quê: ela tinha vivido {lived} ali quando veio o último golpe, e levou {blows} ao todo. É esse o ritmo que ela espera. Ela volta a confiar quando uns 10 golpes que deviam ter vindo não vêm. Um lugar que machuca muito convence mais cedo que um lugar que machuca pouco.",
+      "rule": "Por quê: ela tinha vivido {lived} ali quando veio o último golpe, mais os 60 s com que todo lugar começa, e levou {blows} ao todo. É esse o ritmo que ela espera. Ela volta a confiar quando uns 10 golpes que deviam ter vindo não vêm. Um lugar que machuca muito convence mais cedo que um lugar que machuca pouco.",
       "healed": "Ela confia no lugar de novo.",
       "diary": {
         "left": "Saiu {from}. O prazer estava {gap} abaixo da média recente, o que dava {chance}% de chance de sair por segundo. O próximo lugar foi sorteado.",
@@ -152,7 +153,8 @@
         "stress": "O estresse começou a subir: {need} em {level}%.",
         "trust": "Voltou a confiar {at}, depois de {calm} de calma.",
         "fed": "Você deu uma maçã. Alimentada: {satiety}%.",
-        "carried": "Você a levou para {to}."
+        "carried": "Você a levou para {to}.",
+        "opened": "O estresse subiu, então ela pode sair de novo."
       },
       "short": "{need} em {level}%",
       "slowed": "O tempo fica em 5× por enquanto e depois volta a {speed}×.",
@@ -163,7 +165,9 @@
       "retry": "Outro golpe caiu, então a resposta mudou. Marque de novo.",
       "no_guess": "nenhum",
       "unguessed": "Foram {time} de calma. Você não tinha marcado palpite.",
-      "freed": "Ela pode sair de novo, e as tempestades voltaram."
+      "freed": "Ela pode sair de novo, e as tempestades voltaram.",
+      "waiting_quiet": "Você pulou esta página, então ela fica fechada pelo resto desta vida.",
+      "waiting_long": "Uma tempestade a machucou nas amoreiras, mas ela já tinha vivido tanto tempo lá que voltar a confiar no lugar levaria mais de 30 min. Esta página só abre para esperas mais curtas."
     }
   },
   "harm": "Isto não é cuidar. É o golpe dos meus experimentos, e três seguidos podem matar. Não abre nem completa nenhuma página.",
@@ -187,7 +191,7 @@
   "guess0": "Menos de 10 min",
   "guess1": "De 10 a 15 min",
   "guess2": "Mais de 15 min",
-  "later": "Agora não",
+  "later": "Pular nesta vida",
   "shelter": "Parar a tempestade e ficar com ela",
   "calm_time": "Tempo calmo aqui",
   "trust": "Confiança dela neste lugar",

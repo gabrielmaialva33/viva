@@ -79,7 +79,8 @@
     "died": {
       "despair": "Her pleasure fell to {pleasure}. Below −0.70 a life ends.",
       "body": "Two things at once: stress at {stress}%, over 70%, and wellbeing at {wellbeing}%, under 30%. Her stress grew because this was under 30%: {lack}.",
-      "age": "She lived the whole {age} I gave a life."
+      "age": "She lived the whole {age} I gave a life.",
+      "body_late": "Two things at once: stress at {stress}%, over 70%, and wellbeing at {wellbeing}%, under 30%. Her needs were already back above 30%, but stress takes longer to fall."
     },
     "said": {
       "reborn": "She was born again. Memories she brought: {n}."
@@ -142,17 +143,18 @@
       "missed": "At the pace this place used to hurt her, {n} blows should have come by now and didn't. She needs about 10.",
       "right": "It was {time} of calm. You guessed {guess}, and that's what happened.",
       "wrong": "It was {time} of calm. You guessed {guess}.",
-      "rule": "Why: she'd lived {lived} there when the last blow came, and took {blows} in all. That's the pace she expects. She trusts again once about 10 blows that should have come don't. A place that hurts often convinces her sooner than one that hurts rarely.",
+      "rule": "Why: she'd lived {lived} there when the last blow came, plus the 60 s every place starts with, and took {blows} in all. That's the pace she expects. She trusts again once about 10 blows that should have come don't. A place that hurts often convinces her sooner than one that hurts rarely.",
       "healed": "She trusts the place again.",
       "diary": {
-        "left": "Left {from}. Her pleasure was {gap} below her recent average, which made leaving a {chance}% chance per second. The next place was drawn at random.",
+        "left": "Left {from}. Her pleasure was {gap} below her recent average, which made the chance of leaving {chance}% per second. The next place was drawn at random.",
         "left_level": "Left {from} by chance ({chance}% per second), with her mood near its average or above. The next place was drawn at random.",
         "storm": "A storm hurt her {at}. Pleasure: {pleasure}.",
         "hand": "You hurt her {at}. Pleasure: {pleasure}.",
         "stress": "Her stress started to build: {need} at {level}%.",
         "trust": "Trusted again {at}, after {calm} of calm.",
         "fed": "You gave her an apple. Fed: {satiety}%.",
-        "carried": "You took her to {to}."
+        "carried": "You took her to {to}.",
+        "opened": "Her stress rose, so she's free to leave again."
       },
       "short": "{need} at {level}%",
       "slowed": "Time is at 5× for now, then goes back to {speed}×.",
@@ -163,7 +165,9 @@
       "retry": "Another blow fell, so the answer changed. Guess again.",
       "no_guess": "none",
       "unguessed": "It was {time} of calm. You hadn't guessed.",
-      "freed": "She can leave again, and the storms are back."
+      "freed": "She can leave again, and the storms are back.",
+      "waiting_quiet": "You skipped it, so this page stays closed for the rest of this life.",
+      "waiting_long": "A storm hurt her at the brambles, but she'd already lived there so long that trusting the place again would take more than 30 min. This page only opens for shorter waits."
     }
   },
   "harm": "This isn't looking after her. It's the blow my experiments use, and three in a row can kill her. It doesn't open or fill any page.",
@@ -187,7 +191,7 @@
   "guess0": "Under 10 min",
   "guess1": "10 to 15 min",
   "guess2": "Over 15 min",
-  "later": "Not now",
+  "later": "Skip it in this life",
   "shelter": "Stop the storm and stay with her",
   "calm_time": "Calm time here",
   "trust": "Her trust in this place",
