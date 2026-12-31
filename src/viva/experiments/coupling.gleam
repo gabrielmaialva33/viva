@@ -1,5 +1,5 @@
-//// Do souls in similar moods change each other? Four arms that differ only in
-//// who hears whom, with the same draws in the world and the same noise.
+//// Do souls in similar moods change each other? Arms that differ only in who
+//// hears whom, with the same draws in the world and the same noise.
 ////
 //// - `off`: nobody hears anybody.
 //// - `exact`: the rule of the coordinator. Two glyphs must share at least two
@@ -9,16 +9,22 @@
 //// - `shuffled`: the graded rule, but each soul hears the souls of another
 ////   seed, which hear each other and never her. She gets company with the same
 ////   kind of moods, so what `graded` adds to it needs the real partner.
+//// - `replay`: the graded rule, but each soul hears a recording of her own
+////   partners, taken from `graded` and played 60 s late. They lived with her
+////   and heard her, and cannot answer what she feels now. Only
+////   `simulate_with_replay` runs it, with the readouts that the
+////   preregistration in `experiments/resonance/prereg.md` added.
 ////
 //// Listening is not enough to say that a soul changed another. So each arm
 //// also runs a twin world where only one soul is hurt, and the outcome is what
 //// changes in the others. Without a causal path it is exactly zero, as in
-//// `off` and `shuffled`.
+//// `off`, `shuffled` and `replay`.
 ////
 //// Two protocols, both from `module_ablation`: the field, where mood decides
 //// when to leave a place, and the trauma, where nothing else happens.
 
 import gleam/bool
+import gleam/dict.{type Dict}
 import gleam/float
 import gleam/int
 import gleam/io
@@ -32,10 +38,12 @@ import viva/experiments/module_ablation.{
 import viva/infra/supervisor
 import viva/memory/memory
 import viva/soul/pad_glyph
-import viva/soul/resonance.{type Ledger, type Rule}
+import viva/soul/resonance.{
+  type Ledger, type ResonanceEvent, type Rule, type VivaId, type VivaState,
+}
 import viva/soul/soul.{type SoulState}
 import viva/utils/range
-import viva_emotion/pad
+import viva_emotion/pad.{type Pad}
 import viva_emotion/stimulus
 
 /// Who a soul resonates with.
@@ -44,10 +52,14 @@ pub type Arm {
   Exact
   Graded
   Shuffled
+  Replay
 }
 
-/// The four arms, in the order of the report.
+/// The four arms of the exploratory run, in the order of the report.
 pub const arms = [Off, Exact, Graded, Shuffled]
+
+/// The five arms of the preregistration.
+pub const arms_with_replay = [Off, Exact, Graded, Shuffled, Replay]
 
 /// Treated arm and its reference.
 const contrasts = [
@@ -56,6 +68,8 @@ const contrasts = [
   #(Shuffled, Off),
   #(Graded, Exact),
   #(Graded, Shuffled),
+  #(Graded, Replay),
+  #(Replay, Shuffled),
 ]
 
 /// Moods this far apart no longer pull each other. The PAD cube has a diagonal
@@ -76,6 +90,16 @@ const blow_at = 600
 
 /// The first part of what follows a blow, in seconds.
 const at_once = 60
+
+/// How late the partners of `replay` are heard, in seconds.
+pub const replay_delay = 60
+
+/// The second whose end tells how far apart the wounded soul and each of the
+/// others are. The third blow lands in it.
+const wounded_at = 604
+
+/// Moods closer than this are similar, whatever the reach of the rule.
+const similar = 0.25
 
 /// Contagion below this is over, in units of pleasure.
 const faint = 0.01
@@ -102,6 +126,7 @@ pub fn name(arm: Arm) -> String {
     Exact -> "exact"
     Graded -> "graded"
     Shuffled -> "shuffled"
+    Replay -> "replay"
   }
 }
 
@@ -109,21 +134,72 @@ pub fn name(arm: Arm) -> String {
 // COUPLING
 // =============================================================================
 
-/// The souls under study, the ones they hear when these are strangers, and
-/// what resonance did to the first.
+/// One second of a recording.
 @internal
-pub type Company {
-  Company(souls: List(SoulState), strangers: List(SoulState), ledger: Ledger)
+pub type Take {
+  Take(
+    /// What the living said in each tick, the first tick first
+    ticks: List(List(VivaState)),
+    /// Who was alive when the second ended, after they heard each other
+    end: List(VivaState),
+  )
 }
 
-/// One production tick: everyone steps, then resonates.
+/// The souls under study, the ones they hear when these are strangers, what
+/// is still to be heard of a recording, and what resonance did to the first.
 @internal
-pub fn tick(company: Company, arm: Arm, graded: Rule, now: Int) -> Company {
+pub type Company {
+  Company(
+    souls: List(SoulState),
+    strangers: List(SoulState),
+    /// One take per second, the next second first
+    tape: List(Take),
+    ledger: Ledger,
+    /// The second that just ended, as a recording would keep it
+    take: Take,
+    /// Whose events are added up in `dose`, if anyone's
+    wounded: Option(VivaId),
+    /// Intensity times seconds that each soul received from the wounded one
+    dose: Dict(VivaId, Float),
+  )
+}
+
+/// A company that has not heard anything yet.
+@internal
+pub fn company(
+  souls: List(SoulState),
+  strangers: List(SoulState),
+  tape: List(Take),
+) -> Company {
+  Company(
+    souls:,
+    strangers:,
+    tape:,
+    ledger: resonance.new_ledger(),
+    take: Take([], []),
+    wounded: None,
+    dose: dict.new(),
+  )
+}
+
+/// One production tick: everyone steps, then resonates. `recorded` is what
+/// `replay` hears.
+@internal
+pub fn tick(
+  company: Company,
+  arm: Arm,
+  graded: Rule,
+  recorded: List(VivaState),
+  now: Int,
+) -> Company {
   let step = list.map(_, soul.advance(_, soul.Step(protocol.dt)))
   let souls = step(company.souls)
   let among = fn(rule) {
-    let #(souls, ledger) = hear(souls, souls, rule, now, company.ledger)
-    Company(..company, souls:, ledger:)
+    let said = views(souls)
+    let #(souls, ledger, events) = hear(souls, said, rule, now, company.ledger)
+    let take = Take(..company.take, ticks: [said, ..company.take.ticks])
+    let dose = list.fold(events, company.dose, add_dose(company.wounded))
+    Company(..company, souls:, ledger:, take:, dose:)
   }
   case arm {
     Off -> Company(..company, souls: souls)
@@ -131,40 +207,58 @@ pub fn tick(company: Company, arm: Arm, graded: Rule, now: Int) -> Company {
     Graded -> among(graded)
     Shuffled -> {
       let strangers = step(company.strangers)
-      let #(souls, ledger) = hear(souls, strangers, graded, now, company.ledger)
-      let #(strangers, _) =
-        hear(strangers, strangers, graded, now, resonance.new_ledger())
-      Company(souls:, strangers:, ledger:)
+      let said = views(strangers)
+      let #(souls, ledger, _) = hear(souls, said, graded, now, company.ledger)
+      let #(strangers, _, _) =
+        hear(strangers, said, graded, now, resonance.new_ledger())
+      Company(..company, souls:, strangers:, ledger:)
     }
+    Replay -> {
+      let #(souls, ledger, _) =
+        hear(souls, recorded, graded, now, company.ledger)
+      Company(..company, souls:, ledger:)
+    }
+  }
+}
+
+fn views(souls: List(SoulState)) -> List(VivaState) {
+  list.map(souls, fn(s) { supervisor.resonance_view(soul.snapshot(s)) })
+}
+
+fn add_dose(
+  wounded: Option(VivaId),
+) -> fn(Dict(VivaId, Float), ResonanceEvent) -> Dict(VivaId, Float) {
+  fn(dose, event: ResonanceEvent) {
+    use <- bool.guard(Some(event.source) != wounded, dose)
+    use before <- dict.upsert(dose, event.target)
+    option.unwrap(before, 0.0) +. event.intensity *. protocol.dt
   }
 }
 
 /// Every listener feels every speaker that has another number.
 fn hear(
   listeners: List(SoulState),
-  speakers: List(SoulState),
+  speakers: List(VivaState),
   rule: Rule,
   now: Int,
   ledger: Ledger,
-) -> #(List(SoulState), Ledger) {
-  let view = list.map(_, fn(s) { supervisor.resonance_view(soul.snapshot(s)) })
-  let #(_, events) =
-    resonance.exchange(view(speakers), view(listeners), now, rule)
+) -> #(List(SoulState), Ledger, List(ResonanceEvent)) {
+  let #(_, events) = resonance.exchange(speakers, views(listeners), now, rule)
   let #(shift, listeners) = {
     use shift, listener <- list.map_fold(listeners, 0.0)
     use #(shift, listener), event <- list.fold(events, #(shift, listener))
     use <- bool.guard(event.target != listener.id, #(shift, listener))
     let moved = soul.resonate(listener, event)
-    #(shift +. distance(listener, moved), moved)
+    #(shift +. pad.distance(listener.emotional.pad, moved.emotional.pad), moved)
   }
   let possible = list.length(partners(listeners, speakers))
-  #(listeners, resonance.record(ledger, events, possible:, shift:))
+  #(listeners, resonance.record(ledger, events, possible:, shift:), events)
 }
 
 fn partners(
   listeners: List(SoulState),
-  speakers: List(SoulState),
-) -> List(#(SoulState, SoulState)) {
+  speakers: List(VivaState),
+) -> List(#(SoulState, VivaState)) {
   use listener <- list.flat_map(listeners)
   use speaker <- list.filter_map(speakers)
   case listener.id == speaker.id {
@@ -173,16 +267,36 @@ fn partners(
   }
 }
 
-fn distance(a: SoulState, b: SoulState) -> Float {
-  pad.distance(a.emotional.pad, b.emotional.pad)
+/// One second. `replay` takes the next one from the tape.
+fn second(company: Company, arm: Arm, graded: Rule, now: Int) -> Company {
+  let #(heard, tape) = case company.tape {
+    [] -> #(Take([], []), [])
+    [take, ..tape] -> #(take, tape)
+  }
+  let #(company, _) = {
+    use #(company, ticks), i <- list.fold(
+      range.range_inclusive(0, protocol.hz - 1),
+      #(Company(..company, tape:, take: Take([], [])), heard.ticks),
+    )
+    let #(recorded, ticks) = case ticks {
+      [] -> #([], [])
+      [recorded, ..ticks] -> #(recorded, ticks)
+    }
+    #(tick(company, arm, graded, recorded, now * protocol.hz + i), ticks)
+  }
+  let end = case arm {
+    Shuffled -> views(company.strangers)
+    Replay -> heard.end
+    Off | Exact | Graded -> views(company.souls)
+  }
+  Company(..company, take: Take(list.reverse(company.take.ticks), end))
 }
 
-fn second(company: Company, arm: Arm, graded: Rule, now: Int) -> Company {
-  use company, i <- list.fold(
-    range.range_inclusive(0, protocol.hz - 1),
-    company,
-  )
-  tick(company, arm, graded, now * protocol.hz + i)
+/// A recording heard `seconds` late. Before that there is nothing older to
+/// hear, so it starts on time and then goes back to its beginning.
+@internal
+pub fn delayed(tape: List(Take), seconds: Int) -> List(Take) {
+  list.append(list.take(tape, seconds), tape)
 }
 
 fn ledger_metrics(
@@ -216,7 +330,7 @@ fn ledger_metrics(
 /// One soul at the end of one second.
 @internal
 pub type Moment {
-  Moment(id: Int, place: Int, mood: Float, hostile: Bool, dead: Bool)
+  Moment(id: Int, place: Int, mood: Float, hostile: Bool, dead: Bool, pad: Pad)
 }
 
 /// A finished field and everything that was seen in it.
@@ -232,6 +346,11 @@ pub type Field {
     distances: List(Float),
     /// Who is struck, or would be: the first soul alive at `blow_at`
     victim: Option(Int),
+    /// What each of the others received from her in the minute after the blows
+    dose: Dict(VivaId, Float),
+    /// What is still to be heard, and what was recorded, the last second first
+    tape: List(Take),
+    recorded: List(Take),
   )
 }
 
@@ -245,13 +364,70 @@ pub fn field(
   graded: Rule,
   hurt: Bool,
 ) -> Field {
+  field_hearing(
+    plan,
+    seed,
+    arm,
+    graded,
+    hurt,
+    field_tape(plan, seed, arm, graded),
+  )
+}
+
+/// What an arm hears from a recording: nothing, except in `replay`.
+fn field_tape(plan: Plan, seed: Int, arm: Arm, graded: Rule) -> List(Take) {
+  case arm {
+    Off | Exact | Graded | Shuffled -> []
+    Replay -> delayed(record_field(plan, seed, graded), replay_delay)
+  }
+}
+
+/// The graded field where nobody is struck, one take per second.
+@internal
+pub fn record_field(plan: Plan, seed: Int, graded: Rule) -> List(Take) {
+  live_field(plan, seed, Graded, graded, False, [], True).recorded
+  |> list.reverse
+}
+
+/// `field`, hearing a given recording. Only `replay` listens to it.
+@internal
+pub fn field_hearing(
+  plan: Plan,
+  seed: Int,
+  arm: Arm,
+  graded: Rule,
+  hurt: Bool,
+  tape: List(Take),
+) -> Field {
+  live_field(plan, seed, arm, graded, hurt, tape, False)
+}
+
+fn live_field(
+  plan: Plan,
+  seed: Int,
+  arm: Arm,
+  graded: Rule,
+  hurt: Bool,
+  tape: List(Take),
+  recording: Bool,
+) -> Field {
   let settlers = protocol.settlers(plan, _, protocol.healed)
   let strangers = case arm {
     Shuffled -> settlers(seed + strangers_apart)
-    Off | Exact | Graded -> []
+    Off | Exact | Graded | Replay -> []
   }
   let start =
-    Field(settlers(seed), strangers, resonance.new_ledger(), [], [], None)
+    Field(
+      dwellers: settlers(seed),
+      strangers:,
+      ledger: resonance.new_ledger(),
+      moments: [],
+      distances: [],
+      victim: None,
+      dose: dict.new(),
+      tape:,
+      recorded: [],
+    )
   let end = {
     use field, now <- list.fold(
       range.range_inclusive(1, plan.field_seconds),
@@ -273,29 +449,43 @@ pub fn field(
     let strangers = act(field.strangers)
     let company =
       Company(
-        protocol.living(dwellers),
-        protocol.living(strangers),
-        field.ledger,
+        ..company(
+          protocol.living(dwellers),
+          protocol.living(strangers),
+          field.tape,
+        ),
+        ledger: field.ledger,
+        wounded: case is_after_blows(now) {
+          True -> victim
+          False -> None
+        },
+        dose: field.dose,
       )
       |> second(arm, graded, now)
-    let heard = case arm {
-      Shuffled -> company.strangers
-      Off | Exact | Graded -> company.souls
-    }
     let dwellers = protocol.witness(dwellers, company.souls, now, plan)
     Field(
       dwellers: dwellers,
       strangers: protocol.witness(strangers, company.strangers, now, plan),
       ledger: company.ledger,
       moments: [list.map(dwellers, moment), ..field.moments],
-      distances: case partners(company.souls, heard) {
+      distances: case partners(company.souls, company.take.end) {
         [] -> field.distances
         pairs -> [
-          mean(list.map(pairs, fn(pair) { distance(pair.0, pair.1) })),
+          mean(
+            list.map(pairs, fn(pair) {
+              pad.distance({ pair.0 }.emotional.pad, { pair.1 }.pad)
+            }),
+          ),
           ..field.distances
         ]
       },
       victim: victim,
+      dose: company.dose,
+      tape: company.tape,
+      recorded: case recording {
+        True -> [company.take, ..field.recorded]
+        False -> []
+      },
     )
   }
   Field(..end, moments: list.reverse(end.moments))
@@ -303,6 +493,11 @@ pub fn field(
 
 fn is_blow(now: Int) -> Bool {
   now == blow_at || now == blow_at + 2 || now == blow_at + 4
+}
+
+/// The minute in which `wound_metrics` looks at the others.
+fn is_after_blows(now: Int) -> Bool {
+  now > wounded_at && now <= wounded_at + at_once
 }
 
 /// A threat, not a near death: that one kills by despair and what the others
@@ -325,6 +520,7 @@ fn moment(d: Dweller) -> Moment {
     mood: protocol.pleasure(d.state),
     hostile: protocol.is_hostile(d),
     dead: d.dead,
+    pad: d.state.emotional.pad,
   )
 }
 
@@ -476,6 +672,131 @@ fn mean(values: List(Float)) -> Float {
 }
 
 // =============================================================================
+// SIMILARITY
+// =============================================================================
+
+/// How close a listener is to the wounded soul. `Near` and `Middle` are the
+/// similar moods.
+@internal
+pub type Band {
+  Near
+  Middle
+  Outside
+  Far
+}
+
+const bands = [
+  #(Near, "near"),
+  #(Middle, "middle"),
+  #(Outside, "outside"),
+  #(Far, "far"),
+]
+
+@internal
+pub fn band(distance: Float) -> Band {
+  case distance {
+    d if d <. 0.125 -> Near
+    d if d <. similar -> Middle
+    d if d <. 0.5 -> Outside
+    _ -> Far
+  }
+}
+
+/// Share of the directed pairs of living souls whose moods are similar at the
+/// end of a second. All of them belong to the group under study, also in the
+/// arms where she hears somebody else.
+@internal
+pub fn eligible_share(moments: List(List(Moment))) -> Float {
+  let #(eligible, all) = {
+    use #(eligible, all), moment <- list.fold(moments, #(0, 0))
+    let pairs = list.filter(moment, fn(m) { !m.dead }) |> list.combination_pairs
+    let close =
+      list.count(pairs, fn(pair) {
+        pad.distance({ pair.0 }.pad, { pair.1 }.pad) <. similar
+      })
+    // The distance is the same in both directions.
+    #(eligible + 2 * close, all + 2 * list.length(pairs))
+  }
+  protocol.ratio(int.to_float(eligible), int.to_float(all))
+}
+
+/// The directed pair from the wounded soul to one of the others.
+@internal
+pub type Pair {
+  Pair(listener: Int, band: Band, moved: Float, dose: Float)
+}
+
+/// How far the wound moved each of the others in the minute after the third
+/// blow: the mean PAD distance between her in the struck field and in the
+/// spared one, while alive in both.
+///
+/// The band comes from the smaller of two distances at the end of the last
+/// blow, both from the listener of the spared field: to the wounded soul as
+/// struck and to her as spared. A pair counts if both souls are alive in both
+/// fields then, and all together in at least one second of that minute.
+@internal
+pub fn wounded_pairs(spared: Field, struck: Field) -> List(Pair) {
+  let seconds =
+    list.zip(spared.moments, struck.moments) |> list.drop(wounded_at - 1)
+  case spared.victim, seconds {
+    Some(victim), [blow, ..after] -> {
+      let after = list.take(after, at_once)
+      use spared_moment <- list.filter_map(blow.0)
+      let listener = spared_moment.id
+      use <- bool.guard(listener == victim, Error(Nil))
+      use #(hers, _) <- result.try(alive_in_both(blow, listener))
+      use #(calm, wounded) <- result.try(alive_in_both(blow, victim))
+      let together =
+        list.any(after, fn(second) {
+          result.is_ok(alive_in_both(second, listener))
+          && result.is_ok(alive_in_both(second, victim))
+        })
+      use <- bool.guard(!together, Error(Nil))
+      let distances = {
+        use second <- list.filter_map(after)
+        use #(a, b) <- result.map(alive_in_both(second, listener))
+        pad.distance(a.pad, b.pad)
+      }
+      Ok(Pair(
+        listener:,
+        band: band(float.min(
+          pad.distance(hers.pad, wounded.pad),
+          pad.distance(hers.pad, calm.pad),
+        )),
+        moved: mean(distances),
+        dose: dict.get(struck.dose, listener) |> result.unwrap(0.0),
+      ))
+    }
+    _, _ -> []
+  }
+}
+
+/// A soul in the spared and in the struck field at the same second.
+fn alive_in_both(
+  second: #(List(Moment), List(Moment)),
+  id: Int,
+) -> Result(#(Moment, Moment), Nil) {
+  let find = list.find(_, fn(m: Moment) { m.id == id && !m.dead })
+  use spared <- result.try(find(second.0))
+  use struck <- result.map(find(second.1))
+  #(spared, struck)
+}
+
+/// Pairs, `moved` and dose of each band, as sums. Pooled means and a jackknife
+/// over seeds need sums, not the mean of each seed.
+@internal
+pub fn band_metrics(pairs: List(Pair)) -> List(#(String, Float)) {
+  use #(band, name) <- list.flat_map(bands)
+  let here = list.filter(pairs, fn(pair) { pair.band == band })
+  let sum = fn(read: fn(Pair) -> Float) { float.sum(list.map(here, read)) }
+  [
+    #("moved_pairs_" <> name, int.to_float(list.length(here))),
+    #("moved_sum_" <> name, sum(fn(pair) { pair.moved })),
+    #("dose_sum_" <> name, sum(fn(pair) { pair.dose })),
+  ]
+}
+
+// =============================================================================
 // TRAUMA
 // =============================================================================
 
@@ -488,21 +809,66 @@ pub fn trauma(
   graded: Rule,
   hurt: Bool,
 ) -> #(List(#(Float, Float)), Ledger) {
+  trauma_hearing(seed, arm, graded, hurt, trauma_tape(seed, arm, graded))
+}
+
+fn trauma_tape(seed: Int, arm: Arm, graded: Rule) -> List(Take) {
+  case arm {
+    Off | Exact | Graded | Shuffled -> []
+    Replay -> delayed(record_trauma(seed, graded), replay_delay)
+  }
+}
+
+/// The graded group that nobody hurts, from the first second of the warm-up.
+@internal
+pub fn record_trauma(seed: Int, graded: Rule) -> List(Take) {
+  live_trauma(seed, Graded, graded, False, [], True).2
+}
+
+/// `trauma`, hearing a given recording. Only `replay` listens to it.
+@internal
+pub fn trauma_hearing(
+  seed: Int,
+  arm: Arm,
+  graded: Rule,
+  hurt: Bool,
+  tape: List(Take),
+) -> #(List(#(Float, Float)), Ledger) {
+  let #(trace, ledger, _) = live_trauma(seed, arm, graded, hurt, tape, False)
+  #(trace, ledger)
+}
+
+fn live_trauma(
+  seed: Int,
+  arm: Arm,
+  graded: Rule,
+  hurt: Bool,
+  tape: List(Take),
+  recording: Bool,
+) -> #(List(#(Float, Float)), Ledger, List(Take)) {
   let group = protocol.trauma_group(_, protocol.healed)
   let strangers = case arm {
     Shuffled -> group(seed + strangers_apart)
-    Off | Exact | Graded -> []
+    Off | Exact | Graded | Replay -> []
   }
-  let start =
-    list.fold(
+  let keep = fn(company: Company, recorded) {
+    case recording {
+      True -> [company.take, ..recorded]
+      False -> []
+    }
+  }
+  let #(start, recorded) = {
+    use #(company, recorded), now <- list.fold(
       range.range_inclusive(1, protocol.warm_up),
-      Company(group(seed), strangers, resonance.new_ledger()),
-      fn(company, now) { second(company, arm, graded, now) },
+      #(company(group(seed), strangers, tape), []),
     )
-  let #(company, trace) = {
-    use #(company, trace), now <- list.fold(
+    let company = second(company, arm, graded, now)
+    #(company, keep(company, recorded))
+  }
+  let #(company, trace, recorded) = {
+    use #(company, trace, recorded), now <- list.fold(
       range.range_inclusive(1, protocol.trauma_seconds),
-      #(Company(..start, ledger: resonance.new_ledger()), []),
+      #(Company(..start, ledger: resonance.new_ledger()), [], recorded),
     )
     let event = fn(souls, hurt) {
       protocol.trauma_event(souls, protocol.healed, now, hurt)
@@ -514,14 +880,19 @@ pub fn trauma(
         strangers: event(company.strangers, False),
       )
       |> second(arm, graded, protocol.warm_up + now)
-    #(company, [protocol.trauma_reading(company.souls), ..trace])
+    #(
+      company,
+      [protocol.trauma_reading(company.souls), ..trace],
+      keep(company, recorded),
+    )
   }
-  #(list.reverse(trace), company.ledger)
+  #(list.reverse(trace), company.ledger, list.reverse(recorded))
 }
 
 fn trauma_metrics(seed: Int, arm: Arm, graded: Rule) -> List(#(String, Float)) {
-  let #(spared, _) = trauma(seed, arm, graded, False)
-  let #(hurt, ledger) = trauma(seed, arm, graded, True)
+  let tape = trauma_tape(seed, arm, graded)
+  let #(spared, _) = trauma_hearing(seed, arm, graded, False, tape)
+  let #(hurt, ledger) = trauma_hearing(seed, arm, graded, True, tape)
   let contagion =
     list.zip(spared, hurt)
     |> list.take(1200)
@@ -554,8 +925,34 @@ fn trauma_metrics(seed: Int, arm: Arm, graded: Rule) -> List(#(String, Float)) {
 /// One seed under one arm: both protocols, each with its twin.
 @internal
 pub fn run(plan: Plan, seed: Int, arm: Arm, graded: Rule) -> Run {
-  let spared = field(plan, seed, arm, graded, False)
-  let struck = field(plan, seed, arm, graded, True)
+  measure(plan, seed, arm, graded, fn(_, _) { [] })
+}
+
+/// `run` and the readouts about similarity.
+@internal
+pub fn run_with_similarity(
+  plan: Plan,
+  seed: Int,
+  arm: Arm,
+  graded: Rule,
+) -> Run {
+  use spared, struck <- measure(plan, seed, arm, graded)
+  [
+    #("eligible_share", eligible_share(spared.moments)),
+    ..band_metrics(wounded_pairs(spared, struck))
+  ]
+}
+
+fn measure(
+  plan: Plan,
+  seed: Int,
+  arm: Arm,
+  graded: Rule,
+  more: fn(Field, Field) -> List(#(String, Float)),
+) -> Run {
+  let tape = field_tape(plan, seed, arm, graded)
+  let spared = field_hearing(plan, seed, arm, graded, False, tape)
+  let struck = field_hearing(plan, seed, arm, graded, True, tape)
   Run(
     seed,
     protocol.healed,
@@ -563,12 +960,28 @@ pub fn run(plan: Plan, seed: Int, arm: Arm, graded: Rule) -> Run {
       calm_metrics(plan, spared),
       blow_metrics(spared, struck),
       trauma_metrics(seed, arm, graded),
+      more(spared, struck),
     ]),
   )
 }
 
-/// Run every arm of every seed, each in its own process.
+/// Run the four published arms of every seed, each in its own process.
 pub fn simulate(plan: Plan, graded: Rule) -> List(#(Arm, Run)) {
+  use seed, arm <- each_seed(plan, arms)
+  run(plan, seed, arm, graded)
+}
+
+/// `simulate` with `replay` as a fifth arm and the readouts about similarity.
+pub fn simulate_with_replay(plan: Plan, graded: Rule) -> List(#(Arm, Run)) {
+  use seed, arm <- each_seed(plan, arms_with_replay)
+  run_with_similarity(plan, seed, arm, graded)
+}
+
+fn each_seed(
+  plan: Plan,
+  arms: List(Arm),
+  run: fn(Int, Arm) -> Run,
+) -> List(#(Arm, Run)) {
   let jobs = {
     use seed <- list.flat_map(range.range_inclusive(
       plan.first_seed,
@@ -577,7 +990,7 @@ pub fn simulate(plan: Plan, graded: Rule) -> List(#(Arm, Run)) {
     list.map(arms, fn(arm) { #(seed, arm) })
   }
   use #(seed, arm) <- protocol.in_parallel(jobs)
-  #(arm, run(plan, seed, arm, graded))
+  #(arm, run(seed, arm))
 }
 
 /// Print the CSV: means and differences, or every value of every seed.
@@ -595,8 +1008,9 @@ pub fn rows(results: List(#(Arm, Run))) -> List(String) {
   let of = fn(arm) {
     list.filter(results, fn(r) { r.0 == arm }) |> list.map(fn(r) { r.1 })
   }
+  // An arm that did not run has no rows.
   let means = {
-    use arm <- list.flat_map(arms)
+    use arm <- list.flat_map(arms_with_replay)
     use m <- list.map(protocol.summary(of(arm)))
     protocol.row([name(arm), m.0], m.1, m.2)
   }
