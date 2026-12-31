@@ -288,12 +288,7 @@ pub fn reflect_with_voice(
 
   // Update self-model with insight tracking
   let #(new_self, maybe_insight) =
-    reflexivity.observe_with_insight(
-      inner_life.self_model,
-      current_pad,
-      current_glyph,
-      tick,
-    )
+    reflexivity.observe_with_introspection(inner_life.self_model, intro, tick)
 
   // Generate narration
   let narration = narrate_introspection(intro, inner_life.voice_style)

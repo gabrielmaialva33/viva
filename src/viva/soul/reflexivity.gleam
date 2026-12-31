@@ -349,11 +349,19 @@ pub fn observe_with_insight(
   current_glyph: Glyph,
   tick: Int,
 ) -> #(SelfModel, Option(Insight)) {
-  // First do introspection to potentially generate insight
   let intro = introspect(self_model, current_pad, current_glyph, tick)
+  observe_with_introspection(self_model, intro, tick)
+}
 
+/// Observe using introspection already computed for this model and tick
+pub fn observe_with_introspection(
+  self_model: SelfModel,
+  intro: Introspection,
+  tick: Int,
+) -> #(SelfModel, Option(Insight)) {
   // Update the model
-  let updated = observe(self_model, current_pad, current_glyph, tick)
+  let updated =
+    observe(self_model, intro.current_pad, intro.current_glyph, tick)
 
   // Store insight in history if generated
   let new_history = case intro.insight {

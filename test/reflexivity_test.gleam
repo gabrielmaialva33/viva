@@ -423,6 +423,34 @@ pub fn observe_with_insight_stores_insights_test() {
   reflexivity.insight_count(model) |> should.equal(1)
 }
 
+pub fn observe_with_introspection_records_the_supplied_insight_test() {
+  let model = reflexivity.from_initial(pad.neutral(), glyph.neutral())
+  let p = pad.new(0.9, 0.0, 0.0)
+  let g = pad_to_glyph(p)
+  let intro = reflexivity.introspect(model, p, g, 100)
+  let assert option.Some(insight) = intro.insight
+  let supplied = reflexivity.Insight(..insight, magnitude: 0.5)
+  let intro = reflexivity.Introspection(..intro, insight: option.Some(supplied))
+
+  let #(updated, maybe_insight) =
+    reflexivity.observe_with_introspection(model, intro, 100)
+
+  maybe_insight |> should.equal(option.Some(supplied))
+  reflexivity.recall_insights(updated, 1) |> should.equal([supplied])
+  updated.last_change_tick
+  |> should.equal(reflexivity.observe(model, p, g, 100).last_change_tick)
+}
+
+pub fn observe_with_introspection_without_insight_still_updates_model_test() {
+  let p = pad.neutral()
+  let g = glyph.neutral()
+  let model = reflexivity.from_initial(p, g)
+  let intro = reflexivity.introspect(model, p, g, 100)
+
+  reflexivity.observe_with_introspection(model, intro, 100)
+  |> should.equal(#(reflexivity.observe(model, p, g, 100), option.None))
+}
+
 pub fn recall_insights_returns_recent_first_test() {
   let initial_pad = pad.neutral()
   let initial_glyph = glyph.neutral()
