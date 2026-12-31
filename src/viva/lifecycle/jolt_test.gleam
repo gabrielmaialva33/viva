@@ -96,10 +96,12 @@ pub fn main() {
 
   // Test raycast downward (ground check)
   log.info("", [])
-  log.info("Casting ray down from sphere position...", [])
+  log.info("Casting ray down from just below the sphere...", [])
   case jolt.get_position(world, sphere) {
     Ok(pos) -> {
-      case jolt.cast_ray_down(world, pos, 20.0) {
+      // Start outside the sphere (radius 0.5), or the ray hits it first
+      let below = jolt.vec3(pos.x, pos.y -. 0.6, pos.z)
+      case jolt.cast_ray_down(world, below, 20.0) {
         jolt.Hit(hit) -> {
           log.info(
             "  Ground found at fraction: " <> float_to_string(hit.fraction),
