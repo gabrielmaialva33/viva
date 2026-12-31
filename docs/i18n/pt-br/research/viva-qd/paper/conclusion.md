@@ -2,96 +2,42 @@
 
 ## 5.1 Discussão
 
-### 5.1.1 O que a arquitetura mostrou
+### 5.1.1 Uma linha de base teria mostrado o problema
 
-O pipeline Gleam-Erlang-Rust-CUDA mostra que a programação funcional e a aceleração por GPU não se excluem. Os principais pontos são:
+O treinador de rede fixa parecia funcionar: a cobertura subia, o log alternava entre exploração e passos de gradiente, e a grade final passava da metade. Uma busca aleatória com o mesmo orçamento se sai melhor. Essa comparação leva segundos e deveria ter vindo antes de qualquer afirmação sobre o método.
 
-**Segurança de tipos entre camadas**: a tipagem estática do Gleam detecta erros em tempo de compilação, enquanto o modelo de propriedade do Rust evita problemas de memória na camada nativa. Juntas, as duas linguagens oferecem garantias mais fortes do que cada uma por si só.
+### 5.1.2 Por que o NES não teve efeito
 
-**Isolamento de falhas**: a supervisão do OTP garante que o sistema isole as falhas da GPU (falta de memória, travamentos do driver) e se recupere delas automaticamente. Isso é fundamental em experimentos evolutivos longos.
+Não isolei a causa. Três detalhes do código limitam o NES: cada fase pega as dez primeiras elites da grade, não as melhores nem dez ao acaso; um passo só é aceito se o fitness sobe e o comportamento quase não muda; e a recompensa muda aos saltos, quando uma bola cai, então 16 perturbações pequenas costumam ver a mesma pontuação.
 
-**Custo para quem programa**: a pilha de quatro camadas aumenta a complexidade, mas os pontos fortes de cada camada justificam o custo de integração. Um caminho para trabalhos futuros é investigar a compilação direta de Gleam para CUDA.
+### 5.1.3 Gleam e código nativo
 
-### 5.1.2 Eficácia das HRR
-
-As representações holográficas reduzidas se mostraram úteis em três pontos:
-
-1. **Codificação compacta do genoma**: vetores HRR de 8192 dimensões representam a estrutura do genoma de forma mais compacta do que a enumeração direta dos pesos
-2. **Extração do comportamento**: as primeiras N dimensões fornecem descritores de comportamento relevantes sem a necessidade de definir as características à mão
-3. **Operações adequadas à GPU**: a convolução circular com a cuFFT permite fazer o cruzamento holográfico rapidamente
-
-Por outro lado, as HRR introduzem ruído de aproximação nas operações de dissociação. Constatei que a normalização periódica (a cada 10 gerações) evita o acúmulo de erros.
-
-### 5.1.3 Como QD e NEAT se complementam
-
-Ao combinar a seleção por QD com a evolução de topologias do NEAT, o método híbrido reúne vantagens complementares:
-
-- A QD evita a convergência prematura ao manter a diversidade de comportamentos
-- O NEAT fornece as mutações estruturais necessárias para descobrir redes complexas
-- A seleção desacoplada permite ajustar de forma independente a exploração e o aproveitamento das soluções encontradas
-
-Nos experimentos, a redução linear do peso (de 0.7 a 0.3) superou tanto os pesos fixos quanto o decaimento exponencial.
+A divisão funcionou como forma de construir o sistema. A lógica da busca cabe em um módulo legível de Gleam, e uma única chamada nativa avalia a população inteira. O custo está na fronteira: os pesos passam por ela como listas, e mais threads quase não ajudam. Manter os pesos na memória nativa é o próximo passo a tentar.
 
 ### 5.1.4 Limitações
 
-**Especificidade do domínio**: validei os resultados em um único domínio de controle. Ainda é preciso investigar se eles se generalizam para classes mais amplas de tarefas.
+- Uma única tarefa, com física simplificada
+- Uma única semente para o treinador com NEAT, sem linha de base
+- Fitness e física diferentes nos dois treinadores, o que impede dizer qual é melhor
+- Não sei quantas das 100 células podem ser alcançadas
+- Nenhum resultado de GPU
 
-**Gargalo na física**: a simulação de física consome 57.7% do tempo de cada avaliação e limita a taxa de avaliações. Acelerar a física com a GPU (por exemplo, com Warp ou PhysX) poderia trazer um ganho adicional de 3-5x.
+## 5.2 Trabalhos futuros
 
-**Limites de memória**: acima de 4,800, aumentar o tamanho do lote traz ganhos cada vez menores por causa da largura de banda da memória. Distribuir o trabalho entre várias GPUs poderia resolver o problema.
+- Rodar o treinador com NEAT em mais sementes, contra a busca aleatória e contra o NEAT sem a grade
+- Conferir os kernels CUDA com a física do processador e só então ligá-los ao treinador
+- Passar os pesos como binários ou handles nativos em vez de listas
+- Testar se a codificação holográfica ajuda, com as mesmas linhas de base
 
-**Custo do NEAT**: as operações de mutação da topologia continuam sequenciais. Paralelizar a especiação e o alinhamento para o cruzamento ainda é um desafio em aberto.
+## 5.3 Conclusão
 
-## 5.2 Resumo das contribuições
-
-Neste artigo, apresentei o VIVA-QD com as seguintes contribuições:
-
-1. **Nova arquitetura**: um pipeline de quatro camadas em Gleam, Erlang, Rust e CUDA que combina as vantagens da programação funcional com o desempenho da GPU e chega a 320,000 avaliações por segundo.
-
-2. **HoloMAP-Elites**: extensão do MAP-Elites que usa representações holográficas reduzidas para codificar genomas e extrair comportamentos, com operações aceleradas pela cuFFT.
-
-3. **Híbrido QD-NEAT**: mecanismo de seleção desacoplado que reduz o peso de forma linear para equilibrar a manutenção da diversidade e a otimização do fitness.
-
-4. **Validação empírica**: demonstração de uma aceleração de 50,000x em relação às implementações sequenciais de referência, de 57.9% de cobertura do MAP-Elites e de uma tolerância robusta a falhas graças à supervisão do OTP.
-
-5. **Implementação aberta**: código-fonte completo disponível em github.com/gabrielmaialva33/viva para que outros possam reproduzir e ampliar o trabalho.
-
-## 5.3 Trabalhos futuros
-
-### 5.3.1 Extensões de curto prazo
-
-- **Física na GPU**: integrar o Warp ou o PhysX para simular a física em paralelo
-- **Várias GPUs**: distribuir o arquivo entre GPUs para trabalhar com espaços de comportamentos maiores
-- **Transferência entre domínios**: validar o método em robótica (MuJoCo) e jogos (Atari)
-
-### 5.3.2 Linhas de pesquisa
-
-- **Resolução adaptativa da grade**: CVT-MAP-Elites dinâmico com tesselação baseada em HRR
-- **Meta-aprendizado**: aprender as projeções dos descritores de comportamento a partir da estrutura da tarefa
-- **Evolução contínua**: aprendizado ao longo da vida com poda e expansão do arquivo
-- **QD distribuída**: MAP-Elites federado entre várias máquinas
-
-### 5.3.3 Integração com a VIVA
-
-O VIVA-QD é a base da evolução das redes neurais no projeto mais amplo da VIVA, que investiga a consciência emergente por meio de:
-
-- **Arquitetura da alma**: redes neurais que evoluíram por QD e atuam como módulos cognitivos
-- **Memória holográfica**: memória episódica baseada em HRR com associação emocional
-- **Cognição corporificada**: integração dos sensores para que a evolução leve em conta o hardware
-
-## 5.4 Conclusão
-
-O VIVA-QD mostra que a neuroevolução por qualidade e diversidade pode alcançar um desempenho viável na prática com uma arquitetura heterogênea. Ao aproveitar os pontos fortes de cada tecnologia — a segurança de tipos do Gleam, a tolerância a falhas do Erlang, a segurança de memória do Rust e o paralelismo do CUDA —, consegui uma taxa de avaliações competitiva com a de frameworks especializados sem perder a flexibilidade da evolução de topologias do NEAT.
-
-Com a aceleração de 50,000x, experimentos de QD que levavam uma semana passam a levar minutos por iteração, o que democratiza o acesso à computação evolutiva em larga escala. Com a codificação de genomas por HRR, o VIVA-QD oferece uma base para investigar a relação entre neuroevolução, representações distribuídas e comportamento emergente em domínios complexos.
-
-Acredito que este trabalho abre novas linhas de pesquisa na interseção da programação funcional com a computação evolutiva. Ele mostra que os pontos fortes do ecossistema da BEAM, a confiabilidade e a concorrência, podem complementar a aceleração por GPU em vez de competir com ela.
+O VIVA-QD mostra que dá para escrever uma busca de qualidade e diversidade em Gleam e rodá-la na máquina virtual do Erlang com física nativa. Ele não mostra que essa busca é melhor do que o acaso: a versão que pude testar com várias sementes perdeu para a busca aleatória. A versão anterior deste artigo afirmava muito mais do que os dados permitiam. O código, o script e os números brutos agora são públicos, e a próxima afirmação poderá ser conferida.
 
 ---
 
 ## Agradecimentos
 
-Fiz esta pesquisa no GATO-PC, em Capão Bonito, Brasil. Agradeço às comunidades de Gleam e Erlang pela excelente documentação e à equipe do burn-rs pela agilidade na resolução de problemas.
+Esta pesquisa foi feita no GATO-PC, em Capão Bonito, Brasil. Agradeço às comunidades do Gleam e do Erlang pela documentação e à equipe do burn-rs.
 
 ## Referências
 

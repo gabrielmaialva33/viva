@@ -429,6 +429,8 @@ Heap da BEAM           Pilha/heap do Rust        Memória da GPU
 
 ### Latência por operação
 
+Estes números são estimativas. O repositório não tem log de medição para eles.
+
 | Operação | Tempo (us) | Observações |
 |-----------|-----------|-------|
 | Gleam -> FFI do Erlang | 0.1 | Desprezível |

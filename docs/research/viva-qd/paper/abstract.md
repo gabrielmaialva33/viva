@@ -1,11 +1,11 @@
 # Abstract
 
-**VIVA-QD: A Hybrid Quality-Diversity Neuroevolution Framework with GPU-Accelerated Evaluation on Erlang/OTP**
+**VIVA-QD: Quality-Diversity Neuroevolution on Erlang/OTP, Measured Again**
 
-We present VIVA-QD, a novel neuroevolution framework that combines Quality-Diversity (QD) algorithms with NEAT topology evolution, achieving 320,000 evaluations per second on a single RTX 4090 GPU. Our system introduces three key innovations: (1) a unique Gleam-to-Rust-to-CUDA pipeline that bridges functional programming with GPU compute, (2) HoloMAP-Elites, an extension of MAP-Elites using Holographic Reduced Representations (HRR) for compact behavioral encoding, and (3) a decoupled fitness-selection mechanism with linear weight annealing that balances exploration and exploitation.
+VIVA-QD evolves small neural networks that play a billiards task. It keeps the best network for each kind of behavior in a MAP-Elites grid. The search is written in Gleam and runs on the Erlang virtual machine; the physics runs in native libraries. This paper reruns two archived versions of the trainer from the git history and reports only what those runs show.
 
-We evaluate VIVA-QD on a benchmark control domain, demonstrating that our approach achieves 57.9% MAP-Elites grid coverage and a QD-Score of 908.3 within 50 generations. The framework processes 4,800 parallel physics simulations through a custom Jolt Physics integration, delivering a 50,000x speedup over sequential CPU evaluation.
+The first trainer evolves network topology with NEAT. In one run of 100 generations it filled 57 of 100 cells, with a best fitness of 80.0 and a QD-Score of 2,611. The second trainer uses a fixed network and simulates the whole population in one native call. Over ten seeds it filled 56.9 ± 4.0 cells. Removing its gradient step changed neither the coverage nor the best fitness in any seed. Its random search also repeated itself: a seeding error left at most 1,595 distinct random networks in a whole run. With distinct networks and the same budget, plain random search filled 80.0 ± 1.5 cells.
 
-Our implementation leverages the Erlang BEAM virtual machine for fault-tolerant supervision while offloading compute-intensive operations to Rust Native Implemented Functions (NIFs) that utilize cuFFT for HRR circular convolution and burn-rs for batched neural network inference. This architecture enables the first practical deployment of Quality-Diversity neuroevolution on functional actor-based systems, opening new research directions for robust, self-healing evolutionary systems.
+The native call evaluates 31,000 to 69,000 episodes per second on the CPU, depending on the batch size. An earlier version of this paper claimed 320,000 evaluations per second on a GPU and a 50,000x speedup. Nothing in the repository supports those claims, and they have been withdrawn.
 
-**Keywords:** Quality-Diversity, NEAT, Neuroevolution, MAP-Elites, GPU Acceleration, Functional Programming, Erlang, Gleam, Holographic Reduced Representations
+**Keywords:** Quality-Diversity, NEAT, Neuroevolution, MAP-Elites, Reproducibility, Functional Programming, Erlang, Gleam

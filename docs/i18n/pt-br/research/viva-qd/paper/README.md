@@ -1,71 +1,45 @@
-# Documentação do artigo sobre o VIVA-QD
+# Artigo sobre o VIVA-QD
 
-Esta pasta contém a estrutura do artigo científico para submissão à GECCO 2025.
+Esta pasta tem as seções de um rascunho não publicado. Ele foi reescrito em dezembro de 2026 com medições que podem ser repetidas; a [seção 4.5](experiments.md#45-afirmações-retiradas) lista o que foi retirado.
 
-## Estrutura do artigo
+## Seções
 
-| Arquivo | Seção | Número de palavras (meta) |
-|------|---------|---------------------|
-| [abstract.md](abstract.md) | Resumo | 250 palavras |
-| [introduction.md](introduction.md) | 1. Introdução | 800 palavras |
-| [related_work.md](related_work.md) | 2. Trabalhos relacionados | 1000 palavras |
-| [methodology.md](methodology.md) | 3. Metodologia | 1500 palavras |
-| [experiments.md](experiments.md) | 4. Experimentos | 1200 palavras |
-| [conclusion.md](conclusion.md) | 5. Discussão e conclusão | 800 palavras |
+| Arquivo | Seção |
+|------|---------|
+| [abstract.md](abstract.md) | Resumo |
+| [introduction.md](introduction.md) | 1. Introdução |
+| [related_work.md](related_work.md) | 2. Trabalhos relacionados |
+| [methodology.md](methodology.md) | 3. Metodologia |
+| [experiments.md](experiments.md) | 4. Experimentos |
+| [conclusion.md](conclusion.md) | 5. Discussão e conclusão |
 
-**Meta total: ~5,500 palavras** (limite da GECCO para artigos completos: 8 páginas)
+## De onde vem cada número
 
-## Compilação
+| Número | Seção | Dados |
+|--------|---------|------|
+| Rede fixa, NES e busca aleatória | 4.2 | [fixed_net.csv](../../../../../research/viva-qd/reproduce/fixed_net.csv) |
+| NEAT | 4.3 | [neat.csv](../../../../../research/viva-qd/reproduce/neat.csv) |
+| Episódios por segundo | 4.4 | [throughput.csv](../../../../../research/viva-qd/reproduce/throughput.csv) |
 
-Para compilar as seções em um único documento LaTeX:
+O [run.sh](../../../../../research/viva-qd/reproduce/run.sh) gera os três arquivos.
+
+## Como gerar um PDF
 
 ```bash
-# Using pandoc
 pandoc abstract.md introduction.md related_work.md methodology.md \
-       experiments.md conclusion.md \
-       -o viva_qd_gecco2025.tex \
-       --template=acmart.tex \
-       --bibliography=references.bib
-
-# Or directly to PDF
-pandoc *.md -o viva_qd_gecco2025.pdf \
-       --template=acmart.tex \
-       --citeproc
+       experiments.md conclusion.md -o viva_qd.pdf
 ```
 
-## Principais métricas a citar
+## Antes de submeter
 
-| Métrica | Valor | Fonte |
-|--------|-------|--------|
-| Peak throughput | 320,000 avaliações/s | `experiments.md`, seção 4.2.1 |
-| Speedup | 50,000x | `experiments.md`, seção 4.2.2 |
-| MAP-Elites coverage | 57.9% | `experiments.md`, seção 4.3.1 |
-| QD-Score | 908.3 | `experiments.md`, seção 4.3.2 |
-| Parallel simulations | 4,800 | `methodology.md`, seção 3.4 |
+- Rodar o treinador com NEAT em várias sementes, com uma busca aleatória como linha de base
+- Comparar os kernels CUDA com a física do processador antes de relatar qualquer número de GPU
+- Incluir figuras feitas a partir dos arquivos CSV
 
-## Figuras a incluir
-
-- [ ] Diagrama da arquitetura do sistema
-- [ ] Fluxograma do algoritmo HoloMAP-Elites
-- [ ] Gráfico da taxa de avaliações em função do tamanho do lote
-- [ ] Progresso do treino (fitness ao longo das gerações)
-- [ ] Mapa de calor do MAP-Elites
-- [ ] Gráfico comparativo do estudo de ablação
-
-## Conferência prevista
-
-**GECCO 2025** - Genetic and Evolutionary Computation Conference
-- Prazo de submissão: a definir (geralmente em fevereiro)
-- Conferência: julho de 2025, em Málaga, Espanha
-- Trilha: neuroevolução / qualidade e diversidade
-
-## Autores
+## Autor
 
 Gabriel Maia
 Pesquisador independente
 Capão Bonito, SP, Brasil
 
-## Contato
-
-Para colaborar ou tirar dúvidas sobre o artigo:
-- Issues no GitHub: https://github.com/gabrielmaialva33/viva/issues
+Dúvidas sobre o artigo: https://github.com/gabrielmaialva33/viva/issues

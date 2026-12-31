@@ -8,9 +8,9 @@
 
 **MAP-Elites** (Mouret & Clune, 2015) 将行为空间离散化为网格，并在每个单元中保留适应度最高的解。该算法已成功应用于机器人技术 (Cully et al., 2015)、游戏博弈 (Fontaine et al., 2020) 和程序化内容生成 (Gravina et al., 2019)。
 
-**CVT-MAP-Elites** (Vassiliades et al., 2018) 用质心沃罗诺伊剖分取代均匀网格，改善了高维行为空间中的覆盖率。我们的 HoloMAP 扩展使用 HRR 投影，在固定网格分辨率下实现类似的收益。
+**CVT-MAP-Elites** (Vassiliades et al., 2018) 用质心沃罗诺伊剖分取代均匀网格，改善了高维行为空间中的覆盖率。我们仓库中的 HoloMAP 出于类似目的使用 HRR 投影，但本文没有评估它。
 
-**CMA-ME** (Fontaine & Nikolaidis, 2021) 将 MAP-Elites 与 CMA-ES 相结合用于连续优化，在 QD 基准上取得了最先进的结果。VIVA-QD 通过档案单元内的 NES 梯度更新融入了类似原理。
+**CMA-ME** (Fontaine & Nikolaidis, 2021) 将 MAP-Elites 与 CMA-ES 相结合用于连续优化，在 QD 基准上取得了最先进的结果。我们的固定网络训练器尝试了更简单的做法：从网格中的精英出发，走单独的 NES 步。
 
 ## 2.2 NEAT 与拓扑进化
 
@@ -22,7 +22,7 @@
 
 **HyperNEAT** (Stanley et al., 2009) 通过组合模式生成网络（CPPN）的间接编码扩展了 NEAT，使具有几何规律性的大规模网络得以进化。
 
-**NEAT-Python** 和 **neat-gru** 提供了广泛使用的实现，但都没有针对核心 NEAT 操作利用 GPU 加速。我们的工作保留 NEAT 的拓扑进化，同时加速适应度评估。
+**NEAT-Python** 和 **neat-gru** 提供了广泛使用的实现，但都没有针对核心 NEAT 操作利用 GPU 加速。我们的 NEAT 训练器同样在 CPU 上评估。
 
 ## 2.3 GPU 加速的神经进化
 
@@ -32,10 +32,7 @@
 
 **基于 GPU 的差分进化** (Wang et al., 2013) 报告相对 CPU 最高 75 倍的加速，但它优化的是固定长度的实数向量，而不是网络拓扑。
 
-我们的贡献不同之处在于：
-1. 支持可变拓扑网络（NEAT）
-2. 与函数式编程（Erlang/Gleam）集成
-3. 通过 OTP 监督提供容错能力
+VIVA-QD 不在速度上与这些系统竞争：它的两个训练器都在 CPU 上评估。它探索的是用函数式语言 Gleam 在 Erlang 虚拟机上编写搜索。
 
 ## 2.4 全息约化表示
 
@@ -51,7 +48,7 @@ HRR 已应用于：
 - 神经语义记忆 (Gayler, 2003)
 - 认知架构 (Rachkovskij, 2001)
 
-据我们所知，VIVA-QD 首次将 HRR 应用于质量-多样性基因组编码。
+我们的仓库中有一个用 HRR 编码基因组的网格。本文的运行没有使用它。
 
 ## 2.5 机器学习中的 Erlang/OTP
 
@@ -63,7 +60,7 @@ HRR 已应用于：
 
 **Rustler** 支持带有自动 NIF 安全检查的 Rust NIF，构成了 VIVA-QD 所利用的 BEAM 与原生代码之间的桥梁。
 
-我们的工作表明，BEAM 在容错和并发方面的优势可以与 GPU 加速形成互补，而不是相互竞争。
+在 VIVA-QD 中，虚拟机运行搜索逻辑，原生代码完成繁重的算术运算。训练器不使用 OTP 监督。
 
 ## 2.6 VIVA-QD 的定位
 
@@ -72,6 +69,4 @@ HRR 已应用于：
 | NEAT-Python | 否 | 是 | 否 | 否 |
 | EvoJAX | 有限 | 否 | 是 | 否 |
 | CMA-ME | 是 | 否 | 仅 CPU | 否 |
-| VIVA-QD | 是 | 是 | 是 | 是 |
-
-VIVA-QD 独特地结合了全部四项特性，这得益于其异构 Gleam-Rust-CUDA 架构。
+| VIVA-QD | 是 | 两个训练器之一 | 否 | 否 |

@@ -8,9 +8,9 @@ A **busca por novidade** (Lehman & Stanley, 2011) mostrou que otimizar apenas a 
 
 O **MAP-Elites** (Mouret & Clune, 2015) discretiza o espaço de comportamentos em uma grade e guarda em cada célula a solução de maior fitness. O algoritmo já teve sucesso em robótica (Cully et al., 2015), jogos (Fontaine et al., 2020) e geração procedural de conteúdo (Gravina et al., 2019).
 
-O **CVT-MAP-Elites** (Vassiliades et al., 2018) substitui a grade uniforme por uma tesselação centroidal de Voronoi, o que melhora a cobertura em espaços de comportamentos com muitas dimensões. Na extensão HoloMAP, uso projeções de HRR para obter ganhos semelhantes sem mudar a resolução da grade.
+O **CVT-MAP-Elites** (Vassiliades et al., 2018) substitui a grade uniforme por uma tesselação centroidal de Voronoi, o que melhora a cobertura em espaços de comportamentos com muitas dimensões. O HoloMAP, que está no repositório, usa projeções de HRR com um objetivo parecido, mas este artigo não o avalia.
 
-O **CMA-ME** (Fontaine & Nikolaidis, 2021) combina MAP-Elites e CMA-ES para otimização contínua e alcança resultados de ponta nos benchmarks de QD. O VIVA-QD aplica princípios semelhantes ao fazer atualizações por gradiente com NES dentro das células do arquivo.
+O **CMA-ME** (Fontaine & Nikolaidis, 2021) combina MAP-Elites e CMA-ES para otimização contínua e alcança resultados de ponta nos benchmarks de QD. O treinador de rede fixa tenta algo mais simples: passos isolados de NES a partir de elites da grade.
 
 ## 2.2 NEAT e evolução de topologias
 
@@ -22,7 +22,7 @@ O **NEAT** (Stanley & Miikkulainen, 2002) revolucionou a neuroevolução ao faze
 
 O **HyperNEAT** (Stanley et al., 2009) estende o NEAT com uma codificação indireta por meio de redes composicionais geradoras de padrões (CPPNs), o que permite evoluir redes de grande porte com regularidades geométricas.
 
-**NEAT-Python** e **neat-gru** são implementações bastante usadas, mas nenhuma das duas usa a GPU para acelerar as operações centrais do NEAT. Neste trabalho, mantenho a evolução de topologias do NEAT e acelero a avaliação de fitness.
+**NEAT-Python** e **neat-gru** são implementações bastante usadas, mas nenhuma das duas usa a GPU para acelerar as operações centrais do NEAT. O treinador com NEAT deste trabalho também faz a avaliação no processador.
 
 ## 2.3 Neuroevolução acelerada por GPU
 
@@ -32,10 +32,7 @@ As implementações de **PGPE-GPU** e **OpenAI-ES** mostram que métodos baseado
 
 A **evolução diferencial em GPU** (Wang et al., 2013) relata ganhos de até 75x sobre a CPU, mas otimiza vetores reais de tamanho fixo, não topologias de rede.
 
-Este trabalho se distingue por:
-1. Dar suporte a redes de topologia variável (NEAT)
-2. Integrar-se à programação funcional (Erlang/Gleam)
-3. Oferecer tolerância a falhas por meio da supervisão do OTP
+O VIVA-QD não compete com esses sistemas em velocidade: os dois treinadores avaliam no processador. O que ele explora é escrever a busca em uma linguagem funcional, o Gleam, na máquina virtual do Erlang.
 
 ## 2.4 Representações holográficas reduzidas
 
@@ -51,7 +48,7 @@ As HRR já foram aplicadas a:
 - Memória semântica neural (Gayler, 2003)
 - Arquiteturas cognitivas (Rachkovskij, 2001)
 
-Até onde sei, o VIVA-QD é a primeira aplicação de HRR à codificação de genomas em algoritmos de qualidade e diversidade.
+O repositório tem uma grade que codifica genomas com HRR. As execuções deste artigo não a usam.
 
 ## 2.5 Erlang/OTP no aprendizado de máquina
 
@@ -63,7 +60,7 @@ O **Axon** oferece abstrações de redes neurais sobre o Nx, mas não dá suport
 
 O **Rustler** permite escrever NIFs em Rust com verificações automáticas de segurança. É essa a ponte entre a BEAM e o código nativo que o VIVA-QD usa.
 
-Neste trabalho, mostro que os pontos fortes da BEAM, a tolerância a falhas e a concorrência, podem complementar a aceleração por GPU em vez de competir com ela.
+No VIVA-QD, a máquina virtual roda a lógica da busca e o código nativo faz a aritmética pesada. Os treinadores não usam a supervisão do OTP.
 
 ## 2.6 Como o VIVA-QD se compara aos demais
 
@@ -72,6 +69,4 @@ Neste trabalho, mostro que os pontos fortes da BEAM, a tolerância a falhas e a 
 | NEAT-Python | Não | Sim | Não | Não |
 | EvoJAX | Limitado | Não | Sim | Não |
 | CMA-ME | Sim | Não | Só CPU | Não |
-| VIVA-QD | Sim | Sim | Sim | Sim |
-
-Graças à arquitetura heterogênea em Gleam, Rust e CUDA, o VIVA-QD é o único a reunir as quatro propriedades.
+| VIVA-QD | Sim | Em um dos dois treinadores | Não | Não |

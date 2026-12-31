@@ -1,279 +1,68 @@
-# VIVA-QD: GPU-Accelerated Quality-Diversity Neuroevolution
+# VIVA-QD: Quality-Diversity Neuroevolution in Gleam
 
-[![GECCO 2025](https://img.shields.io/badge/GECCO-2025-blue)](https://gecco-2025.sigevo.org/)
 [![License: GPLv3](https://img.shields.io/badge/License-GPLv3-yellow.svg)](../../../LICENSE)
-[![Gleam](https://img.shields.io/badge/Gleam-1.14-pink)](https://gleam.run)
-[![CUDA](https://img.shields.io/badge/CUDA-12.3-green)](https://developer.nvidia.com/cuda-toolkit)
+[![Gleam](https://img.shields.io/badge/Gleam-1.20-pink)](https://gleam.run)
 
-**A hybrid Quality-Diversity neuroevolution framework achieving 320,000 evaluations/second on a single GPU.**
+VIVA-QD evolves small neural networks that play a billiards task and keeps the best one for each kind of behavior. The search is written in Gleam and runs on the Erlang virtual machine; the physics runs in native code.
 
----
-
-## Abstract
-
-VIVA-QD combines NEAT topology evolution with MAP-Elites diversity maintenance, accelerated through a novel Gleam-Erlang-Rust-CUDA pipeline. Key innovations include:
-
-- **HoloMAP-Elites**: MAP-Elites with Holographic Reduced Representations for compact genome encoding
-- **Decoupled QD-NEAT**: Separation of fitness evaluation from selection pressure with linear weight annealing
-- **Heterogeneous Architecture**: Functional programming benefits (type safety, fault tolerance) with GPU performance
-
-Evaluated on a benchmark control domain set, VIVA-QD achieves:
-- **320,000 evaluations/second** sustained throughput
-- **50,000x speedup** over sequential CPU baseline
-- **57.9% MAP-Elites coverage** in 50 generations
-- **QD-Score of 908.3** demonstrating both quality and diversity
+> **Correction, December 2026.** Earlier versions of this page claimed 320,000 evaluations per second on a GPU, a 50,000x speedup and a paper at GECCO 2025. We found no record of the measurements or of an accepted paper. The results below were run again from the git history. The [list of withdrawn claims](paper/experiments.md#45-withdrawn-claims) says what was wrong with each one.
 
 ---
 
-## Key Contributions
+## Results
 
-1. **Novel System Architecture**
-   - Four-layer Gleam -> Erlang/OTP -> Rust -> CUDA pipeline
-   - First practical QD neuroevolution on functional actor-based systems
-   - OTP supervision for automatic crash recovery during long training runs
+| | NEAT trainer (QD v6) | Fixed-network trainer (QD v10) | Random search |
+|---|---|---|---|
+| Generations | 100 | 300 | 301 batches of 100 |
+| Seeds | 1 | 10 | 10 |
+| Coverage of the 10 x 10 grid | 57% | 56.9% ± 4.0 | **80.0% ± 1.5** |
+| Best fitness | 80.0 | 59.5 ± 10.6 | **71.6 ± 5.6** |
+| QD-Score | 2,611 | 874 ± 67 | **2,537 ± 81** |
 
-2. **HoloMAP-Elites Algorithm**
-   - Genome encoding in 8192-dimensional holographic space
-   - Behavior extraction from HRR vector projections
-   - cuFFT-accelerated circular convolution for HRR operations
+The NEAT trainer uses other physics and another fitness function, so compare only the last two columns. Random search uses the same network and no more episodes than the fixed-network trainer, and it does better.
 
-3. **QD-NEAT Hybrid Selection**
-   - Decoupled fitness and selection metrics
-   - Linear annealing of novelty weight (0.7 -> 0.3)
-   - Archive-based parent selection from diverse cells
-
-4. **Performance Engineering**
-   - 4,800 parallel physics simulations per batch
-   - SIMD-optimized CPU fallback (AVX2)
-   - Zero-copy NIF interface via Rustler
+The native call evaluates 31,000 to 69,000 episodes per second on the CPU, depending on the batch size. No GPU result is reported.
 
 ---
 
-## Performance Metrics
+## What Is in the Repository
 
-| Metric | Value | Notes |
-|--------|-------|-------|
-| Peak Throughput | 320,000 evals/sec | Batch size 4800 |
-| Speedup vs CPU | 50,000x | vs Python NEAT |
-| GPU Utilization | 97% | At optimal batch |
-| Physics Simulations | 4,800 parallel | Jolt Physics |
-| MAP-Elites Coverage | 57.9% | 50 generations |
-| QD-Score | 908.3 | Sum of elite fitnesses |
-| Best Fitness | 92.8 | Benchmark domain |
+- **The paper**: [abstract](paper/abstract.md), [introduction](paper/introduction.md), [related work](paper/related_work.md), [methodology](paper/methodology.md), [experiments](paper/experiments.md) and [conclusion](paper/conclusion.md)
+- **The rerun**: a [script](reproduce/run.sh), the [changes to the old trainers](reproduce/patch.py) and the raw numbers ([fixed network](reproduce/fixed_net.csv), [NEAT](reproduce/neat.csv), [throughput](reproduce/throughput.csv))
+- **The code**: `src/viva/neural/neat.gleam` (NEAT), `src/viva/neural/holomap.gleam` (holographic grid), `src/viva/neural/glands.gleam` (GPU convolution) and `native/viva_burn` (batched physics)
+- **Technical documentation**: [architecture, API and performance](../../architecture/viva-qd/README.md)
+
+The two trainers left the main branch in 2026. The script takes them from the git history.
 
 ---
 
-## System Requirements
+## Run It Again
 
-### Hardware
-- NVIDIA GPU with Compute Capability 7.0+ (RTX 20-series or newer)
-- 8GB+ VRAM (24GB recommended for full batch size)
-- 16GB+ RAM
-- Multi-core CPU (for Erlang schedulers)
-
-### Software
-- Erlang/OTP 26+
-- Gleam 1.14+
-- Rust 1.75+
-- CUDA Toolkit 12.0+
-
----
-
-## Installation
+You need Gleam, Erlang/OTP, Rust, Python 3 and, for `make burn`, a CUDA toolkit. The evaluation itself runs on the CPU.
 
 ```bash
-# Clone repository
 git clone https://github.com/gabrielmaialva33/viva.git
 cd viva
-
-# Install Gleam dependencies
-gleam deps download
-
-# Build Rust NIFs
-cd native/viva_glands
-cargo build --release
-cd ../..
-
-# Build Gleam project
-gleam build
-
-# Run tests
-gleam test
-```
-
----
-
-## Quick Start
-
-### Training a QD-NEAT Population
-
-```gleam
-import gleam/io
-
-pub fn main() {
-  // Run training via CLI entrypoint documented below
-  io.println("Run benchmark scripts from viva/infra/benchmark_runner")
-}
-```
-
-### Using the GPU-Accelerated HRR Module
-
-```gleam
-import viva/neural/glands
-
-pub fn hrr_example() {
-  // Initialize with GPU acceleration
-  let assert Ok(handle) = glands.init(glands.default_config())
-
-  // Check GPU status
-  io.println(glands.check())
-  // Output: "GLANDS_ULTRA_OK (SIMD: AVX2, GPU: CUDA, Threads: 16)"
-
-  // Bind two vectors via circular convolution
-  let vec_a = generate_random_vector(8192)
-  let vec_b = generate_random_vector(8192)
-  let assert Ok(bound) = glands.bind(handle, vec_a, vec_b)
-
-  // Unbind to retrieve original
-  let assert Ok(retrieved) = glands.unbind(handle, bound, vec_a)
-  let assert Ok(similarity) = glands.similarity(retrieved, vec_b)
-
-  io.println("Retrieval similarity: " <> float.to_string(similarity))
-  // Output: ~0.85 (approximate due to HRR noise)
-}
-```
-
----
-
-## Reproducibility
-
-### Experiment Configuration
-
-All experiments use the following seeds and parameters:
-
-```gleam
-// NEAT Configuration
-let neat_config = NeatConfig(
-  population_size: 50,
-  num_inputs: 8,
-  num_outputs: 3,
-  weight_mutation_rate: 0.8,
-  weight_perturb_rate: 0.9,
-  add_node_rate: 0.03,
-  add_connection_rate: 0.05,
-  compatibility_threshold: 1.0,
-  survival_threshold: 0.2,
-  elitism: 2,
-  max_stagnation: 15,
-  // ... other standard NEAT params
-)
-
-// Random seed: 42
-let seed = 42
-```
-
-### Running Paper Experiments
-
-```bash
-# QD training entrypoint (default config, 300 generations)
-gleam run -m viva/infra/benchmark_runner -- full
-
-# For custom generation counts, pass the generation count in your own wrapper module.
-```
-
-### Expected Output
-
-```
-=== VIVA QD v6 (QD-NEAT Hybrid) ===
-GPU Status: GLANDS_ULTRA_OK (SIMD: AVX2, GPU: CUDA, Threads: 16)
-Grid: 10x10 | Annealing: w=0.7 -> w=0.3
-
-Gen 0 | Best: 12.3 | Cov: 8.0% | QD: 45.2 | w: 0.70
-Gen 5 | Best: 28.4 | Cov: 15.0% | QD: 112.8 | w: 0.66
-Gen 10 | Best: 34.7 | Cov: 23.0% | QD: 187.4 | w: 0.62
-...
-Gen 50 | Best: 92.8 | Cov: 57.9% | QD: 908.3 | w: 0.30
-
-=== QD v6 Training Complete ===
-Best fitness: 92.8
-Coverage: 57.9%
-QD-Score: 908.3
-```
-
----
-
-## Project Structure
-
-```
-viva_gleam/
-├── src/
-│   └── viva/
-│       ├── neural/
-│       │   ├── neat.gleam          # NEAT implementation
-│       │   ├── holomap.gleam       # HoloMAP-Elites
-│       │   ├── novelty.gleam       # Behavior descriptors
-│       │   ├── neat_hybrid.gleam   # Hybrid architectures
-│       │   └── glands.gleam        # GPU NIF interface
-│       └── lifecycle/
-│           └── jolt.gleam          # Physics engine
-├── native/
-│   └── viva_glands/
-│       └── src/lib.rs              # Rust NIF implementation
-├── docs/
-│   ├── research/viva-qd/paper/     # Academic paper sections
-│   └── architecture/viva-qd/       # Technical documentation
-└── test/
-    └── *.gleam                     # Test suites
+make burn jolt
+docs/research/viva-qd/reproduce/run.sh fixed        # about a minute
+docs/research/viva-qd/reproduce/run.sh throughput   # about a minute
+docs/research/viva-qd/reproduce/run.sh neat         # about 15 minutes
 ```
 
 ---
 
 ## Citation
 
-If you use VIVA-QD in your research, please cite:
+The paper is an unpublished draft. If you use the code, please cite the repository:
 
 ```bibtex
-@inproceedings{maia2025vivaqd,
-  title     = {{VIVA-QD}: A Hybrid Quality-Diversity Neuroevolution Framework
-               with {GPU}-Accelerated Evaluation on {Erlang/OTP}},
-  author    = {Maia, Gabriel},
-  booktitle = {Proceedings of the Genetic and Evolutionary Computation
-               Conference (GECCO)},
-  year      = {2025},
-  publisher = {ACM},
-  address   = {M{\'a}laga, Spain},
-  note      = {To appear}
-}
-```
-
-### Related Publications
-
-```bibtex
-@article{stanley2002neat,
-  title   = {Evolving Neural Networks through Augmenting Topologies},
-  author  = {Stanley, Kenneth O. and Miikkulainen, Risto},
-  journal = {Evolutionary Computation},
-  volume  = {10},
-  number  = {2},
-  pages   = {99--127},
-  year    = {2002}
-}
-
-@article{mouret2015mapelites,
-  title   = {Illuminating Search Spaces by Mapping Elites},
-  author  = {Mouret, Jean-Baptiste and Clune, Jeff},
-  journal = {arXiv preprint arXiv:1504.04909},
-  year    = {2015}
-}
-
-@article{plate1995hrr,
-  title   = {Holographic Reduced Representations},
-  author  = {Plate, Tony A.},
-  journal = {IEEE Transactions on Neural Networks},
-  volume  = {6},
-  number  = {3},
-  pages   = {623--641},
-  year    = {1995}
+@misc{maia2026vivaqd,
+  title        = {{VIVA-QD}: Quality-Diversity Neuroevolution on {Erlang/OTP},
+                  Measured Again},
+  author       = {Maia, Gabriel},
+  year         = {2026},
+  howpublished = {\url{https://github.com/gabrielmaialva33/viva}},
+  note         = {Unpublished draft}
 }
 ```
 
@@ -281,16 +70,7 @@ If you use VIVA-QD in your research, please cite:
 
 ## License
 
-This project is licensed under the GNU General Public License, version 3 (`GPL-3.0-only`). See [LICENSE](../../../LICENSE) for details.
-
----
-
-## Acknowledgments
-
-- The Gleam language team for excellent tooling
-- The burn-rs team for responsive GPU support
-- NVIDIA for CUDA toolkit and documentation
-- Qwen3-235B for algorithm recommendations during development
+This project is licensed under the GNU General Public License v3 (`GPL-3.0-only`). See [LICENSE](../../../LICENSE) for details.
 
 ---
 
@@ -300,4 +80,4 @@ This project is licensed under the GNU General Public License, version 3 (`GPL-3
 - GitHub: [@gabrielmaialva33](https://github.com/gabrielmaialva33)
 - Location: Capao Bonito, SP, Brazil
 
-For questions about the paper or implementation, please open an issue on GitHub.
+For questions about the paper or the code, please open an issue on GitHub.

@@ -2,51 +2,25 @@
 
 ## 1.1 Motivação
 
-A neuroevolução tem dado ótimos resultados na evolução de topologias e pesos de redes neurais para tarefas complexas de controle. Mas os métodos evolutivos tradicionais enfrentam dois problemas fundamentais: (1) gargalos de processamento que limitam o número de avaliações por segundo e (2) convergência prematura para ótimos locais quando a pressão de seleção depende apenas do fitness.
+A neuroevolução procura redes neurais por variação e seleção, em vez de descida de gradiente. Quando a seleção olha só para o fitness, a busca costuma se fixar em um único tipo de solução. Os algoritmos de qualidade e diversidade (QD) guardam muitos tipos. O MAP-Elites (Mouret & Clune, 2015), o mais conhecido deles, divide o espaço de comportamentos em células e guarda a solução de maior fitness encontrada em cada uma.
 
-Os algoritmos de qualidade e diversidade (QD) atacam o segundo problema ao manter arquivos de soluções de alto desempenho que variam ao longo das dimensões do comportamento. O MAP-Elites (Mouret & Clune, 2015) se tornou o algoritmo de QD mais usado, mas o custo computacional de avaliar milhares de soluções por geração limita seu uso na prática.
-
-Os avanços recentes na computação em GPU aceleraram muito o aprendizado profundo, mas a neuroevolução ainda não aproveitou todo esse ganho. O principal obstáculo é a natureza sequencial da maioria dos algoritmos de neuroevolução: é difícil paralelizar com eficiência a mutação da topologia, a especiação e o cruzamento.
-
-Apresento o VIVA-QD, um framework que supera essas limitações com uma nova arquitetura: a BEAM, máquina virtual do Erlang, cuida da orquestração e da tolerância a falhas, enquanto as NIFs em Rust com aceleração por GPU cuidam da avaliação, que exige muito processamento.
+QD precisa de muitas avaliações, e por isso a maioria dos sistemas recentes roda em GPU com redes de formato fixo. O VIVA-QD faz outra pergunta: até onde vai uma busca QD com a lógica escrita em Gleam, na máquina virtual do Erlang, e só a física em código nativo?
 
 ## 1.2 Contribuições
 
-As contribuições deste artigo são:
-
-1. **Pipeline Gleam-Erlang-Rust-CUDA**: proponho uma arquitetura de quatro camadas que combina:
-   - Gleam (linguagem com tipagem estática que roda na VM do Erlang) para implementar os algoritmos com segurança de tipos
-   - Erlang OTP para supervisão tolerante a falhas e paralelismo baseado em atores
-   - NIFs em Rust para transferência de dados sem cópia e segurança de memória
-   - Kernels CUDA para avaliar redes neurais e executar operações de HRR em paralelo
-
-2. **HoloMAP-Elites**: uma extensão do MAP-Elites que usa representações holográficas reduzidas (Plate, 1995) para:
-   - Codificar genomas de forma compacta no espaço holográfico (8192 dimensões)
-   - Extrair descritores de comportamento das projeções de vetores HRR
-   - Cruzar genomas por convolução circular no domínio da frequência (cuFFT)
-
-3. **Híbrido QD-NEAT desacoplado**: um novo mecanismo de seleção que:
-   - Separa a avaliação de fitness da pressão de seleção
-   - Reduz o peso de forma linear (de w=0.7 a w=0.3) ao longo das gerações
-   - Mantém o elitismo por célula e seleciona os pais a partir do arquivo
-
-4. **Benchmarks de desempenho**: a avaliação empírica demonstra:
-   - Taxa sustentada de 320,000 avaliações por segundo
-   - Aceleração de 50,000x em relação à execução sequencial de referência
-   - 4,800 simulações de física em paralelo por lote
-   - 57.9% de cobertura do MAP-Elites em 50 gerações
+1. **Dois treinadores em Gleam**: um evolui a topologia da rede com o NEAT e simula com o Jolt Physics; o outro usa uma rede fixa e avalia a população inteira em uma única chamada nativa.
+2. **Uma nova execução a partir do histórico do git**: um script restaura cada treinador no commit original e imprime os números brutos. Os arquivos CSV são publicados junto com o artigo.
+3. **Um resultado negativo**: no treinador de rede fixa, o passo de gradiente não teve efeito sobre a cobertura nem sobre o melhor fitness, e um erro nas sementes deixou a busca aleatória pior do que uma busca simples.
+4. **Uma correção**: as afirmações da versão anterior que não têm uma execução por trás estão listadas e retiradas na seção 4.5.
 
 ## 1.3 Domínio do problema
 
-Avaliei o VIVA-QD em um domínio desafiador de controle dinâmico que exige:
+A tarefa é uma sinuca simplificada com oito bolas. A rede vê a mesa e escolhe uma tacada; um episódio tem três tacadas. A tarefa exige:
 
-- **Raciocínio geométrico**: calcular os ângulos ideais da bola branca para encaçapar as bolas-alvo
-- **Planejamento em várias etapas**: posicionar a bola branca para as próximas tacadas
-- **Controle contínuo**: 3 saídas contínuas (ângulo, força, efeito lateral)
-- **Observabilidade parcial**: informações limitadas sobre o atrito da mesa e as interações entre as bolas
-
-O domínio oferece um espaço de comportamentos rico e métricas claras, com um custo computacional que permite fazer muitas avaliações por segundo.
+- **Geometria**: achar o ângulo que leva uma bola à caçapa
+- **Planejamento**: deixar a bola branca em um bom lugar para a próxima tacada
+- **Controle contínuo**: três saídas (ângulo, força e efeito lateral)
 
 ## 1.4 Organização do artigo
 
-A seção 2 examina trabalhos relacionados a algoritmos de QD, NEAT e evolução acelerada por GPU. A seção 3 detalha a metodologia, incluindo o algoritmo HoloMAP-Elites e o pipeline da GPU. A seção 4 apresenta os resultados experimentais. A seção 5 discute as implicações e limitações e encerra o artigo com direções para pesquisas futuras.
+A seção 2 examina trabalhos relacionados. A seção 3 descreve os dois treinadores. A seção 4 apresenta as medições e as correções. A seção 5 discute os resultados.

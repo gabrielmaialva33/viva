@@ -8,9 +8,9 @@ Quality-Diversity (QD) optimization represents a paradigm shift from single-obje
 
 **MAP-Elites** (Mouret & Clune, 2015) discretizes the behavioral space into a grid and maintains the highest-fitness solution in each cell. The algorithm has been successfully applied to robotics (Cully et al., 2015), game playing (Fontaine et al., 2020), and procedural content generation (Gravina et al., 2019).
 
-**CVT-MAP-Elites** (Vassiliades et al., 2018) replaces the uniform grid with Centroidal Voronoi Tessellation, improving coverage in high-dimensional behavior spaces. Our HoloMAP extension uses HRR projections to achieve similar benefits with fixed grid resolution.
+**CVT-MAP-Elites** (Vassiliades et al., 2018) replaces the uniform grid with Centroidal Voronoi Tessellation, improving coverage in high-dimensional behavior spaces. HoloMAP, in our repository, uses HRR projections with a similar aim, but this paper does not evaluate it.
 
-**CMA-ME** (Fontaine & Nikolaidis, 2021) combines MAP-Elites with CMA-ES for continuous optimization, achieving state-of-the-art results on QD benchmarks. VIVA-QD incorporates similar principles through NES gradient updates within archive cells.
+**CMA-ME** (Fontaine & Nikolaidis, 2021) combines MAP-Elites with CMA-ES for continuous optimization, achieving state-of-the-art results on QD benchmarks. Our fixed-network trainer tries something simpler: single NES steps that start from elites of the grid.
 
 ## 2.2 NEAT and Topology Evolution
 
@@ -22,7 +22,7 @@ Quality-Diversity (QD) optimization represents a paradigm shift from single-obje
 
 **HyperNEAT** (Stanley et al., 2009) extends NEAT with indirect encoding through Compositional Pattern-Producing Networks (CPPNs), enabling evolution of large-scale networks with geometric regularities.
 
-**NEAT-Python** and **neat-gru** provide widely-used implementations, but none leverage GPU acceleration for the core NEAT operations. Our work maintains NEAT's topology evolution while accelerating fitness evaluation.
+**NEAT-Python** and **neat-gru** provide widely-used implementations, but none leverage GPU acceleration for the core NEAT operations. Our NEAT trainer also evaluates on the CPU.
 
 ## 2.3 GPU-Accelerated Neuroevolution
 
@@ -32,10 +32,7 @@ Quality-Diversity (QD) optimization represents a paradigm shift from single-obje
 
 **GPU-based Differential Evolution** (Wang et al., 2013) reports speedups of up to 75x over the CPU, but it optimizes real vectors of fixed length, not network topologies.
 
-Our contribution differs by:
-1. Supporting variable-topology networks (NEAT)
-2. Integrating with functional programming (Erlang/Gleam)
-3. Providing fault tolerance through OTP supervision
+VIVA-QD does not compete with these systems on speed: both of its trainers evaluate on the CPU. What it explores is writing the search in a functional language, Gleam, on the Erlang virtual machine.
 
 ## 2.4 Holographic Reduced Representations
 
@@ -51,7 +48,7 @@ HRRs have been applied to:
 - Neural semantic memory (Gayler, 2003)
 - Cognitive architectures (Rachkovskij, 2001)
 
-To our knowledge, VIVA-QD is the first application of HRR to Quality-Diversity genome encoding.
+Our repository has a grid that encodes genomes with HRR. The runs in this paper do not use it.
 
 ## 2.5 Erlang/OTP in Machine Learning
 
@@ -63,7 +60,7 @@ The Erlang ecosystem has seen limited adoption in ML due to historical performan
 
 **Rustler** enables Rust NIFs with automatic NIF safety checks, forming the bridge between BEAM and native code that VIVA-QD exploits.
 
-Our work demonstrates that the BEAM's strengths in fault tolerance and concurrency can complement GPU acceleration rather than compete with it.
+In VIVA-QD, the virtual machine runs the search logic and native code does the heavy arithmetic. The trainers do not use OTP supervision.
 
 ## 2.6 Positioning VIVA-QD
 
@@ -72,6 +69,4 @@ Our work demonstrates that the BEAM's strengths in fault tolerance and concurren
 | NEAT-Python | No | Yes | No | No |
 | EvoJAX | Limited | No | Yes | No |
 | CMA-ME | Yes | No | CPU only | No |
-| VIVA-QD | Yes | Yes | Yes | Yes |
-
-VIVA-QD uniquely combines all four properties, enabled by its heterogeneous Gleam-Rust-CUDA architecture.
+| VIVA-QD | Yes | One of two trainers | No | No |

@@ -2,293 +2,88 @@
 
 ## 3.1 System Architecture
 
-VIVA-QD employs a layered architecture that separates concerns across four technology stacks:
+The system has two layers in use and one that is not connected yet:
 
 ```
-+------------------------------------------------------------------+
-|                         GLEAM (Application Layer)                 |
-|   - Type-safe NEAT genome representation                         |
-|   - QD algorithm orchestration (MAP-Elites, selection)           |
-|   - Behavioral descriptor extraction                              |
-+------------------------------------------------------------------+
-                              |
-                              v
-+------------------------------------------------------------------+
-|                     ERLANG/OTP (Supervision Layer)                |
-|   - Process supervision (let-it-crash philosophy)                |
-|   - Parallel genome evaluation scheduling                         |
-|   - Resource management and backpressure                          |
-+------------------------------------------------------------------+
-                              |
-                              v
-+------------------------------------------------------------------+
-|                     RUST NIFs (Native Bridge)                     |
-|   - Zero-copy tensor marshalling                                  |
-|   - Thread-safe GPU context management                            |
-|   - cuFFT wrapper for HRR operations                              |
-+------------------------------------------------------------------+
-                              |
-                              v
-+------------------------------------------------------------------+
-|                        CUDA (Compute Layer)                       |
-|   - Batched neural network forward pass (burn-rs)                |
-|   - Circular convolution via cuFFT                                |
-|   - Custom kernels for complex multiplication                     |
-+------------------------------------------------------------------+
+Gleam on the Erlang VM   grid, selection, NEAT mutations, logging
+        |
+        v  native call (NIF, through Rustler)
+Rust on the CPU          physics, fixed-network forward pass, fitness
+        |
+        v  not called by either trainer
+CUDA                     batched networks, physics kernels, HRR
 ```
 
-### 3.1.1 Gleam Implementation
+A failed process is restarted by an OTP supervisor only if it was started under one. The trainers run as ordinary programs, without supervision. Rustler turns a Rust panic into an Erlang error, but a crash inside a native library, such as an invalid memory access, stops the whole virtual machine.
 
-Gleam provides static typing on the Erlang BEAM, enabling:
+## 3.2 The Archive
 
-```gleam
-/// Genome representation with innovation tracking
-pub type Genome {
-  Genome(
-    id: Int,
-    nodes: List(NodeGene),
-    connections: List(ConnectionGene),
-    fitness: Float,
-    adjusted_fitness: Float,
-    species_id: Int,
-  )
-}
+Both trainers use a 10 x 10 grid with two behavior descriptors:
 
-/// Connection gene with historical marking
-pub type ConnectionGene {
-  ConnectionGene(
-    in_node: Int,
-    out_node: Int,
-    weight: Float,
-    enabled: Bool,
-    innovation: Int,  // Historical marking for crossover
-  )
-}
-```
-
-### 3.1.2 Rust NIF Interface
-
-The native interface exposes GPU operations to Gleam:
-
-```rust
-#[rustler::nif(schedule = "DirtyCpu")]
-fn glands_bind(
-    resource: ResourceArc<GlandsResource>,
-    a: Vec<f32>,
-    b: Vec<f32>,
-) -> Result<Vec<f32>, String> {
-    // GPU-accelerated circular convolution
-    if let Some(ref gpu) = resource.hrr_gpu {
-        gpu.lock()?.bind(&a, &b)
-    } else {
-        resource.hrr_cpu.lock()?.bind(&a, &b)
-    }
-}
-```
-
-## 3.2 HoloMAP-Elites Algorithm
-
-HoloMAP-Elites extends MAP-Elites with Holographic Reduced Representations for genome encoding.
-
-### 3.2.1 Holographic Genome Encoding
-
-Each genome is projected into an 8192-dimensional HRR space:
-
-1. **Weight Extraction**: Extract all connection weights as a feature vector
-2. **Projection**: Multiply by orthogonal projection matrix (4096 x 8192)
-3. **Normalization**: L2-normalize to unit sphere
+- **Dimension 0**: hit angle. The NEAT trainer uses the angle of the shot; the fixed-network trainer uses the direction of the cue ball's final position, seen from the center of the table.
+- **Dimension 1**: scatter ratio, the share of balls that moved.
 
 ```
-HRR_vector = normalize(W_proj * flatten(genome_weights))
-```
-
-### 3.2.2 Behavior Descriptor Extraction
-
-Behavior descriptors are extracted from the first N dimensions of the HRR vector:
-
-```gleam
-pub fn hrr_to_behavior(hrr_vector: List(Float), dims: Int) -> Behavior {
-  let features = list.take(hrr_vector, dims)
-  novelty.behavior_from_features(features)
-}
-```
-
-For the benchmark domain, we use 2D descriptors:
-- **Dimension 0**: Average shot angle (normalized)
-- **Dimension 1**: Ball scatter ratio (movement diversity)
-
-### 3.2.3 Grid Update with Cell-wise Elitism
-
-```
-Algorithm 1: HoloMAP-Elites Update
+Algorithm 1: MAP-Elites Update
 Input: grid G, genome g, fitness f, behavior b
-Output: updated grid G'
+Output: updated grid G
 
 1. cell <- behavior_to_cell(b, G.size)
-2. if cell not in G.cells:
-3.     G.cells[cell] <- Elite(g, f, b)
-4. else if f > G.cells[cell].fitness:
-5.     G.cells[cell] <- Elite(g, f, b)
-6. return G
+2. if cell is empty or f > G[cell].fitness:
+3.     G[cell] <- Elite(g, f, b)
+4. return G
 ```
 
-## 3.3 QD-NEAT Hybrid Selection
+Three numbers summarize a grid: **coverage**, the share of filled cells; **best fitness**; and **QD-Score**, the sum of the fitness of every elite. Fitness can be negative, so a new cell can lower the QD-Score.
 
-We introduce a decoupled selection mechanism that separates fitness evaluation from parent selection pressure.
+## 3.3 Trainer A: NEAT (QD v6)
 
-### 3.3.1 Linear Weight Annealing
+Networks start with 8 inputs and 3 outputs and grow by mutation. Each generation creates 100 offspring from the elites of the grid. A novelty weight, which falls from 0.6 to 0.2 over 100 generations, sets the share of parents taken from random cells; the others come from the five best. NEAT is used only for its genome and its mutations: there is no crossover and no speciation.
 
-The novelty weight w decays linearly over generations:
+| Mutation | Rate |
+|----------|------|
+| Change weights | 0.8 |
+| Add connection | 0.05 |
+| Add node | 0.03 |
 
-```
-w(t) = w_initial - (t / T_anneal) * (w_initial - w_final)
+Every ten generations, an exploitation phase makes ten mutants of each elite and keeps the fittest. It was meant to run five rounds, but the code discards each new round and evaluates the same ten mutants again. Physics runs in Jolt, one world per episode.
 
-where:
-  w_initial = 0.7  (exploration-focused)
-  w_final = 0.3    (exploitation-focused)
-  T_anneal = 50    (annealing period)
-```
+## 3.4 Trainer B: Fixed Network (QD v10)
 
-### 3.3.2 Archive-Based Parent Selection
+The network has layers of 8, 32, 16 and 3 units, 867 weights in total. A generation is one of two phases, chosen at random:
 
-Parent selection draws from two sources with probability w:
+- **Exploration (70%)**: 100 networks with random weights are evaluated and offered to the grid.
+- **NES (30%)**: ten elites each take one step of Natural Evolution Strategies, estimated from 16 perturbations.
 
-```
-Algorithm 2: Decoupled Selection
-Input: archive A, population P, novelty_weight w
-Output: parent genome
+`burn_physics.evaluate_episodes` receives the whole population and returns fitness and behavior. Inside, Rust simulates the episodes in parallel on CPU threads with Rayon, using a small 2D solver.
 
-1. r <- uniform_random(0, 1)
-2. if r < w:
-3.     // Diversity selection: random cell
-4.     cell <- random_choice(A.occupied_cells)
-5.     return A.cells[cell].genome
-6. else:
-7.     // Elite selection: best fitness
-8.     elites <- sort_by_fitness(A.cells, descending=True)
-9.     return tournament_select(elites[:5])
-```
+## 3.5 Holographic Representations
 
-### 3.3.3 NEAT Mutation Operators
+The repository also has HoloMAP, a grid that encodes genomes as Holographic Reduced Representations (Plate, 1995) of 8,192 dimensions, and a GPU library for circular convolution. Neither trainer measured here uses them, so this paper makes no claim about their value.
 
-Standard NEAT mutations are applied after parent selection:
+## 3.6 Domain Specification
 
-| Mutation | Rate | Description |
-|----------|------|-------------|
-| Weight Perturbation | 0.9 | Gaussian noise to existing weights |
-| Weight Reset | 0.05 | Replace weight with new random value |
-| Add Node | 0.03 | Split existing connection with new hidden node |
-| Add Connection | 0.05 | Create new connection between unconnected nodes |
-| Disable Connection | 0.01 | Disable random connection |
-
-## 3.4 GPU-Accelerated Evaluation Pipeline
-
-### 3.4.1 Batch Neural Network Forward
-
-The burn-rs backend processes multiple networks simultaneously:
-
-```rust
-pub fn batch_forward(
-    weights_batch: Vec<Vec<f32>>,
-    inputs_batch: Vec<Vec<f32>>,
-    architecture: Vec<usize>,
-) -> Vec<Vec<f32>> {
-    // Stack into tensors [batch, features]
-    let weights_tensor = stack_weights(&weights_batch, &architecture);
-    let inputs_tensor = Tensor::from_data(inputs_batch);
-
-    // Batched matmul + activation
-    for layer in architecture.windows(2) {
-        inputs_tensor = inputs_tensor.matmul(&weights_tensor[layer])
-            .relu();  // or sigmoid for output layer
-    }
-
-    inputs_tensor.into_data().to_vec()
-}
-```
-
-### 3.4.2 cuFFT HRR Operations
-
-Circular convolution for HRR binding uses cuFFT:
-
-```rust
-fn bind_gpu(&self, a: &[f32], b: &[f32]) -> Result<Vec<f32>, String> {
-    // 1. Copy to GPU as complex
-    cuda::memcpy_htod_sync(self.d_a, &to_complex(a))?;
-    cuda::memcpy_htod_sync(self.d_b, &to_complex(b))?;
-
-    // 2. Forward FFT
-    cufft::exec_c2c(self.plan, self.d_a, self.d_a, CUFFT_FORWARD)?;
-    cufft::exec_c2c(self.plan, self.d_b, self.d_b, CUFFT_FORWARD)?;
-
-    // 3. Element-wise complex multiplication (custom kernel)
-    self.complex_mul_kernel(false)?;
-
-    // 4. Inverse FFT
-    cufft::exec_c2c(self.plan, self.d_result, self.d_result, CUFFT_INVERSE)?;
-
-    // 5. Copy back and extract real part
-    cuda::memcpy_dtoh_sync(&mut result, self.d_result)?;
-    Ok(extract_real(&result))
-}
-```
-
-### 3.4.3 Physics Simulation Batching
-
-Jolt Physics integration enables parallel simulation:
-
-```gleam
-// The loop for each genome. viva/lifecycle/burn_physics runs it for the whole population in one NIF call.
-let results = list.map(genomes, fn(genome) {
-  let env = environment.new()
-  let episode = fitness.new_episode()
-
-  list.fold(range(1, shots_per_episode), #(0.0, table, episode), fn(acc, _) {
-    let inputs = encode_inputs(acc.1)
-    let outputs = neat.forward(genome, inputs)
-    let shot = decode_outputs(outputs)
-
-    let #(fitness, new_table, new_ep) =
-      fitness.evaluate(acc.1, shot, max_steps)
-
-    #(acc.0 +. fitness, new_table, new_ep)
-  })
-})
-```
-
-## 3.5 Domain Specification
-
-### 3.5.1 State Representation (8 inputs)
+### 3.6.1 State (8 inputs)
 
 | Input | Range | Description |
 |-------|-------|-------------|
-| cue_x | [-1, 1] | Primary object X position (normalized) |
-| cue_z | [-1, 1] | Primary object Z position (normalized) |
-| target_x | [-1, 1] | Target feature X position |
-| target_z | [-1, 1] | Target feature Z position |
-| pocket_angle | [-1, 1] | Angular feature to target (normalized by pi) |
-| pocket_dist | [-1, 1] | Distance to target feature (normalized) |
-| target_value | [-1, 1] | Scalar target value mapped to [-1,1] |
-| balls_left | [-1, 1] | Remaining target objects (normalized) |
+| cue_x, cue_z | [-1, 1] | Position of the cue ball |
+| target_x, target_z | [-1, 1] | Position of the target ball |
+| pocket_angle | [-1, 1] | Angle to the best pocket, divided by pi |
+| pocket_dist | [-1, 1] | Distance to that pocket |
+| target_value | [-1, 1] | Points of the target ball |
+| balls_left | [-1, 1] | Balls still on the table |
 
-### 3.5.2 Action Space (3 outputs)
+### 3.6.2 Fitness
 
-| Output | Range | Description |
-|--------|-------|-------------|
-| angle_adj | [0, 1] | Angular adjustment (mapped)
-| power | [0, 1] | Power coefficient |
-| english | [0, 1] | Spin coefficient |
-
-### 3.5.3 Fitness Function
+An episode adds up the reward of its three shots. For trainer B:
 
 ```
-fitness = sum(shot_rewards) where:
-
-shot_reward =
-    25.0 * task_reward +
-    10.0 * approach_bonus +
-    5.0 * combo_bonus +
-    -15.0 * if_scratch
++20 if the target ball is pocketed
++10 for each other ball pocketed
+-15 if the cue ball is pocketed
+ -3 if nothing is pocketed
+ +0 to +5 for a cue ball near the center
 ```
 
-The approach bonus rewards shots that move the cue ball closer to the next target, enabling multi-step planning.
+Trainer A uses the same idea with extra terms for approaching the target and for pocketing balls in sequence, so the fitness of the two trainers cannot be compared.

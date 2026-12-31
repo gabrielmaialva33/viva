@@ -2,7 +2,7 @@
 
 ## Overview
 
-This guide covers optimization strategies for achieving maximum throughput with VIVA-QD. Target performance: 320,000+ evaluations/second on RTX 4090.
+This guide collects ways to make VIVA-QD faster. Unless a section says that it was measured, treat its numbers as estimates. Today both trainers evaluate on the CPU, so the GPU sections describe a design that is not connected yet.
 
 ## Hardware Requirements
 
@@ -119,14 +119,20 @@ pub fn batch_size_sweep(config: QDConfig) {
 }
 ```
 
-### Typical Results by GPU
+### Measured Results
 
-| GPU | Optimal Batch | Peak Evals/sec | VRAM Usage |
-|-----|---------------|----------------|------------|
-| RTX 3070 | 2,000 | 145,000 | 6.5GB |
-| RTX 3080 | 3,200 | 210,000 | 8.2GB |
-| RTX 3090 | 4,000 | 265,000 | 14.1GB |
-| RTX 4090 | 4,800 | 320,000 | 12.4GB |
+Episodes per second through `burn_physics.evaluate_episodes`, on an Intel Core i9-13900K. Values are the median of five trials, with the lowest and highest in parentheses.
+
+| Batch | 32 threads | 1 thread |
+|---|---|---|
+| 100 | 31,407 (26,820 – 52,780) | 22,209 (17,249 – 22,954) |
+| 500 | 42,984 (34,050 – 52,118) | 33,505 (22,626 – 36,212) |
+| 1,000 | 68,946 (63,451 – 77,414) | 28,176 (27,840 – 28,607) |
+| 2,000 | 68,143 (51,349 – 82,688) | 22,342 (22,081 – 26,985) |
+| 4,800 | 63,855 (55,022 – 71,074) | 27,487 (27,216 – 27,543) |
+| 8,000 | 55,967 (47,510 – 76,765) | 24,862 (24,813 – 25,527) |
+
+[Section 4.4 of the paper](../../research/viva-qd/paper/experiments.md#44-throughput) has the details. An earlier version of this page listed rates for four GPUs; we found no record of the measurements, so they have been removed.
 
 ### Memory vs Throughput Trade-off
 
@@ -449,22 +455,6 @@ fn benchmark_nif_throughput() {
 }
 ```
 
-### Expected Results (RTX 4090)
-
-```
-=== VIVA-QD Benchmark Suite ===
-
-NIF bind: 245,000 ops/sec
-NIF similarity: 12,500,000 ops/sec
-Forward pass (batch 4800): 880,000 forwards/sec
-Full evaluation: 320,000 evals/sec
-QD overhead: 2.3% of total time
-Archive update: 0.12us per elite
-Speciation: 45us per generation
-
-Total training throughput: 314,000 genome-generations/sec
-```
-
 ## Tuning Checklist
 
 Before production runs:
@@ -480,14 +470,6 @@ Before production runs:
 - [ ] Process limits increased (`+P` flag)
 
 ## Quick Reference
-
-### Performance Targets by Domain
-
-| Domain | Batch Size | Target Evals/sec | Notes |
-|--------|------------|------------------|-------|
-| XOR | 1000 | 1,500,000 | Simple, CPU may be faster |
-| MuJoCo | 2000 | 150,000 | Complex physics |
-| Atari | 500 | 45,000 | Frame rendering |
 
 ### GPU Memory Budget
 

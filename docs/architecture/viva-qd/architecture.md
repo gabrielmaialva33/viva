@@ -426,6 +426,8 @@ BEAM Heap              Rust Stack/Heap           GPU Memory
 
 ### Latency Breakdown
 
+These figures are estimates. The repository has no benchmark log for them.
+
 | Operation | Time (us) | Notes |
 |-----------|-----------|-------|
 | Gleam -> Erlang FFI | 0.1 | Negligible |
