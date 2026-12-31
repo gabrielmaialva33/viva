@@ -50,6 +50,11 @@ gleam run                   # default simulation: --ticks 20 --hz 10
 gleam run -- start          # start supervisor
 gleam run -- spawn | kill <id> | list
 gleam run -- stats | bench | version
+gleam run -- modules | healing | lives      # experiments (src/viva/experiments/)
+
+# Manual programs in test/ (gleam test does not run them)
+gleam run -m test_distill_ollama            # distillation math on random vectors; needs no model
+gleam run -m test_llm_real                  # needs priv/viva_llm.so and models/Qwen3-32B-Q4_K_M.gguf
 ```
 
 `Makefile` targets (read it before using — several assume a GPU host):
@@ -130,19 +135,28 @@ src/viva/memory/      memory, HRR, imprint, narrative(+attention), world, body, 
 src/viva/neural/      HRR nets, NEAT/HoloNEAT, CMA-ES, named tensors, glands, llm, nx backend
 src/viva/lifecycle/   bardo, breath, burn, jolt, creator
 src/viva/embodied/    senses, percept, awareness, embodiment (core pipeline only)
-src/viva/infra/       supervisor, cli, gpu, serial, benchmarks (cpu/gpu/simd)
+src/viva/experiments/ measurement protocols behind experiments/<name>/ (module_ablation: modules, healing, lives)
+src/viva/infra/       supervisor, cli, gpu, serial, hardware, telemetry, benchmarks + environments, ablation (parity check)
 src/viva/utils/       helpers (e.g. range)
 src/ffi/              Erlang FFI + NIF stubs: Elixir.Viva.{Burn,Glands,Jolt,Llm}.Native.erl,
                       viva_simd_nif.erl, viva_{gpu,hardware,perf,senses,serial,system,tensor,vision}_ffi.erl
 native/               Rust NIF crates: viva_burn (CUDA), viva_glands, viva_jolt (physics), viva_llm
 c_src/                viva_simd_nif.c (AVX2/FMA)
 services/             Python research (cortex, ultra) — NOT wired to the Gleam code
-test/                 gleeunit suite; native tests skip through nif_guard
+test/                 gleeunit suite; native tests skip through nif_guard. test_distill_ollama and test_llm_real are
+                      manual programs, not part of the suite
 docs/                 research/, methods/, architecture/ (English is canonical); i18n/<lang>/ mirrors the same paths
 experiments/          one folder per experiment: prereg.md, report.md, run.sh, raw CSV
 site/                 public site (GitHub Pages); build.sh assembles it, legacy-paths.json keeps old addresses
 .github/              CI (ci.yml, pages.yml); CODEOWNERS is at the root
 ```
+
+### Where code goes
+
+- `src/viva/experiments/` measures; the other domains are what is measured. Only `infra/cli` imports an experiment:
+  soul, memory, lifecycle, embodied and neural never do.
+- A module in a release tag keeps its name, because other code or a `gleam run -m` command may use it and Gleam cannot
+  re-export constructors. That is why `infra/ablation`, `infra/benchmark*` and `infra/environments/*` stay in `infra/`.
 
 ## Docs, experiments and site
 
@@ -171,7 +185,7 @@ site/                 public site (GitHub Pages); build.sh assembles it, legacy-
 - Memory and age: `memory.recollect` evokes the past of the current context on a strong stimulus or on `SetContext`
   (`soul.Enter`), and `Step` blends it into the O-U target; it fades and never adds an impulse. `age`/`lifespan` are
   simulated seconds, never ticks. Banks hold `memory.capacity` memories.
-- `gleam run -- modules` (`src/viva/infra/module_ablation.gleam`) tests which modules change behaviour; see
+- `gleam run -- modules` (`src/viva/experiments/module_ablation.gleam`) tests which modules change behaviour; see
   `experiments/module-ablation/report.md`. Rerun it when a module starts or stops feeding emotion. `--seeds=2`
   takes seconds.
 - Healing: `memory/safety` counts calm time per place and `Step` uses it to hold back painful memories only. Its
