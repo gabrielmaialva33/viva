@@ -16,6 +16,12 @@ import gleam/option.{type Option, None, Some}
 import viva_emotion/pad.{type Pad}
 import viva_glyph/glyph.{type Glyph}
 
+const crisis_drift_threshold = 0.3
+
+const crisis_activation_threshold_ticks = 10
+
+const crisis_full_severity_ticks = 50.0
+
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -37,7 +43,7 @@ pub type SelfModel {
     last_change_tick: Int,
     /// Insight history (autobiographical memory, max 100)
     insight_history: List(Insight),
-    /// Consecutive ticks in crisis (drift > 0.5)
+    /// Consecutive ticks with drift above the crisis threshold
     crisis_ticks: Int,
     /// Meta-cognition level (awareness of own thinking)
     meta_level: Int,
@@ -317,8 +323,7 @@ pub fn observe(
   }
 
   // Track crisis (high drift for extended period)
-  // Drift > 0.3 indicates significant identity deviation
-  let new_crisis_ticks = case drift >. 0.3 {
+  let new_crisis_ticks = case drift >. crisis_drift_threshold {
     True -> self_model.crisis_ticks + 1
     False -> 0
   }
@@ -578,11 +583,6 @@ pub fn meta_cognize(self_model: SelfModel) -> MetaCognition {
     False -> 0.0
   }
 
-  // Crisis detection: more than 10 consecutive ticks with high drift
-  let in_crisis = self_model.crisis_ticks > 10
-  let severity =
-    float.min(1.0, int.to_float(int.max(self_model.crisis_ticks, 0)) /. 50.0)
-
   // Awareness increases with meta-level
   let aware = self_model.meta_level >= 3
 
@@ -590,8 +590,8 @@ pub fn meta_cognize(self_model: SelfModel) -> MetaCognition {
     level: self_model.meta_level,
     aware_of_observing: aware,
     insight_frequency: freq,
-    in_crisis: in_crisis,
-    crisis_severity: severity,
+    in_crisis: in_crisis(self_model),
+    crisis_severity: crisis_severity(self_model),
   )
 }
 
@@ -620,10 +620,6 @@ pub type IdentityCrisis {
 
 /// Check identity crisis status
 pub fn check_crisis(self_model: SelfModel) -> IdentityCrisis {
-  let active = self_model.crisis_ticks > 10
-  let severity =
-    float.min(1.0, int.to_float(int.max(self_model.crisis_ticks, 0)) /. 50.0)
-
   // Find trigger from recent insights
   let trigger = case self_model.insight_history {
     [recent, ..] -> Some(recent.dimension)
@@ -631,16 +627,21 @@ pub fn check_crisis(self_model: SelfModel) -> IdentityCrisis {
   }
 
   IdentityCrisis(
-    active: active,
+    active: in_crisis(self_model),
     duration: self_model.crisis_ticks,
-    severity: severity,
+    severity: crisis_severity(self_model),
     trigger: trigger,
   )
 }
 
 /// Is identity in crisis?
 pub fn in_crisis(self_model: SelfModel) -> Bool {
-  self_model.crisis_ticks > 10
+  self_model.crisis_ticks > crisis_activation_threshold_ticks
+}
+
+fn crisis_severity(self_model: SelfModel) -> Float {
+  let ticks = int.to_float(int.max(self_model.crisis_ticks, 0))
+  float.min(1.0, ticks /. crisis_full_severity_ticks)
 }
 
 /// Resolve crisis by accepting new baseline

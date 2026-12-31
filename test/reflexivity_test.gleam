@@ -365,6 +365,33 @@ pub fn check_crisis_inactive_when_stable_test() {
   crisis.duration |> should.equal(0)
 }
 
+pub fn crisis_activation_and_severity_boundaries_test() {
+  let model = reflexivity.new()
+
+  [
+    #(-1, False, 0.0),
+    #(0, False, 0.0),
+    #(10, False, 0.2),
+    #(11, True, 0.22),
+    #(49, True, 0.98),
+    #(50, True, 1.0),
+    #(51, True, 1.0),
+  ]
+  |> list.each(fn(sample) {
+    let #(ticks, active, severity) = sample
+    let model = reflexivity.SelfModel(..model, crisis_ticks: ticks)
+    let crisis = reflexivity.check_crisis(model)
+    let meta = reflexivity.meta_cognize(model)
+
+    reflexivity.in_crisis(model) |> should.equal(active)
+    crisis.active |> should.equal(active)
+    crisis.duration |> should.equal(ticks)
+    crisis.severity |> should.equal(severity)
+    meta.in_crisis |> should.equal(active)
+    meta.crisis_severity |> should.equal(severity)
+  })
+}
+
 pub fn in_crisis_false_when_new_model_test() {
   let model = reflexivity.new()
 
