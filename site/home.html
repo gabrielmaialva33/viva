@@ -15,9 +15,20 @@
   <link rel="canonical" href="{{address}}">
 {{alternates}}
   <link rel="icon" type="image/svg+xml" href="{{root}}assets/egg.svg">
+  <link rel="preload" href="{{root}}assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{root}}assets/fonts/pixelify-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{root}}assets/site.css">
   <link rel="stylesheet" href="{{root}}assets/home.css">
   <script type="application/json" id="text">{{live}}</script>
+  <link rel="modulepreload" href="{{root}}assets/soul.js">
+  <link rel="modulepreload" href="{{root}}assets/world.js">
+  <link rel="modulepreload" href="{{root}}assets/sprites.js">
+  <link rel="modulepreload" href="{{root}}assets/game/visit.js">
+  <link rel="modulepreload" href="{{root}}assets/game/life.js">
+  <link rel="modulepreload" href="{{root}}assets/game/journal.js">
+  <link rel="modulepreload" href="{{root}}assets/game/notebook.js">
+  <link rel="modulepreload" href="{{root}}assets/game/pace.js">
+  <link rel="modulepreload" href="{{root}}assets/game/body.js">
   <script type="module" src="{{root}}assets/home.js"></script>
   <script type="module" src="{{root}}assets/live/meadow.js"></script>
 </head>
@@ -66,20 +77,22 @@
       </section>
 
       <section id="notebook" class="card" aria-labelledby="page-title">
-        <h2 id="page-title" tabindex="-1">{{page_h}}</h2>
-        <p id="page-text"></p>
-        <div id="guesses" class="choices" data-phase="asking" role="group" aria-labelledby="page-text" hidden>
-          <button class="button" data-guess="0">{{guess0}}</button>
-          <button class="button" data-guess="1">{{guess1}}</button>
-          <button class="button" data-guess="2">{{guess2}}</button>
-        </div>
-        <div id="progress" hidden>
-          <p class="calm-time"><span>{{calm_time}}</span> <b id="calm-time"></b></p>
-          <div class="track" id="track" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
-          <p class="scale" aria-hidden="true"><span>10 min</span><span>15 min</span></p>
-          <dl class="numbers" id="trust-part">
-            <div><dt>{{trust}}</dt><dd id="trust"></dd><i id="trust-bar"></i></div>
-          </dl>
+        <div class="lead">
+          <h2 id="page-title" tabindex="-1">{{page_h}}</h2>
+          <p id="page-text"></p>
+          <div id="guesses" class="choices" data-phase="asking" role="group" aria-labelledby="page-text" hidden>
+            <button class="button" data-guess="0">{{guess0}}</button>
+            <button class="button" data-guess="1">{{guess1}}</button>
+            <button class="button" data-guess="2">{{guess2}}</button>
+          </div>
+          <div id="progress" hidden>
+            <p class="calm-time"><span>{{calm_time}}</span> <b id="calm-time"></b></p>
+            <div class="track" id="track" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+            <p class="scale" aria-hidden="true"><span>10 min</span><span>15 min</span></p>
+            <dl class="numbers" id="trust-part">
+              <div><dt>{{trust}}</dt><dd id="trust"></dd><i id="trust-bar"></i></div>
+            </dl>
+          </div>
         </div>
         <div class="choices steps">
           <button class="button strong" id="shelter" hidden>{{shelter}}</button>

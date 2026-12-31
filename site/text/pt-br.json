@@ -127,7 +127,8 @@
         "body": "Estresse em {stress}% e subindo: {lack}. Acima de 70% ela pode morrer.",
         "easing": "Estresse em {stress}%, caindo. Acima de 70% ela pode morrer.",
         "mood": "O prazer dela caiu para {pleasure}. Abaixo de −0,70 ela morre. Pare as tempestades ou leve ela daqui.",
-        "blow": "Estresse em {stress}%, depois de um golpe. Acima de 70% ela pode morrer."
+        "blow": "Estresse em {stress}%, depois de um golpe. Acima de 70% ela pode morrer.",
+        "wary": "O prazer dela caiu para {pleasure}. Nenhuma tempestade a alcança aqui, mas ela pode sair, e mais um golpe pode matá-la."
       },
       "waiting": "Esta página abre quando uma tempestade machucar a VIVA nas amoreiras. Lá tem comida, então ela pode ficar até confiar no lugar.",
       "waiting_calm": "Você parou as tempestades. Esta página abre se uma voltar e machucar a VIVA nas amoreiras.",
@@ -173,7 +174,9 @@
       "leave": "Sair do modo jogo",
       "played": "Modo jogo. Esc ou o voltar do navegador sai dele.",
       "now": "agora {speed}×",
-      "truce": "Ela pode sair de novo. As tempestades voltam depois de 60 s dela."
+      "truce": "Ela pode sair de novo. As tempestades voltam depois de 60 s dela.",
+      "question_short": "Com abrigo aqui, quantos minutos de calma até ela confiar no lugar?",
+      "leave_short": "Sair"
     }
   },
   "harm": "Isto não é cuidar. É o golpe dos meus experimentos, e três seguidos podem matar. Não abre nem completa nenhuma página.",

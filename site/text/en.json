@@ -127,7 +127,8 @@
         "body": "Stress {stress}% and rising: {lack}. Over 70% she can die.",
         "easing": "Stress {stress}%, going down. Over 70% she can die.",
         "mood": "Her pleasure fell to {pleasure}. Below −0.70 she dies. Stop the storms or take her away.",
-        "blow": "Stress {stress}%, after a blow. Over 70% she can die."
+        "blow": "Stress {stress}%, after a blow. Over 70% she can die.",
+        "wary": "Her pleasure fell to {pleasure}. No storm reaches here, but she can leave, and one more blow can end her life."
       },
       "waiting": "This page opens when a storm hurts her at the brambles. There's food there, so she can stay until she trusts the place.",
       "waiting_calm": "You stopped the storms. This page opens if one comes back and hurts her at the brambles.",
@@ -173,7 +174,9 @@
       "leave": "Leave game mode",
       "played": "Game mode. Escape, or the browser's back button, leaves it.",
       "now": "now {speed}×",
-      "truce": "She can leave again. The storms come back after 60 s of hers."
+      "truce": "She can leave again. The storms come back after 60 s of hers.",
+      "question_short": "Sheltered here, how many minutes of calm until she trusts the place?",
+      "leave_short": "Leave"
     }
   },
   "harm": "This isn't looking after her. It's the blow my experiments use, and three in a row can kill her. It doesn't open or fill any page.",
