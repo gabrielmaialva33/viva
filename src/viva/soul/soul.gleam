@@ -384,8 +384,10 @@ pub fn get_monologue(soul: Subject(Message)) -> List(String) {
 
 /// Initialize the same state for actor and sequential execution.
 pub fn init(id: VivaId, config: VivaConfig) -> SoulState {
-  // Create initial emotional state
-  let emotional = viva_emotion.new()
+  // Initial mood sets pleasure, not the long-term personality target.
+  let initial_pad = pad.new(config.initial_mood *. 2.0 -. 1.0, 0.0, 0.0)
+  let emotional =
+    viva_emotion.EmotionalState(..viva_emotion.new(), pad: initial_pad)
 
   // Initial glyph neutral or from first inherited
   let initial_glyph = case config.inherited_glyphs {
@@ -399,8 +401,10 @@ pub fn init(id: VivaId, config: VivaConfig) -> SoulState {
     n -> memory.from_transcendent(n, [], config.initial_mood)
   }
 
+  let karma_bank =
+    memory.KarmaBank(..karma_bank, total_karma: config.initial_karma)
+
   // Initialize self-model from initial state
-  let initial_pad = viva_emotion.get_pad(emotional)
   let self_model = reflexivity.from_initial(initial_pad, initial_glyph)
 
   // Initialize imprinting (start critical period immediately)

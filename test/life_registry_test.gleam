@@ -6,6 +6,24 @@ import viva/memory/memory
 import viva/soul/soul
 import viva/types
 
+/// Configured initial conditions must reach both first and subsequent lives.
+pub fn initial_mood_and_karma_reach_actor_test() {
+  let config = types.config_from_seed("test", 1, 0.75, 2.0, [], [])
+  let assert Ok(member) = soul.start_with_config(1, config)
+  let first = soul.get_state(member)
+  soul.rebirth(
+    member,
+    types.VivaConfig(..config, life_number: 2, initial_mood: 0.25),
+  )
+  let second = soul.get_state(member)
+  process.send(member, soul.Stop)
+  assert first.emotional.pad.pleasure == 0.5
+  assert second.emotional.pad.pleasure == -0.5
+  assert first.emotional.config == second.emotional.config
+  assert first.karma_bank.total_karma == 2.0
+    && second.karma_bank.total_karma == 2.0
+}
+
 /// Reincarnation advances the life counter, not the identity allocator.
 pub fn repeated_rebirth_keeps_identity_test() {
   let assert Ok(sup) = supervisor.start_without_telemetry()
