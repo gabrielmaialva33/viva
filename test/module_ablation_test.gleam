@@ -1,6 +1,6 @@
 import gleam/list
 import viva/embodied/embodiment
-import viva/infra/module_ablation.{Effect, Modules, Run}
+import viva/experiments/module_ablation.{Effect, Modules, Run}
 import viva/soul/soul
 import viva/types
 

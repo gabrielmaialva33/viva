@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `gleam run -- modules` is about ten times faster and its output is reproducible byte for byte.
 - Documentation is split into `docs/research`, `docs/methods` and `docs/architecture`, with English as the original. Translations mirror it in `docs/i18n`, and `docs/i18n/revisions.csv` records the revision each one follows.
 - Each experiment has its own folder in `experiments/`, with criteria, report, raw output and command.
+- `module_ablation`, added after 1.0.101, lives in `src/viva/experiments/`. Commands and output are the same.
 - The public site lives in `site/`. Every address published before still works, through `site/legacy-paths.json`.
 
 ## [1.0.101] - 2026-12-31

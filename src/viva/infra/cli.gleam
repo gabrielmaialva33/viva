@@ -11,9 +11,9 @@ import gleam/io
 import gleam/list
 import gleam/string
 import glint
+import viva/experiments/module_ablation
 import viva/infra/ablation
 import viva/infra/benchmark
-import viva/infra/module_ablation
 import viva/infra/supervisor
 import viva/lifecycle/breath
 import viva/soul/reflexivity
