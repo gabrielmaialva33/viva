@@ -15,6 +15,7 @@
 import gleam/float
 import gleam/int
 import gleam/list
+import gleam/result
 import viva/memory/simd
 import viva/utils/range.{range_inclusive}
 import viva_math/complex
@@ -133,10 +134,9 @@ pub fn superpose(vectors: List(HRR)) -> Result(HRR, HRRError) {
     [] -> Error(InvalidDimension("Cannot superpose empty list"))
     [first, ..rest] -> {
       let dim = first.dim
-      let valid = list.all(rest, fn(h) { h.dim == dim })
-      case valid {
-        False -> Error(DimensionMismatch(expected: dim, got: 0))
-        True -> {
+      case list.find(rest, fn(h) { h.dim != dim }) {
+        Ok(other) -> Error(DimensionMismatch(expected: dim, got: other.dim))
+        Error(_) -> {
           let sum_data =
             list.fold(rest, td(first.vector), fn(acc, h) {
               list.map2(acc, td(h.vector), fn(a, b) { a +. b })
@@ -215,23 +215,17 @@ pub fn encode_sequence(
 ) -> Result(HRR, HRRError) {
   case items {
     [] -> Error(InvalidDimension("Cannot encode empty sequence"))
+    [first, ..] if first.dim != position_base.dim ->
+      Error(DimensionMismatch(expected: position_base.dim, got: first.dim))
     [first, ..rest] -> {
-      let initial = #(first, position_base, [first])
-
-      let #(_, _, encoded) =
-        list.fold(rest, initial, fn(state, item) {
-          let #(_, current_pos, acc) = state
-          case bind(item, current_pos) {
-            Ok(positioned_item) -> {
-              case bind(current_pos, position_base) {
-                Ok(next_pos) -> #(item, next_pos, [positioned_item, ..acc])
-                Error(_) -> state
-              }
-            }
-            Error(_) -> state
-          }
-        })
-
+      use #(_, encoded) <- result.try(
+        list.try_fold(rest, #(position_base, [first]), fn(state, item) {
+          let #(current_pos, acc) = state
+          use positioned <- result.try(bind(current_pos, item))
+          use next_pos <- result.try(bind(current_pos, position_base))
+          Ok(#(next_pos, [positioned, ..acc]))
+        }),
+      )
       superpose(list.reverse(encoded))
     }
   }

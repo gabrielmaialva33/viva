@@ -1,5 +1,17 @@
 import viva/memory/hrr
 
+/// A malformed sequence must not silently omit items and shift later positions.
+pub fn mixed_dimensions_rejected_test() {
+  let base = hrr.from_list([1.0, 0.0])
+  let bad = hrr.zeros(3)
+  let expected = Error(hrr.DimensionMismatch(2, 3))
+  assert hrr.superpose([base, bad]) == expected
+  assert hrr.encode_sequence([base, bad, base], base) == expected
+  assert hrr.encode_sequence([bad], base) == expected
+  let assert Ok(sum) = hrr.encode_sequence([base, base], base)
+  assert hrr.to_list(sum) == [2.0, 0.0]
+}
+
 pub fn bind_unbind_roundtrip_test() {
   let a = hrr.random(512)
   let b = hrr.random(512)
