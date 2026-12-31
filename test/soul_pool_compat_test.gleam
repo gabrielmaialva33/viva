@@ -56,6 +56,11 @@ pub fn sequential_legacy_tick_and_noise_streams_test() {
       5,
       types.VivaConfig(..config, noise_sigma: 0.05, seed: 5),
     ))
+  // Share the randomly initialized sensory associations across comparisons.
+  let assert [noisy, quiet, dead] =
+    list.map([noisy, quiet, dead], fn(state) {
+      soul.advance(state, soul.Step(0.1))
+    })
   let states = [noisy, quiet, dead]
   let pool = sequential_souls.from_souls(states)
   let legacy = soul_pool.sequential(states)
