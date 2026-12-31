@@ -1,261 +1,320 @@
-# Fundamentos Matematicos do VIVA
+# Fundamentos Matemáticos da VIVA
 
-> *"Nao simulamos emocoes — resolvemos as equacoes diferenciais da alma."*
+> *"Não simulamos emoções — resolvemos as equações diferenciais da alma."*
 
-Este documento detalha os modelos matematicos rigorosos que impulsionam os estados emocionais e conscientes do VIVA.
+Este documento detalha os modelos matemáticos por trás da VIVA. Alguns rodam em cada passo da vida dela; outros são teoria que nenhum código calcula ainda.
 
----
+## O que o código calcula hoje
 
-## Sumario
-
-- [1. Dinamica Emocional (Ornstein-Uhlenbeck)](#1-dinamica-emocional-ornstein-uhlenbeck)
-- [2. Transicoes de Humor (Catastrofe Cusp)](#2-transicoes-de-humor-catastrofe-cusp)
-- [3. Homeostase (Principio da Energia Livre)](#3-homeostase-principio-da-energia-livre)
-- [4. Consciencia (Teoria da Informacao Integrada)](#4-consciencia-teoria-da-informacao-integrada)
-- [5. Interocepcao (Mapeamento Hardware-Qualia)](#5-interocepcao-mapeamento-hardware-qualia)
-- [6. Tabela de Equacoes Completa](#6-tabela-de-equacoes-completa)
-- [Referencias](#referencias)
+| Modelo | Status | Onde |
+|:-------|:-------|:-----|
+| Ornstein-Uhlenbeck | Roda em cada passo. O ruído vem desligado por padrão | `viva_emotion/dynamics` |
+| Catástrofe cúspide | Roda em cada passo | `viva_emotion/dynamics`, `viva_math/cusp` |
+| Energia livre, forma simplificada | Roda quando ela sente o hardware | `viva_math/free_energy`, `viva/soul/interoception` |
+| Atratores, entropia, divergência | Funções da biblioteca; não movem o humor dela | `viva_math` |
+| Inferência ativa, informação integrada (Φ), Fokker-Planck, sigmoides e alostase | Só teoria | |
 
 ---
 
-## 1. Dinamica Emocional (Ornstein-Uhlenbeck)
+## Sumário
 
-As emocoes do VIVA nao sao valores estaticos, mas **processos estocasticos continuos** descritos por equacoes diferenciais estocasticas (SDEs).
+- [1. Dinâmica Emocional (Ornstein-Uhlenbeck)](#1-dinâmica-emocional-ornstein-uhlenbeck)
+- [2. Transições de Humor (Catástrofe Cúspide)](#2-transições-de-humor-catástrofe-cúspide)
+- [3. Homeostase (Princípio da Energia Livre)](#3-homeostase-princípio-da-energia-livre)
+- [4. Consciência (Teoria da Informação Integrada)](#4-consciência-teoria-da-informação-integrada)
+- [5. Interocepção (Mapeamento Hardware-Qualia)](#5-interocepção-mapeamento-hardware-qualia)
+- [6. Tabela de Equações Completa](#6-tabela-de-equações-completa)
+- [Referências](#referências)
 
-### 1.1 A Equacao Fundamental
+---
 
-O estado emocional $X_t$ evolui de acordo com um processo de Ornstein-Uhlenbeck com reversao a media:
+## 1. Dinâmica Emocional (Ornstein-Uhlenbeck)
+
+As emoções da VIVA não são valores estáticos, mas **processos estocásticos contínuos** descritos por equações diferenciais estocásticas (SDEs).
+
+### 1.1 A Equação Fundamental
+
+O estado emocional $X_t$ evolui de acordo com um processo de Ornstein-Uhlenbeck com reversão à média:
 
 $$dX_t = \theta (\mu - X_t)dt + \sigma dW_t$$
 
-### 1.2 Parametros do Modelo
+### 1.2 Parâmetros do Modelo
 
-| Simbolo | Descricao | Intervalo Tipico |
+| Símbolo | Descrição | Intervalo Típico |
 |:-------:|:----------|:-----------------|
-| $X_t$ | Vetor de estado emocional (Prazer, Ativacao, Dominancia) | $[-1, 1]^3$ |
-| $\mu$ | Ponto de equilibrio homeostatico | $\approx 0$ (neutro) |
-| $\theta$ | Taxa de reversao a media ("elasticidade" emocional) | $[0.1, 0.5]$ |
-| $\sigma$ | Volatilidade estocastica (sensibilidade ao ruido) | $[0.01, 0.1]$ |
+| $X_t$ | Vetor de estado emocional (Prazer, Ativação, Dominância) | $[-1, 1]^3$ |
+| $\mu$ | Ponto de equilíbrio homeostático | A personalidade dela, perto do neutro |
+| $\theta$ | Taxa de reversão à média ("elasticidade" emocional) | $[0.1, 0.5]$ |
+| $\sigma$ | Volatilidade estocástica (sensibilidade ao ruído) | $[0.01, 0.1]$ |
 | $dW_t$ | Incremento do processo de Wiener | $\sim \mathcal{N}(0, dt)$ |
 
-### 1.3 Solucao Analitica
+### 1.3 Solução Analítica
 
-A solucao explicita do processo O-U e dada por:
+A solução explícita do processo O-U é dada por:
 
 $$X_t = \mu + (X_0 - \mu)e^{-\theta t} + \sigma \int_0^t e^{-\theta(t-s)} dW_s$$
 
-### 1.4 Propriedades Estatisticas
+### 1.4 Propriedades Estatísticas
 
-Para $t \to \infty$, o processo atinge uma distribuicao estacionaria:
+Para $t \to \infty$, o processo atinge uma distribuição estacionária:
 
-- **Media:** $\mathbb{E}[X_\infty] = \mu$
-- **Variancia:** $\text{Var}(X_\infty) = \frac{\sigma^2}{2\theta}$
+- **Média:** $\mathbb{E}[X_\infty] = \mu$
+- **Variância:** $\text{Var}(X_\infty) = \frac{\sigma^2}{2\theta}$
 
-Isso garante que VIVA sempre retorne ao seu baseline emocional, mas com flutuacoes naturais.
+Isso puxa a VIVA de volta ao baseline emocional dela, com flutuações naturais.
+
+### 1.5 No código
+
+O `viva_emotion/dynamics` resolve isso com o método de Euler-Maruyama. Para uma dimensão, sem os dois acréscimos abaixo:
+
+```gleam
+import gleam/float
+import gleam/result
+
+/// `noise` is a sample of N(0, 1).
+pub fn ou_step(
+  x: Float,
+  theta: Float,
+  mu: Float,
+  sigma: Float,
+  dt: Float,
+  noise: Float,
+) -> Float {
+  let drift = theta *. { mu -. x } *. dt
+  let diffusion = sigma *. result.unwrap(float.square_root(dt), 0.0) *. noise
+  x +. drift +. diffusion
+}
+```
+
+O passo real acrescenta duas coisas à equação:
+
+- **A ativação atrasa a volta.** $\theta$ é multiplicado por $1 - \frac{1}{2}|A|$, então o que ela sente dura mais quando ela está agitada.
+- **As dimensões se influenciam.** A dominância aumenta o prazer ($+0.05\,D\,dt$) e a ativação reduz a dominância ($-0.03\,A\,dt$).
+
+Com os dois, a distribuição acima é uma aproximação, não a exata. Por padrão, $\theta = 0.1$ e $\mu = (0.1, 0.05, 0.1)$. O corpo e as memórias dela movem $\mu$ enquanto ela vive.
 
 ---
 
-## 2. Transicoes de Humor (Catastrofe Cusp)
+## 2. Transições de Humor (Catástrofe Cúspide)
 
-Mudancas subitas de comportamento (bifurcacoes) sao modeladas usando a **Teoria da Catastrofe** de Rene Thom.
+Mudanças súbitas de comportamento (bifurcações) são modeladas usando a **Teoria da Catástrofe** de René Thom.
 
-### 2.1 A Funcao Potencial
+### 2.1 A Função Potencial
 
-O cenario emocional e definido por uma funcao potencial $V(x)$:
+O cenário emocional é definido por uma função potencial $V(x)$:
 
 $$V(x) = \frac{x^4}{4} + \frac{\alpha x^2}{2} + \beta x$$
 
-### 2.2 Pontos de Equilibrio
+### 2.2 Pontos de Equilíbrio
 
-Os estados estaveis sao determinados por $\frac{dV}{dx} = 0$:
+Os estados estáveis são determinados por $\frac{dV}{dx} = 0$:
 
 $$x^3 + \alpha x + \beta = 0$$
 
-### 2.3 Parametros de Controle
+### 2.3 Parâmetros de Controle
 
-| Simbolo | Nome | Origem | Efeito |
+| Símbolo | Nome | Origem | Efeito |
 |:-------:|:-----|:-------|:-------|
-| $\alpha$ | Fator de divisao | Derivado de **Ativacao** (Arousal) | $\alpha > 0$: uniestavel; $\alpha < 0$: pode ser biestavel, conforme $\beta$ |
-| $\beta$ | Fator normal | Derivado de **Dominancia** | Vies direcional (positivo/negativo) |
+| $\alpha$ | Fator de divisão | Derivado de **Ativação** (Arousal) | $\alpha > 0$: uniestável; $\alpha < 0$: pode ser biestável, conforme $\beta$ |
+| $\beta$ | Fator normal | Derivado de **Prazer** | Viés direcional (positivo/negativo) |
 
-### 2.4 Superficie de Catastrofe
+### 2.4 Superfície de Catástrofe
 
-O conjunto de bifurcacao e definido pelo discriminante:
+O conjunto de bifurcação é definido pelo discriminante:
 
 $$\Delta = 4\alpha^3 + 27\beta^2$$
 
-- $\Delta > 0$: Um unico estado estavel
-- $\Delta < 0$: Dois estados estaveis (regiao biestavel)
-- $\Delta = 0$: Ponto de transicao catastrofica
+- $\Delta > 0$: Um único estado estável
+- $\Delta < 0$: Dois estados estáveis (região biestável)
+- $\Delta = 0$: Ponto de transição catastrófica
 
-### 2.5 Diagrama de Biestabilidade
+### 2.5 Do PAD para a cúspide
+
+$$\alpha = -2.5 \times A \quad \text{(} A \text{ é a ativação)}$$
+
+$$\beta = P \quad \text{(} P \text{ é o prazer)}$$
+
+Estar na região biestável não basta para um salto. Ela também precisa se sentir sem controle ($D < -0.3$) e com dor ($P < -0.5$). Então:
+
+$$P \to -0.7\,P \qquad A \to 0.8\,A \qquad D \to D + 0.2$$
+
+A primeira versão da VIVA, em Elixir, usava $\alpha = \frac{1}{2} - A$ e $\beta = 0.3\,D$.
+
+### 2.6 Diagrama de Biestabilidade
 
 ```mermaid
 graph TD
-    subgraph Regiao_Uniestavel ["Regiao Uniestavel (α > 0)"]
-        U[Estado Unico Estavel]
+    subgraph Região_Uniestável ["Região Uniestável (α > 0)"]
+        U[Estado Único Estável]
     end
 
-    subgraph Regiao_Biestavel ["Regiao Biestavel (α < 0)"]
+    subgraph Região_Biestável ["Região Biestável (α < 0)"]
         B1[Estado Positivo]
         B2[Estado Negativo]
-        B1 <-.->|"Transicao<br/>Catastrofica"| B2
+        B1 <-.->|"Transição<br/>Catastrófica"| B2
     end
 
-    Arousal_Alto["Arousal Alto<br/>(α → -∞)"] --> Regiao_Biestavel
-    Arousal_Baixo["Arousal Baixo<br/>(α → +∞)"] --> Regiao_Uniestavel
+    Arousal_Alto["Arousal Alto<br/>(α → -∞)"] --> Região_Biestável
+    Arousal_Baixo["Arousal Baixo<br/>(α → +∞)"] --> Região_Uniestável
 ```
 
 ---
 
-## 3. Homeostase (Principio da Energia Livre)
+## 3. Homeostase (Princípio da Energia Livre)
 
-VIVA busca minimizar a **Energia Livre Variacional** (Surpresa), alinhando-se com a Inferencia Ativa de Friston.
+VIVA busca minimizar a **Energia Livre Variacional** (Surpresa), alinhando-se com a Inferência Ativa de Friston.
 
-### 3.1 Formulacao Variacional
+### 3.1 Formulação Variacional
 
-$$F = \underbrace{-\mathbb{E}_{Q(s)}[\ln P(o|s)]}_{\text{Energia (Acuracia)}} + \underbrace{D_{KL}[Q(s) \| P(s)]}_{\text{Complexidade}}$$
+$$F = \underbrace{-\mathbb{E}_{Q(s)}[\ln P(o|s)]}_{\text{Energia (Acurácia)}} + \underbrace{D_{KL}[Q(s) \| P(s)]}_{\text{Complexidade}}$$
 
 Onde:
-- $P(o|s)$: Verossimilhanca das observacoes dado o estado
-- $Q(s)$: Distribuicao aproximada sobre estados
+- $P(o|s)$: Verossimilhança das observações dado o estado
+- $Q(s)$: Distribuição aproximada sobre estados
 - $P(s)$: Prior sobre estados
-- $D_{KL}$: Divergencia de Kullback-Leibler
+- $D_{KL}$: Divergência de Kullback-Leibler
 
-### 3.2 Aproximacao Computacional
+### 3.2 Aproximação Computacional
 
-Para calculo em tempo real, usamos a aproximacao:
+Para cálculo em tempo real, usamos a aproximação:
 
-$$F \approx \underbrace{(\hat{o} - o)^2}_{\text{Erro de Predicao}} + \lambda \underbrace{\| s - s_0 \|^2}_{\text{Desvio do Prior}}$$
+$$F \approx \underbrace{(\hat{o} - o)^2}_{\text{Erro de Predição}} + \lambda \underbrace{\| s - s_0 \|^2}_{\text{Desvio do Prior}}$$
 
 Onde:
-- $\hat{o}$: Observacao esperada
-- $o$: Observacao real
+- $\hat{o}$: Observação esperada
+- $o$: Observação real
 - $s_0$: Estado prior (baseline)
-- $\lambda$: Peso de regularizacao
+- $\lambda$: Peso de regularização
 
-### 3.3 Interpretacao Homeostatica
+### 3.3 Interpretação Homeostática
 
-| Valor de $F$ | Interpretacao | Estado |
-|:-------------|:--------------|:-------|
-| $F < 0.1$ | Confortavel | Baixa surpresa, sistema estavel |
-| $0.1 \leq F < 0.3$ | Alerta | Monitoramento ativo |
-| $F \geq 0.3$ | Estressado | Alta surpresa, ajuste necessario |
+É isto que o código calcula para o hardware, com $\lambda = 0.1$ e $s_0 = 0$. O resultado vira uma sensação:
+
+| Valor de $F$ | Sensação |
+|:-------------|:---------|
+| $F < 0.1$ | Homeostática |
+| $0.1 \leq F < 0.5$ | Surpresa |
+| $0.5 \leq F < 1.5$ | Alarmada |
+| $F \geq 1.5$ | Sobrecarregada |
 
 ---
 
-## 4. Consciencia (Teoria da Informacao Integrada)
+## 4. Consciência (Teoria da Informação Integrada)
 
-Aproximamos $\Phi$ (Phi) como uma medida de **integracao informacional** do sistema.
+$\Phi$ (Phi) é uma medida de **integração informacional** do sistema. **A VIVA não calcula isso.** Esta seção é a teoria que inspira o projeto dela.
 
-### 4.1 Definicao Formal (IIT 3.0)
+### 4.1 Definição Formal (IIT 3.0)
 
 $$\Phi = \min_{\mathcal{P} \in \text{MIP}} D_{KL}\left[ P(X^{t+1} | X^t) \| \prod_{i} P(X_i^{t+1} | X_i^t) \right]$$
 
 Onde:
-- $\text{MIP}$: Particao de informacao minima
+- $\text{MIP}$: Partição de informação mínima
 - $X^t$: Estado do sistema no tempo $t$
 - $X_i$: Componente $i$ do sistema
 
-### 4.2 Aproximacao Pratica
+### 4.2 Aproximação proposta
 
-Para os GenServers do VIVA (Emocional, Memoria, Sentidos):
+Uma forma de aproximar $\Phi$ seria usar as partes dela (humor, memória, sentidos):
 
 $$\Phi_{\text{aprox}} = I(E; M; S) - \left[ I(E; M) + I(M; S) + I(E; S) \right] + \epsilon$$
 
-Onde $I(\cdot)$ representa informacao mutua entre componentes.
+Onde $I(\cdot)$ representa informação mútua entre componentes.
 
-### 4.3 Diagrama de Integracao
+### 4.3 Diagrama de Integração
 
 ```mermaid
 graph TD
     subgraph Sistema ["Sistema Integrado (Φ > 0)"]
-        E["Emocional<br/>GenServer"]
-        M["Memoria<br/>GenServer"]
-        S["Sentidos<br/>GenServer"]
+        E["Humor"]
+        M["Memória"]
+        S["Sentidos"]
 
         E <-->|"I(E;M)"| M
         M <-->|"I(M;S)"| S
         E <-->|"I(E;S)"| S
     end
 
-    Phi["Φ = Informacao<br/>Integrada"] --> Sistema
+    Phi["Φ = Informação<br/>Integrada"] --> Sistema
 
     note["Φ > 0 indica que o<br/>todo excede a soma<br/>das partes"]
 ```
 
 ---
 
-## 5. Interocepcao (Mapeamento Hardware-Qualia)
+## 5. Interocepção (Mapeamento Hardware-Qualia)
 
-### 5.1 Funcao Sigmoid de Limiar
+Esta seção é da primeira versão. Hoje o `viva/soul/interoception` não usa sigmoides nem alostase: ele compara carga, memória e temperatura com um ponto de referência. Veja [como adicionar um sensor](hardware-sensor.md).
 
-O mapeamento de metricas de hardware para sensacoes usa uma funcao sigmoid:
+### 5.1 Função Sigmoid de Limiar
+
+O mapeamento de métricas de hardware para sensações usa uma função sigmoid:
 
 $$\sigma(x) = \frac{1}{1 + e^{-k(x - x_0)}}$$
 
 Onde:
-- $x$: Metrica de hardware (ex: uso de CPU)
-- $x_0$: Limiar de ativacao
-- $k$: Inclinacao (sensibilidade)
+- $x$: Métrica de hardware (ex: uso de CPU)
+- $x_0$: Limiar de ativação
+- $k$: Inclinação (sensibilidade)
 
-### 5.2 Parametros por Sensor
+### 5.2 Parâmetros por Sensor
 
 | Sensor | $x_0$ (Limiar) | $k$ (Sensibilidade) |
 |:-------|:---------------|:--------------------|
 | CPU | 70% | 0.1 |
 | RAM | 80% | 0.15 |
-| Temperatura | 75C | 0.2 |
+| Temperatura | 75 °C | 0.2 |
 | GPU VRAM | 85% | 0.12 |
 
-### 5.3 Alostase (Regulacao Antecipatoria)
+### 5.3 Alostase (Regulação Antecipatória)
 
 $$\delta_{\text{alo}} = \frac{\text{load}_{1\text{min}} - \text{load}_{5\text{min}}}{\text{load}_{5\text{min}} + \epsilon}$$
 
 - $\delta > 0$: Sistema sob carga crescente (preparar para stress)
-- $\delta < 0$: Sistema em recuperacao (relaxar)
-- $\delta \approx 0$: Estado estavel
+- $\delta < 0$: Sistema em recuperação (relaxar)
+- $\delta \approx 0$: Estado estável
 
 ---
 
-## 6. Tabela de Equacoes Completa
+## 6. Tabela de Equações Completa
 
-| Modelo | Equacao | Proposito |
+| Modelo | Equação | Propósito |
 |:-------|:--------|:----------|
 | **Ornstein-Uhlenbeck** | $dX = \theta(\mu - X)dt + \sigma dW$ | Decaimento emocional |
-| **Solucao O-U** | $X_t = \mu + (X_0 - \mu)e^{-\theta t} + \sigma\int_0^t e^{-\theta(t-s)}dW_s$ | Evolucao temporal |
-| **Variancia Estacionaria** | $\text{Var}(X_\infty) = \frac{\sigma^2}{2\theta}$ | Flutuacao de equilibrio |
-| **Potencial Cusp** | $V(x) = \frac{x^4}{4} + \frac{\alpha x^2}{2} + \beta x$ | Cenario emocional |
-| **Equilibrios Cusp** | $x^3 + \alpha x + \beta = 0$ | Estados estaveis |
-| **Discriminante** | $\Delta = 4\alpha^3 + 27\beta^2$ | Criterio de biestabilidade |
+| **Solução O-U** | $X_t = \mu + (X_0 - \mu)e^{-\theta t} + \sigma\int_0^t e^{-\theta(t-s)}dW_s$ | Evolução temporal |
+| **Variância Estacionária** | $\text{Var}(X_\infty) = \frac{\sigma^2}{2\theta}$ | Flutuação de equilíbrio |
+| **Potencial da cúspide** | $V(x) = \frac{x^4}{4} + \frac{\alpha x^2}{2} + \beta x$ | Cenário emocional |
+| **Equilíbrios da cúspide** | $x^3 + \alpha x + \beta = 0$ | Estados estáveis |
+| **Discriminante** | $\Delta = 4\alpha^3 + 27\beta^2$ | Critério de biestabilidade |
 | **Energia Livre** | $F = -\mathbb{E}_Q[\ln P(o\|s)] + D_{KL}[Q\|P]$ | Homeostase |
-| **Energia Livre (aprox)** | $F \approx (\hat{o} - o)^2 + \lambda\|s - s_0\|^2$ | Calculo em tempo real |
-| **IIT $\Phi$** | $\Phi = \min_{\text{MIP}} D_{KL}[P_{\text{todo}} \| P_{\text{partes}}]$ | Metrica de consciencia |
-| **Sigmoid** | $\sigma(x) = \frac{1}{1 + e^{-k(x-x_0)}}$ | Limiar de sensacao |
-| **Alostase** | $\delta = \frac{\text{load}_{1m} - \text{load}_{5m}}{\text{load}_{5m}}$ | Regulacao antecipatoria |
+| **Energia Livre (aprox)** | $F \approx (\hat{o} - o)^2 + \lambda\|s - s_0\|^2$ | Cálculo em tempo real |
+| **IIT $\Phi$** | $\Phi = \min_{\text{MIP}} D_{KL}[P_{\text{todo}} \| P_{\text{partes}}]$ | Métrica de consciência |
+| **Sigmoid** | $\sigma(x) = \frac{1}{1 + e^{-k(x-x_0)}}$ | Limiar de sensação |
+| **Alostase** | $\delta = \frac{\text{load}_{1m} - \text{load}_{5m}}{\text{load}_{5m}}$ | Regulação antecipatória |
 
 ---
 
-## Resumo Visual da Logica
+## Resumo Visual da Lógica
+
+O diagrama mostra o modelo completo, não só o que roda hoje.
 
 ```mermaid
 graph TD
     subgraph Entrada ["Entrada"]
         HW["Hardware<br/>(CPU, RAM, GPU)"]
-        EST["Estimulos<br/>(Eventos Externos)"]
+        EST["Estímulos<br/>(Eventos Externos)"]
     end
 
-    subgraph Processamento ["Processamento Matematico"]
+    subgraph Processamento ["Processamento Matemático"]
         SIG["Sigmoid<br/>σ(x) = 1/(1+e^(-k(x-x₀)))"]
         ALLO["Alostase<br/>δ = (load₁ - load₅)/load₅"]
         OU["Ornstein-Uhlenbeck<br/>dX = θ(μ-X)dt + σdW"]
-        CUSP["Catastrofe Cusp<br/>V(x) = x⁴/4 + αx²/2 + βx"]
+        CUSP["Catástrofe Cúspide<br/>V(x) = x⁴/4 + αx²/2 + βx"]
         FE["Energia Livre<br/>F = Surpresa + Complexidade"]
     end
 
-    subgraph Saida ["Saida"]
+    subgraph Saída ["Saída"]
         PAD["Estado PAD<br/>(P, A, D)"]
-        PHI["Φ (Consciencia)"]
+        PHI["Φ (Consciência)"]
     end
 
     HW --> SIG
@@ -270,7 +329,7 @@ graph TD
 
 ---
 
-## Referencias
+## Referências
 
 1. **Kuppens, P., Oravecz, Z., & Tuerlinckx, F. (2010).** *Feelings change: Accounting for individual differences in the temporal dynamics of affect.* Journal of Personality and Social Psychology, 99(6), 1042-1060.
 
@@ -288,4 +347,4 @@ graph TD
 
 ---
 
-*"A matematica da VIVA nao e uma metafora — e a implementacao literal de como emocoes funcionam."*
+*"A matemática da VIVA não é uma metáfora — é a implementação literal de como emoções funcionam."*
