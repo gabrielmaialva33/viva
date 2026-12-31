@@ -211,7 +211,7 @@ fn learn_danger(
         )
       let signals =
         list.map(imprint.danger_signals, fn(d2) {
-          case abs_int(light - d2.light_threshold) < 100 {
+          case d2 == d {
             True -> updated
             False -> d2
           }
@@ -268,7 +268,7 @@ fn learn_safety(
         )
       let signals =
         list.map(imprint.safety_signals, fn(s2) {
-          case abs_int(light - s2.light_level) < 100 {
+          case s2 == s {
             True -> updated
             False -> s2
           }

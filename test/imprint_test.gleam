@@ -198,6 +198,25 @@ pub fn social_observe_new_entity_test() {
 // SURVIVAL IMPRINTING
 // =============================================================================
 
+/// Matching the light level alone must not overwrite a different sound.
+pub fn survival_preserves_distinct_sounds_test() {
+  let observe = fn(state, light, sound, pleasure) {
+    survival.evaluate(state, 0.8, light, sound, False, pleasure, 3.0, 1).0
+  }
+  let learned =
+    survival.new()
+    |> observe(900, 100, 0.0)
+    |> observe(900, 600, 0.0)
+    |> observe(900, 600, 0.0)
+    |> observe(200, 100, 0.8)
+    |> observe(200, 400, 0.8)
+    |> observe(200, 400, 0.8)
+  assert survival.is_danger_signal(learned, 900, 100, False, 0.8)
+  assert survival.is_safety_signal(learned, 200, 100, None)
+  let assert [loud, quiet] = learned.danger_signals
+  assert loud.observations == 2 && quiet.observations == 1
+}
+
 pub fn survival_new_creates_empty_test() {
   let s = survival.new()
   survival.danger_count(s) |> should.equal(0)
