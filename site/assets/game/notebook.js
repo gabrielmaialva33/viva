@@ -74,9 +74,9 @@ export function see(page, before, after, by, ways) {
   }
   if (page.phase !== "asking" && page.phase !== "watching") return page;
   if (after.place === BRAMBLES && storm) {
-    // The blow changes the answer, so a guess made before it is void. An unanswered question keeps its first deadline.
+    // The blow changes the answer, so a guess made before it is void. A question still in time keeps its first deadline.
     const next = opened(page, after);
-    if (next.phase !== "asking" || page.phase === "watching") return { ...next, retry: page.guess !== null };
+    if (next.phase !== "asking" || page.phase === "watching" || late) return { ...next, retry: page.guess !== null };
     return { ...next, at: page.at, urgent: page.urgent, retry: page.retry };
   }
   if (after.place === BRAMBLES && after.trust > TRUSTS) {
@@ -117,12 +117,11 @@ export function load(storage) {
   }
 }
 
-// Numbers she could not have lived are not an answer. Whole seconds and her noisy clock leave some room around the rule.
-const ROOM = 12;
+// Numbers she could not have lived are not an answer: she trusts again at the first second past the rule.
 const sound = (answer) =>
   [0, 1, 2].includes(answer?.guess) && Number.isSafeInteger(answer.blows) && answer.blows > 0 &&
   [answer.calm, answer.lived].every((x) => Number.isSafeInteger(x) && x >= 0) &&
-  Math.abs(answer.calm - calmNeeded(answer.lived, answer.blows)) <= ROOM;
+  answer.calm === Math.floor(calmNeeded(answer.lived, answer.blows)) + 1 && answer.calm <= LONGEST + 1;
 
 /** Keep an answered guess. Her life is not kept: closing the tab ends the visit. */
 export function save(storage, page) {
