@@ -140,6 +140,7 @@
         "loose": "Seu palpite: {guess}. A tempestade parou, mas ela ainda pode sair, e só conta o tempo calmo {at}.",
         "": "Seu palpite: {guess}. A tempestade parou e ela fica {at}. Agora é com o tempo."
       },
+      "barren": "Lá não tem comida: ela vai precisar de maçãs.",
       "missed": "No ritmo em que este lugar a machucava, {n} golpes já deviam ter vindo e não vieram. Ela precisa de uns 10.",
       "right": "Foram {time} de calma. Você marcou {guess}, e foi isso que aconteceu.",
       "wrong": "Foram {time} de calma. Você marcou {guess}.",

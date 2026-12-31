@@ -3,7 +3,7 @@
 // her through game/life.js and can only change the world around her.
 import * as soul from "./soul.js";
 import { lowest } from "./game/body.js";
-import { happened } from "./game/journal.js";
+import { happened, TRUSTS } from "./game/journal.js";
 import { begin } from "./game/life.js";
 import * as notebook from "./game/notebook.js";
 import { danger, SLOW, speed } from "./game/pace.js";
@@ -142,7 +142,7 @@ function face(beat) {
 
 function feeling() {
   if (hatching > 0) return text.hatching;
-  if (view.dead) return ending();
+  if (view.dead) return ""; // the card says it
   if (view.activity === "sleeping") return text.sleeping;
   if (view.activity === "foraging") return view.place % 2 === 1 ? text.eating : text.starving;
   if (view.pleasure < -0.25) return text.low;
@@ -195,7 +195,8 @@ function pageText() {
   if (page.phase === "waiting") return life.calm ? game.waiting_calm : game.waiting;
   if (page.phase === "asking") return question();
   if (page.phase === "answered") return verdict();
-  return fill(game.task[notebook.missing(page, view, life)], { guess: game.guesses[page.guess], at: game.at[page.place] });
+  return fill(game.task[notebook.missing(page, view, life)], { guess: game.guesses[page.guess], at: game.at[page.place] })
+    + (page.place % 2 === 0 ? text.space + game.barren : "");
 }
 
 function sentence({ kind, place, from, gap, chance, pleasure, need, level, satiety, calm }) {
@@ -231,18 +232,21 @@ function writePage() {
   // Show what comes in before hiding what goes, so focus has a place to go.
   const held = $("notebook").contains(document.activeElement) ? document.activeElement : null;
   put("page-text", pageText());
+  document.querySelector(".panel").classList.toggle("reading", phase === "asking" || phase === "watching");
   document.querySelectorAll("[data-phase]").forEach((part) => (part.hidden = !part.dataset.phase.split(" ").includes(phase)));
+  // Nothing to measure while time is stopped.
+  if (page.stopped) $("track").parentElement.hidden = $("missed").parentElement.hidden = true;
   const missing = phase === "watching" ? notebook.missing(page, view, life) : "";
   $("shelter").hidden = !missing;
   $("later").parentElement.hidden = !page.stopped;
-  $("hasten").hidden = chosen === PACES[2] || page.stopped;
+  $("hasten").hidden = chosen === PACES[2];
   $("release").hidden = !life.stay;
   if (phase === "watching" || phase === "answered") {
     const there = view.place === page.place;
     const calm = phase === "answered" ? page.answer.calm : there ? view.calm_here : null;
     // Away from the place nothing counts, so the last numbers stay.
     if (calm !== null) {
-      const trust = phase === "answered" ? notebook.TRUSTS : view.trust;
+      const trust = phase === "answered" ? TRUSTS : view.trust;
       put("calm-time", exact(calm));
       put("trust", `${percent(trust)}%`);
       $("trust-bar").style.setProperty("--size", `${trust * 100}%`);
@@ -300,7 +304,8 @@ function write(now) {
       $("death").hidden = false;
       if (held) $("rebirth").focus({ preventScroll: true });
     }
-    $("care").hidden = $("notebook").hidden = view.dead;
+    document.querySelector(".panel").classList.toggle("over", view.dead);
+    $("care").hidden = $("notebook").hidden = document.querySelector(".diary").hidden = view.dead;
     if (!view.dead) $("death").hidden = true;
   }
 }
@@ -354,7 +359,8 @@ function frame(now) {
 function fit() {
   const width = document.documentElement.clientWidth;
   const free = innerHeight - 24.5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
-  scale = width < 720 ? Math.max(3, Math.floor(width / 92)) : Math.max(4, Math.min(12, Math.floor(free / HEIGHT)));
+  // On a short phone the picture gives way to the words and the buttons under it.
+  scale = width < 720 ? Math.max(3, Math.min(Math.floor(width / 92), Math.floor(innerHeight / 270))) : Math.max(4, Math.min(12, Math.floor(free / HEIGHT)));
   canvas.width = Math.ceil(width / scale);
   canvas.height = HEIGHT;
   canvas.style.width = `${canvas.width * scale}px`;

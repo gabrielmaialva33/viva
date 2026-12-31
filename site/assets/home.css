@@ -37,6 +37,7 @@ html:not(.alive) :is(.graph-label, .time, .panel, #world) { display: none; }
 #hasten { margin-top: 14px; }
 .quiet { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 10px 6px; min-height: 44px; cursor: pointer; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .quiet:hover { background: var(--sky); }
+.card :is(.calm-time, .scale) { max-width: none; }
 .calm-time { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 16px; font-weight: 600; font-size: .89rem; }
 .calm-time b { font: 500 1.7rem/1.1 var(--title); font-variant-numeric: tabular-nums; }
 /* Twenty minutes of her time. The guess is the part with the dark floor, and the bar never eases: it is a measurement. */
@@ -48,6 +49,9 @@ html:not(.alive) :is(.graph-label, .time, .panel, #world) { display: none; }
 .scale span { grid-column: 2; transform: translateX(-50%); justify-self: start; }
 .scale span + span { grid-column: 3; }
 .card .numbers { margin-top: 12px; }
+/* A life ended: the card is all there is to read. */
+.over .state { display: none; }
+.over .card { grid-row: 1 / span 4; }
 .entries { list-style: none; margin: 0; padding: 0; font-size: .89rem; line-height: 1.45; }
 .entries li { padding: 5px 0; max-width: 42em; }
 .entries b { font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 4px; }
@@ -112,6 +116,7 @@ footer p { grid-column: 1 / -1; margin: 32px 0 0; }
 @media (max-width: 1099px) {
   .intro { grid-template-columns: minmax(0, 1fr); }
   .panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "state state" "alarm alarm" "page page" "care care" "mood body" "diary diary"; }
+  .over .card { grid-row: auto; }
 }
 @media (max-width: 899px) {
   main section { grid-template-columns: minmax(0, 1fr); padding-top: 56px; }
@@ -124,7 +129,11 @@ footer p { grid-column: 1 / -1; margin: 32px 0 0; }
   /* The words sit under the graph here: there is no room between it and the grass. */
   .graph-label { position: static; max-width: none; background: var(--soil); padding: 4px 16px; }
   .time { position: static; background: var(--soil); padding: 8px 16px 4px; }
+  .graph-label span { margin: 0 16px 0 0; }
   .state { min-height: 0; }
+  .reading :is(#history, #life) { display: none; }
+  .card { padding: 12px 16px 18px; }
+  .numbers dt small { display: block; margin: 0; }
   main .meadow { width: auto; }
   main :is(.how, .chart) img { width: min(100%, 352px); }
   .chart figcaption { display: block; }

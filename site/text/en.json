@@ -140,6 +140,7 @@
         "loose": "Your guess: {guess}. The storm stopped, but she can still leave, and only calm time {at} counts.",
         "": "Your guess: {guess}. The storm stopped and she's staying {at}. Now it's up to time."
       },
+      "barren": "There's no food there, so she'll need apples.",
       "missed": "At the pace this place used to hurt her, {n} blows should have come by now and didn't. She needs about 10.",
       "right": "It was {time} of calm. You guessed {guess}, and that's what happened.",
       "wrong": "It was {time} of calm. You guessed {guess}.",
