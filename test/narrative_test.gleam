@@ -221,6 +221,41 @@ pub fn what_caused_returns_empty_for_unknown_glyph_test() {
   list.length(results) |> should.equal(0)
 }
 
+pub fn causal_queries_keep_tie_order_and_filter_other_relations_test() {
+  let a = make_glyph(1, 0, 0, 0)
+  let b = make_glyph(2, 0, 0, 0)
+  let c = make_glyph(3, 0, 0, 0)
+  let d = make_glyph(4, 0, 0, 0)
+  let mem =
+    narrative.new()
+    |> narrative.record_preceded(a, b, 1)
+    |> narrative.record_contrasted(a, b, 2)
+    |> narrative.record_preceded(a, c, 3)
+    |> narrative.record_preceded(d, b, 4)
+    |> narrative.record_associated(a, c, 5)
+
+  let assert [outgoing] = narrative.what_resulted(mem, a, 1)
+  let assert [incoming] = narrative.what_caused(mem, b, 1)
+  assert outgoing.link.effect == c
+  assert incoming.link.cause == d
+  assert narrative.what_resulted(mem, a, 0) == []
+  assert narrative.what_associated(mem, d, 10) == []
+}
+
+pub fn reinforcement_restores_a_missing_effect_bucket_test() {
+  let a = make_glyph(1, 0, 0, 0)
+  let b = make_glyph(2, 0, 0, 0)
+  let mem = narrative.record_caused(narrative.new(), a, b, 1)
+  let mem = narrative.NarrativeMemory(..mem, links_by_effect: dict.new())
+  let mem = narrative.record_caused(mem, a, b, 2)
+
+  let assert [outgoing] = narrative.what_resulted(mem, a, 10)
+  let assert [incoming] = narrative.what_caused(mem, b, 10)
+  assert outgoing == incoming
+  assert incoming.link.occurrences == 2
+  assert narrative.link_count(mem) == 1
+}
+
 // =============================================================================
 // TRACE CHAINS
 // =============================================================================

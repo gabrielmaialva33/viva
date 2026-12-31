@@ -14,6 +14,7 @@ import gleam/float
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/result
 import gleam/string
 import viva_glyph/glyph.{type Glyph}
 
@@ -229,7 +230,8 @@ fn record_link(
   let effect_hash = glyph_hash(effect)
 
   // Check if link exists
-  let existing = find_link(memory, cause, effect, relation)
+  let existing =
+    find_link(memory.links_by_cause, cause_hash, cause, effect, relation)
 
   case existing {
     Some(link) -> {
@@ -265,25 +267,28 @@ fn record_link(
 
 /// Find existing link
 fn find_link(
-  memory: NarrativeMemory,
+  index: Dict(Int, List(NarrativeLink)),
+  cause_hash: Int,
   cause: Glyph,
   effect: Glyph,
   relation: Relation,
 ) -> Option(NarrativeLink) {
-  let cause_hash = glyph_hash(cause)
+  index
+  |> dict.get(cause_hash)
+  |> result.unwrap([])
+  |> list.find(fn(link) { matches_link(link, cause, effect, relation) })
+  |> option.from_result
+}
 
-  case dict.get(memory.links_by_cause, cause_hash) {
-    Ok(links) -> {
-      links
-      |> list.find(fn(link) {
-        glyph.equals(link.cause, cause)
-        && glyph.equals(link.effect, effect)
-        && link.relation == relation
-      })
-      |> option.from_result
-    }
-    Error(_) -> None
-  }
+fn matches_link(
+  link: NarrativeLink,
+  cause: Glyph,
+  effect: Glyph,
+  relation: Relation,
+) -> Bool {
+  glyph.equals(link.cause, cause)
+  && glyph.equals(link.effect, effect)
+  && link.relation == relation
 }
 
 /// Add new link
@@ -299,28 +304,11 @@ fn add_link(
     False -> memory
   }
 
-  // Add to cause index
-  let cause_links = case dict.get(memory.links_by_cause, cause_hash) {
-    Ok(links) -> [link, ..links]
-    Error(_) -> [link]
-  }
-
-  // Add to effect index
-  let effect_links = case dict.get(memory.links_by_effect, effect_hash) {
-    Ok(links) -> [link, ..links]
-    Error(_) -> [link]
-  }
-
-  NarrativeMemory(
-    ..memory,
-    links_by_cause: dict.insert(memory.links_by_cause, cause_hash, cause_links),
-    links_by_effect: dict.insert(
-      memory.links_by_effect,
-      effect_hash,
-      effect_links,
-    ),
-    link_count: memory.link_count + 1,
-  )
+  let memory =
+    update_buckets(memory, cause_hash, effect_hash, fn(bucket) {
+      [link, ..option.unwrap(bucket, [])]
+    })
+  NarrativeMemory(..memory, link_count: memory.link_count + 1)
 }
 
 /// Update existing link
@@ -330,48 +318,32 @@ fn update_link(
   cause_hash: Int,
   effect_hash: Int,
 ) -> NarrativeMemory {
-  // Update in cause index
-  let cause_links = case dict.get(memory.links_by_cause, cause_hash) {
-    Ok(links) -> {
-      list.map(links, fn(link) {
-        case
-          glyph.equals(link.cause, updated.cause)
-          && glyph.equals(link.effect, updated.effect)
-          && link.relation == updated.relation
-        {
-          True -> updated
-          False -> link
-        }
-      })
+  update_buckets(memory, cause_hash, effect_hash, fn(bucket) {
+    case bucket {
+      Some(links) ->
+        list.map(links, fn(link) {
+          case
+            matches_link(link, updated.cause, updated.effect, updated.relation)
+          {
+            True -> updated
+            False -> link
+          }
+        })
+      None -> [updated]
     }
-    Error(_) -> [updated]
-  }
+  })
+}
 
-  // Update in effect index
-  let effect_links = case dict.get(memory.links_by_effect, effect_hash) {
-    Ok(links) -> {
-      list.map(links, fn(link) {
-        case
-          glyph.equals(link.cause, updated.cause)
-          && glyph.equals(link.effect, updated.effect)
-          && link.relation == updated.relation
-        {
-          True -> updated
-          False -> link
-        }
-      })
-    }
-    Error(_) -> [updated]
-  }
-
+fn update_buckets(
+  memory: NarrativeMemory,
+  cause_hash: Int,
+  effect_hash: Int,
+  update: fn(Option(List(NarrativeLink))) -> List(NarrativeLink),
+) -> NarrativeMemory {
   NarrativeMemory(
     ..memory,
-    links_by_cause: dict.insert(memory.links_by_cause, cause_hash, cause_links),
-    links_by_effect: dict.insert(
-      memory.links_by_effect,
-      effect_hash,
-      effect_links,
-    ),
+    links_by_cause: dict.upsert(memory.links_by_cause, cause_hash, update),
+    links_by_effect: dict.upsert(memory.links_by_effect, effect_hash, update),
   )
 }
 
@@ -436,23 +408,9 @@ pub fn what_caused(
   effect: Glyph,
   limit: Int,
 ) -> List(NarrativeResult) {
-  let effect_hash = glyph_hash(effect)
-
-  case dict.get(memory.links_by_effect, effect_hash) {
-    Ok(links) -> {
-      links
-      |> list.filter(fn(link) {
-        glyph.equals(link.effect, effect)
-        && { link.relation == Caused || link.relation == Preceded }
-      })
-      |> list.map(fn(link) {
-        NarrativeResult(link: link, relevance: link.strength)
-      })
-      |> list.sort(fn(a, b) { float.compare(b.relevance, a.relevance) })
-      |> list.take(limit)
-    }
-    Error(_) -> []
-  }
+  query_links(memory.links_by_effect, effect, limit, fn(link) {
+    glyph.equals(link.effect, effect) && is_causal(link.relation)
+  })
 }
 
 /// What did this glyph cause? (look for causes matching this)
@@ -461,23 +419,9 @@ pub fn what_resulted(
   cause: Glyph,
   limit: Int,
 ) -> List(NarrativeResult) {
-  let cause_hash = glyph_hash(cause)
-
-  case dict.get(memory.links_by_cause, cause_hash) {
-    Ok(links) -> {
-      links
-      |> list.filter(fn(link) {
-        glyph.equals(link.cause, cause)
-        && { link.relation == Caused || link.relation == Preceded }
-      })
-      |> list.map(fn(link) {
-        NarrativeResult(link: link, relevance: link.strength)
-      })
-      |> list.sort(fn(a, b) { float.compare(b.relevance, a.relevance) })
-      |> list.take(limit)
-    }
-    Error(_) -> []
-  }
+  query_links(memory.links_by_cause, cause, limit, fn(link) {
+    glyph.equals(link.cause, cause) && is_causal(link.relation)
+  })
 }
 
 /// What is similar to this glyph?
@@ -486,22 +430,28 @@ pub fn what_associated(
   g: Glyph,
   limit: Int,
 ) -> List(NarrativeResult) {
-  let hash = glyph_hash(g)
+  query_links(memory.links_by_cause, g, limit, fn(link) {
+    glyph.equals(link.cause, g) && link.relation == Associated
+  })
+}
 
-  case dict.get(memory.links_by_cause, hash) {
-    Ok(links) -> {
-      links
-      |> list.filter(fn(link) {
-        glyph.equals(link.cause, g) && link.relation == Associated
-      })
-      |> list.map(fn(link) {
-        NarrativeResult(link: link, relevance: link.strength)
-      })
-      |> list.sort(fn(a, b) { float.compare(b.relevance, a.relevance) })
-      |> list.take(limit)
-    }
-    Error(_) -> []
-  }
+fn is_causal(relation: Relation) -> Bool {
+  relation == Caused || relation == Preceded
+}
+
+fn query_links(
+  index: Dict(Int, List(NarrativeLink)),
+  g: Glyph,
+  limit: Int,
+  matches: fn(NarrativeLink) -> Bool,
+) -> List(NarrativeResult) {
+  index
+  |> dict.get(glyph_hash(g))
+  |> result.unwrap([])
+  |> list.filter(matches)
+  |> list.map(fn(link) { NarrativeResult(link: link, relevance: link.strength) })
+  |> list.sort(fn(a, b) { float.compare(b.relevance, a.relevance) })
+  |> list.take(limit)
 }
 
 /// Get the narrative chain starting from a glyph (follow causes)
