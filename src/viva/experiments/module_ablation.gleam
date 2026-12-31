@@ -236,7 +236,9 @@ fn second(
 // FIELD
 // =============================================================================
 
-type Dweller {
+/// A soul in the field, with what was observed of it.
+@internal
+pub type Dweller {
   Dweller(
     state: SoulState,
     /// 0 safe and barren, 1 safe with food, 2 hostile and barren,
@@ -496,60 +498,87 @@ fn observe(d: Dweller, late: Bool) -> Dweller {
 // =============================================================================
 
 /// A second life after a first one that is the same in every arm.
-type Afterlife {
+@internal
+pub type Afterlife(context) {
   Afterlife(
     dwellers: List(Dweller),
-    /// Hostile seconds and harms of the first `early` seconds
+    /// Soul-seconds, hostile seconds, harms and deaths of the first `early`
+    /// seconds
+    early_lived: Int,
     early_hostile: Int,
     early_harms: Int,
+    early_deaths: Int,
     deaths: Int,
+    /// Souls that did not come back
+    gone: List(Int),
+    /// What one death leaves to the next, such as the Creator
+    context: context,
   )
 }
+
+/// How a soul leaves one life and enters the next. An error is a soul that
+/// does not come back.
+@internal
+pub type Passage(context) =
+  fn(context, SoulState) -> #(context, Result(SoulState, Nil))
 
 /// How long a newcomer counts as new, in seconds.
 const early = 600
 
-/// Every soul lives, dies and is reborn with its `legacy` strongest memories.
-/// In the second life a death is followed by another rebirth at once.
-fn afterlife(
+/// Every soul lives, dies and goes through `passage`. In the second life a
+/// death is followed by another passage at once.
+@internal
+pub fn afterlife(
   plan: Plan,
-  seed: Int,
   first_life: List(Dweller),
   modules: Modules,
-  legacy: Int,
   swapped: Bool,
-) -> List(#(String, Float)) {
-  let reborn =
-    list.map(first_life, fn(d) {
-      let state = soul.SoulState(..d.state, legacy: legacy)
-      settle(rebirth(state, seed, modules), d.world, modules, swapped)
+  context: context,
+  passage: Passage(context),
+) -> Afterlife(context) {
+  let #(context, reborn) =
+    list.map_fold(first_life, context, fn(context, d) {
+      case passage(context, d.state) {
+        #(context, Ok(state)) -> #(
+          context,
+          settle(state, d.world, modules, swapped),
+        )
+        #(context, Error(_)) -> #(
+          context,
+          Dweller(..settle(d.state, d.world, modules, swapped), dead: True),
+        )
+      }
     })
-  let after =
-    list.fold(
-      range.range_inclusive(1, plan.field_seconds),
-      Afterlife(reborn, 0, 0, 0),
-      fn(acc, now) {
-        let dwellers = field_second(acc.dwellers, modules, now, plan)
-        let total = fn(read: fn(Dweller) -> Int) {
-          int.sum(list.map(dwellers, read))
-        }
-        let acc = case now == early {
-          True ->
-            Afterlife(
-              ..acc,
-              early_hostile: total(fn(d) { d.hostile_seconds }),
-              early_harms: total(fn(d) { d.harms }),
-            )
-          False -> acc
-        }
-        let deaths = list.count(dwellers, fn(d) { d.dead })
-        let dwellers =
-          list.map(dwellers, fn(d) {
-            case d.dead {
-              False -> d
-              True -> {
-                let state = rebirth(d.state, seed, modules)
-                let next = settle(state, d.world, modules, swapped)
+  let start = Afterlife(reborn, 0, 0, 0, 0, 0, dead_ids(reborn), context)
+  use acc, now <- list.fold(range.range_inclusive(1, plan.field_seconds), start)
+  let dwellers = field_second(acc.dwellers, modules, now, plan)
+  // The others that are dead left before this second.
+  let died =
+    list.filter(dead_ids(dwellers), fn(id) { !list.contains(acc.gone, id) })
+  let deaths = acc.deaths + list.length(died)
+  let total = fn(read: fn(Dweller) -> Int) { int.sum(list.map(dwellers, read)) }
+  let acc = case now == early {
+    True ->
+      Afterlife(
+        ..acc,
+        early_lived: total(fn(d) { d.alive_for }),
+        early_hostile: total(fn(d) { d.hostile_seconds }),
+        early_harms: total(fn(d) { d.harms }),
+        early_deaths: deaths,
+      )
+    False -> acc
+  }
+  let #(context, dwellers) =
+    list.map_fold(dwellers, acc.context, fn(context, d) {
+      case list.contains(died, d.state.id) {
+        False -> #(context, d)
+        True ->
+          case passage(context, d.state) {
+            #(context, Error(_)) -> #(context, d)
+            #(context, Ok(state)) -> {
+              let next = settle(state, d.world, modules, swapped)
+              #(
+                context,
                 Dweller(
                   ..d,
                   state: next.state,
@@ -557,23 +586,32 @@ fn afterlife(
                   habit: next.habit,
                   harmed_here: False,
                   dead: False,
-                )
-              }
+                ),
+              )
             }
-          })
-        Afterlife(..acc, dwellers: dwellers, deaths: acc.deaths + deaths)
-      },
-    )
+          }
+      }
+    })
+  Afterlife(..acc, dwellers:, deaths:, gone: dead_ids(dwellers), context:)
+}
+
+fn dead_ids(dwellers: List(Dweller)) -> List(Int) {
+  dwellers |> list.filter(fn(d) { d.dead }) |> list.map(fn(d) { d.state.id })
+}
+
+/// Outcomes of a second life.
+@internal
+pub fn afterlife_metrics(after: Afterlife(context)) -> List(#(String, Float)) {
   let sum = fn(read: fn(Dweller) -> Int) {
     int.to_float(int.sum(list.map(after.dwellers, read)))
   }
   let lived = sum(fn(d) { d.alive_for })
-  let newcomer = int.to_float(plan.souls * early)
+  let newcomer = int.to_float(after.early_lived)
   [
-    #("early_hostile_share", int.to_float(after.early_hostile) /. newcomer),
+    #("early_hostile_share", ratio(int.to_float(after.early_hostile), newcomer)),
     #(
       "early_harms_per_hour",
-      int.to_float(after.early_harms) *. 3600.0 /. newcomer,
+      ratio(int.to_float(after.early_harms) *. 3600.0, newcomer),
     ),
     #("hostile_share", ratio(sum(fn(d) { d.hostile_seconds }), lived)),
     #(
@@ -592,7 +630,8 @@ fn afterlife(
   ]
 }
 
-/// The same path as the supervisor, with a noise stream of its own.
+/// The config the supervisor gives an heir, without bardo or Creator, and with
+/// a noise stream of its own.
 fn rebirth(state: SoulState, seed: Int, modules: Modules) -> SoulState {
   let config =
     types.config_from_seed(
@@ -603,14 +642,20 @@ fn rebirth(state: SoulState, seed: Int, modules: Modules) -> SoulState {
       [state.current_glyph],
       [],
     )
-  let config = types.VivaConfig(..config, noise_sigma: noise_sigma)
+  awaken_next(state, soul.heir(state, config), seed, modules)
+}
+
+/// Start the life after `state`, with the noise of this seed, soul and life.
+@internal
+pub fn awaken_next(
+  state: SoulState,
+  config: types.VivaConfig,
+  seed: Int,
+  modules: Modules,
+) -> SoulState {
   // Its own life count: the deaths of others must not change its noise.
   let seed = seed * 1000 + state.id + state.life_number * 1_000_000
-  awaken(
-    state.id,
-    soul.heir(state, types.VivaConfig(..config, seed: seed)),
-    modules,
-  )
+  awaken(state.id, types.VivaConfig(..config, noise_sigma:, seed:), modules)
 }
 
 /// Does a remembered life help the next one, and what does it cost when the
@@ -640,15 +685,24 @@ fn arms(legacies: List(Int)) -> List(Arm) {
 /// One seed: a first life, then a second one in every arm.
 @internal
 pub fn lives(plan: Plan, legacies: List(Int), seed: Int) -> List(#(Arm, Run)) {
-  let first_life =
-    list.fold(
-      range.range_inclusive(1, plan.field_seconds),
-      settlers(plan, seed, healed),
-      fn(dwellers, now) { field_second(dwellers, healed, now, plan) },
-    )
+  let first_life = first_life(plan, seed)
   use #(swapped, legacy) <- list.map(arms(legacies))
-  let metrics = afterlife(plan, seed, first_life, healed, legacy, swapped)
-  #(#(swapped, legacy), Run(seed, healed, metrics))
+  let after =
+    afterlife(plan, first_life, healed, swapped, Nil, fn(_, state) {
+      let state = soul.SoulState(..state, legacy: legacy)
+      #(Nil, Ok(rebirth(state, seed, healed)))
+    })
+  #(#(swapped, legacy), Run(seed, healed, afterlife_metrics(after)))
+}
+
+/// The life that every arm of a seed shares.
+@internal
+pub fn first_life(plan: Plan, seed: Int) -> List(Dweller) {
+  list.fold(
+    range.range_inclusive(1, plan.field_seconds),
+    settlers(plan, seed, healed),
+    fn(dwellers, now) { field_second(dwellers, healed, now, plan) },
+  )
 }
 
 /// The whole CSV of the lives experiment.
@@ -819,7 +873,8 @@ pub fn measure(plan: Plan, seed: Int, modules: Modules) -> Run {
 
 /// One process per job; results keep the order of the jobs, because sums of
 /// floats depend on their order.
-fn in_parallel(jobs: List(a), work: fn(a) -> b) -> List(b) {
+@internal
+pub fn in_parallel(jobs: List(a), work: fn(a) -> b) -> List(b) {
   let inbox = process.new_subject()
   list.index_map(jobs, fn(job, i) {
     process.spawn(fn() { process.send(inbox, #(i, work(job))) })
@@ -864,7 +919,9 @@ fn sign(factors: Modules, on: Modules) -> Float {
   *. one(factors.cusp, on.cusp)
 }
 
-fn mean_and_error(values: List(Float)) -> #(Float, Float) {
+/// Mean and its standard error, which is zero for a single value.
+@internal
+pub fn mean_and_error(values: List(Float)) -> #(Float, Float) {
   let n = int.to_float(list.length(values))
   let mean = ratio(float.sum(values), n)
   let squares =
@@ -896,7 +953,8 @@ fn compare(
 }
 
 /// Mean difference of every metric, and its standard error.
-fn paired(
+@internal
+pub fn paired(
   treated: List(Run),
   reference: List(Run),
 ) -> List(#(String, Float, Float)) {
@@ -931,7 +989,9 @@ const whole =
     healing: False,
   )
 
-const healed =
+/// The whole soul as it is today.
+@internal
+pub const healed =
   Modules(
     memory: True,
     body: True,
@@ -976,7 +1036,9 @@ pub fn healing_rows(world: String, runs: List(Run)) -> List(String) {
   list.append(conditions, effects)
 }
 
-fn summary(runs: List(Run)) -> List(#(String, Float, Float)) {
+/// Mean of every metric, and its standard error.
+@internal
+pub fn summary(runs: List(Run)) -> List(#(String, Float, Float)) {
   use name <- list.map(metric_names(runs))
   let #(mean, error) =
     mean_and_error(
@@ -1011,7 +1073,9 @@ pub fn module_rows(runs: List(Run)) -> List(String) {
   ])
 }
 
-fn row(names: List(String), mean: Float, error: Float) -> String {
+/// One CSV line.
+@internal
+pub fn row(names: List(String), mean: Float, error: Float) -> String {
   string.join(names, ",")
   <> ","
   <> float.to_string(float.to_precision(mean, 5))
