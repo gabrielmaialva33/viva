@@ -28,9 +28,12 @@ init() ->
     end,
     NifPath = filename:join(PrivDir, "viva_simd_nif"),
     case erlang:load_nif(NifPath, 0) of
-        ok -> ok;
+        ok ->
+            persistent_term:put({?MODULE, nif_loaded}, true),
+            ok;
         {error, _Reason} ->
             %% NIF not available, use Erlang fallbacks
+            persistent_term:put({?MODULE, nif_loaded}, false),
             ok
     end.
 
@@ -73,8 +76,4 @@ simd_scale(List, Scalar) ->
 
 %% Check if SIMD NIF is loaded
 is_simd_available() ->
-    %% Try to call a NIF function and see if it works
-    case catch simd_dot([1.0, 2.0], [3.0, 4.0]) of
-        11.0 -> true;
-        _ -> false
-    end.
+    persistent_term:get({?MODULE, nif_loaded}, false).

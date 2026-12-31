@@ -13,3 +13,8 @@ invalid_inputs_test() ->
     ?assertError(badarg, viva_simd_nif:simd_matmul([1.0], [1.0], -1, -1, -1)),
     ?assertError(badarg, viva_simd_nif:simd_matmul([1.0], [1.0], 0, 1, 1)),
     ?assertError(badarg, viva_simd_nif:simd_matmul([bad], [1.0], 1, 1, 1)).
+
+availability_matches_library_presence_test() ->
+    PrivDir = code:priv_dir(viva),
+    LibraryExists = filelib:is_file(filename:join(PrivDir, "viva_simd_nif.so")),
+    ?assertEqual(LibraryExists, viva_simd_nif:is_simd_available()).
