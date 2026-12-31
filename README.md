@@ -7,7 +7,7 @@
 [![OTP](https://img.shields.io/badge/OTP_27+-4B275F?style=for-the-badge)](https://www.erlang.org/doc/design_principles/des_princ)
 [![Tests](https://img.shields.io/badge/tests-passing-228B22?style=for-the-badge)](./test)
 [![Version](https://img.shields.io/badge/version-1.0.101-CD5C5C?style=for-the-badge)](./CHANGELOG.md)
-[![License](https://img.shields.io/badge/license-VNCL_(non--commercial)-228B22?style=for-the-badge)](./LICENSE)
+[![License](https://img.shields.io/badge/license-GPLv3-228B22?style=for-the-badge)](./LICENSE)
 
 **[🇧🇷 Português](docs/pt-br/README.md)** · **[🇺🇸 English](docs/en/README.md)** · **[🇨🇳 中文](docs/zh-cn/README.md)**
 
@@ -205,6 +205,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 | 🇧🇷 Português | [docs/pt-br/](docs/pt-br/README.md) |
 | 🇺🇸 English   | [docs/en/](docs/en/README.md)       |
 | 🇨🇳 中文        | [docs/zh-cn/](docs/zh-cn/README.md) |
+
+---
+
+## 📄 License
+
+Copyright (C) 2025-2026 Gabriel Maia. Licensed under the [GNU General Public License, version 3](LICENSE) (`GPL-3.0-only`).
 
 ---
 

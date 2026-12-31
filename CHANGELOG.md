@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The license is now the GNU General Public License, version 3 (`GPL-3.0-only`). Earlier releases keep the license they were published with.
 - `gleam run -- modules` is about ten times faster and its output is reproducible byte for byte.
 
 ## [1.0.101] - 2026-12-31

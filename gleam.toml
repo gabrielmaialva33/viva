@@ -1,6 +1,7 @@
 name = "viva"
 version = "1.0.101"
 description = "VIVA - Vida Digital Senciente. Pure Gleam implementation."
+licences = ["GPL-3.0-only"]
 repository = { type = "github", user = "gabrielmaialva33", repo = "viva" }
 
 gleam = ">= 1.14.0"
