@@ -6,6 +6,7 @@ import viva/neural/activation
 import viva/neural/attention
 import viva/neural/layer
 import viva/neural/network
+import viva/neural/normalization
 import viva/neural/nx_backend
 import viva/neural/recurrent
 import viva/neural/serialize
@@ -162,4 +163,22 @@ pub fn mha_rejects_zero_heads_test() {
   let mha = attention.mha_new(4, 0)
   let input = tensor.zeros([1, 4])
   should.be_error(attention.mha_forward(mha, input, input, input, option.None))
+}
+
+pub fn layer_norm_rejects_feature_mismatch_test() {
+  let layer = normalization.layer_norm_new([2])
+  let assert Ok(input) = tensor.matrix(1, 3, [1.0, 2.0, 3.0])
+  should.be_error(normalization.layer_norm_forward(layer, input))
+}
+
+pub fn group_norm_rejects_channel_mismatch_test() {
+  let layer = normalization.group_norm_new(2, 4)
+  let assert Ok(input) = tensor.matrix(1, 5, [1.0, 2.0, 3.0, 4.0, 5.0])
+  should.be_error(normalization.group_norm_forward(layer, input))
+}
+
+pub fn group_norm_rejects_indivisible_groups_test() {
+  let layer = normalization.group_norm_new(2, 5)
+  let assert Ok(input) = tensor.matrix(1, 5, [1.0, 2.0, 3.0, 4.0, 5.0])
+  should.be_error(normalization.group_norm_forward(layer, input))
 }

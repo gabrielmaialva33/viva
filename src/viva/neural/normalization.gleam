@@ -412,8 +412,10 @@ pub fn layer_norm_forward(
   layer: LayerNormLayer,
   input: Tensor,
 ) -> Result(#(Tensor, LayerNormCache), TensorError) {
+  let normalized_size =
+    list.fold(layer.normalized_shape, 1, fn(acc, dim) { acc * dim })
   case input.shape {
-    [batch_size, features] -> {
+    [batch_size, features] if features == normalized_size && features > 0 -> {
       // Normalize each sample independently
       let result_data =
         range_inclusive(0, batch_size - 1)
@@ -498,7 +500,12 @@ pub fn group_norm_forward(
   input: Tensor,
 ) -> Result(Tensor, TensorError) {
   case input.shape {
-    [batch_size, num_channels] -> {
+    [batch_size, num_channels]
+      if num_channels == layer.num_channels
+      && num_channels > 0
+      && layer.num_groups > 0
+      && num_channels % layer.num_groups == 0
+    -> {
       let channels_per_group = num_channels / layer.num_groups
 
       let result_data =
