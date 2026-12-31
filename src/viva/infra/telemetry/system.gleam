@@ -5,6 +5,7 @@
 ////
 //// Metrics: CPU, Memory, GPU (via nvidia-smi)
 
+import gleam/erlang/process
 import gleam/float
 import gleam/int
 import gleam/json.{type Json}
@@ -12,6 +13,7 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
+import simplifile
 
 // =============================================================================
 // TYPES
@@ -19,7 +21,7 @@ import gleam/string
 
 pub type CpuMetrics {
   CpuMetrics(
-    /// CPU utilization percentage (0-100)
+    /// CPU utilization percentage (0-100), or cpu_unavailable
     usage_percent: Float,
     /// Number of CPU cores
     cores: Int,
@@ -62,23 +64,67 @@ pub type SystemMetrics {
 }
 
 // =============================================================================
-// CPU METRICS (Erlang os_mon)
+// CPU METRICS (/proc/stat)
 // =============================================================================
 
-/// Get CPU utilization
-pub fn get_cpu() -> CpuMetrics {
-  // Get CPU utilization from Erlang's cpu_sup
-  let usage = cpu_util_safe()
-  let cores = erlang_system_info_schedulers()
+/// CpuMetrics.usage_percent when the host has no readable /proc/stat.
+/// The JSON form is null.
+pub const cpu_unavailable: Float = -1.0
 
-  CpuMetrics(usage_percent: usage, cores: cores)
+/// Measurement window of get_cpu, in milliseconds
+const cpu_window_ms = 100
+
+/// Get CPU utilization of the whole host.
+/// Blocks the caller for the 100 ms it measures.
+pub fn get_cpu() -> CpuMetrics {
+  let usage = {
+    use before <- result.try(read_proc_stat())
+    process.sleep(cpu_window_ms)
+    use after <- result.try(read_proc_stat())
+    cpu_usage_between(before, after)
+  }
+
+  CpuMetrics(
+    usage_percent: result.unwrap(usage, cpu_unavailable),
+    cores: erlang_system_info_schedulers(),
+  )
 }
 
-fn cpu_util_safe() -> Float {
-  // Try to get CPU util, fallback to 0.0 if os_mon not started
-  case erlang_cpu_util() {
-    Ok(util) -> util
-    Error(_) -> 0.0
+fn read_proc_stat() -> Result(String, Nil) {
+  simplifile.read("/proc/stat") |> result.replace_error(Nil)
+}
+
+/// Busy percentage between two readings of /proc/stat.
+/// Fails when a reading is not understood or no time passed between them.
+@internal
+pub fn cpu_usage_between(before: String, after: String) -> Result(Float, Nil) {
+  use #(idle_before, total_before) <- result.try(parse_proc_stat(before))
+  use #(idle_after, total_after) <- result.try(parse_proc_stat(after))
+  let total = total_after - total_before
+  case total > 0 {
+    True -> {
+      // iowait may decrease between readings, hence the clamp.
+      let idle = int.clamp(idle_after - idle_before, min: 0, max: total)
+      Ok(int.to_float(total - idle) /. int.to_float(total) *. 100.0)
+    }
+    False -> Error(Nil)
+  }
+}
+
+/// Idle and total ticks from the aggregate "cpu" line, which comes first.
+fn parse_proc_stat(content: String) -> Result(#(Int, Int), Nil) {
+  use #(line, _) <- result.try(string.split_once(content, "\n"))
+  case string.split(line, " ") |> list.filter(fn(field) { field != "" }) {
+    ["cpu", ..fields] -> {
+      // The guest fields after steal are already part of user and nice.
+      use ticks <- result.try(list.try_map(list.take(fields, 8), int.parse))
+      case ticks {
+        [_user, _nice, _system, idle, iowait, ..] ->
+          Ok(#(idle + iowait, int.sum(ticks)))
+        _ -> Error(Nil)
+      }
+    }
+    _ -> Error(Nil)
   }
 }
 
@@ -172,8 +218,13 @@ pub fn collect() -> SystemMetrics {
 // =============================================================================
 
 pub fn cpu_to_json(cpu: CpuMetrics) -> Json {
+  let usage = case cpu.usage_percent <. 0.0 {
+    True -> json.null()
+    False -> json.float(cpu.usage_percent)
+  }
+
   json.object([
-    #("usage_percent", json.float(cpu.usage_percent)),
+    #("usage_percent", usage),
     #("cores", json.int(cpu.cores)),
   ])
 }
@@ -243,14 +294,6 @@ fn os_cmd(cmd: String) -> String {
     }
   })
   |> string.from_utf_codepoints
-}
-
-/// CPU utilization (requires os_mon application)
-fn erlang_cpu_util() -> Result(Float, Nil) {
-  // This would require cpu_sup:util() but it needs os_mon started
-  // For now, return a placeholder
-  // In production, you'd use: @external(erlang, "cpu_sup", "util")
-  Ok(0.0)
 }
 
 /// Memory data (requires os_mon application)

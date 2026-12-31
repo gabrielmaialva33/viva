@@ -73,11 +73,13 @@ pub fn get_gc_count() -> Int {
 // SYSTEM-WIDE METRICS
 // =============================================================================
 
-/// Get scheduler utilization (0.0 to 1.0)
+/// Measurement window of get_scheduler_usage, in milliseconds
+const usage_window_ms = 100
+
+/// Get scheduler utilization (0.0 to 1.0), averaged over the normal schedulers.
+/// Blocks the caller for the 100 ms it measures.
 pub fn get_scheduler_usage() -> Float {
-  // This would require scheduler_wall_time statistics
-  // For now, return placeholder
-  0.0
+  erlang_scheduler_usage(usage_window_ms)
 }
 
 /// Calculate energy loss rate from two metric snapshots
@@ -215,6 +217,9 @@ fn erlang_get_heap_size() -> Int
 
 @external(erlang, "viva_perf_ffi", "get_gc_count")
 fn erlang_get_gc_count() -> Int
+
+@external(erlang, "viva_perf_ffi", "scheduler_usage")
+fn erlang_scheduler_usage(window_ms: Int) -> Float
 
 @external(erlang, "viva_system_ffi", "system_time_seconds")
 fn system_time_seconds() -> Int
