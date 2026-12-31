@@ -393,8 +393,17 @@ pub fn only_a_noisy_step_draws_and_draws_three_test() {
 /// the setpoint feels the body after it lived and the past before it fades.
 /// Exact equality, so the order of the float operations counts too.
 pub fn step_composes_its_stages_in_order_test() {
-  list.each([0.0, 0.05], fn(sigma) {
-    let state = soul.SoulState(..seasoned(sigma), healing: False)
+  let calm = seasoned(0.0)
+  let noisy = seasoned(0.05)
+  // Sad and under a glaring light, so the imprint notes the energy it had.
+  let threatened =
+    soul.SoulState(
+      ..soul.advance(noisy, soul.Delta(-0.5, 0.0, 0.0)),
+      body: embodiment.Body(..noisy.body, energy: 0.35, satiety: 0.2),
+      last_sensation: soul.SensationInput(900, 900, True, Some("stranger")),
+    )
+  list.each([calm, noisy, threatened], fn(state) {
+    let state = soul.SoulState(..state, healing: False)
     let dt = 0.1
     let assert Some(past) = state.recollection
     let config = state.emotional.config
@@ -414,7 +423,7 @@ pub fn step_composes_its_stages_in_order_test() {
           ..state.emotional,
           config: dynamics.DynamicsConfig(..config, baseline: target),
         ),
-        sigma,
+        state.noise_sigma,
         state.noise_seed,
         dt,
       )
@@ -567,14 +576,20 @@ pub fn unchanged_glyph_is_remembered_but_not_narrated_test() {
 
 pub fn delta_moves_only_the_mood_and_stays_in_the_cube_test() {
   let state = seasoned(0.05)
-  let next = soul.advance(state, soul.Delta(-3.0, 3.0, 0.0))
-  let shifted = pad.new(-1.0, 1.0, state.emotional.pad.dominance)
-  assert next
-    == soul.SoulState(
-      ..state,
-      emotional: viva_emotion.EmotionalState(..state.emotional, pad: shifted),
-      current_glyph: pad_glyph.encode(shifted),
-    )
+  let was = state.emotional.pad
+  let expect = fn(delta, shifted) {
+    assert soul.advance(state, delta)
+      == soul.SoulState(
+        ..state,
+        emotional: viva_emotion.EmotionalState(..state.emotional, pad: shifted),
+        current_glyph: pad_glyph.encode(shifted),
+      )
+  }
+  expect(
+    soul.Delta(0.2, -0.1, 0.05),
+    pad.Pad(was.pleasure +. 0.2, was.arousal -. 0.1, was.dominance +. 0.05),
+  )
+  expect(soul.Delta(-3.0, 3.0, 0.0), pad.Pad(-1.0, 1.0, was.dominance))
 }
 
 pub fn enter_changes_only_what_depends_on_the_place_test() {
