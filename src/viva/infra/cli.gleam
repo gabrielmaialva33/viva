@@ -536,8 +536,7 @@ fn run_epic_simulation(viva_count: Int, ticks: Int) -> Nil {
   io.println("")
 
   // Get initial event count (births already happened)
-  let initial_state = supervisor.get_state(sup)
-  let initial_events = list.length(initial_state.events)
+  let initial_events = list.length(viva_ids)
 
   epic_loop(sup, viva_ids, ticks, 1, initial_events)
 
@@ -595,7 +594,7 @@ fn epic_loop(
       let state = supervisor.get_state(sup)
       let alive = dict.keys(state.souls)
       let alive_count = list.length(alive)
-      let event_count = list.length(state.events)
+      let event_count = epic_event_count(state)
 
       // Check for new lifecycle events (deaths, rebirths)
       let new_events = event_count - last_event_count
@@ -660,7 +659,7 @@ fn epic_loop(
       // Progress report every 25 ticks
       case current % 25 == 0 {
         True -> {
-          print_progress(state, current, alive_count)
+          print_progress(event_count, current, alive_count)
         }
         False -> Nil
       }
@@ -729,18 +728,21 @@ fn apply_random_stimuli(state: supervisor.SupervisorState, tick: Int) -> Nil {
   }
 }
 
-fn print_progress(
-  state: supervisor.SupervisorState,
-  tick: Int,
-  alive: Int,
-) -> Nil {
+// Epic starts fresh (no imports). Each life has one Born/Reborn event;
+// each completed life adds Died and BardoComplete, even outside the window.
+fn epic_event_count(state: supervisor.SupervisorState) -> Int {
+  let lives = list.length(state.creator.life_registry)
+  lives + 2 * { lives - dict.size(state.souls) }
+}
+
+fn print_progress(event_count: Int, tick: Int, alive: Int) -> Nil {
   log.info(
     "Tick "
       <> int.to_string(tick)
       <> " | Alive: "
       <> int.to_string(alive)
       <> " | Events: "
-      <> int.to_string(list.length(state.events)),
+      <> int.to_string(event_count),
     [],
   )
 }
@@ -798,7 +800,7 @@ fn print_final_report(sup: process.Subject(supervisor.Message)) -> Nil {
     "SUPERVISOR: Total ticks: "
       <> int.to_string(state.tick)
       <> " | Events: "
-      <> int.to_string(list.length(state.events))
+      <> int.to_string(epic_event_count(state))
       <> " | Alive: "
       <> int.to_string(alive_count),
     [],
@@ -809,35 +811,16 @@ fn print_final_report(sup: process.Subject(supervisor.Message)) -> Nil {
   log.info("CREATOR (Collective Memory): " <> creator_stats, [])
 
   // Event breakdown
-  let births =
-    list.filter(state.events, fn(e) {
-      case e {
-        types.Born(..) -> True
-        _ -> False
-      }
-    })
-  let deaths_list =
-    list.filter(state.events, fn(e) {
-      case e {
-        types.Died(..) -> True
-        _ -> False
-      }
-    })
-  let rebirths =
-    list.filter(state.events, fn(e) {
-      case e {
-        types.Reborn(..) -> True
-        _ -> False
-      }
-    })
+  let lives = list.length(state.creator.life_registry)
+  let births = state.next_id - 1
 
   log.info(
     "LIFECYCLE EVENTS: Births: "
-      <> int.to_string(list.length(births))
+      <> int.to_string(births)
       <> " | Deaths: "
-      <> int.to_string(list.length(deaths_list))
+      <> int.to_string(lives - alive_count)
       <> " | Rebirths: "
-      <> int.to_string(list.length(rebirths)),
+      <> int.to_string(lives - births),
     [],
   )
 
