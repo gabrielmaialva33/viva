@@ -131,7 +131,7 @@ fn second_life(
     let [mut lived, mut hostile, mut harms, mut deaths] = [0; 4];
     for now in 1..=seconds {
         let gone = array::from_fn::<_, GROUP, _>(|i| group[i].dead);
-        protocol::field_second(group, rules, true, now * 2 > seconds, &mut counts);
+        protocol::field_second::<true>(group, rules, true, now * 2 > seconds, &mut counts);
         if now == EARLY {
             [lived, hostile, harms, deaths] =
                 [counts.lived, counts.hostile, counts.harms, counts.deaths];
@@ -164,7 +164,7 @@ fn ratio(part: f64, whole: u32) -> f64 {
 pub fn run(seed: f64, seconds: usize, probe: &mut impl Probe) -> [Run; 10] {
     let mut rules = protocol::healed_rules();
     let mut first: [Dweller; GROUP] = protocol::settlers(seed, rules.modules);
-    protocol::field(&mut first, &rules, seconds, false);
+    protocol::field::<true>(&mut first, &rules, seconds, false);
     probe.first_life(&first);
     let own = array::from_fn(|i| first[i].soul.leave());
     array::from_fn(|condition| {

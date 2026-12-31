@@ -261,10 +261,13 @@ impl Soul {
         self.places[self.context as usize].stay();
     }
 
+    // Not a call to `glyph`: that made the browser 4% slower.
     pub fn snapshot(&self, slot: usize) -> Snapshot {
+        let [p, a, d] = self.pad.tokens();
+        let magnitude = (self.pad.p.abs() + self.pad.a.abs() + self.pad.d.abs()) / 3.0;
         Snapshot {
             slot,
-            glyph: glyph(self.pad),
+            glyph: [p, a, d, token(magnitude)],
             arousal: self.pad.a,
         }
     }

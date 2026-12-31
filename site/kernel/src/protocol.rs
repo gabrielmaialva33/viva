@@ -216,14 +216,16 @@ impl Dweller {
 }
 
 /// `second` / `tick`. Snapshot all living souls before applying any events.
-fn second(group: &mut [Dweller], modules: Modules) {
+/// `BARDO`: whether a death can be a liberation, which depends on the glyph of
+/// the last step.
+fn second<const BARDO: bool>(group: &mut [Dweller], modules: Modules) {
     let mut snapshots = [Snapshot::default(); GROUP];
     for tick in 0..10 {
         let mut n = 0;
         for (slot, d) in group.iter_mut().enumerate() {
             if !d.dead {
                 d.soul.step(modules);
-                if tick == 9 {
+                if BARDO && tick == 9 {
                     d.soul.see_clear_light();
                 }
                 if modules.resonance {
@@ -248,7 +250,7 @@ fn second(group: &mut [Dweller], modules: Modules) {
     }
 }
 
-pub fn field_second(
+pub fn field_second<const BARDO: bool>(
     group: &mut [Dweller],
     rules: &Rules,
     danger: bool,
@@ -262,7 +264,7 @@ pub fn field_second(
             d.happen(rules, danger, counts);
         }
     }
-    second(group, rules.modules);
+    second::<BARDO>(group, rules.modules);
     for d in group {
         if !d.dead {
             d.observe(rules, late, counts);
@@ -274,7 +276,7 @@ pub fn field_second(
 pub fn advance(dwellers: &mut [Dweller], rules: &Rules, seconds: u32) {
     for group in dwellers.chunks_mut(GROUP) {
         for _ in 0..seconds {
-            field_second(group, rules, true, false, &mut Counts::default());
+            field_second::<false>(group, rules, true, false, &mut Counts::default());
         }
     }
 }
@@ -289,11 +291,16 @@ pub fn next_life(dwellers: &mut [Dweller], rules: &mut Rules, swapped: bool, leg
     }
 }
 
-pub fn field(group: &mut [Dweller], rules: &Rules, seconds: usize, danger_ends: bool) -> Counts {
+pub fn field<const BARDO: bool>(
+    group: &mut [Dweller],
+    rules: &Rules,
+    seconds: usize,
+    danger_ends: bool,
+) -> Counts {
     let mut counts = Counts::default();
     for now in 1..=seconds {
         let late = now * 2 > seconds;
-        field_second(group, rules, !(late && danger_ends), late, &mut counts);
+        field_second::<BARDO>(group, rules, !(late && danger_ends), late, &mut counts);
         if now == EARLY {
             counts.early_hostile = counts.hostile;
             counts.early_harms = counts.harms;
@@ -326,7 +333,7 @@ pub fn trauma_trace(seed: f64, modules: Modules, hurt: bool) -> Trace {
         d.soul.move_to(1, modules);
     }
     for _ in 0..120 {
-        second(&mut group, modules);
+        second::<false>(&mut group, modules);
     }
     let mut trace = [[0.0; TRAUMA]; 2];
     for now in 1..=TRAUMA {
@@ -339,7 +346,7 @@ pub fn trauma_trace(seed: f64, modules: Modules, hurt: bool) -> Trace {
             }
             _ => {}
         }
-        second(&mut group, modules);
+        second::<false>(&mut group, modules);
         trace[0][now - 1] = group[0].soul.pad.p + 0.0;
         trace[1][now - 1] = group[1..].iter().fold(0.0, |sum, d| d.soul.pad.p + sum) / 3.0;
     }
@@ -374,7 +381,7 @@ fn trauma(seed: f64, modules: Modules) -> [f64; 4] {
 
 fn measure(seed: f64, rules: Rules, seconds: usize, danger_ends: bool) -> Metrics {
     let mut group = settlers::<GROUP>(seed, rules.modules);
-    let c = field(&mut group, &rules, seconds, danger_ends);
+    let c = field::<false>(&mut group, &rules, seconds, danger_ends);
     let lived = c.lived as f64;
     let [recovery, lasting, contagion, echo] = trauma(seed, rules.modules);
     [
@@ -423,13 +430,13 @@ pub fn healed_rules() -> Rules {
 pub fn lives_run(seed: f64) -> Arms {
     let rules = healed_rules();
     let mut first = settlers::<GROUP>(seed, rules.modules);
-    field(&mut first, &rules, 1800, false);
+    field::<false>(&mut first, &rules, 1800, false);
     // `arms` / `afterlife`: same, swapped; in each, empty then inherited.
     array::from_fn(|arm| {
         let mut group = first;
         let mut rules = rules;
         next_life(&mut group, &mut rules, arm >= 2, [0, 32][arm % 2]);
-        let c = field(&mut group, &rules, 1800, false);
+        let c = field::<false>(&mut group, &rules, 1800, false);
         let lived = c.lived as f64;
         let newcomer = (GROUP * EARLY) as f64;
         [
