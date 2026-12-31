@@ -125,4 +125,4 @@ Estas bibliotecas não são backends Nx. Cada uma é opcional e tem a própria A
 | `native/viva_jolt` | Física 3D | Só CPU | As chamadas falham com `undef` |
 | `native/viva_llm` | Estados ocultos de um modelo de linguagem | Um modelo GGUF | As chamadas falham com `undef` |
 
-Os testes que precisam de `viva_burn`, `viva_jolt` ou `viva_llm` se pulam quando ela falta. O `site/kernel`, em Rust e WebAssembly, serve só para o site público.
+Os testes que precisam de `viva_burn`, `viva_jolt` ou `viva_llm` se pulam quando ela falta. O `site/kernel`, em Rust, é a aritmética da alma para o site público, em WebAssembly. O `native/viva_inheritance` compila o mesmo código como programa para um experimento: `gleam run -- inheritance --engine=native` o executa depois de `make native-inheritance`. Não é um NIF, a BEAM é o padrão e a referência, e a falta do programa é um erro.

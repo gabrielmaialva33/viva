@@ -125,4 +125,4 @@ These libraries are not Nx backends. Each one is optional and has its own API.
 | `native/viva_jolt` | 3D physics | CPU only | Calls crash with `undef` |
 | `native/viva_llm` | Hidden states of a language model | A GGUF model | Calls crash with `undef` |
 
-Tests that need `viva_burn`, `viva_jolt` or `viva_llm` skip themselves when it is absent. `site/kernel`, in Rust and WebAssembly, is only for the public site.
+Tests that need `viva_burn`, `viva_jolt` or `viva_llm` skip themselves when it is absent. `site/kernel`, in Rust, is the soul's arithmetic for the public site, in WebAssembly. `native/viva_inheritance` builds the same source as a program for one experiment: `gleam run -- inheritance --engine=native` starts it after `make native-inheritance`. It is not a NIF, the BEAM is the default and the reference, and a missing program is an error.

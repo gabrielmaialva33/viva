@@ -125,4 +125,4 @@ VIVA 没有 Elixir 代码，因此提供者必须来自使用 VIVA 的应用。�
 | `native/viva_jolt` | 3D 物理 | 仅需 CPU | 调用以 `undef` 崩溃 |
 | `native/viva_llm` | 语言模型的隐藏状态 | 一个 GGUF 模型 | 调用以 `undef` 崩溃 |
 
-需要 `viva_burn`、`viva_jolt` 或 `viva_llm` 的测试会在库缺失时自动跳过。`site/kernel` 使用 Rust 和 WebAssembly，只用于公开网站。
+需要 `viva_burn`、`viva_jolt` 或 `viva_llm` 的测试会在库缺失时自动跳过。`site/kernel` 用 Rust 写成，是公开网站所用的灵魂算术，编译为 WebAssembly。`native/viva_inheritance` 把同一份源代码编译成一个实验用的程序：先运行 `make native-inheritance`，再用 `gleam run -- inheritance --engine=native` 启动它。它不是 NIF，BEAM 是默认引擎和参照，缺少该程序会报错。

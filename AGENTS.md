@@ -156,7 +156,8 @@ src/viva/utils/       helpers (e.g. range)
 src/ffi/              Erlang FFI + NIF stubs: Elixir.Viva.{Burn,Glands,Jolt,Llm}.Native.erl,
                       viva_simd_nif.erl, viva_{gpu,hardware,perf,senses,serial,system,tensor,vision}_ffi.erl
 native/               all native code. viva_*/: one Rust NIF crate each, viva_burn (CUDA), viva_glands,
-                      viva_jolt (physics), viva_llm. c/: viva_simd_nif.c (AVX2/FMA)
+                      viva_jolt (physics), viva_llm. c/: viva_simd_nif.c (AVX2/FMA). viva_inheritance is a program,
+                      not a NIF, and compiles the source of site/kernel
 services/             Python research (cortex, ultra) — NOT wired to the Gleam code
 test/                 gleeunit suite; native tests skip through nif_guard. test_distill_ollama and test_llm_real are
                       manual programs, not part of the suite
@@ -205,7 +206,7 @@ site/                 public site (GitHub Pages); build.sh assembles it. home.ht
 - Version `1.0.101` (VIVA `X.Y.NNN` scheme). Deps: `viva_tensor` 2.2.x,
   `viva_math` 1.2.x, `viva_telemetry` 1.0.x, `viva_emotion` 1.1.x,
   `viva_aion` 1.0.x, `viva_glyph` 1.0.x, `mist` 6.x, `glint` 1.x.
-- Tests: 839 (2026-12-31, Gleam 1.20.0 / OTP 28). `test/nif_guard.gleam` skips the ones that need
+- Tests: 844 (2026-12-31, Gleam 1.20.0 / OTP 28). `test/nif_guard.gleam` skips the ones that need
   `viva_burn.so`/`viva_llm.so`/`libviva_jolt.so`. Soul-pool throughput reported by the maintainer: 3.14M soul-ticks/sec.
 - Cleanup in progress: `arduino/`, legacy UI simulator, `scripts/`, `src/site/`
   deleted; game-specific modules in `src/viva/embodied/` removed.
@@ -230,6 +231,9 @@ site/                 public site (GitHub Pages); build.sh assembles it. home.ht
   it; see `experiments/rebirth/report.md`.
 - Inheritance controls: `gleam run -- inheritance` compares five pasts (`empty`, `own`, `other`, `shuffled`, `places`)
   from one first life, through bardo and Creator. `--margin` tests `other` against `own` for equivalence: preregister it,
-  the seeds and the world first. `--per-seed` prints raw values. In the confirmatory run (2880 seeds) both were equivalent
-  within 0.5 points, among souls of the same nature; see `experiments/inheritance/report.md`. `uv run
-  experiments/inheritance/verify.py` checks the stored data. Do not reuse its seeds or edit its `prereg.md`.
+  the seeds and the world first. `--per-seed` prints raw values. `--engine=native` runs the same seeds in
+  `native/viva_inheritance` (`make native-inheritance`), a separate program built from `site/kernel`; the BEAM stays the
+  default and the reference. After changing the kernel or the protocol, run `site/kernel/test/inheritance.sh` too. In
+  the confirmatory run (2880 seeds) both were equivalent within 0.5 points, among souls of the same nature; see
+  `experiments/inheritance/report.md`. `uv run experiments/inheritance/verify.py` checks the stored data. Do not reuse
+  its seeds or edit its `prereg.md`.
