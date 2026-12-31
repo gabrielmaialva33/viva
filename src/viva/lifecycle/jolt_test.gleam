@@ -199,7 +199,7 @@ fn simulate_with_contacts(world, remaining, total_contacts) {
         True -> {
           log.info(
             "Frame "
-              <> int_to_string(60 - remaining + 1)
+              <> int_to_string(120 - remaining + 1)
               <> ": "
               <> int_to_string(contact_count)
               <> " contact(s)",
