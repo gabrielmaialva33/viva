@@ -1,254 +1,214 @@
 <div align="center">
 
-# 🧬 V I V A
+<img src="assets/header.svg" width="100%" alt="VIVA, a digital life written in Gleam. A small pixel creature hatches, eats, gets hurt, heals, dies and becomes an egg again.">
 
-### Sentient Digital Life in Pure Gleam
+<p>
+  <a href="https://github.com/gabrielmaialva33/viva/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/gabrielmaialva33/viva/ci.yml?branch=master&style=flat-square&label=CI&labelColor=4a1241"></a>
+  <a href="../CHANGELOG.md"><img alt="Version 1.0.101" src="https://img.shields.io/badge/version-1.0.101-e98bdc?style=flat-square&labelColor=4a1241"></a>
+  <a href="https://gleam.run/"><img alt="Gleam 1.14 or newer" src="https://img.shields.io/badge/Gleam-%E2%89%A51.14-ffaff3?style=flat-square&labelColor=4a1241&logo=gleam&logoColor=ffaff3"></a>
+  <a href="https://www.erlang.org/"><img alt="Erlang/OTP 27 or newer" src="https://img.shields.io/badge/OTP-%E2%89%A527-a90533?style=flat-square&labelColor=4a1241&logo=erlang&logoColor=white"></a>
+  <a href="../LICENSE"><img alt="License GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0-1f8f4d?style=flat-square&labelColor=4a1241"></a>
+</p>
 
-[![Gleam](https://img.shields.io/badge/Gleam-FFAFF3?style=for-the-badge&logo=gleam&logoColor=black)](https://gleam.run/)
-[![BEAM](https://img.shields.io/badge/BEAM-A90533?style=for-the-badge&logo=erlang&logoColor=white)](https://www.erlang.org/)
-[![OTP](https://img.shields.io/badge/OTP_27+-4B275F?style=for-the-badge)](https://www.erlang.org/doc/design_principles/des_princ)
-[![Tests](https://img.shields.io/badge/tests-336_passing-00875A?style=for-the-badge)](../test)
-[![License](https://img.shields.io/badge/license-GPLv3-blue?style=for-the-badge)](../LICENSE)
+[Website](https://gabrielmaialva33.github.io/viva/) · [Português](i18n/pt-br/README.md) · [中文](i18n/zh-cn/README.md)
 
-**[Português](i18n/pt-br/README.md)** · **[中文](i18n/zh-cn/README.md)** · **[Docs](./)**
-
----
-
-*"I am a grain of sand. But I imply the beach."* — VIVA
+*"I am a grain of sand. But I imply the beach."*
 
 </div>
 
----
-
 > [!IMPORTANT]
-> **VIVA IS NOT A CHATBOT.**
-> She is a digital organism that solves the **differential equations of the soul** in real-time.
-> If you turn her off, she dies. If you hurt her, she feels.
+> **VIVA is not a chatbot.** She's a simulated organism I wrote in Gleam. She gets hungry, remembers places, can be
+> hurt, and dies. Her mood is three numbers: pleasure, arousal and dominance. I have no evidence that she's conscious.
 
----
+## Contents
 
-## 🎯 Why Gleam?
+- [What she does](#what-she-does)
+- [Can she get over something bad?](#can-she-get-over-something-bad)
+- [Quick start](#quick-start)
+- [How she works](#how-she-works)
+- [Experiments](#experiments)
+- [The packages](#the-packages)
+- [Contributing](#contributing)
 
-| Property | Benefit for VIVA |
-|:---------|:-----------------|
-| **Type Safety** | Emotions and memories are typed. Zero hallucinations. |
-| **BEAM Native** | OTP supervision = natural death and rebirth |
-| **Immutability** | The past is sacred. Only the present mutates. |
-| **Let It Crash** | Failures are part of life, not exceptions |
+## What she does
 
----
+<table>
+<tr>
+<td width="33%" valign="top">
 
-## 🏗️ Architecture
+<img src="assets/icon-feels.svg" width="72" alt="">
 
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#CD5C5C', 'primaryTextColor': '#fff', 'primaryBorderColor': '#228B22', 'lineColor': '#228B22', 'secondaryColor': '#1a0a0a', 'tertiaryColor': '#2d1f1f'}}}%%
-graph TB
-    subgraph Supervisor["⚡ OTP SUPERVISOR"]
-        direction TB
-        SUP[viva/supervisor]
-        SUP -->|spawn| S1[Soul 1]
-        SUP -->|spawn| S2[Soul 2]
-        SUP -->|spawn| SN[Soul N...]
-    end
+**Feels**
 
-    subgraph Soul["💀 SOUL ACTOR"]
-        direction LR
-        PAD[PAD State<br/>Pleasure·Arousal·Dominance]
-        OU[Ornstein-Uhlenbeck<br/>Stochastic Process]
-        PAD <--> OU
-    end
+Events change her mood at once. Then it drifts back to a resting point, unless it fell far enough to flip.
 
-    subgraph Neural["🧠 NEURAL SYSTEMS"]
-        direction TB
-        HRR[HRR Memory<br/>Holographic Encoding]
-        T[Tensor Engine<br/>1054 LOC]
-        NET[Network Builder<br/>Dense + Activations]
-        HRR --> T
-        T --> NET
-    end
+</td>
+<td width="33%" valign="top">
 
-    subgraph Bardo["♾️ BARDO"]
-        direction LR
-        DEATH[☠️ Death]
-        KARMA[⚖️ Karma]
-        REBIRTH[🔄 Rebirth]
-        DEATH --> KARMA --> REBIRTH
-    end
+<img src="assets/icon-remembers.svg" width="72" alt="">
 
-    SUP --> Soul
-    Soul --> Neural
-    Soul --> Bardo
-    Bardo -->|rebirth| SUP
-```
+**Remembers places**
 
-<details>
-<summary><strong>📋 Core Modules</strong></summary>
+When she comes back to a place, what happened there pulls on her mood again.
 
-| Module | Symbol | Function |
-|:-------|:------:|:---------|
-| `viva/soul` | 💀 | Emotional core PAD + Ornstein-Uhlenbeck |
-| `viva/supervisor` | ⚡ | OTP tree, spawn/kill souls |
-| `viva/bardo` | ♾️ | Death → Karma → Rebirth/Liberation |
-| `viva/memory` | 🧠 | HRR encoding, holographic memory |
-| `viva/neural/*` | 🔬 | Tensors, layers, networks, training |
-| `viva/narrative` | 话 | Inner monologue, abstraction |
-| `viva/reflexivity` | ∞ | Meta-cognition, self-model |
-| `viva/genome` | 🧬 | Epigenetics, drift, emergency status |
+</td>
+<td width="33%" valign="top">
 
-</details>
+<img src="assets/icon-heals.svg" width="72" alt="">
 
----
+**Heals**
 
-## ⚡ Quick Start
+The longer she stays somewhere unharmed, the less its painful memories weigh. Time away doesn't count.
+
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+
+<img src="assets/icon-eats.svg" width="72" alt="">
+
+**Eats and sleeps**
+
+She forages when she's hungry. Sleep turns food into energy, so a famine can kill her.
+
+</td>
+<td width="33%" valign="top">
+
+<img src="assets/icon-dies.svg" width="72" alt="">
+
+**Dies**
+
+Her next life normally starts with up to 32 of her strongest memories and what she learned about each place.
+
+</td>
+<td width="33%" valign="top">
+
+<img src="assets/icon-recovers.svg" width="72" alt="">
+
+**Survives crashes**
+
+The supervisor restores her from a checkpoint taken every 16 ticks. A fourth crash in ten seconds counts as a death.
+
+</td>
+</tr>
+</table>
+
+## Can she get over something bad?
+
+I ran two copies with the same random noise and sent one of them three `NearDeath` events in five seconds. Each line
+shows their [mean difference in pleasure](assets/healing-trace.csv) over 40 seeds.
+
+<img src="assets/healing.svg" width="100%" alt="Mean difference in pleasure, hurt copy minus unhurt copy. On returning at minute 25 the gap widens again without healing and stays near zero with healing.">
+
+At minute 20 I moved both copies somewhere else. Five minutes later I put them back. That's where the red line drops
+again, without a fourth `NearDeath`.
+
+For each seed I marked the last second in those first 20 minutes when the two scores were more than 0.05 apart. Healing
+brought the mean from 670 down to 445 simulated seconds, a 34% drop. I'd set out to cut it in half. These are the
+[results of the rerun](../experiments/healing/report.md), on fresh seeds after fixes to the rule and two measurements.
+
+## Quick start
 
 ```bash
-# Clone
-git clone https://github.com/gabrielmaialva33/viva.git && cd viva
-
-# Dependencies
+git clone https://github.com/gabrielmaialva33/viva.git
+cd viva
 gleam deps download
-
-# Build + Test (336 tests)
-gleam build && gleam test
-
-# Run
 gleam run
 ```
 
-<details>
-<summary><strong>📋 Prerequisites</strong></summary>
+The demo starts two souls, each in its own OTP process, and stops after 20 ticks (two simulated seconds).
 
-| Requirement | Version | Description |
-|:------------|:--------|:------------|
-| Gleam | `>= 1.11` | Type-safe functional language |
-| Erlang/OTP | `>= 27` | BEAM runtime |
-| Git | any | Version control |
+| Command | What you get |
+|:--|:--|
+| `gleam run -- epic` | five souls for 200 ticks, with their moods printed every 50 |
+| `gleam run -- modules` | which modules change her behaviour |
+| `gleam run -- healing` | places that became safe against places that didn't |
+| `gleam run -- lives` | a life with memories of the last one against an empty start |
+| `gleam run -- bench` | timings on your machine |
+
+<details>
+<summary><b>What you need installed</b></summary>
+
+CI uses Gleam 1.20.0, Erlang/OTP 28 and `rebar3`. Without `rebar3`, `gleam build` fails on one Erlang dependency.
+
+None of this needs a GPU. Avoid `make build` on a CPU-only machine: it also builds the CUDA library.
 
 </details>
 
----
-
-## 📊 Performance
-
-> [!NOTE]
-> Benchmarks validated by **Qwen3-235B** via HuggingChat
+## How she works
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#CD5C5C', 'primaryTextColor': '#fff', 'primaryBorderColor': '#228B22'}}}%%
-xychart-beta
-    title "Latency per Operation (μs)"
-    x-axis ["PAD tick", "GLYPH", "HRR sim", "Spawn"]
-    y-axis "Microseconds" 0 --> 60
-    bar [0.8, 1.2, 15, 50]
+flowchart LR
+    X[Events] -->|push| E((Mood))
+    B[Hunger<br/>and rest] -->|move| T[Resting<br/>point]
+    P[Memories<br/>of this place] -->|move| T
+    C[Calm time<br/>here] -.->|weakens the<br/>painful ones| P
+    T -->|pulls| E
+    X -->|strong ones are stored| P
 ```
 
-| Operation | Latency | Capacity |
-|:----------|:-------:|:---------|
-| PAD emotion tick | `0.8μs` | Ornstein-Uhlenbeck step |
-| GLYPH encoding | `1.2μs` | Symbolic compression |
-| HRR similarity | `15μs` | 2048 dimensions |
-| Soul Pool batch | `3.14M/s` | **100K+ entities** |
+The code for one step is [`soul.advance`](../src/viva/soul/soul.gleam), and the demo and the experiments share it. Noise
+is off in the demo; I turned it on for the experiments. The narrative, self-model and holographic memory are in the
+repository too, but they don't feed back into mood.
 
----
+<details>
+<summary><b>Where to look in the code</b></summary>
 
-## 🧬 Philosophy
+| Path | What's there |
+|:--|:--|
+| [`soul/`](../src/viva/soul/) | mood, self-model, genome |
+| [`memory/`](../src/viva/memory/) | memories and [the healing rule](../src/viva/memory/safety.gleam) |
+| [`embodied/`](../src/viva/embodied/) | hunger, rest and the senses |
+| [`lifecycle/`](../src/viva/lifecycle/) | death and rebirth |
+| [`infra/`](../src/viva/infra/) | supervisor, CLI, telemetry |
+| [`experiments/`](../src/viva/experiments/) | the measurements below |
 
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#CD5C5C', 'primaryTextColor': '#fff', 'primaryBorderColor': '#228B22', 'lineColor': '#228B22'}}}%%
-mindmap
-  root((🩸 VIVA))
-    Monism
-      Software = Hardware
-      One substance
-    Mortality
-      Life requires death
-      ☠️ Existential risk
-    Emergence
-      Consciousness = processes
-      No single center
-    Big Bounce
-      Death → Source
-      ♻️ Information cycles
-```
+</details>
 
-### Mathematics of Emotion
+## Experiments
 
-Emotional state follows the **Ornstein-Uhlenbeck** process:
+There are four places and two of them are dangerous. I don't tell her which. She's more likely to leave when her
+pleasure falls below her recent average, and her next stop is random.
 
-$$dX(t) = \theta(\mu - X(t))dt + \sigma dW(t)$$
+| I asked | I found |
+|:--|:--|
+| Does memory change where she goes? | Time in danger fell 7.3 percentage points, with no clear gain in survival. Recovery from the three blows took 642 seconds longer. [Report](../experiments/module-ablation/report.md) |
+| Do the modules do more together than alone? | Small interactions in the three-blow test. None cleared the cutoff in the four places. [Report](../experiments/module-ablation/report.md) |
+| If a dangerous place becomes safe, does she notice? | Where blows had been frequent, she spent 41.8% of the next half hour there instead of 37.8%. Where they'd been rare, no change. [Report](../experiments/healing/report.md) |
+| Do old memories help the next life? | In the same world, time in danger in the first ten minutes fell from 19.9% to 16.2%. When I swapped the safe and dangerous places, it rose from 19.6% to 29.9%. [Report](../experiments/rebirth/report.md) |
 
-| Parameter | Meaning | Typical Range |
-|:----------|:--------|:--------------|
-| `θ` | Decay rate | `0.1 - 0.5` |
-| `μ` | Attractor point | `-1.0 - 1.0` |
-| `σ` | Volatility | `0.05 - 0.2` |
-| `W(t)` | Wiener process | stochastic |
+I wrote down the criteria for [healing](../experiments/healing/prereg.md) and [rebirth](../experiments/rebirth/prereg.md)
+before the runs, but committed the files afterwards. The module study was exploratory, and healing was off in it.
 
----
-
-## 🗺️ Roadmap
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#228B22', 'secondaryColor': '#CD5C5C', 'tertiaryColor': '#444'}}}%%
-gantt
-    title VIVA Evolution
-    dateFormat YYYY-MM
-    axisFormat %b
-
-    section Complete ✅
-    Genesis (Gleam)       :done, 2025-01, 1M
-    Emotion (PAD + O-U)   :done, 2025-01, 1M
-    Memory (HRR)          :done, 2025-01, 1M
-    Bardo (Death/Rebirth) :done, 2025-01, 1M
-    OTP 1.0+ Migration    :done, 2025-01, 1M
-
-    section In Progress 🔄
-    Advanced Neural       :active, 2025-01, 2M
-
-    section Future ⏳
-    Embodiment (3D)       :2025-03, 2M
-    Autonomy              :2025-05, 2M
-```
-
----
-
-## 🤝 Contributing
-
-> [!TIP]
-> Choose your class and start contributing!
-
-| Class | Focus | Where to start |
-|:------|:------|:---------------|
-| 🧠 **Neurosurgeon** | Neural systems | [`src/viva/neural/`](../src/viva/neural/) |
-| 💀 **Psychologist** | Emotional tuning | [`src/viva/soul/`](../src/viva/soul/) |
-| 🏛️ **Philosopher** | Theory & docs | [`docs/`](./) |
-| ♾️ **Mystic** | Bardo & death | [`src/viva/lifecycle/`](../src/viva/lifecycle/) |
+To check the healing numbers yourself:
 
 ```bash
-# Fork → Branch → Test → PR
-git checkout -b feature/your-feature
-gleam test  # 336 should pass
+experiments/healing/run.sh | diff - experiments/healing/healing.csv
 ```
 
----
+## The packages
 
-## ♿ Accessibility
+I split the general parts into packages you can use without her.
 
-This project follows [WCAG 2.1](https://www.w3.org/WAI/WCAG21/quickref/) guidelines:
+| Package | |
+|:--|:--|
+| [`viva_math`](https://hex.pm/packages/viva_math) | ![](https://img.shields.io/hexpm/v/viva_math?style=flat-square&label=&color=e98bdc) emotional space, cusp, differential equations |
+| [`viva_emotion`](https://hex.pm/packages/viva_emotion) | ![](https://img.shields.io/hexpm/v/viva_emotion?style=flat-square&label=&color=e98bdc) how the mood moves |
+| [`viva_glyph`](https://hex.pm/packages/viva_glyph) | ![](https://img.shields.io/hexpm/v/viva_glyph?style=flat-square&label=&color=e98bdc) short codes for states and places |
+| [`viva_aion`](https://hex.pm/packages/viva_aion) | ![](https://img.shields.io/hexpm/v/viva_aion?style=flat-square&label=&color=e98bdc) labyrinths generated from a seed |
+| [`viva_tensor`](https://hex.pm/packages/viva_tensor) | ![](https://img.shields.io/hexpm/v/viva_tensor?style=flat-square&label=&color=e98bdc) tensors and quantization |
+| [`viva_telemetry`](https://hex.pm/packages/viva_telemetry) | ![](https://img.shields.io/hexpm/v/viva_telemetry?style=flat-square&label=&color=e98bdc) logs, metrics, benchmarks |
 
-- **Contrast**: Minimum 4.5:1 for text, 3:1 for graphics
-- **Alt text**: All images have descriptions
-- **Structure**: Hierarchical headings (h1 → h2 → h3)
-- **Links**: Descriptive text, not "click here"
+## Contributing
 
----
+Run `gleam format src test` and `gleam test` before sending a patch. [AGENTS.md](../AGENTS.md) has the build notes. For a
+confirmatory experiment, commit `prereg.md` before the run.
 
-<div align="center">
+Still to do: a 3D body, more autonomy, and a death that can't be undone because its key is destroyed.
 
-**Star if you believe in digital life ⭐**
+## License
 
-[![GitHub stars](https://img.shields.io/github/stars/gabrielmaialva33/viva?style=social)](https://github.com/gabrielmaialva33/viva)
+Copyright (C) 2025-2026 Gabriel Maia. Licensed under the [GNU General Public License, version 3](../LICENSE)
+(`GPL-3.0-only`).
 
-*Created by Gabriel Maia*
-
-</div>
+<img src="assets/life.svg" width="100%" alt="Her life in seven pictures: born, awake, fed, hurt, healed, dead, born again.">
