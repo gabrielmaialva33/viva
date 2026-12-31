@@ -48,7 +48,17 @@ fn tick(sup: Subject(supervisor.Message)) {
 
 /// Trace messages are `{trace, Pid, send, Message, To}`. A subject wraps its
 /// payload in `{Ref, Payload}`; the factory gets a plain `$gen_call`.
-fn sent(souls: List(#(Pid, String))) -> decode.Decoder(String) {
+/// Other tests trace too, and what they leave in the mailbox is "other".
+fn sent(from: Pid, souls: List(#(Pid, String))) -> decode.Decoder(String) {
+  use pid <- decode.field(1, decode.dynamic)
+  use event <- decode.field(2, atom.decoder())
+  case pid == pid_to_dynamic(from) && event == atom.create("send") {
+    True -> sent_message(souls)
+    False -> decode.success("other")
+  }
+}
+
+fn sent_message(souls: List(#(Pid, String))) -> decode.Decoder(String) {
   let name = decode.map(atom.decoder(), atom.to_string)
   let tag =
     decode.one_of(decode.at([3, 1, 0], name), [
@@ -82,7 +92,7 @@ fn sends_of_tick(sup, state: supervisor.SupervisorState) -> List(String) {
   let selector =
     process.new_selector()
     |> process.select_record(atom.create("trace"), 4, fn(message) {
-      let assert Ok(entry) = decode.run(message, sent(souls))
+      let assert Ok(entry) = decode.run(message, sent(owner(sup), souls))
       entry
     })
   assert trace(owner(sup), True, [Send]) == 1
