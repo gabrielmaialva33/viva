@@ -515,6 +515,6 @@ VIVA 通过以下方式扩展了论文模型：
 
 ## 参考文献
 
-- Borotschnig, R. (2025). "Emotions in Artificial Intelligence."
+- Borotschnig, H. (2025). "Emotions in Artificial Intelligence."
 - Mehrabian, A. (1996). "Pleasure-arousal-dominance: A general framework for describing and measuring individual differences in temperament."
 - Russell, J. A. (1980). "A circumplex model of affect."

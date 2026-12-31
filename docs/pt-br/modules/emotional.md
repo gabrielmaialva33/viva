@@ -719,4 +719,4 @@ end
 - Kuppens, P., Oravecz, Z., & Tuerlinckx, F. (2010). "Feelings Change: Accounting for Individual Differences in the Temporal Dynamics of Affect." *Journal of Personality and Social Psychology*.
 - Thom, R. (1972). *Structural Stability and Morphogenesis*.
 - Friston, K. (2010). "The free-energy principle: a unified brain theory?"
-- Borotschnig, R. (2025). "Emotions in Artificial Intelligence."
+- Borotschnig, H. (2025). "Emotions in Artificial Intelligence."

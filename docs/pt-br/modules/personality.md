@@ -381,4 +381,4 @@ end
 ## Referencias
 
 - Mehrabian, A. (1996). "Pleasure-arousal-dominance: A general framework for describing and measuring individual differences in temperament." Current Psychology, 14(4), 261-292.
-- Borotschnig, H. (2025). "Emotions in Artificial Intelligence: A Computational Framework." arXiv preprint.
+- Borotschnig, H. (2025). "Emotions in Artificial Intelligence." arXiv:2505.01462.
