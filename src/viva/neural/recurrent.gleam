@@ -10,11 +10,6 @@ import gleam/result
 import viva/utils/range.{range_inclusive}
 import viva_tensor/tensor.{type Tensor, type TensorError, Tensor}
 
-/// Helper to extract data from tensor
-fn td(t: Tensor) -> List(Float) {
-  tensor.to_list(t)
-}
-
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -482,7 +477,7 @@ fn tanh(x: Float) -> Float {
 /// Slice tensor from start to start+length
 fn slice_tensor(t: Tensor, start: Int, length: Int) -> Tensor {
   let data =
-    td(t)
+    tensor.to_list(t)
     |> list.drop(start)
     |> list.take(length)
   Tensor(data: data, shape: [length])
@@ -490,7 +485,7 @@ fn slice_tensor(t: Tensor, start: Int, length: Int) -> Tensor {
 
 /// Map over two tensors with custom function
 fn map2_with(a: Tensor, b: Tensor, f: fn(Float, Float) -> Float) -> Tensor {
-  let data = list.map2(td(a), td(b), f)
+  let data = list.map2(tensor.to_list(a), tensor.to_list(b), f)
   Tensor(data: data, shape: a.shape)
 }
 

@@ -12,7 +12,6 @@
 //// References:
 //// - Mouret & Clune (2015) - Illuminating search spaces with MAP-Elites
 //// - Plate (1995) - Holographic Reduced Representations
-//// - Qwen3-235B Analysis (2026) - VIVA HoloNEAT recommendations
 
 import gleam/dict.{type Dict}
 import gleam/float
@@ -120,11 +119,11 @@ pub fn fast_config() -> HoloMapConfig {
   )
 }
 
-/// Qwen3-optimized config (5x5 grid, gradual expansion)
+/// Configuration with a 5x5 grid and slower novelty-weight decay
 pub fn qwen3_optimized_config() -> HoloMapConfig {
   HoloMapConfig(
     grid_size: 5,
-    // 5x5 = 25 cells (Qwen3 recommendation)
+    // 5x5 = 25 cells
     behavior_dims: 2,
     hrr_dim: 4096,
     initial_novelty_weight: 0.7,
@@ -248,7 +247,7 @@ pub fn qd_score(grid: MapElitesGrid) -> Float {
 }
 
 // =============================================================================
-// ADAPTIVE NOVELTY WEIGHT (Qwen3 recommendation)
+// ADAPTIVE NOVELTY WEIGHT
 // =============================================================================
 
 /// Sigmoid decay for novelty weight
@@ -314,11 +313,11 @@ pub fn tournament_select(
 }
 
 // =============================================================================
-// HRR BEHAVIOR EXTRACTION (Qwen3 shortcut)
+// HRR BEHAVIOR EXTRACTION
 // =============================================================================
 
 /// Extract behavior descriptor from HRR vector
-/// Uses first 8 dimensions as recommended by Qwen3
+/// Uses the first `dims` components
 pub fn hrr_to_behavior(hrr_vector: List(Float), dims: Int) -> Behavior {
   let features = list.take(hrr_vector, dims)
   novelty.behavior_from_features(features)
@@ -330,7 +329,7 @@ pub fn hrr_to_2d_behavior(hrr_vector: List(Float)) -> Behavior {
 }
 
 // =============================================================================
-// HRR NORMALIZATION (Qwen3 recommendation - every 10 gens)
+// HRR NORMALIZATION (every 10 generations)
 // =============================================================================
 
 /// Normalize HRR vector to unit length

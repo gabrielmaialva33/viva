@@ -3,6 +3,7 @@
 //// Provides a unified Layer union type that wraps all layer types.
 //// Enables building heterogeneous networks with different layer types.
 
+import gleam/int
 import gleam/result
 import viva/neural/activation.{type ActivationType}
 import viva/neural/attention.{
@@ -362,9 +363,9 @@ pub fn init_velocities(layer: DenseLayer) -> #(Tensor, Tensor) {
 /// Returns layer description
 pub fn describe(layer: DenseLayer) -> String {
   "Dense("
-  <> int_to_string(layer.input_size)
+  <> int.to_string(layer.input_size)
   <> " -> "
-  <> int_to_string(layer.output_size)
+  <> int.to_string(layer.output_size)
   <> ", "
   <> activation.name(layer.activation)
   <> ")"
@@ -423,35 +424,35 @@ pub fn layer_describe(layer: Layer) -> String {
   case layer {
     Dense(l) -> describe(l)
     Dropout(l) -> "Dropout(" <> float_to_string(l.rate) <> ")"
-    BatchNorm(l) -> "BatchNorm(" <> int_to_string(l.num_features) <> ")"
+    BatchNorm(l) -> "BatchNorm(" <> int.to_string(l.num_features) <> ")"
     LayerNorm(l) -> "LayerNorm(" <> shape_to_string(l.normalized_shape) <> ")"
     Conv2D(l) ->
       "Conv2D("
-      <> int_to_string(l.in_channels)
+      <> int.to_string(l.in_channels)
       <> "->"
-      <> int_to_string(l.out_channels)
+      <> int.to_string(l.out_channels)
       <> ", "
-      <> int_to_string(l.kernel_h)
+      <> int.to_string(l.kernel_h)
       <> "x"
-      <> int_to_string(l.kernel_w)
+      <> int.to_string(l.kernel_w)
       <> ")"
     LSTM(l) ->
       "LSTM("
-      <> int_to_string(l.input_size)
+      <> int.to_string(l.input_size)
       <> "->"
-      <> int_to_string(l.hidden_size)
+      <> int.to_string(l.hidden_size)
       <> ")"
     GRU(l) ->
       "GRU("
-      <> int_to_string(l.input_size)
+      <> int.to_string(l.input_size)
       <> "->"
-      <> int_to_string(l.hidden_size)
+      <> int.to_string(l.hidden_size)
       <> ")"
     Attention(l) ->
       "MHA("
-      <> int_to_string(l.num_heads)
+      <> int.to_string(l.num_heads)
       <> " heads, d="
-      <> int_to_string(l.d_model)
+      <> int.to_string(l.d_model)
       <> ")"
   }
 }
@@ -476,17 +477,14 @@ pub fn set_training(layer: Layer, training: Bool) -> Layer {
 fn shape_to_string(shape: List(Int)) -> String {
   case shape {
     [] -> ""
-    [x] -> int_to_string(x)
-    [x, ..rest] -> int_to_string(x) <> "x" <> shape_to_string(rest)
+    [x] -> int.to_string(x)
+    [x, ..rest] -> int.to_string(x) <> "x" <> shape_to_string(rest)
   }
 }
 
 // =============================================================================
 // EXTERNAL
 // =============================================================================
-
-@external(erlang, "erlang", "integer_to_binary")
-fn int_to_string(i: Int) -> String
 
 @external(erlang, "erlang", "float_to_binary")
 fn float_to_string(f: Float) -> String

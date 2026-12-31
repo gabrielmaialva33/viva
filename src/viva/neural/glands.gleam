@@ -29,14 +29,14 @@ import gleam/dynamic.{type Dynamic}
 /// Configuration for Glands initialization
 pub type GlandsConfig {
   GlandsConfig(
-    llm_dim: Int,
     // Input embedding dimension (e.g., 4096)
-    hrr_dim: Int,
+    llm_dim: Int,
     // HRR vector dimension (e.g., 8192)
-    seed: Int,
+    hrr_dim: Int,
     // Random seed for projection matrix
-    gpu_layers: Int,
+    seed: Int,
     // GPU layers for LLM (99 = all on GPU)
+    gpu_layers: Int,
   )
 }
 
@@ -48,10 +48,10 @@ pub type HRRConfig =
 pub type DistillationResult {
   DistillationResult(
     text: String,
-    embedding: List(Float),
     // Raw LLM embedding
-    hrr_vector: List(Float),
+    embedding: List(Float),
     // Projected HRR vector
+    hrr_vector: List(Float),
     dimensions: Int,
   )
 }

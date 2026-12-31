@@ -1,9 +1,9 @@
 //// NxBackend - GPU-Accelerated Tensor Operations via Nx/EXLA
 ////
 //// Bridge entre Pure Gleam e Nx para operações tensoriais na GPU.
-//// Otimizado para RTX 4090 24GB conforme validação Qwen3-235B.
+//// Otimizado para RTX 4090 24GB.
 ////
-//// Estratégia (Qwen3-235B validated 2025-01-25):
+//// Estratégia:
 //// - Dynamic chunk size: 256 (<500), 512 (500-5K), 1024 (>5K)
 //// - Pinned memory para transfers rápidos CPU-GPU
 //// - Dirty schedulers via EXLA para ops pesadas
@@ -435,7 +435,7 @@ pub fn batch_matmul(
 }
 
 /// Batch forward pass with activation
-/// Processes inputs with DYNAMIC chunk size (Qwen3-235B validated):
+/// Processes inputs with dynamic chunk sizes:
 /// - <500 inputs: 256 (8 warps)
 /// - 500-5000: 512 (16 warps)
 /// - >5000: 1024 (32 warps - max GPU efficiency)
@@ -461,7 +461,7 @@ pub fn batch_forward(
       })
     }
     Nx | CUDA(_) -> {
-      // Dynamic chunk size based on batch count (Qwen3-235B optimization)
+      // Dynamic chunk size based on batch count
       let count = list.length(inputs)
       let chunk_size = case count {
         c if c < 500 -> 256
@@ -585,7 +585,7 @@ pub fn hrr_bind(a: Tensor, b: Tensor, backend: Backend) -> Tensor {
 }
 
 /// GPU-accelerated HRR similarity (cosine similarity)
-/// Optimized: single sync point at the end (Qwen3-235B validated)
+/// Optimized: single sync point at the end
 pub fn hrr_similarity(a: Tensor, b: Tensor, backend: Backend) -> Float {
   case effective_backend(backend) {
     Pure -> {
@@ -603,7 +603,7 @@ pub fn hrr_similarity(a: Tensor, b: Tensor, backend: Backend) -> Float {
 }
 
 /// Batch HRR similarity - processes multiple pairs in parallel on GPU
-/// Single GPU transfer for entire batch (Qwen3-235B optimization)
+/// Single GPU transfer for entire batch
 pub fn hrr_similarity_batch(
   pairs: List(#(Tensor, Tensor)),
   backend: Backend,

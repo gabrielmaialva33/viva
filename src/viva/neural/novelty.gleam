@@ -171,18 +171,11 @@ pub fn combined_fitness(
   let w = config.novelty_weight
   // Normalize novelty: clamp to 0-2 range, then scale to fitness range
   // Typical novelty values are 0-5, fitness is 0-100
-  let clamped_novelty = float_min(novelty_score, 2.0)
+  let clamped_novelty = float.min(novelty_score, 2.0)
   let normalized_novelty = clamped_novelty *. 30.0
   // Max 60 from novelty
 
   { 1.0 -. w } *. objective_fitness +. w *. normalized_novelty
-}
-
-fn float_min(a: Float, b: Float) -> Float {
-  case a <. b {
-    True -> a
-    False -> b
-  }
 }
 
 /// Batch calculate combined fitness for population

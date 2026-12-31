@@ -12,11 +12,6 @@ import viva/neural/layer.{type DenseLayer}
 import viva/neural/network.{type Network}
 import viva_tensor/tensor.{type Tensor, type TensorError}
 
-/// Helper to extract data from tensor
-fn td(t: Tensor) -> List(Float) {
-  tensor.to_list(t)
-}
-
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -36,7 +31,7 @@ pub type SerializeError {
 /// Serialize tensor to JSON
 pub fn tensor_to_json(t: Tensor) -> Json {
   json.object([
-    #("data", json.array(td(t), json.float)),
+    #("data", json.array(tensor.to_list(t), json.float)),
     #("shape", json.array(t.shape, json.int)),
   ])
 }
@@ -236,7 +231,9 @@ pub fn network_from_string(
 
 /// Compact format: weights only as list of floats
 pub fn network_to_weights(net: Network) -> List(Float) {
-  list.flat_map(net.layers, fn(l) { list.append(td(l.weights), td(l.biases)) })
+  list.flat_map(net.layers, fn(l) {
+    list.append(tensor.to_list(l.weights), tensor.to_list(l.biases))
+  })
 }
 
 /// Recreate network from weights (needs architecture)

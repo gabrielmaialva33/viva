@@ -1,11 +1,7 @@
 //// NEAT GPU Acceleration
 ////
-//// Uses viva_glands for GPU-accelerated operations:
-//// - Batch similarity for speciation (cuFFT)
-//// - Parallel genome evaluation (BEAM + GPU)
-////
-//// The bottleneck in NEAT is evaluation, not forward pass.
-//// We parallelize evaluation across CPU cores while using GPU for heavy ops.
+//// Uses viva_glands for batch similarity during speciation.
+//// Genome fitness evaluation runs sequentially.
 
 import gleam/float
 import gleam/int
@@ -67,16 +63,14 @@ pub fn batch_compatibility(
 }
 
 // =============================================================================
-// PARALLEL EVALUATION (BEAM)
+// GENOME FITNESS EVALUATION
 // =============================================================================
 
-/// Evaluate population in parallel using BEAM processes
+/// Evaluate each genome in population order.
 pub fn evaluate_parallel(
   population: Population,
   eval_fn: fn(Genome) -> Float,
 ) -> List(FitnessResult) {
-  // Use BEAM parallelism via list operations
-  // In production, would use OTP Task or gleam_otp
   let results =
     list.map(population.genomes, fn(genome) {
       let fitness = eval_fn(genome)
@@ -86,7 +80,7 @@ pub fn evaluate_parallel(
   results
 }
 
-/// Evaluate with parallel BEAM workers (OTP-style)
+/// Evaluate the population in chunks, without spawning workers.
 pub fn evaluate_parallel_otp(
   population: Population,
   eval_fn: fn(Genome) -> Float,
@@ -95,10 +89,8 @@ pub fn evaluate_parallel_otp(
   let genomes = population.genomes
   let chunk_size = int.max(1, list.length(genomes) / num_workers)
 
-  // Split into chunks for parallel processing
   let chunks = chunk_list(genomes, chunk_size)
 
-  // Evaluate each chunk (in production, spawn actual OTP processes)
   let results =
     list.flatten(
       list.map(chunks, fn(chunk) {
@@ -123,10 +115,10 @@ fn chunk_list(items: List(a), size: Int) -> List(List(a)) {
 }
 
 // =============================================================================
-// GPU-ACCELERATED TRAINING LOOP
+// TRAINING LOOP
 // =============================================================================
 
-/// Train with GPU acceleration
+/// Train after trying to initialize GPU support; fitness evaluation is sequential.
 pub fn train_gpu(
   generations: Int,
   config: NeatConfig,

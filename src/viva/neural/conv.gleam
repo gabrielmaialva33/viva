@@ -3,7 +3,7 @@
 //// Implements Conv2D using the im2col approach for efficiency.
 //// Converts convolution into matrix multiplication for better performance.
 ////
-//// GPU Acceleration (Qwen3-235B Priority #1):
+//// Backend selection:
 //// - forward_gpu uses nx_backend for GPU-accelerated convolution
 //// - forward uses Pure Gleam (portable, no deps)
 //// - forward_auto selects backend based on input size
@@ -18,11 +18,6 @@ import viva/utils/range.{range_inclusive}
 import viva_math/scalar
 import viva_tensor/core/error
 import viva_tensor/tensor.{type Tensor, type TensorError, Tensor}
-
-/// Helper to extract data from tensor (avoids t.data which doesn't work with union types)
-fn td(t: Tensor) -> List(Float) {
-  tensor.to_list(t)
-}
 
 // =============================================================================
 // TYPES
@@ -312,7 +307,7 @@ pub fn forward(
 }
 
 /// GPU-accelerated forward pass using nx_backend
-/// Uses CUDA/EXLA for matmul operations (Qwen3-235B Priority #1)
+/// Uses CUDA/EXLA for matmul operations
 pub fn forward_gpu(
   layer: Conv2DLayer,
   input: Tensor,
@@ -494,7 +489,7 @@ pub fn backward(
         |> list.map(fn(c) {
           int.range(0, batch, 0.0, fn(acc, b) {
             let start = { b * out_ch + c } * out_h * out_w
-            td(d_pre_act)
+            tensor.to_list(d_pre_act)
             |> list.drop(start)
             |> list.take(out_h * out_w)
             |> list.fold(acc, fn(a, x) { a +. x })
@@ -519,7 +514,7 @@ pub fn backward(
             // Get d_pre_act for this batch [out_ch, out_h * out_w]
             let d_start = b * out_ch * out_h * out_w
             let d_batch =
-              td(d_pre_act)
+              tensor.to_list(d_pre_act)
               |> list.drop(d_start)
               |> list.take(out_ch * out_h * out_w)
             let d_batch_tensor =
@@ -534,7 +529,7 @@ pub fn backward(
               * out_w
             let col_start = b * col_size
             let col_batch =
-              td(cache.col)
+              tensor.to_list(cache.col)
               |> list.drop(col_start)
               |> list.take(col_size)
             let col_tensor =
@@ -548,7 +543,7 @@ pub fn backward(
               Ok(col_t) -> {
                 case tensor.matmul(d_batch_tensor, col_t) {
                   Ok(d_f) -> {
-                    list.map2(acc_data, td(d_f), fn(a, b) { a +. b })
+                    list.map2(acc_data, tensor.to_list(d_f), fn(a, b) { a +. b })
                   }
                   Error(_) -> acc_data
                 }
@@ -573,7 +568,7 @@ pub fn backward(
         |> list.flat_map(fn(b) {
           let d_start = b * out_ch * out_h * out_w
           let d_batch =
-            td(d_pre_act)
+            tensor.to_list(d_pre_act)
             |> list.drop(d_start)
             |> list.take(out_ch * out_h * out_w)
           let d_batch_tensor =
@@ -605,7 +600,7 @@ pub fn backward(
                           cache.pad_h,
                           cache.pad_w,
                         )
-                      td(d_input_sample)
+                      tensor.to_list(d_input_sample)
                     }
                     Error(_) -> list.repeat(0.0, in_ch * in_h * in_w)
                   }
@@ -654,7 +649,7 @@ pub fn backward_gpu(
         |> list.map(fn(c) {
           int.range(0, batch, 0.0, fn(acc, b) {
             let start = { b * out_ch + c } * out_h * out_w
-            td(d_pre_act)
+            tensor.to_list(d_pre_act)
             |> list.drop(start)
             |> list.take(out_h * out_w)
             |> list.fold(acc, fn(a, x) { a +. x })
@@ -677,7 +672,7 @@ pub fn backward_gpu(
           fn(acc_data, b) {
             let d_start = b * out_ch * out_h * out_w
             let d_batch =
-              td(d_pre_act)
+              tensor.to_list(d_pre_act)
               |> list.drop(d_start)
               |> list.take(out_ch * out_h * out_w)
             let d_batch_tensor =
@@ -691,7 +686,7 @@ pub fn backward_gpu(
               * out_w
             let col_start = b * col_size
             let col_batch =
-              td(cache.col)
+              tensor.to_list(cache.col)
               |> list.drop(col_start)
               |> list.take(col_size)
             let col_tensor =
@@ -704,7 +699,10 @@ pub fn backward_gpu(
             case nx_backend.transpose(col_tensor, Nx) {
               Ok(col_t) -> {
                 case nx_backend.matmul(d_batch_tensor, col_t, Nx) {
-                  Ok(d_f) -> list.map2(acc_data, td(d_f), fn(a, bv) { a +. bv })
+                  Ok(d_f) ->
+                    list.map2(acc_data, tensor.to_list(d_f), fn(a, bv) {
+                      a +. bv
+                    })
                   Error(_) -> acc_data
                 }
               }
@@ -727,7 +725,7 @@ pub fn backward_gpu(
         |> list.flat_map(fn(b) {
           let d_start = b * out_ch * out_h * out_w
           let d_batch =
-            td(d_pre_act)
+            tensor.to_list(d_pre_act)
             |> list.drop(d_start)
             |> list.take(out_ch * out_h * out_w)
           let d_batch_tensor =
@@ -757,7 +755,7 @@ pub fn backward_gpu(
                           cache.pad_h,
                           cache.pad_w,
                         )
-                      td(d_input_sample)
+                      tensor.to_list(d_input_sample)
                     }
                     Error(_) -> list.repeat(0.0, in_ch * in_h * in_w)
                   }
@@ -838,7 +836,7 @@ fn im2col(
 
             // Get value from padded input
             let flat_idx = c * padded_h * padded_w + h * padded_w + w
-            case list_at(td(padded), flat_idx) {
+            case list_at(tensor.to_list(padded), flat_idx) {
               Ok(v) -> v
               Error(_) -> 0.0
             }
@@ -888,7 +886,7 @@ fn col2im(
 
         // Get col value
         let col_flat_idx = col_idx * out_h * out_w + out_idx
-        let col_val = case list_at(td(col), col_flat_idx) {
+        let col_val = case list_at(tensor.to_list(col), col_flat_idx) {
           Ok(v) -> v
           Error(_) -> 0.0
         }
@@ -940,7 +938,7 @@ fn pad_image(
           case orig_h >= 0 && orig_h < in_h && orig_w >= 0 && orig_w < in_w {
             True -> {
               let flat_idx = c * in_h * in_w + orig_h * in_w + orig_w
-              case list_at(td(input), flat_idx) {
+              case list_at(tensor.to_list(input), flat_idx) {
                 Ok(v) -> v
                 Error(_) -> 0.0
               }
@@ -976,7 +974,7 @@ fn unpad_image(
               let padded_col = w + pad_w
               let flat_idx =
                 c * padded_h * padded_w + padded_row * padded_w + padded_col
-              case list_at(td(input), flat_idx) {
+              case list_at(tensor.to_list(input), flat_idx) {
                 Ok(v) -> v
                 Error(_) -> 0.0
               }
@@ -1063,7 +1061,7 @@ fn apply_activation_backward(
     activation.Linear -> upstream
     activation.ReLU -> {
       let data =
-        list.map2(td(upstream), td(pre_act), fn(u, p) {
+        list.map2(tensor.to_list(upstream), tensor.to_list(pre_act), fn(u, p) {
           case p >. 0.0 {
             True -> u
             False -> 0.0
@@ -1073,7 +1071,7 @@ fn apply_activation_backward(
     }
     activation.Sigmoid -> {
       let data =
-        list.map2(td(upstream), td(pre_act), fn(u, p) {
+        list.map2(tensor.to_list(upstream), tensor.to_list(pre_act), fn(u, p) {
           let s = scalar.sigmoid(p)
           u *. s *. { 1.0 -. s }
         })
@@ -1081,7 +1079,7 @@ fn apply_activation_backward(
     }
     activation.Tanh -> {
       let data =
-        list.map2(td(upstream), td(pre_act), fn(u, p) {
+        list.map2(tensor.to_list(upstream), tensor.to_list(pre_act), fn(u, p) {
           let t = scalar.tanh(p)
           u *. { 1.0 -. t *. t }
         })

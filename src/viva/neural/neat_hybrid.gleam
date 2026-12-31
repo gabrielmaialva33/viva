@@ -5,8 +5,6 @@
 //// - Convolutional modules (Conv2D)
 //// - Attention modules (Multi-Head Attention)
 ////
-//// Qwen3-235B Priority #3: Adapt NEAT for Hybrid Architectures
-////
 //// Philosophy: Evolution discovers optimal architecture mix.
 //// Some problems need spatial processing (Conv), others need
 //// global context (Attention), others just dense connections.

@@ -2,6 +2,7 @@
 ////
 //// Reduction, element-wise, and matrix operations using named axes.
 
+import gleam/float
 import gleam/int
 import gleam/list
 import gleam/option.{None, Some}
@@ -54,7 +55,7 @@ pub fn max_along(
           |> list.map(fn(col) {
             int.range(0, rows, 0.0 -. 999_999.0, fn(acc, row) {
               case tensor.get2d(t.data, row, col) {
-                Ok(v) -> float_max(acc, v)
+                Ok(v) -> float.max(acc, v)
                 Error(_) -> acc
               }
             })
@@ -65,7 +66,7 @@ pub fn max_along(
           |> list.map(fn(row) {
             int.range(0, cols, 0.0 -. 999_999.0, fn(acc, col) {
               case tensor.get2d(t.data, row, col) {
-                Ok(v) -> float_max(acc, v)
+                Ok(v) -> float.max(acc, v)
                 Error(_) -> acc
               }
             })
@@ -520,12 +521,5 @@ fn align_axes(
         }
       }
     }
-  }
-}
-
-fn float_max(a: Float, b: Float) -> Float {
-  case a >. b {
-    True -> a
-    False -> b
   }
 }

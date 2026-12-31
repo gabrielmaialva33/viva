@@ -10,11 +10,6 @@ import viva/neural/utils
 import viva/utils/range.{range_inclusive}
 import viva_tensor/tensor.{type Tensor, type TensorError, Tensor}
 
-/// Helper to extract data from tensor
-fn td(t: Tensor) -> List(Float) {
-  tensor.to_list(t)
-}
-
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -248,7 +243,7 @@ pub fn spatial_forward(
               |> list.flat_map(fn(c) {
                 // Get mask value for this batch/channel
                 let idx = b * channels + c
-                let mask_val = case list_at(td(channel_mask), idx) {
+                let mask_val = case list_at(tensor.to_list(channel_mask), idx) {
                   Ok(v) -> v
                   Error(_) -> 1.0
                 }
@@ -296,8 +291,6 @@ pub type AlphaDropoutLayer {
 /// Alpha dropout constants (for SELU self-normalization)
 const alpha_p: Float = -1.7580993408473766
 
-// a_prime constant removed - unused
-
 /// Create alpha dropout layer
 pub fn alpha_new(rate: Float) -> AlphaDropoutLayer {
   let clamped_rate = float.min(float.max(rate, 0.0), 1.0)
@@ -336,7 +329,7 @@ pub fn alpha_forward(
 
       // Where mask is 0, replace with alpha_p (saturation value)
       let dropout_data =
-        list.map2(td(input), td(mask), fn(x, m) {
+        list.map2(tensor.to_list(input), tensor.to_list(mask), fn(x, m) {
           case m >. 0.5 {
             True -> x
             False -> alpha_p
