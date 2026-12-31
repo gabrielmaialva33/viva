@@ -744,7 +744,7 @@ fn javascript(port_str: String) -> String {
       const r=await fetch(API+'/api/system');
       if(!r.ok)return;
       const sys=await r.json();
-      if(sys.cpu)document.getElementById('m-cpu').textContent=(sys.cpu.usage_percent||0).toFixed(0)+'%';
+      if(sys.cpu)document.getElementById('m-cpu').textContent=(sys.cpu.usage_percent?.toFixed(0)??'--')+'%';
       if(sys.memory)document.getElementById('m-ram').textContent=sys.memory.percent.toFixed(0)+'%';
       if(sys.gpu){
         document.getElementById('m-gpu').textContent=sys.gpu.usage_percent.toFixed(0)+'%';
