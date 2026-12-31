@@ -1,4 +1,4 @@
-use rustler::{Env, ResourceArc, Term};
+use rustler::ResourceArc;
 use std::path::Path;
 use std::num::NonZeroU32;
 use std::sync::Mutex;
@@ -6,7 +6,6 @@ use llama_cpp_2::model::LlamaModel;
 use llama_cpp_2::context::params::LlamaContextParams;
 use llama_cpp_2::llama_backend::LlamaBackend;
 use llama_cpp_2::llama_batch::LlamaBatch;
-use llama_cpp_2::model::AddBos;
 use sysinfo::{System, RefreshKind, MemoryRefreshKind};
 
 // --- Resources ---
@@ -16,6 +15,9 @@ struct LlmResource {
     n_embd: i32,      // embedding dimension
     n_vocab: i32,     // vocabulary size
 }
+
+#[rustler::resource_impl]
+impl rustler::Resource for LlmResource {}
 
 // Thread-safe wrapper for context (contexts are not Send)
 struct ContextResource {
@@ -87,8 +89,7 @@ fn llm_get_hidden_states(
         .map_err(|e| rustler::Error::Term(Box::new(format!("context_failed: {}", e))))?;
 
     // Tokenize
-    let tokens = resource.model.str_to_token(&prompt, AddBos::Always)
-        .map_err(|e| rustler::Error::Term(Box::new(format!("tokenize_failed: {}", e))))?;
+    let tokens = resource.model.vocab().tokenize(prompt.as_bytes(), true, true);
 
     let n_tokens = tokens.len() as i32;
 
@@ -142,8 +143,7 @@ fn llm_get_logits(
     let mut ctx = resource.model.new_context(&resource.backend, ctx_params)
         .map_err(|e| rustler::Error::Term(Box::new(format!("context_failed: {}", e))))?;
 
-    let tokens = resource.model.str_to_token(&prompt, AddBos::Always)
-        .map_err(|e| rustler::Error::Term(Box::new(format!("tokenize_failed: {}", e))))?;
+    let tokens = resource.model.vocab().tokenize(prompt.as_bytes(), true, true);
 
     ctx.clear_kv_cache();
 
@@ -174,8 +174,7 @@ fn llm_predict(resource: ResourceArc<LlmResource>, prompt: String) -> Result<(St
     let mut ctx = resource.model.new_context(&resource.backend, ctx_params)
         .map_err(|e| rustler::Error::Term(Box::new(format!("context_failed: {}", e))))?;
 
-    let tokens = resource.model.str_to_token(&prompt, AddBos::Always)
-        .map_err(|e| rustler::Error::Term(Box::new(format!("tokenize_failed: {}", e))))?;
+    let tokens = resource.model.vocab().tokenize(prompt.as_bytes(), true, true);
 
     ctx.clear_kv_cache();
 
@@ -204,8 +203,7 @@ fn llm_predict(resource: ResourceArc<LlmResource>, prompt: String) -> Result<(St
 /// Tokenize a string, returning token IDs
 #[rustler::nif]
 fn llm_tokenize(resource: ResourceArc<LlmResource>, text: String) -> Result<Vec<i32>, rustler::Error> {
-    let tokens = resource.model.str_to_token(&text, AddBos::Always)
-        .map_err(|e| rustler::Error::Term(Box::new(format!("tokenize_failed: {}", e))))?;
+    let tokens = resource.model.vocab().tokenize(text.as_bytes(), true, true);
 
     // Convert LlamaToken to i32
     Ok(tokens.iter().map(|t| t.0).collect())
@@ -217,8 +215,9 @@ fn llm_detokenize(resource: ResourceArc<LlmResource>, tokens: Vec<i32>) -> Resul
     let mut result = String::new();
     for token_id in tokens {
         let token = llama_cpp_2::token::LlamaToken(token_id);
-        match resource.model.token_to_str(token, llama_cpp_2::model::Special::Tokenize) {
-            Ok(s) => result.push_str(&s),
+        let bytes = resource.model.vocab().token_to_piece(token, true, None);
+        match std::str::from_utf8(&bytes) {
+            Ok(s) => result.push_str(s),
             Err(_) => result.push_str("<unk>"),
         }
     }
@@ -228,11 +227,15 @@ fn llm_detokenize(resource: ResourceArc<LlmResource>, tokens: Vec<i32>) -> Resul
 /// Get system memory status for proprioception
 #[rustler::nif]
 fn llm_memory_status() -> (u64, u64) {
-    let mut sys = System::new_with_specifics(
-        RefreshKind::new().with_memory(MemoryRefreshKind::everything())
-    );
-    sys.refresh_memory();
-    (sys.total_memory(), sys.free_memory())
+    match System::new_with_specifics(
+        RefreshKind::nothing().with_memory(MemoryRefreshKind::everything())
+    ) {
+        Ok(mut sys) => {
+            sys.refresh_memory();
+            (sys.total_memory(), sys.free_memory())
+        }
+        Err(_) => (0, 0),
+    }
 }
 
 /// Check native capabilities
@@ -248,23 +251,4 @@ fn llm_native_check() -> String {
     return "SSE_ONLY".to_string();
 }
 
-rustler::init!(
-    "Elixir.Viva.Llm.Native",
-    [
-        llm_load_model,
-        llm_model_info,
-        llm_get_hidden_states,
-        llm_get_logits,
-        llm_predict,
-        llm_tokenize,
-        llm_detokenize,
-        llm_memory_status,
-        llm_native_check
-    ],
-    load = load
-);
-
-fn load(env: Env, _info: Term) -> bool {
-    rustler::resource!(LlmResource, env);
-    true
-}
+rustler::init!("Elixir.Viva.Llm.Native");

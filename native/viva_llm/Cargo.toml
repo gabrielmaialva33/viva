@@ -10,11 +10,11 @@ path = "src/lib.rs"
 crate-type = ["cdylib"]
 
 [dependencies]
-rustler = "0.36"
+rustler = "0.39"
 anyhow = "1.0"
 serde = { version = "1.0", features = ["derive"] }
-llama-cpp-2 = "0.1.132"  # CPU-only, use Ollama for GPU
-sysinfo = "0.30"
+llama-cpp-2 = "0.1.161"  # CPU-only, use Ollama for GPU
+sysinfo = "0.40"
 
 [profile.release]
 lto = "fat"
