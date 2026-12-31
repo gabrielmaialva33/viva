@@ -1,5 +1,5 @@
 language,translation,original,original_revision,original_latest,translation_revision,status
-pt-br,docs/i18n/pt-br/README.md,README.md,438e3d3,438e3d3,,current
+pt-br,docs/i18n/pt-br/README.md,README.md,438e3d3,438e3d3,b111a5c,current
 pt-br,docs/i18n/pt-br/SUMMARY.md,docs/SUMMARY.md,de0bad7,de0bad7,de0bad7,current
 pt-br,docs/i18n/pt-br/architecture/api/core.md,docs/architecture/api/core.md,65fbb42,65fbb42,65fbb42,current
 pt-br,docs/i18n/pt-br/architecture/api/cortex.md,docs/architecture/api/cortex.md,e7617bc,e7617bc,8c8016c,current
@@ -29,7 +29,7 @@ pt-br,docs/i18n/pt-br/research/theoretical-foundations.md,docs/research/theoreti
 pt-br,docs/i18n/pt-br/research/thermodynamics.md,,,,e05acc1,no-english-original
 pt-br,docs/i18n/pt-br/research/unified-consciousness.md,,,,e05acc1,no-english-original
 pt-br,docs/i18n/pt-br/research/whitepaper.md,docs/research/whitepaper.md,e05acc1,7255526,e05acc1,outdated
-zh-cn,docs/i18n/zh-cn/README.md,README.md,438e3d3,438e3d3,,current
+zh-cn,docs/i18n/zh-cn/README.md,README.md,438e3d3,438e3d3,b111a5c,current
 zh-cn,docs/i18n/zh-cn/SUMMARY.md,docs/SUMMARY.md,de0bad7,de0bad7,de0bad7,current
 zh-cn,docs/i18n/zh-cn/architecture/api/core.md,docs/architecture/api/core.md,65fbb42,65fbb42,65fbb42,current
 zh-cn,docs/i18n/zh-cn/architecture/api/cortex.md,docs/architecture/api/cortex.md,e7617bc,e7617bc,95136bd,current
