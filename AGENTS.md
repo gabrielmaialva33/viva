@@ -205,7 +205,7 @@ site/                 public site (GitHub Pages); build.sh assembles it. home.ht
 - Version `1.0.101` (VIVA `X.Y.NNN` scheme). Deps: `viva_tensor` 2.2.x,
   `viva_math` 1.2.x, `viva_telemetry` 1.0.x, `viva_emotion` 1.1.x,
   `viva_aion` 1.0.x, `viva_glyph` 1.0.x, `mist` 6.x, `glint` 1.x.
-- Tests: 838 (2026-12-31, Gleam 1.20.0 / OTP 28). `test/nif_guard.gleam` skips the ones that need
+- Tests: 839 (2026-12-31, Gleam 1.20.0 / OTP 28). `test/nif_guard.gleam` skips the ones that need
   `viva_burn.so`/`viva_llm.so`/`libviva_jolt.so`. Soul-pool throughput reported by the maintainer: 3.14M soul-ticks/sec.
 - Cleanup in progress: `arduino/`, legacy UI simulator, `scripts/`, `src/site/`
   deleted; game-specific modules in `src/viva/embodied/` removed.
