@@ -253,6 +253,7 @@ fn pool_snapshots(pool: soul_pool.SequentialPool) -> List(VivaSnapshot) {
       state.alive,
       state.tick_count,
       state.life_number,
+      state.age,
     )
   })
 }

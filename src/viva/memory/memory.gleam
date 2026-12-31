@@ -10,8 +10,9 @@
 import gleam/float
 import gleam/int
 import gleam/list
-import gleam/option.{type Option}
+import gleam/option.{type Option, None, Some}
 import viva/soul/pad_glyph
+import viva_emotion/pad.{type Pad}
 import viva_glyph
 import viva_glyph/glyph.{type Glyph}
 
@@ -38,6 +39,8 @@ pub type GlyphMemory {
     created_at: Int,
     /// Access counter (spaced repetition)
     access_count: Int,
+    /// Bank clock when it was created, in simulated seconds
+    felt_at: Float,
   )
 }
 
@@ -66,8 +69,32 @@ pub type KarmaBank {
     life_number: Int,
     /// Current tick
     tick: Int,
+    /// Simulated seconds lived, so forgetting ignores the tick rate
+    clock: Float,
   )
 }
+
+/// What the past felt like in a context, evoked as one emotion.
+pub type Recollection {
+  Recollection(
+    /// Remembered emotion, weighted by karma and freshness
+    feeling: Pad,
+    /// Amount of evidence behind it (0-1), fading once evoked
+    confidence: Float,
+  )
+}
+
+/// Memories a life can hold; beyond this the weakest one is forgotten.
+pub const capacity: Int = 512
+
+/// Seconds until a memory weighs half as much.
+const half_weight_after = 3600.0
+
+/// Time constant, in seconds, of an evoked feeling.
+const fade_time = 600.0
+
+/// Share of context tokens that must match before a memory is evoked.
+const min_context_match = 0.5
 
 /// Query for memory search
 pub type GlyphQuery {
@@ -92,6 +119,7 @@ pub fn new(life_number: Int) -> KarmaBank {
     next_id: 1,
     life_number: life_number,
     tick: 0,
+    clock: 0.0,
   )
 }
 
@@ -104,7 +132,7 @@ pub fn from_transcendent(
   // Inherit memories but reset access_count
   let memories =
     inherited
-    |> list.map(fn(m) { GlyphMemory(..m, access_count: 0) })
+    |> list.map(fn(m) { GlyphMemory(..m, access_count: 0, felt_at: 0.0) })
 
   let initial_karma =
     memories
@@ -119,10 +147,11 @@ pub fn from_transcendent(
     next_id: list.fold(memories, 1, fn(next, m) { int.max(next, m.id + 1) }),
     life_number: life_number,
     tick: 0,
+    clock: 0.0,
   )
 }
 
-/// Store new memory
+/// Store new memory, forgetting the weakest one when the bank is full
 pub fn store(
   bank: KarmaBank,
   g: Glyph,
@@ -143,14 +172,87 @@ pub fn store(
       life_number: bank.life_number,
       created_at: bank.tick,
       access_count: 0,
+      felt_at: bank.clock,
     )
 
   KarmaBank(
     ..bank,
-    memories: [memory, ..bank.memories],
+    memories: forget_weakest([memory, ..bank.memories], bank.clock),
     total_karma: bank.total_karma +. karma_weight,
     next_id: bank.next_id + 1,
   )
+}
+
+fn forget_weakest(
+  memories: List(GlyphMemory),
+  clock: Float,
+) -> List(GlyphMemory) {
+  case list.length(memories) > capacity, memories {
+    True, [first, ..rest] -> {
+      let #(weakest, _) =
+        list.fold(rest, #(first.id, strength(first, clock)), fn(best, m) {
+          let s = strength(m, clock)
+          // On a tie the older memory goes; the list is newest first.
+          case s <=. best.1 {
+            True -> #(m.id, s)
+            False -> best
+          }
+        })
+      list.filter(memories, fn(m) { m.id != weakest })
+    }
+    _, _ -> memories
+  }
+}
+
+/// Karma discounted by a power law of age: old wounds fade, but slowly.
+fn strength(memory: GlyphMemory, clock: Float) -> Float {
+  let age = float.max(0.0, clock -. memory.felt_at)
+  memory.karma_weight /. { 1.0 +. age /. half_weight_after }
+}
+
+/// Evoke what the past felt like in a context. `None` when nothing matches.
+/// Only soul memories qualify, because their glyphs encode PAD directly.
+pub fn recollect(bank: KarmaBank, context: Glyph) -> Option(Recollection) {
+  let #(total, feeling) =
+    list.fold(bank.memories, #(0.0, pad.neutral()), fn(acc, m) {
+      let match = viva_glyph.similarity(m.context_glyph, context)
+      case match >=. min_context_match {
+        False -> acc
+        True -> {
+          let weight = match *. strength(m, bank.clock)
+          let total = acc.0 +. weight
+          case total >. 0.0 {
+            // Running weighted mean stays inside the PAD cube.
+            True -> #(
+              total,
+              pad.lerp(acc.1, pad_glyph.decode(m.glyph), weight /. total),
+            )
+            False -> acc
+          }
+        }
+      }
+    })
+  case total >. 0.0 {
+    True -> Some(Recollection(feeling, total /. { total +. 1.0 }))
+    False -> None
+  }
+}
+
+/// Let an evoked feeling fade for `dt` simulated seconds.
+pub fn fade(
+  recollection: Option(Recollection),
+  dt: Float,
+) -> Option(Recollection) {
+  case recollection {
+    None -> None
+    Some(r) -> {
+      let confidence = r.confidence *. float.exponential(0.0 -. dt /. fade_time)
+      case confidence >. 0.001 {
+        True -> Some(Recollection(..r, confidence: confidence))
+        False -> None
+      }
+    }
+  }
 }
 
 /// Calculate karmic weight of an action
@@ -219,9 +321,14 @@ pub fn update_clear_light(bank: KarmaBank, current_g: Glyph) -> KarmaBank {
   KarmaBank(..bank, clear_light_proximity: proximity)
 }
 
-/// Advance tick
+/// Advance one tick without simulated time
 pub fn tick(bank: KarmaBank) -> KarmaBank {
-  KarmaBank(..bank, tick: bank.tick + 1)
+  advance(bank, 0.0)
+}
+
+/// Advance one tick lasting `dt` simulated seconds
+pub fn advance(bank: KarmaBank, dt: Float) -> KarmaBank {
+  KarmaBank(..bank, tick: bank.tick + 1, clock: bank.clock +. dt)
 }
 
 // =============================================================================

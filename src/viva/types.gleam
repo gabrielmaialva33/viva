@@ -36,6 +36,8 @@ pub type VivaSnapshot {
     tick: Int,
     /// Life number (reincarnation)
     life_number: Int,
+    /// Simulated seconds lived in this life
+    age: Float,
   )
 }
 
@@ -80,8 +82,20 @@ pub type VivaConfig {
     noise_sigma: Float,
     /// Reproducible per-soul PRNG initialization.
     seed: Int,
+    /// Natural lifespan in simulated seconds, whatever the tick rate.
+    lifespan: Float,
+    /// How far an evoked memory may pull the emotional setpoint (0-1).
+    /// Zero makes memories inert; near one, a traumatic past alone can
+    /// lead to despair.
+    memory_influence: Float,
   )
 }
+
+/// One simulated day.
+pub const default_lifespan: Float = 86_400.0
+
+/// A single memory of full intensity moves the setpoint by half of this.
+pub const default_memory_influence: Float = 0.3
 
 /// Default config for first life
 pub fn default_config(name: String) -> VivaConfig {
@@ -95,6 +109,8 @@ pub fn default_config(name: String) -> VivaConfig {
     recency_decay: 0.99,
     noise_sigma: 0.0,
     seed: 42,
+    lifespan: default_lifespan,
+    memory_influence: default_memory_influence,
   )
 }
 
@@ -117,6 +133,8 @@ pub fn config_from_seed(
     recency_decay: 0.99,
     noise_sigma: 0.0,
     seed: 42,
+    lifespan: default_lifespan,
+    memory_influence: default_memory_influence,
   )
 }
 

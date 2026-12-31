@@ -32,9 +32,6 @@ import viva_telemetry/log
 // NATURAL DEATH CRITERIA
 // =============================================================================
 
-/// Maximum lifespan in ticks (about 17 minutes at the default 10 Hz)
-const max_lifespan: Int = 10_000
-
 /// Pleasure threshold below which soul falls into despair
 /// PAD range is -1.0 to 1.0
 const despair_threshold: Float = -0.7
@@ -736,13 +733,17 @@ fn finish_death(
       let #(rebirth_creator, seed) =
         creator.begin_life(new_creator, id, soul_state.life_number + 1)
       let config =
-        types.config_from_seed(
-          "VIVA-" <> int.to_string(id) <> "-R",
-          seed.life_number,
-          seed.initial_mood,
-          seed.initial_karma,
-          seed.inherited_glyphs,
-          seed.relevant_archetypes,
+        types.VivaConfig(
+          ..types.config_from_seed(
+            "VIVA-" <> int.to_string(id) <> "-R",
+            seed.life_number,
+            seed.initial_mood,
+            seed.initial_karma,
+            seed.inherited_glyphs,
+            seed.relevant_archetypes,
+          ),
+          lifespan: soul_state.lifespan,
+          memory_influence: soul_state.memory_influence,
         )
 
       let state = SupervisorState(..state, creator: rebirth_creator)
@@ -821,7 +822,7 @@ fn do_global_tick(c: Coordinator, dt: Float) {
     list.filter_map(order, fn(pair) {
       case dict.get(observed, pair.0) {
         Ok(o)
-          if o.snapshot.tick > max_lifespan
+          if o.expired
           || o.snapshot.pad.pleasure <. despair_threshold
           || o.suffering
         -> Ok(pair.0)

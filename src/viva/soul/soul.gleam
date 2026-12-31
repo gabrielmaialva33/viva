@@ -4,12 +4,13 @@
 //// Now integrated with Glyph, KarmaBank, and full lifecycle.
 
 import gleam/erlang/process.{type Subject}
+import gleam/float
 import gleam/int
 import gleam/option.{type Option, None, Some}
 import gleam/otp/actor
 import viva/embodied/embodiment.{type Body, type BodyStimulus}
 import viva/memory/imprint.{type ImprintState}
-import viva/memory/memory.{type GlyphMemory, type KarmaBank}
+import viva/memory/memory.{type GlyphMemory, type KarmaBank, type Recollection}
 import viva/memory/narrative.{type NarrativeMemory}
 import viva/soul/cognition
 import viva/soul/inner_life.{type InnerLife}
@@ -44,6 +45,10 @@ pub type SoulState {
     body: Body,
     /// Processed tick counter
     tick_count: Int,
+    /// Simulated seconds lived in this life
+    age: Float,
+    /// Natural lifespan in simulated seconds
+    lifespan: Float,
     /// Whether alive
     alive: Bool,
     /// Name/identity
@@ -52,6 +57,10 @@ pub type SoulState {
     life_number: Int,
     /// Current context (for memory)
     context_glyph: Glyph,
+    /// Past feeling evoked by the context, fading over time
+    recollection: Option(Recollection),
+    /// Largest pull of a recollection on the setpoint; zero disables it
+    memory_influence: Float,
     /// Self-model (reflexivity)
     self_model: SelfModel,
     /// Narrative memory (causal links)
@@ -170,6 +179,8 @@ pub type Observation {
   Observation(
     snapshot: VivaSnapshot,
     suffering: Bool,
+    /// Outlived its natural lifespan
+    expired: Bool,
     checkpoint: Option(SoulState),
   )
 }
@@ -437,10 +448,14 @@ pub fn init(id: VivaId, config: VivaConfig) -> SoulState {
     karma_bank: karma_bank,
     body: embodiment.new(),
     tick_count: 0,
+    age: 0.0,
+    lifespan: config.lifespan,
     alive: True,
     name: config.name,
     life_number: config.life_number,
     context_glyph: glyph.neutral(),
+    recollection: None,
+    memory_influence: config.memory_influence,
     self_model: self_model,
     narrative: narrative.new(),
     imprint: imprint_state,
@@ -461,6 +476,22 @@ pub type Input {
   Stimulate(stimulus: Stimulus, intensity: Float)
   Step(dt: Float)
   Delta(pleasure: Float, arousal: Float, dominance: Float)
+  /// Enter a context, evoking what happened there before
+  Enter(context: Glyph)
+}
+
+/// Blend the evoked past into this step's setpoint. A convex blend, so
+/// repeated memories cannot push the target beyond what was really felt.
+fn remember_into(target: Pad, state: SoulState) -> Pad {
+  case state.recollection {
+    Some(r) if state.memory_influence >. 0.0 ->
+      pad.lerp(
+        target,
+        r.feeling,
+        float.min(state.memory_influence, 1.0) *. r.confidence,
+      )
+    _ -> target
+  }
 }
 
 /// Advance emotional dynamics with optional seeded Gaussian diffusion.
@@ -503,6 +534,12 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
       // Update glyph
       let new_glyph = pad_glyph.encode(viva_emotion.get_pad(emotional))
 
+      // Evoke the past before storing, so nothing recalls itself.
+      let recollection = case intensity >. 0.3 {
+        True -> memory.recollect(state.karma_bank, state.context_glyph)
+        False -> state.recollection
+      }
+
       // Store experience if intensity is significant
       let karma_bank = case intensity >. 0.3 {
         True -> {
@@ -539,6 +576,7 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
         emotional: emotional,
         current_glyph: new_glyph,
         karma_bank: karma_bank,
+        recollection: recollection,
         narrative: new_narrative,
       )
     }
@@ -552,6 +590,7 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
       let config = state.emotional.config
       let target =
         pad.add(config.baseline, pad.new(offset.x, offset.y, offset.z))
+        |> remember_into(state)
       let embodied =
         viva_emotion.EmotionalState(
           ..state.emotional,
@@ -568,7 +607,7 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
       let karma_bank = memory.update_clear_light(state.karma_bank, new_glyph)
 
       // Karma bank tick
-      let karma_bank = memory.tick(karma_bank)
+      let karma_bank = memory.advance(karma_bank, dt)
 
       // Get current PAD for cognitive processing
       let current_pad = viva_emotion.get_pad(emotional)
@@ -614,6 +653,8 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
           imprint: cog_result.imprint,
           inner_life: cog_result.inner_life,
           tick_count: state.tick_count + 1,
+          age: state.age +. dt,
+          recollection: memory.fade(state.recollection, dt),
           noise_seed: noise_seed,
         )
       new_state
@@ -636,6 +677,13 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
 
       SoulState(..state, emotional: emotional, current_glyph: new_glyph)
     }
+
+    Enter(context) ->
+      SoulState(
+        ..state,
+        context_glyph: context,
+        recollection: memory.recollect(state.karma_bank, context),
+      )
   }
 }
 
@@ -659,6 +707,7 @@ fn snapshot(state: SoulState) -> VivaSnapshot {
     alive: state.alive,
     tick: state.tick_count,
     life_number: state.life_number,
+    age: state.age,
   )
 }
 
@@ -684,9 +733,7 @@ fn handle_message(
       ))
     }
     Stop -> actor.stop()
-    SetContext(context) -> {
-      actor.continue(SoulState(..state, context_glyph: context))
-    }
+    SetContext(context) -> actor.continue(advance(state, Enter(context)))
 
     Die -> actor.continue(death_state(state))
 
@@ -737,7 +784,12 @@ fn handle_message(
       }
       process.send(
         reply,
-        Observation(snapshot(state), embodiment.is_suffering(state.body), saved),
+        Observation(
+          snapshot(state),
+          embodiment.is_suffering(state.body),
+          state.age >. state.lifespan,
+          saved,
+        ),
       )
       actor.continue(state)
     }
