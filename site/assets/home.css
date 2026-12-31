@@ -154,26 +154,11 @@ footer p { grid-column: 1 / -1; margin: 32px 0 0; }
   .intro h1 { order: 1; padding: 0 var(--edge); background: var(--sky); font-size: min(1.4rem, 5.8vw); }
   :lang(zh) .intro h1 { font-size: min(1.6rem, 6.4vw); }
   .intro p { order: 3; margin: 0; padding: 0 var(--edge) 28px; background: var(--soil); }
-  .panel { padding: 2px var(--edge) 28px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; grid-template-rows: none; grid-template-areas: "feeling feeling" "status status" "do do" "page page" "go go" "time time" "exp exp" "history history" "label label" "body mood" "diary diary"; }
-  #feeling { font-size: 1.2rem; }
-  .status { display: contents; }
-  .status p { line-height: 1.35; font-size: .89rem; }
-  #life, #alarm { grid-area: status; min-height: var(--status); margin: 2px 0 0; }
-  .alarmed #life { display: none; }
-  .panel #history { grid-area: history; display: block; min-height: var(--history); margin-top: 14px; }
-  .care { margin-top: 10px; }
-  .do { margin-top: 4px; }
-  .do > p { display: none; } /* it still names the group */
   .card { padding: 8px 12px 10px; margin-top: 12px; }
   .card p { font-size: .94rem; line-height: 1.35; margin-top: 4px; }
   .card h2 { font-size: 1.2rem; }
   .card .choices { margin-top: 10px; gap: 4px 6px; }
   .card .button { padding-inline: min(10px, 2.4vw); font-size: min(.89rem, 3.9vw); }
-  .over #death { grid-row: do-start / page-end; min-height: calc(var(--page) + var(--row)); }
-  .graph-label span { margin: 0 16px 0 0; }
-  .time { grid-area: time; position: static; flex-wrap: wrap; margin-top: 10px; }
-  .time p { flex-basis: 100%; }
-  .numbers dt small { display: block; margin: 0; }
   main .meadow { width: auto; }
   main :is(.how, .chart) img { width: min(100%, 352px); }
   .chart figcaption { display: block; }
@@ -202,67 +187,112 @@ html.play { overflow-anchor: none; scroll-behavior: auto; }
 @media (max-width: 1099px) {
   .play .panel { grid-template: "feeling do" auto "status go" auto "time body" auto / minmax(0, 1fr) minmax(0, 1.2fr); }
 }
-/* On a small screen all of her care and how she is fit under the picture, or beside it when the phone lies down. */
-@media (min-width: 900px) and (min-height: 501px) { .play .place { --over: 20px; } } /* the page and the way out fit side by side */
-@media (max-width: 719px), (max-height: 500px) {
-  .play .place { --over: 12px; --edge: max(12px, env(safe-area-inset-left), env(safe-area-inset-right)); --exit: 4.6rem; height: 100dvh; min-height: 0; }
-  .play .scene { position: static; min-height: 0; }
-  .play #mode { top: calc(var(--scene) + 8px); right: var(--edge); }
-  .play #mode { padding-inline: 10px; font-size: .82rem; }
-  .play #mode span { display: none; }
-  .play .panel { padding-block: 6px 4px; gap: 4px 0; align-content: start; grid-template: repeat(6, auto) / repeat(12, minmax(0, 1fr)); grid-template-areas: none; }
-  .play .status, .play .go { display: contents; }
-  .play #feeling { grid-area: 1 / 1 / 2 / -1; min-height: max(var(--feeling), 26px); font-size: 1rem; padding-right: var(--exit); }
-  .play :is(#life, #alarm) { font-size: .78rem; line-height: 1.25; margin: 0; padding-right: var(--exit); max-width: none; }
-  .play #alarm { border-left-width: 4px; padding-left: 8px; }
-  .play #life { grid-area: 2 / 1 / 3 / -1; min-height: max(var(--status), 22px); }
-  .play #alarm { grid-area: 1 / 1 / 3 / -1; min-height: 0; align-self: start; }
-  .play .alarmed :is(#feeling, #life) { display: block; visibility: hidden; }
-  .play .do { grid-area: 3 / 1 / 4 / -1; margin: 0; gap: 0; flex-wrap: nowrap; }
-  .play .do .button { flex: 1 1 auto; }
-  .play :is(.care > p, #time, .go small) { display: none; }
-  .play .panel :is(.care, .time) .button { min-width: 0; padding-inline: 2px; font-size: min(.82rem, 3.7vw); }
-  .play [data-place="1"] { grid-area: 4 / 1 / 5 / span 3; }
-  .play [data-place="0"] { grid-area: 4 / 4 / 5 / span 3; }
-  .play [data-place="3"] { grid-area: 4 / 7 / 5 / span 3; }
-  .play [data-place="2"] { grid-area: 4 / 10 / 5 / span 3; }
-  .play #stay { grid-row: 5; grid-column: 1 / span 5; }
-  .play .panel .time { grid-row: 5; grid-column: 6 / -1; margin: 0; gap: 0; flex-wrap: nowrap; align-items: start; }
-  .play .time .button { flex: 1 1 0; }
-  .play .time p { display: contents; }
-  .play #now:not(:empty) { position: absolute; right: var(--edge); top: calc(var(--scene) - 1.9rem); padding: 0 8px; background: var(--shell); font-size: .8rem; }
-  .play .body { grid-area: 6 / 1 / 7 / -1; margin: 0; gap: 2px 16px; }
-  .play .body div { font-size: .8rem; line-height: 1.2; }
-  .play .body i { height: 6px; margin-top: 2px; }
-  .play .card { padding: 4px 12px 0; }
-  .play .track { flex: none; }
-  .play .card p { font-size: .82rem; line-height: 1.3; margin-top: 2px; }
-  .play .card .choices { margin-top: 6px; gap: 2px 4px; }
-  .play .card :is(.button, .quiet) { font-size: min(.82rem, 3.8vw); padding: 8px min(10px, 2.2vw); }
-  .play .calm-time { flex-wrap: nowrap; font-size: .78rem; }
-  .play .calm-time b { font-size: 1rem; white-space: nowrap; }
-  .play .deciding { min-height: min(var(--page), var(--room)); }
-  .play .deciding .lead { min-height: 0; }
-  .play .deciding .steps { order: 1; margin-top: auto; }
-  .play .card :is(.scale, #why) { display: none; }
-  .play .track { height: 14px; margin-top: 4px; }
-  .play .track b { top: 4px; height: 6px; }
-  .play .track i.guess { box-shadow: 0 2px 0 var(--shell), 0 5px 0 var(--ink); }
-  .play #trust-part { margin: 8px 0 0; }
-  .play #trust-part div { font-size: .78rem; line-height: 1.2; }
-  .play #trust-part i { height: 6px; margin-top: 2px; }
-  .play .steps { padding: 4px 0; }
-  .play .over #death { position: relative; top: 0; left: 0; grid-area: 3 / 1 / 7 / -1; width: calc(100% - 8px); max-width: none; height: 0; min-height: 100%; max-height: none; }
-  .play .card #rebirth { margin: 10px 4px 12px; }
-  .play .over :is(.time, .body) { visibility: hidden; }
-  .play #page-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* it still gets the focus */
+@media (min-width: 900px) { .play .place { --over: 20px; } } /* the page and the way out fit side by side */
+
+/* The layout of a phone, on the page and in game mode (home.js, `fit`). From top to bottom: how she is, the four bars that
+   end her life, the ways to look after her, the notebook and the places. Every control is 44 px or more. */
+.compact .panel { padding: 4px var(--edge) 28px; gap: 0; grid-template: none / repeat(12, minmax(0, 1fr)); }
+.compact :is(.status, .do, .go) { display: contents; }
+.compact :is(.do, .go) > p { display: none; } /* they still name the groups */
+.compact #feeling { grid-area: 2 / 1 / 3 / -1; font-size: 1.15rem; }
+.compact #life { grid-area: 3 / 1 / 4 / -1; min-height: var(--status); margin: 0; font-size: .82rem; line-height: 1.3; }
+.compact #alarm { grid-area: 2 / 1 / 4 / -1; align-self: start; margin: 0; border-left-width: 6px; padding-left: 10px; font-size: .94rem; line-height: 1.25; }
+.compact .alarmed :is(#feeling, #life) { visibility: hidden; }
+.compact .body { grid-area: 4 / 1 / 5 / -1; margin: 6px 0 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 10px; }
+.compact .body div { display: block; position: relative; font-size: min(.76rem, 3.4vw); line-height: 1.25; }
+.compact .body dt { white-space: nowrap; }
+.compact .body dt small { display: none; }
+.compact .body dd { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the warning says the number when it matters */
+.compact .body i { display: block; height: 10px; margin-top: 2px; }
+.compact .body i::after { content: ""; position: absolute; left: calc(30% - 1px); inset-block: -2px; width: 2px; top: -2px; bottom: -2px; background: var(--blow); }
+.compact .stress i::after { left: calc(70% - 1px); }
+.compact .low dt { color: var(--blow); text-decoration: underline; text-decoration-thickness: 2px; }
+.compact .low i { background-image: linear-gradient(var(--blow) 0 0); }
+.compact :is(#feed, #calm, #stay, [data-place]) { min-width: 0; min-height: 48px; margin: 12px 4px 8px; padding: 4px 2px; font-size: min(.82rem, 3.7vw); line-height: 1.15; }
+.compact #feed { grid-area: 5 / 1 / 6 / span 4; }
+.compact #calm { grid-area: 5 / 5 / 6 / span 4; }
+.compact #stay { grid-area: 5 / 9 / 6 / span 4; }
+.compact .card { grid-area: 6 / 1 / 7 / -1; }
+.compact .over #death { grid-area: 5 / 1 / 7 / -1; min-height: calc(var(--page) + var(--row)); }
+.compact [data-place="1"] { grid-area: 7 / 1 / 8 / span 3; }
+.compact [data-place="0"] { grid-area: 7 / 4 / 8 / span 3; }
+.compact [data-place="3"] { grid-area: 7 / 7 / 8 / span 3; }
+.compact [data-place="2"] { grid-area: 7 / 10 / 8 / span 3; }
+.compact .go small { display: block; font-size: min(.7rem, 3.1vw); }
+.compact .time { grid-area: 8 / 1 / 9 / -1; position: static; margin-top: 8px; flex-wrap: nowrap; align-items: center; gap: 0 4px; }
+.compact .time p { flex: 1; }
+.compact .time .button { min-width: 52px; }
+.compact #experiment { grid-area: 9 / 1 / 10 / -1; }
+.compact .panel #history { grid-area: 10 / 1 / 11 / -1; display: block; min-height: var(--history); margin-top: 14px; font-size: .89rem; line-height: 1.35; }
+.compact .graph-label { grid-area: 11 / 1 / 12 / -1; }
+.compact .graph-label span { margin: 0 16px 0 0; }
+.compact .mood { grid-area: 12 / 1 / 13 / -1; margin-top: 14px; }
+.compact .diary { grid-area: 13 / 1 / 14 / -1; }
+
+/* Game mode on a phone: her at the top with nothing over her, the clock in the middle, and her care under the thumbs. */
+.play.compact .place { --over: 12px; --edge: max(12px, env(safe-area-inset-left), env(safe-area-inset-right)); min-height: 0; }
+.play.compact .scene { position: static; }
+.play.compact #mode { top: calc(var(--scene) + 12px); right: var(--edge); margin: 0 4px; padding-inline: 12px; font-size: .82rem; }
+.play.compact #mode span { display: none; }
+.play.compact .panel { padding: 0 var(--edge) max(4px, env(safe-area-inset-bottom)); }
+.play.compact .panel #history { display: none; }
+.play.compact .time { grid-area: 1 / 1 / 2 / -1; margin: 12px 0 6px; gap: 0; }
+.play.compact .time p { display: contents; }
+.play.compact #time { display: none; }
+.play.compact #now { order: 1; margin-left: 8px; font-size: min(.82rem, 3.7vw); white-space: nowrap; }
+.play.compact .time .button { min-width: 48px; padding-inline: 8px; font-size: min(.82rem, 3.7vw); }
+.play.compact #feeling { font-size: 1.05rem; }
+.play.compact .card { grid-area: auto; padding: 4px 12px 0; }
+.play.compact .card p { font-size: .82rem; line-height: 1.3; margin-top: 2px; }
+.play.compact .card .choices { margin-top: 6px; gap: 2px 4px; }
+.play.compact .card :is(.button, .quiet) { font-size: min(.82rem, 3.8vw); padding: 8px min(10px, 2.2vw); }
+.play.compact .calm-time { flex-wrap: nowrap; font-size: .78rem; }
+.play.compact .calm-time b { font-size: 1rem; white-space: nowrap; }
+.play.compact .card :is(.scale, #why) { display: none; }
+.play.compact .track { flex: none; height: 14px; margin-top: 4px; }
+.play.compact .track b { top: 4px; height: 6px; }
+.play.compact .track i.guess { box-shadow: 0 2px 0 var(--shell), 0 5px 0 var(--ink); }
+.play.compact #trust-part { margin: 8px 0 0; }
+.play.compact #trust-part div { font-size: .78rem; line-height: 1.2; }
+.play.compact #trust-part i { height: 6px; margin-top: 2px; }
+.play.compact .deciding { min-height: min(var(--page), var(--room)); }
+.play.compact .deciding .lead { min-height: 0; }
+.play.compact .steps { padding: 4px 0; }
+.play.compact .deciding .steps { order: 1; margin-top: auto; }
+.play.compact #page-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* it still gets the focus */
+.play.compact .over #death { position: relative; top: 0; left: 0; grid-area: 4 / 1 / 8 / -1; width: calc(100% - 8px); max-width: none; height: 0; min-height: 100%; max-height: none; }
+.play.compact .card #rebirth { margin: 10px 4px 12px; }
+.play.compact .over :is(.time, .body) { visibility: hidden; }
+@media (min-height: 640px) {
+  .play.compact :is(#feed, #calm, #stay) { min-height: 72px; font-size: min(.89rem, 3.8vw); }
+  .play.compact :is(#feed, #calm, #stay)::before { content: ""; display: block; width: 24px; height: 24px; margin: 0 auto 4px; background: var(--icon) center / contain no-repeat; image-rendering: pixelated; }
+  .play.compact [data-place] { min-height: 56px; }
 }
+@media (max-height: 639px) {
+  .play.compact .go small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .play.compact :is(#feed, #calm, #stay, [data-place]) { margin-top: 8px; }
+}
+/* Lying down, each thumb has a side: the places on the left, her care on the right, and nothing over her in the middle. */
 @media (max-height: 500px) and (orientation: landscape) {
-  .play .place { --beside: min(52vw, 26rem); flex-direction: row; }
-  .play .intro { display: contents; }
-  .play .scene { min-width: 0; }
-  .play .panel { flex: none; width: var(--beside); }
-  .play #mode { top: 8px; }
-  .play #now:not(:empty) { right: calc(var(--beside) + 12px); }
-  .play #notebook { width: calc(100% - var(--beside) - var(--edge) - 12px); }
+  .play.compact .place { --side: clamp(150px, 25vw, 15rem); --over: 8px; display: grid; padding: 0 var(--edge); grid-template: 64px minmax(0, 1fr) auto auto auto / repeat(2, calc(var(--side) / 2)) minmax(0, 1fr) var(--side); }
+  .play.compact .scene { grid-area: 1 / 3 / -1 / 4; margin: 0 8px; min-width: 0; }
+  .play.compact :is(.intro, .panel) { display: contents; }
+  .play.compact #mode { top: 8px; }
+  .play.compact .time { grid-area: 1 / 1 / 2 / 3; margin: 8px 0 0; align-items: start; }
+  .play.compact .time .button { flex: 1; min-width: 0; padding-inline: 2px; font-size: min(.82rem, 2.1vw); }
+  .play.compact #now:not(:empty) { position: absolute; left: calc(var(--edge) + var(--side) + 16px); bottom: 8px; margin: 0; padding: 0 8px; background: var(--shell); }
+  .play.compact #feeling { grid-area: 2 / 1 / 3 / 3; font-size: 1rem; }
+  .play.compact #life { grid-area: 3 / 1 / 4 / 3; align-self: end; min-height: 0; }
+  .play.compact #alarm { grid-area: 2 / 1 / 4 / 3; font-size: .82rem; }
+  .play.compact .body { grid-area: 2 / 4 / 3 / 5; align-self: start; margin: 0 4px; grid-template-columns: 1fr 1fr; }
+  .play.compact :is(#feed, #calm, #stay, [data-place]) { min-height: 44px; margin: 6px 4px 8px; font-size: min(.82rem, 2.1vw); }
+  .play.compact #feed { grid-area: 3 / 4 / 4 / 5; }
+  .play.compact #calm { grid-area: 4 / 4 / 5 / 5; }
+  .play.compact #stay { grid-area: 5 / 4 / 6 / 5; }
+  .play.compact [data-place="1"] { grid-area: 4 / 1 / 5 / 2; }
+  .play.compact [data-place="0"] { grid-area: 4 / 2 / 5 / 3; }
+  .play.compact [data-place="3"] { grid-area: 5 / 1 / 6 / 2; }
+  .play.compact [data-place="2"] { grid-area: 5 / 2 / 6 / 3; }
+  .play.compact .place .card, .play.compact .over #death { position: absolute; grid-area: auto; top: var(--over); left: calc(var(--edge) + var(--side) + 12px); width: calc(100% - 2 * (var(--edge) + var(--side) + 16px)); height: auto; min-height: 0; max-height: var(--room); }
+  .play.compact .place .deciding { min-height: min(var(--page), var(--room)); }
 }
