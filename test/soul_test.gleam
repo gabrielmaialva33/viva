@@ -12,6 +12,18 @@ import viva_emotion/stimulus
 // SOUL LIFECYCLE
 // =============================================================================
 
+/// Reflection updates the self-model even before the next simulation tick.
+pub fn voice_and_self_model_stay_in_sync_test() {
+  let assert Ok(member) = soul.start(1)
+  let before = soul.get_self_model(member)
+  let _ = soul.get_inner_voice(member)
+  let after = soul.get_self_model(member)
+  let state = soul.get_state(member)
+  process.send(member, soul.Stop)
+  assert after.observations == before.observations + 1
+  assert after == state.inner_life.self_model
+}
+
 pub fn soul_starts_successfully_test() {
   let result = soul.start(1)
 

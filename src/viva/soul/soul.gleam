@@ -773,7 +773,13 @@ fn handle_message(
           state.current_glyph,
         )
       process.send(reply, reflection.narration)
-      actor.continue(SoulState(..state, inner_life: reflection.inner_life))
+      actor.continue(
+        SoulState(
+          ..state,
+          inner_life: reflection.inner_life,
+          self_model: reflection.inner_life.self_model,
+        ),
+      )
     }
 
     Speak(reply) -> {
