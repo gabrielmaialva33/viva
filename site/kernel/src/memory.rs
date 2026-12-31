@@ -218,7 +218,7 @@ impl Bank {
     }
 
     /// Every memory with the time it was felt, newest first.
-    #[cfg(feature = "native")]
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn all(&self) -> impl Iterator<Item = (Memory, f64)> + '_ {
         self.newest_first()
             .map(|i| (self.memories[i], self.felt_at[i]))

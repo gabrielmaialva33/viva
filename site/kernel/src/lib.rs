@@ -20,7 +20,7 @@
 //!
 //! `inheritance` is `viva/experiments/inheritance`. It does go through the
 //! bardo, so it also needs the clear light and the karma of this life. The
-//! browser does not call it: `--features native` builds it as a program.
+//! browser does not call it: `native/viva_inheritance` is a program that does.
 #![no_std]
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -32,7 +32,7 @@ mod memory;
 mod protocol;
 mod random;
 mod soul;
-#[cfg(feature = "native")]
+#[cfg(not(target_arch = "wasm32"))]
 pub mod trace;
 mod wasm;
 mod ziggurat;

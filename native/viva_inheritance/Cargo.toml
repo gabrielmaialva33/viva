@@ -1,0 +1,23 @@
+[package]
+name = "viva_inheritance"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+# The same source as the WebAssembly kernel of the site, not a copy. It is a
+# package of its own because adding "rlib" to the one of the site turns off its
+# link-time optimization, which makes the browser about 12% slower.
+[lib]
+name = "viva_kernel"
+path = "../../site/kernel/src/lib.rs"
+
+[[bin]]
+name = "viva_inheritance"
+path = "src/main.rs"
+
+[profile.release]
+panic = "abort"
+lto = true
+codegen-units = 1
+strip = true

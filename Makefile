@@ -78,9 +78,9 @@ jolt:
 ## Build the inheritance experiment as a program, for --engine=native (CPU, not a NIF)
 native-inheritance:
 	@echo "$(CYAN)[NATIVE]$(RESET) Compiling viva_inheritance..."
-	@cd site/kernel && cargo build --release --locked --features native
+	@cd native/viva_inheritance && cargo build --release --locked
 	@mkdir -p $(PRIV)/native
-	@install site/kernel/target/release/viva_inheritance $(PRIV)/native/viva_inheritance
+	@install native/viva_inheritance/target/release/viva_inheritance $(PRIV)/native/viva_inheritance
 	@echo "$(GREEN)[NATIVE]$(RESET) $(PRIV)/native/viva_inheritance ready"
 
 ## Copy NIFs to build output
@@ -176,7 +176,7 @@ clean:
 	@echo "$(YELLOW)[CLEAN]$(RESET) Removing build artifacts..."
 	@rm -f $(PRIV)/viva_simd_nif.so
 	@rm -f $(PRIV)/viva_burn.so
-	@rm -f $(PRIV)/native/libviva_jolt.so
+	@rm -f $(PRIV)/native/libviva_jolt.so $(PRIV)/native/viva_inheritance
 	@rm -rf build
 	@rm -f erl_crash.dump
 	@echo "$(GREEN)[CLEAN]$(RESET) Done"
@@ -186,6 +186,7 @@ distclean: clean
 	@rm -rf _build deps
 	@cd native/viva_burn && cargo clean 2>/dev/null || true
 	@cd native/viva_jolt && cargo clean 2>/dev/null || true
+	@cd native/viva_inheritance && cargo clean 2>/dev/null || true
 
 # =============================================================================
 # DEV
@@ -221,6 +222,7 @@ help:
 	@echo "  build     Build NIF and Gleam project"
 	@echo "  nif       Build SIMD NIF only"
 	@echo "  jolt      Build Jolt Physics NIF (optional)"
+	@echo "  native-inheritance  Build the program of --engine=native (optional)"
 	@echo "  deps      Download dependencies"
 	@echo ""
 	@echo "$(YELLOW)Run:$(RESET)"
