@@ -320,28 +320,28 @@ fn pad_similarity(p1: Pad, p2: Pad) -> Float {
 // FFI - Elixir/EXLA calls
 // =============================================================================
 
-@external(erlang, "Elixir.VivaGpu", "cuda_available")
+@external(erlang, "viva_gpu_ffi", "cuda_available")
 fn nx_cuda_available() -> Bool
 
-@external(erlang, "Elixir.VivaGpu", "exla_available")
+@external(erlang, "viva_gpu_ffi", "exla_available")
 fn nx_exla_available() -> Bool
 
-@external(erlang, "Elixir.VivaGpu", "gpu_info")
+@external(erlang, "viva_gpu_ffi", "gpu_info")
 fn nx_gpu_info() -> GpuInfo
 
-@external(erlang, "Elixir.VivaGpu", "batch_apply_delta")
+@external(erlang, "viva_gpu_ffi", "batch_apply_delta")
 fn nx_batch_apply_delta(batch: PadBatch, delta: Pad) -> PadBatch
 
-@external(erlang, "Elixir.VivaGpu", "batch_scale")
+@external(erlang, "viva_gpu_ffi", "batch_scale")
 fn nx_batch_scale(batch: PadBatch, factor: Float) -> PadBatch
 
-@external(erlang, "Elixir.VivaGpu", "batch_lerp")
+@external(erlang, "viva_gpu_ffi", "batch_lerp")
 fn nx_batch_lerp(batch: PadBatch, target: Pad, t: Float) -> PadBatch
 
-@external(erlang, "Elixir.VivaGpu", "batch_matmul")
+@external(erlang, "viva_gpu_ffi", "batch_matmul")
 fn nx_batch_matmul(inputs: List(Tensor), weights: Tensor) -> List(Tensor)
 
-@external(erlang, "Elixir.VivaGpu", "batch_dense_forward")
+@external(erlang, "viva_gpu_ffi", "batch_dense_forward")
 fn nx_batch_dense_forward(
   inputs: List(Tensor),
   weights: Tensor,
@@ -349,7 +349,7 @@ fn nx_batch_dense_forward(
   activation: Activation,
 ) -> List(Tensor)
 
-@external(erlang, "Elixir.VivaGpu", "batch_resonance")
+@external(erlang, "viva_gpu_ffi", "batch_resonance")
 fn nx_batch_resonance(pads: List(Pad)) -> List(List(Float))
 
 @external(erlang, "math", "exp")
