@@ -73,7 +73,10 @@ pub fn start() -> Result(Subject(BreathMsg), actor.StartError) {
           process.send(breath_subject, Tick)
           Ok(breath_subject)
         }
-        Error(e) -> Error(e)
+        Error(e) -> {
+          process.send(soul_subject, soul.Stop)
+          Error(e)
+        }
       }
     }
     Error(e) -> Error(e)
@@ -146,7 +149,8 @@ fn handle_message(
 
     Stop -> {
       log.info("Breath stopped.", [])
-      soul.kill(state.soul)
+      // Die leaves the actor waiting for rebirth; Breath owns no such cycle.
+      process.send(state.soul, soul.Stop)
       actor.stop()
     }
   }
