@@ -17,16 +17,23 @@
 //! Module switches never change across lives, so a memory-off run needs
 //! no bank updates. The body and place exposure still advance with their
 //! influence disabled: the field displays both and suffering can kill.
+//!
+//! `inheritance` is `viva/experiments/inheritance`. It does go through the
+//! bardo, so it also needs the clear light and the karma of this life. The
+//! browser does not call it: `--features native` builds it as a program.
 #![no_std]
 
 #[cfg(not(target_arch = "wasm32"))]
 extern crate std;
 
 mod body;
+pub mod inheritance;
 mod memory;
 mod protocol;
 mod random;
 mod soul;
+#[cfg(feature = "native")]
+pub mod trace;
 mod wasm;
 mod ziggurat;
 

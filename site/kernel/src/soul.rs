@@ -3,7 +3,7 @@
 use crate::DT;
 use crate::body::Body;
 use crate::math::{exp, sqrt_dt};
-use crate::memory::{Bank, Place, Recollection};
+use crate::memory::{Bank, Past, Place, Recollection};
 use crate::random::Seed;
 
 #[derive(Clone, Copy)]
@@ -102,6 +102,17 @@ impl Pad {
     }
 }
 
+/// `pad_glyph.encode`.
+fn glyph(pad: Pad) -> [u8; 4] {
+    let [p, a, d] = pad.tokens();
+    let magnitude = (pad.p.abs() + pad.a.abs() + pad.d.abs()) / 3.0;
+    [p, a, d, token(magnitude)]
+}
+
+/// `pad_glyph.neutral_tokens`. The bardo asks for a similarity above 0.9, and
+/// with four tokens that is all of them.
+const CLEAR_LIGHT: [u8; 4] = [127; 4];
+
 fn token(value: f64) -> u8 {
     // PAD is already clamped. Use Wasm's integer truncation without
     // saturating to a byte a second time.
@@ -120,11 +131,15 @@ pub enum Stimulus {
 pub struct Soul {
     pub pad: Pad,
     pub body: Body,
-    noise: Seed,
-    places: [Place; 4],
-    context: u8,
-    recollection: Recollection,
-    bank: Bank,
+    pub noise: Seed,
+    pub places: [Place; 4],
+    pub context: u8,
+    pub recollection: Recollection,
+    pub bank: Bank,
+    /// Memories made in this life: its karma is zero only without any.
+    pub made: u32,
+    /// `clear_light_proximity`, compared with the threshold of the bardo.
+    pub clear_light: bool,
 }
 
 impl Soul {
@@ -137,6 +152,8 @@ impl Soul {
             context: 0,
             recollection: Recollection::default(),
             bank: Bank::new(),
+            made: 0,
+            clear_light: false,
         }
     }
 
@@ -146,9 +163,40 @@ impl Soul {
         if legacy == 0 {
             self.places = [Place::default(); 4];
         }
+        self.awaken(seed);
+    }
+
+    fn awaken(&mut self, seed: f64) {
         self.pad = Pad::default();
         self.body = Body::new();
         self.noise = Seed::new(seed);
+        self.made = 0;
+        self.clear_light = false;
+    }
+
+    /// `inheritance.own_past`.
+    pub fn leave(&self) -> Past {
+        self.bank.leave(self.places)
+    }
+
+    /// The same as `rebirth`, with a past that need not be her own.
+    pub fn reborn_with(&mut self, seed: f64, past: &Past) {
+        self.bank.receive(past);
+        self.places = past.places;
+        self.awaken(seed);
+    }
+
+    /// `memory.update_clear_light`. Gleam does it in every step, but a death
+    /// only reads the last one, before resonance moves the mood again.
+    pub fn see_clear_light(&mut self) {
+        self.clear_light = glyph(self.pad) == CLEAR_LIGHT;
+    }
+
+    /// `soul.death_state` and `bardo.process_chikhai`: whether she recognizes
+    /// the clear light with no karma left, and does not come back.
+    pub fn is_liberated(&self) -> bool {
+        let dying = Pad::new(self.pad.p - 0.4, self.pad.a + 0.8, self.pad.d - 0.4);
+        self.made == 0 && (self.clear_light || glyph(dying) == CLEAR_LIGHT)
     }
 
     pub fn here(&self) -> &Place {
@@ -182,6 +230,7 @@ impl Soul {
         if m.memory {
             self.recollection = self.bank.recollect(self.context);
             self.bank.remember(self.pad, self.context, painful);
+            self.made += 1;
         }
         if painful {
             self.places[self.context as usize].hurt();
@@ -213,11 +262,9 @@ impl Soul {
     }
 
     pub fn snapshot(&self, slot: usize) -> Snapshot {
-        let [p, a, d] = self.pad.tokens();
-        let magnitude = (self.pad.p.abs() + self.pad.a.abs() + self.pad.d.abs()) / 3.0;
         Snapshot {
             slot,
-            glyph: [p, a, d, token(magnitude)],
+            glyph: glyph(self.pad),
             arousal: self.pad.a,
         }
     }

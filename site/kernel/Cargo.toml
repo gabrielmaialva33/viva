@@ -6,7 +6,17 @@ license = "GPL-3.0-only"
 publish = false
 
 [lib]
-crate-type = ["cdylib"]
+crate-type = ["cdylib", "rlib"]
+
+# The inheritance experiment as a program. Off by default, so the site still
+# builds only the WebAssembly library.
+[features]
+native = []
+
+[[bin]]
+name = "viva_inheritance"
+path = "src/bin/viva_inheritance.rs"
+required-features = ["native"]
 
 [profile.dev]
 panic = "abort"

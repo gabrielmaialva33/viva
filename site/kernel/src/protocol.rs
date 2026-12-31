@@ -3,6 +3,7 @@
 use core::array;
 
 use crate::math::exp;
+use crate::memory::Past;
 use crate::random::Seed;
 use crate::soul::{Modules, Snapshot, Soul, Stimulus};
 
@@ -10,7 +11,7 @@ pub const GROUP: usize = 8;
 const WHOLE: u32 = 15;
 const CONTROL: u32 = WHOLE | 16;
 const HEALED: u32 = WHOLE | 32;
-const EARLY: usize = 600;
+pub const EARLY: usize = 600;
 const AWAY: usize = 1200;
 const RETURN: usize = 1500;
 const TRAUMA: usize = 1560;
@@ -52,34 +53,34 @@ enum Event {
 
 #[derive(Clone, Copy)]
 pub struct Dweller {
-    soul: Soul,
-    world: Seed,
+    pub soul: Soul,
+    pub world: Seed,
     noise_base: f64,
-    life: u32,
-    id: u8,
-    place: u8,
-    habit: f64,
-    mood: f64,
-    harmed_here: bool,
-    dead: bool,
+    pub life: u32,
+    pub id: u8,
+    pub place: u8,
+    pub habit: f64,
+    pub mood: f64,
+    pub harmed_here: bool,
+    pub dead: bool,
     event: Event,
 }
 
 // Integer counts may be pooled immediately. Mood must be accumulated
 // separately in each dweller and only then added in ascending id order.
 #[derive(Default)]
-struct Counts {
-    lived: u32,
-    hostile: u32,
-    harms: u32,
+pub struct Counts {
+    pub lived: u32,
+    pub hostile: u32,
+    pub harms: u32,
     hungry: u32,
     hostile_exits: u32,
     unharmed_exits: u32,
-    late: u32,
-    late_hostile: u32,
+    pub late: u32,
+    pub late_hostile: u32,
     early_hostile: u32,
     early_harms: u32,
-    deaths: u32,
+    pub deaths: u32,
 }
 
 impl Dweller {
@@ -106,9 +107,22 @@ impl Dweller {
 
     /// `rebirth` keeps the world stream and uses only this soul's life count.
     fn rebirth(&mut self, modules: Modules, legacy: usize) {
-        let seed = self.noise_base + self.life as f64 * 1_000_000.0;
+        self.soul.rebirth(self.next_noise(), legacy);
+        self.settle(modules);
+    }
+
+    /// `rebirth` with a past chosen by the experiment.
+    pub fn reborn_with(&mut self, modules: Modules, past: &Past) {
+        self.soul.reborn_with(self.next_noise(), past);
+        self.settle(modules);
+    }
+
+    fn next_noise(&self) -> f64 {
+        self.noise_base + self.life as f64 * 1_000_000.0
+    }
+
+    fn settle(&mut self, modules: Modules) {
         self.life += 1;
-        self.soul.rebirth(seed, legacy);
         self.place = self.id % 4;
         self.soul.move_to(self.place, modules);
         self.habit = self.soul.pad.p;
@@ -204,11 +218,14 @@ impl Dweller {
 /// `second` / `tick`. Snapshot all living souls before applying any events.
 fn second(group: &mut [Dweller], modules: Modules) {
     let mut snapshots = [Snapshot::default(); GROUP];
-    for _ in 0..10 {
+    for tick in 0..10 {
         let mut n = 0;
         for (slot, d) in group.iter_mut().enumerate() {
             if !d.dead {
                 d.soul.step(modules);
+                if tick == 9 {
+                    d.soul.see_clear_light();
+                }
                 if modules.resonance {
                     snapshots[n] = d.soul.snapshot(slot);
                     n += 1;
@@ -231,7 +248,7 @@ fn second(group: &mut [Dweller], modules: Modules) {
     }
 }
 
-fn field_second(
+pub fn field_second(
     group: &mut [Dweller],
     rules: &Rules,
     danger: bool,
@@ -272,7 +289,7 @@ pub fn next_life(dwellers: &mut [Dweller], rules: &mut Rules, swapped: bool, leg
     }
 }
 
-fn field(group: &mut [Dweller], rules: &Rules, seconds: usize, danger_ends: bool) -> Counts {
+pub fn field(group: &mut [Dweller], rules: &Rules, seconds: usize, danger_ends: bool) -> Counts {
     let mut counts = Counts::default();
     for now in 1..=seconds {
         let late = now * 2 > seconds;
@@ -285,11 +302,11 @@ fn field(group: &mut [Dweller], rules: &Rules, seconds: usize, danger_ends: bool
     counts
 }
 
-fn settlers<const N: usize>(seed: f64, modules: Modules) -> [Dweller; N] {
+pub fn settlers<const N: usize>(seed: f64, modules: Modules) -> [Dweller; N] {
     array::from_fn(|i| Dweller::new(seed, (i + 1) as u8, modules))
 }
 
-fn mood(group: &[Dweller]) -> f64 {
+pub fn mood(group: &[Dweller]) -> f64 {
     group.iter().fold(0.0, |sum, d| d.mood + sum)
 }
 
@@ -398,8 +415,13 @@ pub fn modules_run(condition: u32, seed: f64) -> Metrics {
     measure(seed, Rules::new(Modules::new(bits), 0.05), 1800, false)
 }
 
+/// `inheritance.plan` and the field of `lives`: the whole soul, healing on.
+pub fn healed_rules() -> Rules {
+    Rules::new(Modules::new(HEALED), 0.05)
+}
+
 pub fn lives_run(seed: f64) -> Arms {
-    let rules = Rules::new(Modules::new(HEALED), 0.05);
+    let rules = healed_rules();
     let mut first = settlers::<GROUP>(seed, rules.modules);
     field(&mut first, &rules, 1800, false);
     // `arms` / `afterlife`: same, swapped; in each, empty then inherited.

@@ -8,10 +8,17 @@ use crate::soul::Pad;
 pub const CAPACITY: usize = 512;
 const KARMA: f64 = 0.8 * 0.8;
 
+/// `types.default_legacy`.
+pub const LEGACY: usize = 32;
+
+// `bardo.transcendence_threshold`. No memory of these protocols reaches it, so
+// no death gives glyphs to the Creator, and it gives none to the newborn.
+const _: () = assert!(KARMA <= 0.7);
+
 #[derive(Clone, Copy, Default)]
 pub struct Place {
-    exposure: f64,
-    exposure_at_harm: f64,
+    pub exposure: f64,
+    pub exposure_at_harm: f64,
     pub harms: u32,
 }
 
@@ -33,9 +40,9 @@ impl Place {
 }
 
 #[derive(Clone, Copy, Default)]
-struct Trace {
-    feeling: Pad,
-    weight: f64,
+pub struct Trace {
+    pub feeling: Pad,
+    pub weight: f64,
 }
 
 impl Trace {
@@ -58,10 +65,10 @@ fn evidence(weight: f64) -> f64 {
 
 #[derive(Clone, Copy, Default)]
 pub struct Recollection {
-    feeling: Pad,
-    confidence: f64,
-    pain: Trace,
-    other: Trace,
+    pub feeling: Pad,
+    pub confidence: f64,
+    pub pain: Trace,
+    pub other: Trace,
     before: f64,
 }
 
@@ -102,10 +109,38 @@ impl Recollection {
 }
 
 #[derive(Clone, Copy, Default)]
-struct Memory {
-    tokens: [u8; 3],
-    context: u8,
-    painful: bool,
+pub struct Memory {
+    pub tokens: [u8; 3],
+    pub context: u8,
+    pub painful: bool,
+}
+
+/// `types.Past`: what a life leaves, taken once and handed over many times.
+/// Newest first like the bank in Gleam: `shuffle` depends on the order.
+#[derive(Clone, Copy)]
+pub struct Past {
+    pub memories: [Memory; LEGACY],
+    pub felt_at: [f64; LEGACY],
+    pub len: usize,
+    pub places: [Place; 4],
+}
+
+impl Past {
+    /// `types.no_past`.
+    pub const NONE: Self = Self {
+        memories: [Memory {
+            tokens: [0; 3],
+            context: 0,
+            painful: false,
+        }; LEGACY],
+        felt_at: [0.0; LEGACY],
+        len: 0,
+        places: [Place {
+            exposure: 0.0,
+            exposure_at_harm: 0.0,
+            harms: 0,
+        }; 4],
+    };
 }
 
 #[derive(Clone, Copy)]
@@ -154,6 +189,39 @@ impl Bank {
             self.felt_at[i] -= self.clock;
         }
         self.clock = 0.0;
+    }
+
+    /// `legacy`: with equal karma the newest memories are the strongest.
+    pub fn leave(&self, places: [Place; 4]) -> Past {
+        let mut past = Past {
+            places,
+            ..Past::NONE
+        };
+        for i in self.newest_first().take(LEGACY) {
+            past.memories[past.len] = self.memories[i];
+            past.felt_at[past.len] = self.felt_at[i] - self.clock;
+            past.len += 1;
+        }
+        past
+    }
+
+    /// `from_transcendent`: forget everything and start from a given past.
+    pub fn receive(&mut self, past: &Past) {
+        for i in 0..past.len {
+            let slot = past.len - 1 - i;
+            self.memories[slot] = past.memories[i];
+            self.felt_at[slot] = past.felt_at[i].min(0.0);
+        }
+        self.len = past.len;
+        self.next = past.len;
+        self.clock = 0.0;
+    }
+
+    /// Every memory with the time it was felt, newest first.
+    #[cfg(feature = "native")]
+    pub fn all(&self) -> impl Iterator<Item = (Memory, f64)> + '_ {
+        self.newest_first()
+            .map(|i| (self.memories[i], self.felt_at[i]))
     }
 
     pub fn recollect(&self, context: u8) -> Recollection {

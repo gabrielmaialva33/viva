@@ -1,7 +1,7 @@
 # VIVA Makefile - Sentient Digital Life
 # =====================================
 
-.PHONY: all build nif test clean run dev epic bench serve format check docs deps help site stop glands-cpu jolt
+.PHONY: all build nif test clean run dev epic bench serve format check docs deps help site stop glands-cpu jolt native-inheritance
 
 # Colors
 GREEN  := \033[0;32m
@@ -74,6 +74,14 @@ jolt:
 	@mkdir -p $(PRIV)/native
 	@cp native/viva_jolt/target/release/libviva_jolt.so $(PRIV)/native/libviva_jolt.so
 	@echo "$(GREEN)[JOLT]$(RESET) libviva_jolt.so ready"
+
+## Build the inheritance experiment as a program, for --engine=native (CPU, not a NIF)
+native-inheritance:
+	@echo "$(CYAN)[NATIVE]$(RESET) Compiling viva_inheritance..."
+	@cd site/kernel && cargo build --release --locked --features native
+	@mkdir -p $(PRIV)/native
+	@install site/kernel/target/release/viva_inheritance $(PRIV)/native/viva_inheritance
+	@echo "$(GREEN)[NATIVE]$(RESET) $(PRIV)/native/viva_inheritance ready"
 
 ## Copy NIFs to build output
 copy-nifs:

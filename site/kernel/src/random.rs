@@ -9,8 +9,8 @@ const R: f64 = 3.654152885361009;
 
 #[derive(Clone, Copy)]
 pub struct Seed {
-    a: u64,
-    b: u64,
+    pub a: u64,
+    pub b: u64,
 }
 
 impl Seed {
@@ -68,6 +68,18 @@ impl Seed {
                 exponent = -56;
             } else {
                 exponent -= 56;
+            }
+        }
+    }
+
+    /// `rand:uniform_s(N, State)`, but from zero: discard the last, partial
+    /// block of N so that every value is equally likely.
+    pub fn below(&mut self, n: u64) -> u64 {
+        loop {
+            let word = self.word();
+            let value = word % n;
+            if word < n || word - value <= (1 << 58) - n {
+                return value;
             }
         }
     }

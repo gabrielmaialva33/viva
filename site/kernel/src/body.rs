@@ -8,7 +8,7 @@ const SATIETY_DECAY: f64 = 0.0005;
 const REST_DECAY: f64 = 0.0002;
 
 #[derive(Clone, Copy)]
-enum Activity {
+pub enum Activity {
     Awake,
     Foraging,
     Sleeping,
@@ -19,8 +19,8 @@ pub struct Body {
     pub energy: f64,
     pub satiety: f64,
     pub rest: f64,
-    stress: f64,
-    activity: Activity,
+    pub stress: f64,
+    pub activity: Activity,
     pub food: bool,
 }
 
