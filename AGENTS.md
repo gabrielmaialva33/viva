@@ -154,7 +154,9 @@ test/                 gleeunit suite; native tests skip through nif_guard. test_
                       manual programs, not part of the suite
 docs/                 research/, methods/, architecture/ (English is canonical); i18n/<lang>/ mirrors the same paths
 experiments/          one folder per experiment: prereg.md, report.md, run.sh, raw CSV
-site/                 public site (GitHub Pages); build.sh assembles it, legacy-paths.json keeps old addresses
+site/                 public site (GitHub Pages); build.sh assembles it. home.html + text/<lang>.json make the home pages,
+                      reader.html opens any doc, live/ compiles the soul to JavaScript, shelves.json orders the docs,
+                      legacy-paths.json keeps old addresses
 .github/              CI (ci.yml, pages.yml); CODEOWNERS is at the root
 ```
 
@@ -170,14 +172,22 @@ site/                 public site (GitHub Pages); build.sh assembles it, legacy-
 - Write docs in English first. After translating, update `docs/i18n/revisions.csv` (rules in `docs/i18n/README.md`).
 - Commit `prereg.md` before a confirmatory run. If there was no preregistration, say so; never write one afterwards.
 - The site publishes `docs/` and `experiments/` as they are, so their paths are public. When moving a published file,
-  point its old address to the new path in `site/legacy-paths.json`. `make site` builds it in `dist/`.
+  point its old address to the new path in `site/legacy-paths.json`. `make site` builds it in `dist/`
+  (needs Python 3, jq and Node).
+- A new doc needs a shelf in `site/shelves.json`, or the site build fails. Docs about the old Elixir code go on `elixir`.
+- The creature on the home page runs `soul.advance` in the browser. Everything it calls needs a JavaScript version: an
+  `@external(erlang, …)` there needs an `@external(javascript, …)` too. Run `gleam test` in `site/live` on both targets
+  after touching `soul`, `memory` or `embodied`.
+- `site/assets/fonts/fusion-pixel-zh.woff2` holds only the Chinese characters used in titles. A new one falls back to
+  the system font until the subset is rebuilt (`pyftsubset` on Fusion Pixel 12px zh_hans).
+- In a mermaid diagram, quote labels with parentheses or a leading `/`, `:`, `<` or `>`: `A["Body (Rust)"]`.
 
 ## Status (as documented by the maintainer)
 
 - Version `1.0.101` (VIVA `X.Y.NNN` scheme). Deps: `viva_tensor` 2.2.x,
   `viva_math` 1.2.x, `viva_telemetry` 1.0.x, `viva_emotion` 1.1.x,
   `viva_aion` 1.0.x, `viva_glyph` 1.0.x, `mist` 6.x, `glint` 1.x.
-- Tests: 689 (2026-12-31, Gleam 1.20.0 / OTP 28). `test/nif_guard.gleam` skips the ones that need
+- Tests: 733 (2026-12-31, Gleam 1.20.0 / OTP 28). `test/nif_guard.gleam` skips the ones that need
   `viva_burn.so`/`viva_llm.so`/`libviva_jolt.so`. Soul-pool throughput reported by the maintainer: 3.14M soul-ticks/sec.
 - Cleanup in progress: `arduino/`, legacy UI simulator, `scripts/`, `src/site/`
   deleted; game-specific modules in `src/viva/embodied/` removed.
