@@ -46,4 +46,11 @@ img { max-width: 100%; }
 
 :lang(zh) { line-break: strict; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-@media (max-width: 719px) { .top { padding-block: 16px; } }
+@media (max-width: 719px) {
+  .top { padding-block: 12px; gap: 4px 12px; }
+  .top nav { gap: 4px 12px; }
+  .top a { min-height: 44px; }
+  .top .mark { display: grid; align-items: center; }
+  .mark svg { height: 20px; }
+  .top .languages { flex-basis: 100%; }
+}

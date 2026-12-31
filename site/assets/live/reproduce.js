@@ -1,6 +1,6 @@
 // "Run the whole experiment here": every job of the experiment in this browser, then the published CSV line by line.
 import { button, make } from "./figure.js";
-import { cancel, run } from "./pool.js";
+import { client } from "./pool.js";
 
 const range = (from, count) => Array.from({ length: count }, (_, i) => from + i);
 
@@ -36,9 +36,15 @@ export function reproduce(plan, csv, say, lang) {
   const status = make("p", { className: "status" });
   status.role = "status";
   const result = make("div");
-  const start = button(say("redo"), go, { className: "button strong" });
-  const stop = button(say("stop"), () => { stopped = true; cancel(); }, { hidden: true });
+  // The same button starts and stops, so the keyboard stays where it is.
+  const start = button(say("redo"), () => (running ? halt() : go()), { className: "button strong" });
+  const { run, cancel } = client();
+  let running = false;
   let stopped = false;
+  function halt() {
+    stopped = true;
+    cancel();
+  }
 
   // One square per run, filled as it ends.
   const columns = 60;
@@ -50,8 +56,10 @@ export function reproduce(plan, csv, say, lang) {
 
   async function go() {
     stopped = false;
-    start.hidden = note.hidden = true;
-    stop.hidden = cells.hidden = false;
+    running = true;
+    start.textContent = say("stop");
+    status.className = "status";
+    cells.hidden = false;
     result.replaceChildren();
     cells.width = columns * 4 - 1;
     cells.height = Math.ceil(jobs.length / columns) * 4 - 1;
@@ -73,15 +81,14 @@ export function reproduce(plan, csv, say, lang) {
       }));
       const seconds = (performance.now() - began) / 1000;
       const [lines, engine, published] = await Promise.all([run("csv", plan.job, results), run("engine"), fetch(csv).then((r) => r.text())]);
-      status.textContent = "";
       compare(read(published.trim().split("\n")), read(lines), number.format(Number(seconds.toPrecision(2))), engine);
     } catch (error) {
       cancel();
       status.textContent = stopped ? "" : say("broken", { why: error.message });
       cells.hidden = true;
     }
-    stop.hidden = true;
-    start.hidden = note.hidden = false;
+    running = false;
+    start.textContent = say("redo");
   }
 
   function compare(there, here, s, engine) {
@@ -96,8 +103,9 @@ export function reproduce(plan, csv, say, lang) {
     ];
     const show = (row) => (row ? `${row.mean} ± ${row.error}` : say("new"));
     const counts = { same: number.format(same), n: number.format(total) };
+    status.className = "status verdict";
+    status.textContent = say(same === total ? "identical" : "different", counts);
     result.replaceChildren(
-      make("p", { className: "verdict", textContent: say(same === total ? "identical" : "different", counts) }),
       ...(same === total || !plan.words[lang].differs ? [] : [make("p", { textContent: say("differs") })]),
       make("p", { textContent: say("took", { hours: facts.hours, s, engine: say(engine) }) }),
       make("details", {}, make("summary", { textContent: say("rows") }), make("div", { className: "wide", tabIndex: 0 }, make("table", {},
@@ -108,5 +116,5 @@ export function reproduce(plan, csv, say, lang) {
     );
   }
 
-  return make("div", { className: "reproduce" }, note, make("p", { className: "controls" }, start, stop), cells, status, result);
+  return make("div", { className: "reproduce" }, note, make("p", { className: "controls" }, start), cells, status, result);
 }

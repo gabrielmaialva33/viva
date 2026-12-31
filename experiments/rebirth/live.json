@@ -15,18 +15,24 @@
       "title": "Watch the second life",
       "text": "Both crowds lived the same first life of 30 minutes. This is the second one. The first crowd starts it with an empty past, the second with 32 memories each.",
       "empty": "Empty past", "heir": "32 memories",
+      "swapped": "The apple tree and flowers were safe in the first life. Now they're dangerous.",
+      "unswapped": "Danger is where it was in the first life: the brambles and the thorns.",
       "world": "Swap the safe and the dangerous places"
     },
     "pt-br": {
       "title": "Veja a segunda vida",
       "text": "As duas turmas viveram a mesma primeira vida de 30 minutos. Esta é a segunda. A primeira turma começa com o passado vazio, e a segunda com 32 lembranças cada uma.",
       "empty": "Passado vazio", "heir": "32 lembranças",
+      "swapped": "A macieira e as flores eram seguras na primeira vida. Agora são perigosas.",
+      "unswapped": "O perigo está onde estava na primeira vida: nas amoreiras e nos espinhos.",
       "world": "Trocar os lugares seguros e os perigosos"
     },
     "zh-cn": {
       "title": "看第二次生命",
       "text": "两群她度过了同样 30 分钟的第一次生命。这里是第二次。第一群从空白的过去开始，第二群每个带着 32 段记忆。",
       "empty": "空白的过去", "heir": "32 段记忆",
+      "swapped": "第一次生命时，苹果树和花丛是安全的。现在这两个地方都有危险。",
+      "unswapped": "危险的地方和第一次生命时一样：黑莓丛和尖刺。",
       "world": "对调安全与危险的地方"
     }
   }

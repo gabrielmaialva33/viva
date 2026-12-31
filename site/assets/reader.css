@@ -37,9 +37,15 @@ article blockquote > :last-child { margin-bottom: 0; }
 article blockquote.alert { background: var(--sky); }
 article hr { border: 0; height: 4px; margin: 48px 0; background: repeating-linear-gradient(90deg, var(--soil) 0 8px, transparent 8px 16px); }
 article img { vertical-align: middle; height: auto; }
+article h2[tabindex]:focus { outline: 0; }
 article summary { cursor: pointer; padding: 6px 0; }
 .wide, .diagram { overflow-x: auto; margin: 0 0 24px; }
-.diagram svg { display: block; max-width: 100%; min-width: min(100%, 420px); height: auto; margin: 0 auto; }
+.diagram svg { display: block; height: auto; margin: 0 auto; }
+/* Mermaid in the site's hand: thick square lines and no curves. */
+.diagram svg { shape-rendering: crispEdges; }
+.diagram svg :is(.node, .cluster, .actor, .statediagram-state) :is(rect, polygon) { stroke-width: 4px !important; rx: 0; ry: 0; }
+.diagram svg :is(.node, .state-start, .state-end) :is(circle, ellipse, path) { stroke-width: 4px !important; shape-rendering: auto; }
+.diagram svg :is(.edgePaths path, .flowchart-link, .transition, .messageLine0, .messageLine1) { stroke-width: 4px !important; }
 .broken { margin-bottom: 8px !important; font-weight: 600; }
 table { border-collapse: collapse; font-size: .89rem; line-height: 1.5; }
 th, td { text-align: left; vertical-align: top; padding: 10px 16px 10px 0; border-bottom: 2px solid var(--soil); }

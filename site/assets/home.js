@@ -22,7 +22,8 @@ let scale = 4;
 let camera = 0;
 let shown = true;
 let last = 0;
-let hatching = 1.9; // real seconds until she is out of the egg
+const HATCH = 1.9; // real seconds until she is out of the egg
+let hatching = still.matches ? 0 : HATCH;
 let died = 0;
 let clock = 0; // drives the animation, stops with the pause
 const her = { x: PLACE_X[view.place], target: PLACE_X[view.place], flip: false };
@@ -159,7 +160,7 @@ function frame(now) {
   const frozen = still.matches || pace === 0;
   if (pace > 0) {
     clock += passed * 1000;
-    if (hatching > 0) hatching -= still.matches ? 2 : passed;
+    if (hatching > 0) hatching -= passed;
     else live(passed * pace);
     for (const key in flash) flash[key] = Math.max(0, flash[key] - passed);
   }
@@ -234,7 +235,7 @@ press("rebirth", () => {
   view = soul.look(world);
   her.x = her.target = PLACE_X[view.place];
   trace = [];
-  hatching = 1.9;
+  hatching = still.matches ? 0 : HATCH;
   say(fill(text.said.reborn, { n: view.memories }));
   stale = true;
   write(performance.now());
@@ -249,13 +250,15 @@ document.querySelectorAll("[data-place]").forEach((button) =>
     say(history());
   }),
 );
-document.querySelectorAll("[data-pace]").forEach((button) =>
-  button.addEventListener("click", () => {
-    pace = PACES[Number(button.dataset.pace)];
-    document.querySelectorAll("[data-pace]").forEach((other) =>
-      other.setAttribute("aria-pressed", String(other === button)));
-  }),
-);
+const paces = document.querySelectorAll("[data-pace]");
+function setPace(chosen) {
+  pace = PACES[chosen];
+  paces.forEach((button) => button.setAttribute("aria-pressed", String(Number(button.dataset.pace) === chosen)));
+}
+paces.forEach((button) => button.addEventListener("click", () => setPace(Number(button.dataset.pace))));
+// Her life moves the page, so who asked for less motion starts it.
+if (still.matches) setPace(0);
+still.addEventListener("change", () => still.matches && setPace(0));
 
 $("copy").addEventListener("click", async (event) => {
   const button = event.currentTarget;
@@ -274,3 +277,6 @@ addEventListener("resize", fit);
 fit();
 document.documentElement.classList.add("alive");
 requestAnimationFrame(frame);
+
+// Opens again without a connection. Only on the site itself: on localhost it would keep old files around.
+if (location.protocol === "https:") navigator.serviceWorker?.register(new URL("../sw.js", import.meta.url));

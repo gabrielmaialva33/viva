@@ -12,6 +12,7 @@
 .time p { margin: 0 4px 0 0; }
 .graph-label span { margin-left: 16px; white-space: nowrap; }
 .graph-label i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; background: conic-gradient(var(--blow) 0 0) 0 0/3px 3px no-repeat, conic-gradient(var(--blow) 0 0) 6px 0/3px 3px no-repeat, conic-gradient(var(--blow) 0 0) 3px 3px/3px 3px no-repeat, conic-gradient(var(--blow) 0 0) 0 6px/3px 3px no-repeat, conic-gradient(var(--blow) 0 0) 6px 6px/3px 3px no-repeat; }
+html:not(.alive) #meadow-part { display: none; }
 html:not(.alive) :is(.graph-label, .time, .panel, #world) { display: none; }
 .scene noscript { display: block; padding: 24px clamp(16px, 4vw, 64px); background: var(--sky); }
 
@@ -37,15 +38,24 @@ html:not(.alive) :is(.graph-label, .time, .panel, #world) { display: none; }
 .mood i::after { content: ""; position: absolute; left: calc(50% - 2px); top: -4px; bottom: -4px; width: 4px; background: var(--ink); }
 .try { grid-column: 1 / -1; margin: 0; max-width: 46em; }
 
-main { padding: 24px max(clamp(16px, 4vw, 64px), calc((100vw - 100rem) / 2)) 72px; }
+main { --side: max(clamp(16px, 4vw, 64px), calc((100vw - 100rem) / 2)); padding: 24px var(--side) 72px; }
 main section { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 38em); gap: 0 clamp(32px, 6vw, 96px); padding-top: 72px; justify-content: start; }
 main h2 { font-size: clamp(30px, 2.7vw, 40px); grid-row: 1 / span 9; }
 main section > :not(h2) { grid-column: 2; margin: 0 0 20px; }
-main .chart { grid-column: 1 / -1; margin: 12px 0 28px; max-width: 1500px; overflow-x: auto; }
+main .chart { grid-column: 1 / -1; margin: 12px 0 28px; max-width: 1500px; }
 main .chart img { display: block; width: 100%; height: auto; }
-main .chart-narrow { display: none; }
-.chart-narrow svg { display: block; width: 100%; background: var(--tint); font: 600 13px var(--text); fill: var(--ink); }
-.chart-narrow figcaption { font-size: .89rem; line-height: 1.4; margin-top: 8px; }
+main .how { grid-column: 1 / -1; max-width: 960px; margin: 24px 0 0; }
+main .how img { display: block; width: 100%; height: auto; }
+main .meadow { grid-column: 1 / -1; margin: 12px 0 28px; width: calc(100vw - 2 * var(--side) - 16px); }
+.meadow .picture { background: linear-gradient(var(--sky) 24%, var(--soil) 24%); overflow: hidden; }
+.meadow canvas { display: block; image-rendering: pixelated; }
+.meadow p { margin: 10px 0 0; }
+.meadow .places b { display: block; font-variant-numeric: tabular-nums; }
+.meadow .places small { display: block; font-size: .78rem; color: var(--blow); }
+.meadow .places { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; font-size: .89rem; font-weight: 600; }
+.meadow .controls { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 16px; }
+#meadow-state { min-height: 1.6em; font-variant-numeric: tabular-nums; }
+.chart figcaption { display: none; font-size: .89rem; line-height: 1.4; margin-top: 8px; }
 .links { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center; }
 .answers dt { font: 500 1.35rem/1.25 var(--title); }
 .answers dd { margin: 6px 0 32px; }
@@ -70,14 +80,14 @@ footer p { grid-column: 1 / -1; margin: 32px 0 0; }
   main h2 { margin-bottom: 16px; }
 }
 @media (max-width: 719px) {
-  .top .languages { width: 100%; }
   .panel { gap: 20px 24px; }
   .care { gap: 12px; }
   /* The words sit under the graph here: there is no room between it and the grass. */
   .graph-label { position: static; max-width: none; background: var(--soil); padding: 4px 16px; }
   .time { position: static; background: var(--soil); padding: 8px 16px 4px; }
   .state { min-height: 0; }
-  main .chart { display: none; }
-  main .chart-narrow { display: block; }
+  main .meadow { width: auto; }
+  main :is(.how, .chart) img { width: min(100%, 352px); }
+  .chart figcaption { display: block; }
   .button { padding-inline: 12px; }
 }

@@ -8,12 +8,18 @@
   <meta name="theme-color" content="#ffaff3">
   <meta property="og:title" content="{{title}}">
   <meta property="og:description" content="{{description}}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{address}}">
+  <meta property="og:image" content="{{base}}assets/social.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="{{address}}">
 {{alternates}}
   <link rel="icon" type="image/svg+xml" href="{{root}}assets/egg.svg">
   <link rel="stylesheet" href="{{root}}assets/site.css">
   <link rel="stylesheet" href="{{root}}assets/home.css">
   <script type="application/json" id="text">{{live}}</script>
   <script type="module" src="{{root}}assets/home.js"></script>
+  <script type="module" src="{{root}}assets/live/meadow.js"></script>
 </head>
 <body>
   <a class="skip" href="#text-start">{{skip}}</a>
@@ -41,7 +47,7 @@
         <button class="button" data-pace="1" aria-pressed="true">{{normal}}</button>
         <button class="button" data-pace="2" aria-pressed="false">{{fast}}</button>
       </div>
-      <noscript><img src="{{root}}{{life}}" alt=""><p>{{noscript}}</p></noscript>
+      <noscript><img src="{{root}}{{art}}life.svg" alt=""><p>{{noscript}}</p></noscript>
     </div>
 
     <div class="panel">
@@ -88,13 +94,25 @@
       <p>{{real_1}}</p>
       <p>{{real_2}}</p>
       <p>{{real_3}}</p>
+      <picture class="how"><source media="(max-width: 719px)" srcset="{{root}}{{art}}how-narrow.svg" width="352" height="704"><img src="{{root}}{{art}}how.svg" width="960" height="660" loading="lazy" alt="{{how_alt}}"></picture>
+    </section>
+
+    <section id="meadow-part">
+      <h2>{{meadow_h}}</h2>
+      <p>{{meadow_1}}</p>
+      <div class="meadow">
+        <div class="picture"><canvas id="meadow" role="img" aria-label="{{meadow_alt}}"></canvas></div>
+        <p class="places"><span>{{place1}} <b data-count="1"></b></span><span>{{place0}} <b data-count="0"></b></span><span>{{place3}} <b data-count="3"></b><small>{{dangerous}}</small></span><span>{{place2}} <b data-count="2"></b><small>{{dangerous}}</small></span></p>
+        <p class="controls"><button class="button" data-souls="500">500</button> <button class="button" data-souls="2000">{{n2}}</button> <button class="button" data-souls="20000">{{n20}}</button> <button class="button" id="meadow-pause">{{pause}}</button></p>
+        <p id="meadow-state"></p>
+      </div>
+      <p>{{meadow_2}}</p>
     </section>
 
     <section>
       <h2>{{heal_h}}</h2>
       <p>{{heal_1}}</p>
-      <div class="chart" tabindex="0" role="region" aria-label="{{heal_h}}"><img src="{{root}}{{chart}}" width="1280" height="440" alt="{{heal_alt}}"></div>
-      <figure class="chart-narrow">{{chart_narrow}}<figcaption>{{chart_note}}</figcaption></figure>
+      <figure class="chart"><picture><source media="(max-width: 719px)" srcset="{{root}}{{art}}healing-narrow.svg" width="352" height="300"><img src="{{root}}{{art}}healing.svg" width="1280" height="440" loading="lazy" alt="{{heal_alt}}"></picture><figcaption>{{chart_note}}</figcaption></figure>
       <p>{{heal_2}}</p>
       <p class="links"><a href="{{root}}reader.html?doc=experiments/healing/report.md{{lang_query}}">{{report}}</a> <a href="{{root}}docs/assets/healing-trace.csv" download>{{data}}</a></p>
     </section>

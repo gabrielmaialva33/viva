@@ -1,5 +1,5 @@
 {
-  "now": ["docs/README.md"],
+  "now": ["docs/README.md", "docs/methods/getting-started.md"],
   "experiments": [
     "experiments/README.md",
     "experiments/module-ablation/report.md", "experiments/module-ablation/prereg.md",
@@ -10,8 +10,8 @@
     "docs/research/theoretical-foundations.md",
     "docs/research/001-philosophical-foundations.md",
     "docs/architecture/architecture-distillation.md",
-    "docs/i18n/pt-br/research/thermodynamics.md",
-    "docs/i18n/pt-br/research/unified-consciousness.md"
+    "docs/research/thermodynamics.md",
+    "docs/research/unified-consciousness.md"
   ],
   "qd": [
     "docs/research/viva-qd/README.md",
@@ -50,7 +50,6 @@
     "docs/architecture/api/cortex.md",
     "docs/architecture/api/ultra.md",
     "docs/architecture/api/thoughtseeds.md",
-    "docs/methods/getting-started.md",
     "docs/methods/windows-build.md",
     "docs/methods/mathematics.md",
     "docs/methods/hardware-sensor.md"

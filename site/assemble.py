@@ -51,41 +51,10 @@ def wordmark():
 
 
 def sprite(name):
-    """Take a sprite from world.js, so the art has one source."""
-    source = (SITE / "assets/world.js").read_text()
+    """Take a sprite from sprites.js, so the art has one source."""
+    source = (SITE / "assets/sprites.js").read_text()
     rows = re.search(rf"const {name} = grid\(`(.*?)`\)", source, re.S)[1].split()
     return svg(14, 14, pixels(rows))
-
-
-def narrow_chart(text):
-    """The healing chart for phones, inline so that it can use the page fonts."""
-    with open(ROOT / "docs/assets/healing-trace.csv", newline="") as file:
-        rows = list(csv.DictReader(file))
-    end = float(rows[-1]["seconds"])
-    x = lambda seconds: 34 + float(seconds) / end * 316
-    y = lambda value: 34 - float(value) * 620
-    line = lambda name, color: (
-        f'<polyline fill="none" stroke="{color}" stroke-width="2.5" stroke-linejoin="round" points="'
-        + " ".join(f'{x(r["seconds"]):.1f},{y(r[name]):.1f}' for r in rows)
-        + '"/>'
-    )
-    word = lambda px, py, words, anchor="start": f'<text x="{px:.0f}" y="{py:.0f}" text-anchor="{anchor}">{words}</text>'
-    parts = [f'<path fill="#fbcff3" d="M{x(1200):.0f} 20H{x(1500):.0f}V220H{x(1200):.0f}z"/>']
-    for value in (0, -0.1, -0.2, -0.3):
-        parts.append(f'<path stroke="{INK if value == 0 else "#f0c3e8"}" d="M34 {y(value):.0f}H350"/>')
-        parts.append(word(28, y(value) + 4, "0" if value == 0 else f"−{-value}", "end"))
-    for minute in (0, 20, 25):
-        parts.append(word(x(minute * 60), 238, f"{minute} {text['c_min']}", "start" if minute == 0 else "middle"))
-    parts += [
-        line("without_healing", "#a81c3a"),
-        line("with_healing", "#2f9a5e"),
-        word(x(560), y(0) - 8, text["c_with"], "middle"),
-        word(x(760), y(-0.075), text["c_without"], "middle"),
-        word(x(150), y(-0.255), text["c_blows"]),
-        word(x(1350), y(-0.24), text["c_away"], "middle"),
-        word(352, y(-0.19), text["c_back"], "end"),
-    ]
-    return f'<svg viewBox="0 0 360 248" role="img" aria-label="{text["heal_alt"]}">{"".join(parts)}</svg>'
 
 
 def fill(template, values):
@@ -108,14 +77,14 @@ def home(lang):
         "lang_tag": tag,
         "root": root,
         "repo": REPO,
+        "base": BASE,
+        "address": BASE + address(lang),
         "home": "./",
         "mark": wordmark(),
         "lang_query": "" if lang == "en" else f"&amp;lang={lang}",
-        "chart_narrow": narrow_chart(text),
         "docs_home": f"{docs}README.md",
         "quick_start": QUICK_START[lang],
-        "chart": "docs/assets/healing.svg" if lang == "en" else f"{docs}assets/healing.svg",
-        "life": "docs/assets/life.svg" if lang == "en" else f"{docs}assets/life.svg",
+        "art": f"{docs}assets/",
         "languages": " ".join(
             f'<a href="{root}{address(code) or "./"}" lang="{t}" hreflang="{t}"{current(code)}>{name}</a>'
             for code, (t, name) in LANGUAGES.items()
@@ -151,32 +120,44 @@ def notes():
     shelved = [path for paths in shelves.values() for path in paths]
     with open(ROOT / "docs/i18n/revisions.csv", newline="") as file:
         status = {row["translation"]: row["status"] for row in csv.DictReader(file)}
-    originals = {path for path, state in status.items() if state == "no-english-original"} | {
+    originals = {
         str(p.relative_to(ROOT))
         for folder in ("docs", "experiments")
         for p in (ROOT / folder).rglob("*.md")
         if "i18n" not in p.relative_to(ROOT).parts and p.name != "SUMMARY.md"
     }
     if len(shelved) != len(set(shelved)) or set(shelved) != originals:
-        lost = sorted(set(shelved) ^ originals)
-        sys.exit(f"site/shelves.json: every note goes on exactly one shelf, check {lost}")
+        sys.exit(f"site/shelves.json: every note goes on exactly one shelf, check {sorted(set(shelved) ^ originals)}")
 
-    index = []
-    for shelf, paths in shelves.items():
-        for path in paths:
-            only = re.match(r"docs/i18n/([^/]+)/", path)
-            versions = {only[1] if only else "en": {"path": path, **outline(path)}}
-            for lang in ("pt-br", "zh-cn"):
-                translated = path.replace("docs/", f"docs/i18n/{lang}/", 1)
-                if not only and path.startswith("docs/") and (ROOT / translated).exists():
-                    versions[lang] = {
-                        "path": translated,
-                        **outline(translated),
-                        "outdated": status.get(translated) == "outdated",
-                    }
-            index.append({"shelf": shelf, "versions": versions})
+    # docs/x.md is translated in docs/i18n/<lang>/x.md, and experiments/x.md in docs/i18n/<lang>/experiments/x.md.
+    translation = lambda path, lang: path if lang == "en" else f"docs/i18n/{lang}/{path.removeprefix('docs/')}"
+    missing = [t for path in shelved for lang in LANGUAGES if not (ROOT / (t := translation(path, lang))).exists()]
+    if missing:
+        sys.exit(f"Every page exists in every language. Not translated yet: {missing}")
+
+    index = [
+        {
+            "shelf": shelf,
+            "versions": {
+                lang: {"path": (t := translation(path, lang)), **outline(t), "outdated": status.get(t) == "outdated"}
+                for lang in LANGUAGES
+            },
+        }
+        for shelf, paths in shelves.items()
+        for path in paths
+    ]
     index[0]["versions"] = {k: {**v, "title": "README"} for k, v in index[0]["versions"].items()}
     (OUT / "assets/notes.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")))
+
+
+def sitemap():
+    pages = [f"{code}/" if code != "en" else "" for code in LANGUAGES]
+    index = json.loads((OUT / "assets/notes.json").read_text())
+    pages += [f"reader.html?doc={version['path']}" for note in index for version in note["versions"].values()]
+    lines = "\n".join(f"  <url><loc>{BASE}{page}</loc></url>" for page in pages)
+    (OUT / "sitemap.xml").write_text(
+        f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{lines}\n</urlset>\n'
+    )
 
 
 for language in LANGUAGES:
@@ -184,6 +165,7 @@ for language in LANGUAGES:
 for name in ("EGG", "GHOST"):
     (OUT / f"assets/{name.lower()}.svg").write_text(sprite(name))
 notes()
+sitemap()
 (OUT / "reader.html").write_text(
     fill((SITE / "reader.html").read_text(), {"mark": wordmark()})
 )

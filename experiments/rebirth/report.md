@@ -9,6 +9,8 @@ Raw output: [`lives.csv`](lives.csv).
 gleam run -- lives --seeds=160 --first-seed=301   # about a minute on 24 cores
 ```
 
+<!-- live: rebirth -->
+
 ## Mechanism
 
 - The 32 strongest memories pass to the next life (`VivaConfig.legacy`, 0 gives an empty past).

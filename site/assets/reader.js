@@ -9,7 +9,6 @@ const WORDS = {
     now: "VIVA today", experiments: "Experiments", ideas: "Ideas", qd: "VIVA-QD", elixir: "Elixir archive",
     old: "I wrote this for the old Elixir version. The code has changed since.", current: "Read about VIVA today",
     outdated: "The English original changed after this translation.", original: "Read it in English",
-    missing: "This doc isn't translated yet, so here it is in English.", only: "I wrote this one in Portuguese and haven't translated it.",
     failed: "This doc didn't open", failedText: "There's no doc at this address:", offline: "The page couldn't load. Check your connection.", retry: "Try again",
     diagram: "This diagram has an error, so here is its source.", next: "Next:", prereg: "criteria", report: "report", data: "Data (CSV)",
     copyLink: "Link to this section",
@@ -20,7 +19,6 @@ const WORDS = {
     now: "A VIVA hoje", experiments: "Experimentos", ideas: "Ideias", qd: "VIVA-QD", elixir: "Arquivo do Elixir",
     old: "Escrevi isto para a versão antiga, em Elixir. O código mudou desde então.", current: "Ler sobre a VIVA de hoje",
     outdated: "O original em inglês mudou depois desta tradução.", original: "Ler em inglês",
-    missing: "Este documento ainda não foi traduzido, então aqui está em inglês.", only: "Este texto só existe em português.",
     failed: "Este documento não abriu", failedText: "Não há documento neste endereço:", offline: "A página não carregou. Confira a sua conexão.", retry: "Tentar de novo",
     diagram: "Este diagrama tem um erro, então aqui está o código dele.", next: "Próximo:", prereg: "critérios", report: "relatório", data: "Dados (CSV)",
     copyLink: "Link para esta seção",
@@ -31,7 +29,6 @@ const WORDS = {
     now: "现在的 VIVA", experiments: "实验", ideas: "想法", qd: "VIVA-QD", elixir: "Elixir 存档",
     old: "这篇是为旧的 Elixir 版本写的，此后代码已经改变。", current: "阅读现在的 VIVA",
     outdated: "英文原文在这篇译文之后有改动。", original: "阅读英文版",
-    missing: "这篇文档还没有翻译，这里显示英文版。", only: "这篇是用葡萄牙语写的，还没有翻译。",
     failed: "这篇文档没有打开", failedText: "这个地址没有文档：", offline: "页面无法加载，请检查网络连接。", retry: "重试",
     diagram: "这张图有错误，下面是它的源码。", next: "下一篇：", prereg: "判定标准", report: "报告", data: "数据（CSV）",
     copyLink: "本节链接",
@@ -92,6 +89,11 @@ function render(markdown, path, words, lang) {
     const src = image.getAttribute("src");
     if (!external.test(src)) image.src = resolve(src).pathname.slice(1);
     image.loading = "lazy";
+    // site/art.py draws these ones again for a phone. GitHub only shows the wide ones.
+    if (!/\/assets\/(how|life|healing)\.svg$/.test(image.src)) return;
+    const picture = make("picture", {}, make("source", { media: "(max-width: 719px)", srcset: image.getAttribute("src").replace(/\.svg$/, "-narrow.svg") }));
+    image.replaceWith(picture);
+    picture.append(image);
   });
 
   // GitHub alerts: > [!NOTE]
@@ -110,6 +112,44 @@ function render(markdown, path, words, lang) {
   return page;
 }
 
+// Older diagrams pick their own colours, some of them unreadable here. The site has one palette.
+const plain = (source) => source.replace(/^\s*(style|linkStyle|classDef|class(?!.*\{))\s.*$/gm, "");
+
+// Mermaid's step curve ends sideways, which is wrong where the diagram flows down: turn it by a quarter.
+function straighten(figure, source) {
+  if (!/^\s*(flowchart|graph)\s+(TB|TD|BT)\b/m.test(source)) return;
+  figure.querySelectorAll("path[data-points]").forEach((path) => {
+    const points = JSON.parse(atob(path.dataset.points));
+    const steps = points.slice(1).map(({ x, y }, i) => `V${(points[i].y + y) / 2}H${x}V${y}`);
+    path.setAttribute("d", `M${points[0].x},${points[0].y}${steps.join("")}`);
+  });
+}
+
+// A line may cross the name of a group. The name then moves to the nearest free place along the top of its box, or
+// above the box when there is none inside.
+function clearNames(figure) {
+  const lines = [...figure.querySelectorAll("path[data-points]")].flatMap((path) => {
+    const matrix = path.getScreenCTM();
+    return Array.from({ length: Math.ceil(path.getTotalLength() / 4) }, (_, i) => path.getPointAtLength(i * 4).matrixTransform(matrix));
+  });
+  const things = [...figure.querySelectorAll(".node, .edgeLabel")].map((node) => node.getBoundingClientRect()).filter(({ width }) => width);
+  figure.querySelectorAll(".cluster").forEach((group) => {
+    const name = group.querySelector(".cluster-label");
+    const box = group.querySelector("rect")?.getBoundingClientRect();
+    const { left, top, height, width } = name?.getBoundingClientRect() ?? {};
+    if (!box || !width) return;
+    const free = ([x, y]) =>
+      lines.every((point) => point.x < x - 8 || point.x > x + width + 8 || point.y < y - 4 || point.y > y + height + 4) &&
+      things.every((thing) => thing.right < x - 4 || thing.left > x + width + 4 || thing.bottom < y || thing.top > y + height);
+    const row = (from, to, y) => Array.from({ length: Math.max(0, Math.floor((to - from) / 4)) }, (_, i) => [from + i * 4, y]);
+    const nearest = (places) => places.filter(free).sort(([a], [b]) => Math.abs(a - left) - Math.abs(b - left))[0];
+    const best = nearest([[left, top], ...row(box.left + 10, box.right - width - 10, top)]) ?? nearest(row(box.left - width, box.right, box.top - height - 3));
+    if (!best) return;
+    const scale = name.getScreenCTM().a;
+    name.setAttribute("transform", `translate(${(best[0] - left) / scale}, ${(best[1] - top) / scale}) ${name.getAttribute("transform") ?? ""}`);
+  });
+}
+
 async function drawDiagrams(article, words) {
   const blocks = [...article.querySelectorAll("code.language-mermaid")];
   if (!blocks.length) return;
@@ -123,6 +163,9 @@ async function drawDiagrams(article, words) {
         primaryBorderColor: "#4a1241", lineColor: "#4a1241", secondaryColor: "#ffaff3", tertiaryColor: "#ffe6fb", clusterBkg: "#ffe6fb",
         clusterBorder: "#e98bdc", edgeLabelBackground: "#fff4e2", noteBkgColor: "#ffaff3", noteBorderColor: "#4a1241",
       },
+      flowchart: { curve: "step", padding: 14, nodeSpacing: 40, rankSpacing: 56, subGraphTitleMargin: { top: 6, bottom: 12 } },
+      // Here and not in reader.css, because mermaid measures the words with it.
+      themeCSS: '.cluster-label, .cluster-label * { font-family: "Pixelify Sans", "Fusion Pixel", sans-serif; font-size: 18px; }',
     });
     await document.fonts.ready;
   } catch {
@@ -132,10 +175,19 @@ async function drawDiagrams(article, words) {
   for (const [i, block] of blocks.entries()) {
     const frame = block.closest("pre");
     try {
-      const { svg } = await mermaid.render(`diagram-${i}`, block.textContent);
+      const { svg } = await mermaid.render(`diagram-${i}`, plain(block.textContent));
       const figure = make("div", { className: "diagram", tabIndex: 0 });
       figure.innerHTML = svg;
+      // Lines are thick here, so their heads grow too.
+      figure.querySelectorAll("marker").forEach((marker) => ["markerWidth", "markerHeight"].forEach((side) => marker.setAttribute(side, marker.getAttribute(side) * 1.8)));
+      straighten(figure, block.textContent);
+      // Never smaller than three quarters: the letters would be too small, so a wide one scrolls inside its frame.
+      const drawing = figure.querySelector("svg");
+      const { width } = drawing.viewBox.baseVal;
+      drawing.style.maxWidth = "none";
+      drawing.style.width = `clamp(${width * 0.75}px, 100%, ${width}px)`;
       frame.replaceWith(figure);
+      clearNames(figure);
     } catch {
       document.getElementById(`ddiagram-${i}`)?.remove();
       frame.before(make("p", { className: "broken", textContent: words.diagram }));
@@ -143,11 +195,8 @@ async function drawDiagrams(article, words) {
   }
 }
 
-// Some notes exist in one language only.
-const pick = (note, lang) => note.versions[lang] ?? note.versions.en ?? Object.values(note.versions)[0];
-
 const label = (note, lang, words) => {
-  const version = pick(note, lang);
+  const version = note.versions[lang];
   const kind = version.path.endsWith("prereg.md") ? words.prereg : "";
   const title = version.title.replace(/: preregistration$/, "");
   return kind ? `${title}: ${kind}` : title;
@@ -157,7 +206,7 @@ function buildIndex(notes, current, lang, words) {
   const list = $("reader-index");
   for (const shelf of [...new Set(notes.map((n) => n.shelf))]) {
     const items = notes.filter((n) => n.shelf === shelf).map((note) => {
-      const version = pick(note, lang);
+      const version = note.versions[lang];
       const link = make("a", { href: address(version.path, lang), textContent: label(note, lang, words) });
       if (note === current) link.ariaCurrent = "page";
       const item = make("li", {}, link);
@@ -194,9 +243,11 @@ function notice(text, linkText, href) {
 }
 
 async function open() {
-  const path = await requestedPath();
+  let path = await requestedPath();
   const notes = await fetch("assets/notes.json").then((r) => r.json()).catch(() => []);
   const current = notes.find((n) => Object.values(n.versions).some((v) => v.path === path));
+  // A link to the English text from a page in another language opens the translation.
+  if (!langOf(path)) path = current?.versions[query.get("lang")]?.path ?? path;
   const lang = WORDS[query.get("lang")] ? query.get("lang") : (langOf(path) ?? "en");
   const words = WORDS[lang];
 
@@ -206,9 +257,11 @@ async function open() {
   $("reader-home").href = lang === "en" ? "./" : `${lang}/`;
   $("reader-languages").append(...Object.entries(WORDS).map(([code, { tag, name }]) => {
     const version = current?.versions[code];
-    const target = version?.path ?? (current && pick(current, code).path) ?? `docs/${code === "en" ? "" : `i18n/${code}/`}README.md`;
+    const target = version?.path ?? `docs/${code === "en" ? "" : `i18n/${code}/`}README.md`;
     const link = make("a", { href: address(target, code), textContent: name, lang: tag, hreflang: tag });
     if (code === lang) link.ariaCurrent = "true";
+    // The living figure is at the same address in every language. The other sections are not.
+    link.addEventListener("click", () => (link.hash = location.hash === "#live" ? "live" : ""));
     return link;
   }));
   buildIndex(notes, current, lang, words);
@@ -245,18 +298,18 @@ async function open() {
 
   if (current?.shelf === "elixir") notice(words.old, words.current, address(notes[0].versions[lang]?.path ?? "docs/README.md"));
   if (current?.versions[lang]?.outdated) notice(words.outdated, words.original, address(current.versions.en.path));
-  if (current && !current.versions[lang]) notice(current.versions.en ? words.missing : words.only);
 
-  const headings = [...article.querySelectorAll("h2")];
-  if (headings.length > 2) {
-    $("reader-contents").hidden = false;
-    $("reader-contents").querySelector("ul").append(...headings.map((h) =>
+  const contents = () => {
+    const headings = [...article.querySelectorAll("h2")];
+    $("reader-contents").hidden = headings.length < 3;
+    $("reader-contents").querySelector("ul").replaceChildren(...headings.map((h) =>
       make("li", {}, make("a", { href: `#${h.id}`, textContent: h.textContent.replace(/ #$/, "") }))));
-  }
+  };
+  contents();
 
   const after = notes[notes.indexOf(current) + 1];
   if (current && after?.shelf === current.shelf) {
-    const version = pick(after, lang);
+    const version = after.versions[lang];
     $("reader-next").append(make("img", { src: "assets/egg.svg", width: 56, height: 56, alt: "" }),
       make("p", {}, `${words.next} `, make("a", { href: address(version.path, lang), textContent: label(after, lang, words) })));
   }
@@ -265,8 +318,19 @@ async function open() {
     if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   };
   jump();
+  const figures = import("./live/figure.js").then((m) => m.mount(article, lang)).catch(console.error);
   await drawDiagrams(article, words);
+  await figures;
+  contents(); // the living figure has a title too
   jump();
+  const figure = $("live");
+  if (figure && location.hash === "#live" && document.activeElement === document.body) {
+    figure.tabIndex = -1;
+    figure.focus({ preventScroll: true });
+  }
 }
 
 open();
+
+// Opens again without a connection. Only on the site itself: on localhost it would keep old files around.
+if (location.protocol === "https:") navigator.serviceWorker?.register(new URL("../sw.js", import.meta.url));

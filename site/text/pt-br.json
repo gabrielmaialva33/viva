@@ -37,7 +37,7 @@
   "body": "O corpo dela",
   "try": "Quer ver a cura? Leve ela para as amoreiras, não deixe sair e espere um × vermelho. Depois pare as tempestades e ponha o tempo em 30×. Fique de olho no curativo. Só conta o tempo calmo naquele lugar.",
   "real_h": "O que é de verdade aqui",
-  "real_1": "Cada passo que ela vive aqui é <a href=\"{{repo}}src/viva/soul/soul.gleam\"><code>soul.advance</code></a>, a função que a demonstração e os experimentos rodam, compilada de Gleam para JavaScript. Eu confiro uma rodada sem ruído dos dois lados, e o humor e a fome no final batem até a sexta casa decimal. Aqui o ruído está ligado, e o seu navegador sorteia os próprios números.",
+  "real_1": "Cada passo que ela vive aqui é <a href=\"{{repo}}src/viva/soul/soul.gleam\"><code>soul.advance</code></a>, a função que a minha demo e os meus experimentos rodam, compilada de Gleam para JavaScript. As contas e os números aleatórios são os mesmos dos dois lados. Você pode <a href=\"{{root}}reader.html?doc=experiments/healing/report.md{{lang_query}}#live\">rodar um experimento inteiro neste navegador</a> e comparar cada número com o publicado.",
   "real_2": "O mundo é pequeno: quatro lugares, dois deles perigosos, e 5% de chance por segundo de acontecer alguma coisa. Eu não digo a ela quais são os perigosos. A chance de ela ir embora aumenta quando ela se sente pior que a média recente, e o próximo lugar é sorteado. Três golpes seguidos podem matar.",
   "real_3": "As nuvens, as caras e os corações são desenhos meus, para você entender o que ela sente. Ela não vê nada disso. O curativo quer dizer que ela se machucou naquele lugar e já começou a confiar nele de novo.",
   "heal_h": "Ela consegue superar uma coisa ruim?",
@@ -90,14 +90,24 @@
     "space": " ",
     "blows": "Golpes aqui nesta vida: {n}.",
     "blows_before": "Golpes aqui em vidas passadas: {n}.",
-    "calm_time": "Tempo calmo aqui desde então: {ago}."
+    "calm_time": "Tempo calmo aqui desde então: {ago}.",
+    "meadow": {
+      "alive": "{n} dela nesta aba.",
+      "reborn": "Nasceram de novo até agora: {n}.",
+      "speed": "Seu computador consegue viver {n} segundos da vida dela por segundo.",
+      "play": "Rodar",
+      "pause": "Pausar"
+    }
   },
   "harm": "Três seguidas podem matar",
   "chart_note": "Prazer da cópia ferida menos o da cópia ilesa. Média de 40 seeds.",
-  "c_with": "com cura",
-  "c_without": "sem cura",
-  "c_away": "fora",
-  "c_back": "de volta",
-  "c_blows": "três golpes",
-  "c_min": "min"
+  "how_h": "O que move o humor dela",
+  "meadow_h": "Milhares dela de uma vez",
+  "meadow_1": "Cada pontinho é uma VIVA completa, com as próprias lembranças, a própria fome e a própria sorte. Fica amarela quando se sente bem, malva quando se sente mal e vermelha quando algo a machuca.",
+  "meadow_2": "Para caber tanta gente, reescrevi esse passo em Rust e compilei para WebAssembly. Ele tem que dar os mesmos números do código em Gleam, até o último bit, e <a href=\"{{repo}}site/kernel/\">um teste confere isso</a>. Quando uma delas morre, nasce de novo com as 32 lembranças mais fortes da vida anterior.",
+  "meadow_alt": "Um campo com quatro lugares e milhares de criaturinhas indo de um para o outro.",
+  "n2": "2.000",
+  "n20": "20.000",
+  "how_alt": "O que move o humor dela. O que acontece empurra o humor na hora, e o que é forte vira lembrança do lugar. Essas lembranças, a fome e o sono deslocam o ponto de repouso, que puxa o humor de volta o tempo todo. O tempo calmo num lugar enfraquece as lembranças dolorosas dele.",
+  "dangerous": "perigoso"
 }

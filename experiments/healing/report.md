@@ -10,6 +10,8 @@ Raw output: [`healing.csv`](healing.csv).
 gleam run -- healing --seeds=40 --first-seed=201   # about a minute on 20 cores
 ```
 
+<!-- live: healing -->
+
 ## Mechanism
 
 Nothing is erased. `viva/memory/safety` keeps, per place, the time lived there and the blows taken there.

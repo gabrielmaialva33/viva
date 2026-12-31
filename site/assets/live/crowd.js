@@ -1,11 +1,7 @@
 // Draws thousands of souls at once, straight into the pixels of a canvas. Shared by the figure "field" and the meadow.
 import { SCENERY, SKY, SOIL, SOIL_DARK } from "../sprites.js";
 import { stamp } from "../world.js";
-
-/** Left to right: safe with food, safe, hostile with food, hostile. The numbers are the ones of the experiment. */
-export const ORDER = [1, 0, 3, 2];
-export const VALUE = { place: 0, pleasure: 1, satiety: 4, trust: 7, blows: 8, dead: 9, event: 10 };
-const EVENT = { hurt: 1, kind: 2, moved: 3, died: 4, reborn: 5 };
+import { EVENT, ORDER, VALUE } from "./view.js";
 
 const rgb = (hex) => (255 << 24) | (parseInt(hex.slice(5, 7), 16) << 16) | (parseInt(hex.slice(3, 5), 16) << 8) | parseInt(hex.slice(1, 3), 16);
 const [INK, LEAF, RED, PALE, GHOST, GHOST_EYE] = ["#4a1241", "#1f8f4d", "#d8364a", "#e9c9e6", "#c79fc6", "#8a4f86"].map(rgb);

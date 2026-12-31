@@ -12,6 +12,8 @@ gleam run -- modules --seeds=20 --seconds=1800 --souls=8 --first-seed=1
 Since `eda7a18` the command also prints `late_hostile_share` and orders the rows differently. Of the 331 stored
 rows, 330 come out unchanged; the survival of `MBRC` differs by 0.00001, from the order of a floating-point sum.
 
+<!-- live: module-ablation -->
+
 ## Design
 
 - 2^4 factorial over memory (M), body (B), resonance (R) and cusp (C). All off is a plain

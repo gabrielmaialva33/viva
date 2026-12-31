@@ -48,9 +48,12 @@ export async function mount(article, lang) {
   }
 }
 
-/** Call `frame(seconds since the last one)` while `node` is on screen and `running()` holds. */
-export function whileSeen(node, running, frame) {
-  let seen = false, last = 0, asked = false;
+/**
+ * Call `frame(seconds since the last one)` while `node` is on screen and `running()` holds. With `from`, the first time
+ * waits until that share of it is visible. The function it returns starts again after a change, without that wait.
+ */
+export function whileSeen(node, running, frame, from = 0) {
+  let seen = false, inside = false, begun = !from, last = 0, asked = false;
   const tick = (now) => {
     asked = false;
     const passed = Math.min(0.1, (now - last) / 1000);
@@ -64,11 +67,15 @@ export function whileSeen(node, running, frame) {
     requestAnimationFrame(tick);
   };
   new IntersectionObserver(([entry]) => {
-    seen = entry.isIntersecting;
+    inside = entry.isIntersecting;
+    begun ||= inside && entry.intersectionRatio >= from;
+    seen = inside && begun;
     last = performance.now();
     wake();
-  }).observe(node);
-  return () => {
+  }, { threshold: [0, from] }).observe(node);
+  return ({ now = false } = {}) => {
+    if (now) begun = true;
+    seen = inside && begun;
     last = performance.now();
     wake();
   };

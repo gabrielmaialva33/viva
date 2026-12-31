@@ -42,7 +42,13 @@ That only works if the browser does the same arithmetic as Erlang:
 - The Rust kernel must give the same bits as the Gleam build. After changing `soul`, `memory`, `embodied` or the
   protocol, change `kernel/` too and run `node site/kernel/test/parity.mjs`. CI runs it.
 
+The figures ask for their jobs through `client()` in `assets/live/pool.js`, so one can cancel its own without touching
+the others. Crowds live in `crowd-worker.js`. Neither does its arithmetic on the page itself.
+
 ## Drawing
 
 One art pixel is a whole number of screen pixels, everywhere. Colours come from `sprites.js` and `site.css`. Things move
 in steps, and nothing moves by itself when the visitor asks for less motion.
+
+`how`, `life` and `healing` have a second version, `<name>-narrow.svg`, 352 pixels wide. The site shows it under 720
+pixels, because the letters of the wide one get too small. GitHub always shows the wide one.
