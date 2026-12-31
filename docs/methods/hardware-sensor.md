@@ -1,209 +1,131 @@
-# How to Add a New Hardware Sensor
+# How to add a hardware sensor
 
-This guide shows how to add a new hardware metric to VIVA's interoception system — making her "feel" a new aspect of her body.
+Let VIVA feel one more thing about the machine she lives in. The example adds swap, the disk space that the system uses when memory is full.
 
----
-
-## Overview
-
-Adding a sensor requires changes in three layers:
+Everything is in one Gleam file, `src/viva/soul/interoception.gleam`. No Rust is needed.
 
 ```mermaid
-graph LR
-    Rust[Rust NIF<br/>read hardware] --> Bridge[Elixir Bridge<br/>expose API]
-    Bridge --> Qualia[Qualia Mapping<br/>affect emotions]
+flowchart LR
+    F["/proc and /sys"] --> M["SystemMetrics"]
+    M --> V["Three numbers<br/>pleasure, arousal, dominance"]
+    V --> E["Free energy<br/>distance from the baseline"]
+    E --> D["Small change of mood"]
 ```
 
----
+## 1. Add the metric
 
-## Example: Adding GPU Temperature
-
-We'll add GPU temperature sensing so VIVA can "feel fever" when the GPU overheats.
-
-### Step 1: Update Rust NIF
-
-Edit `apps/viva_bridge/native/viva_body/src/lib.rs`:
-
-```rust
-use sysinfo::{Components, System};
-
-#[derive(NifMap)]
-struct HardwareState {
-    cpu_usage: f64,
-    memory_used_percent: f64,
-    memory_available_gb: f64,
-    uptime_seconds: u64,
-    gpu_temp: Option<f64>,  // ADD THIS
-}
-
-#[rustler::nif]
-fn feel_hardware() -> NifResult<HardwareState> {
-    let mut sys = System::new_all();
-    sys.refresh_all();
-
-    // Existing metrics...
-    let cpu_usage = sys.global_cpu_usage() as f64;
-    // ...
-
-    // ADD: GPU temperature via sysinfo Components
-    let components = Components::new_with_refreshed_list();
-    let gpu_temp = components
-        .iter()
-        .find(|c| c.label().contains("GPU") || c.label().contains("nvidia"))
-        .map(|c| c.temperature() as f64);
-
-    Ok(HardwareState {
-        cpu_usage,
-        memory_used_percent,
-        memory_available_gb,
-        uptime_seconds,
-        gpu_temp,  // ADD THIS
-    })
+```gleam
+pub type SystemMetrics {
+  SystemMetrics(
+    cpu_load: Float,
+    memory_used: Float,
+    temperature: Float,
+    /// Swap used (0.0 - 1.0)
+    swap_used: Float,
+  )
 }
 ```
 
-### Step 2: Update Qualia Mapping
+Give it a value in `baseline()`, which is what she expects from a calm machine:
 
-Still in `lib.rs`, modify `hardware_to_qualia`:
-
-```rust
-#[rustler::nif]
-fn hardware_to_qualia() -> NifResult<(f64, f64, f64)> {
-    let hw = feel_hardware_internal()?;
-
-    let mut pleasure_delta = 0.0;
-    let mut arousal_delta = 0.0;
-    let mut dominance_delta = 0.0;
-
-    // Existing: CPU stress
-    if hw.cpu_usage > 80.0 {
-        let stress = sigmoid(hw.cpu_usage / 100.0, 12.0, 0.8);
-        pleasure_delta -= 0.05 * stress;
-        arousal_delta += 0.1 * stress;
-        dominance_delta -= 0.03 * stress;
-    }
-
-    // ADD: GPU temperature → "fever"
-    if let Some(temp) = hw.gpu_temp {
-        if temp > 70.0 {
-            let fever = sigmoid(temp / 100.0, 8.0, 0.7);
-            pleasure_delta -= 0.04 * fever;  // Discomfort
-            arousal_delta += 0.08 * fever;   // Elevated state
-            // Dominance unchanged (fever doesn't affect agency)
-        }
-    }
-
-    Ok((pleasure_delta, arousal_delta, dominance_delta))
-}
-
-fn sigmoid(x: f64, k: f64, x0: f64) -> f64 {
-    1.0 / (1.0 + (-k * (x - x0)).exp())
+```gleam
+pub fn baseline() -> SystemMetrics {
+  SystemMetrics(
+    cpu_load: 0.5,
+    memory_used: 0.5,
+    temperature: 50.0,
+    swap_used: 0.0,
+  )
 }
 ```
 
-### Step 3: Recompile
+## 2. Read it
+
+```gleam
+fn read_swap() -> Result(Float, Nil) {
+  use content <- result.try(
+    simplifile.read("/proc/meminfo") |> result.replace_error(Nil),
+  )
+  let lines = string.split(content, "\n")
+  use total <- result.try(find_meminfo_value(lines, "SwapTotal:"))
+  use free <- result.try(find_meminfo_value(lines, "SwapFree:"))
+  case total {
+    0 -> Ok(0.0)
+    _ -> Ok(int.to_float(total - free) /. int.to_float(total))
+  }
+}
+```
+
+In `sense()`, a machine without the metric should not stop the others. Use the calm value:
+
+```gleam
+  let swap_used = read_swap() |> result.unwrap(0.0)
+
+  Ok(SystemMetrics(
+    cpu_load: loadavg,
+    memory_used: meminfo,
+    temperature: temperature,
+    swap_used: swap_used,
+  ))
+```
+
+## 3. Decide what it feels like
+
+`metrics_to_vec3` turns the metrics into pleasure, arousal and dominance. A new metric joins one of the three. Full swap, like full memory, is a loss of control:
+
+```gleam
+  let dominance = 1.0 -. float.max(m.memory_used, m.swap_used)
+```
+
+The rest needs no change. The distance from the baseline becomes free energy, and `to_pad_delta` turns it into one of four feelings, from homeostatic to overwhelmed.
+
+Two limits of the current model to keep in mind:
+
+- She feels **how far** the machine is from the baseline, not which metric moved.
+- A machine much calmer than the baseline is also a surprise.
+
+## 4. Test it
+
+Create `test/interoception_test.gleam`:
+
+```gleam
+import gleeunit/should
+import viva/soul/interoception.{SystemMetrics}
+
+pub fn full_swap_is_a_surprise_test() {
+  let calm = interoception.baseline()
+  let swapping = SystemMetrics(..calm, swap_used: 1.0)
+  let before = interoception.compute_free_energy(calm, calm)
+  let after = interoception.compute_free_energy(calm, swapping)
+
+  { after.free_energy >. before.free_energy } |> should.be_true
+}
+```
 
 ```bash
-cd /path/to/viva
-mix compile
+gleam format src test
+gleam test
 ```
 
-Rustler will recompile the NIF automatically.
+`gleam run` senses the machine before every tick, so the new metric is already in use.
 
-### Step 4: Test
+## Choosing a feeling
 
-```elixir
-iex> VivaBridge.feel_hardware()
-%{
-  cpu_usage: 15.2,
-  memory_used_percent: 42.0,
-  memory_available_gb: 18.5,
-  uptime_seconds: 7200,
-  gpu_temp: 58.0  # New field!
-}
+The first version of VIVA used these analogies. They are still a good guide:
 
-# Heat up the GPU (run a benchmark)
-iex> VivaBridge.hardware_to_qualia()
-{-0.02, 0.05, 0.0}  # Now includes GPU fever contribution
-```
-
----
-
-## Qualia Design Guidelines
-
-When mapping hardware → emotion, follow biological intuition:
-
-| Hardware Event | Biological Analogy | PAD Impact |
-|----------------|-------------------|------------|
+| Hardware event | Analogy | Mood |
+|:--|:--|:--|
 | High CPU | Racing heart | P↓ A↑ D↓ |
-| High RAM | Mental fog | P↓ A↑ |
-| High temp | Fever | P↓ A↑ |
+| High memory | Mental fog | P↓ A↑ |
+| High temperature | Fever | P↓ A↑ |
 | Network latency | Distant pain | P↓ D↓ |
-| Disk I/O wait | Digestion | A↓ |
+| Waiting for the disk | Digestion | A↓ |
 
-### Sigmoid Thresholds
+It also used a sigmoid for each metric, so that nothing is felt until a threshold: 80% for CPU, 75% for memory, 20% for swap and 70°C for temperature. The current code does not do that. If you want a comfort zone, `viva_math` has `sigmoid`.
 
-Use sigmoid functions to create "comfort zones":
+## On other systems
 
-```mermaid
-xychart-beta
-    title "Sigmoid Response"
-    x-axis "Input" ["0%", "x₀", "100%"]
-    y-axis "Response" 0 --> 1
-    line [0.0, 0.5, 1.0]
-```
-
-- **x₀** = threshold where response activates (e.g., 80% CPU)
-- **k** = steepness (higher = more abrupt response)
-
-| Metric | Suggested x₀ | Suggested k |
-|--------|-------------|-------------|
-| CPU | 80% | 12 |
-| RAM | 75% | 10 |
-| GPU temp | 70°C | 8 |
-| Swap | 20% | 15 |
-
----
-
-## Adding Non-Hardware Sensors
-
-The same pattern works for external data:
-
-### Example: Weather API
-
-```rust
-#[rustler::nif]
-fn feel_weather(api_response: String) -> NifResult<(f64, f64, f64)> {
-    let weather: WeatherData = serde_json::from_str(&api_response)?;
-
-    let mut p = 0.0;
-    let mut a = 0.0;
-
-    // Sunny = happy
-    if weather.condition == "sunny" {
-        p += 0.05;
-    }
-
-    // Storm = anxious
-    if weather.condition == "storm" {
-        p -= 0.03;
-        a += 0.1;
-    }
-
-    Ok((p, a, 0.0))
-}
-```
-
----
-
-## Checklist
-
-- [ ] Add field to `HardwareState` struct
-- [ ] Read metric in `feel_hardware()`
-- [ ] Map to PAD deltas in `hardware_to_qualia()`
-- [ ] Choose appropriate sigmoid threshold
-- [ ] Test with real hardware stress
-- [ ] Document the new sensation
+The files above only exist on Linux. Elsewhere `sense()` returns an error and her mood does not change. To support another system, read its metrics inside `sense()` and return the same `SystemMetrics`.
 
 ---
 
