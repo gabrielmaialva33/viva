@@ -14,6 +14,7 @@
 *.md @gabrielmaialva33
 /docs/ @gabrielmaialva33
 /experiments/ @gabrielmaialva33
+/site/ @gabrielmaialva33
 
 # CI/CD
 /.github/ @gabrielmaialva33

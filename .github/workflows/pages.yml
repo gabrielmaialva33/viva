@@ -41,13 +41,7 @@ jobs:
         run: gleam docs build
 
       - name: Assemble site
-        run: |
-          set -euo pipefail
-          mkdir dist
-          cp -r docs/. dist/
-          cp -r build/dev/docs/viva dist/viva
-          test -f dist/index.html
-          test -f dist/viva/index.html
+        run: site/build.sh dist
 
       - name: Setup Pages
         uses: actions/configure-pages@v6

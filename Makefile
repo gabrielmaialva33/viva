@@ -146,9 +146,10 @@ docs:
 	@echo "$(CYAN)[DOCS]$(RESET) Generating documentation..."
 	@gleam docs build
 
-# Static site target removed in cleanup; docs pipeline now handled externally.
-site:
-	@echo "$(YELLOW)[SITE]$(RESET) static site target removed (src/site deleted). Use docs/ tooling."
+## Assemble the public site in dist/, as GitHub Pages does
+site: docs
+	@echo "$(CYAN)[SITE]$(RESET) Assembling dist/..."
+	@site/build.sh dist
 
 # =============================================================================
 # CLEAN

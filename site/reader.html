@@ -489,28 +489,45 @@
       pedantic: false
     });
 
-    // Get doc path from URL
-    function getDocPath() {
+    const REPO = 'https://github.com/gabrielmaialva33/viva/blob/master/';
+
+    // Get doc path from URL. Addresses from before the docs moved still work.
+    async function getDocPath() {
       const params = new URLSearchParams(window.location.search);
-      return params.get('doc') || 'en/README.md';
+      const path = params.get('doc') || 'docs/README.md';
+      if (isPublished(path)) return path;
+      try {
+        const legacy = await (await fetch('legacy-paths.json')).json();
+        return legacy[path] || path;
+      } catch {
+        return path;
+      }
+    }
+
+    // Folders that the site serves with the same paths as the repository
+    function isPublished(path) {
+      return path.startsWith('docs/') || path.startsWith('experiments/');
     }
 
     // Get current language from path
     function getCurrentLang(path) {
-      if (path.startsWith('pt-br/')) return 'pt-br';
-      if (path.startsWith('zh-cn/')) return 'zh-cn';
-      if (path.startsWith('en/')) return 'en';
+      if (path.startsWith('docs/i18n/pt-br/')) return 'pt-br';
+      if (path.startsWith('docs/i18n/zh-cn/')) return 'zh-cn';
       return 'en';
     }
 
     // Update language switcher
     function updateLangSwitch(currentPath, currentLang) {
       const switches = document.querySelectorAll('.lang-switch a');
-      const pathWithoutLang = currentPath.replace(/^(pt-br|en|zh-cn)\//, '');
+      // Only docs/ is translated; elsewhere the switch opens the introduction.
+      const pathWithoutLang = currentPath.startsWith('docs/')
+        ? currentPath.replace(/^docs\/(i18n\/(pt-br|zh-cn)\/)?/, '')
+        : 'README.md';
 
       switches.forEach(link => {
         const lang = link.dataset.lang;
-        link.href = `?doc=${lang}/${pathWithoutLang}`;
+        const root = lang === 'en' ? 'docs/' : `docs/i18n/${lang}/`;
+        link.href = `?doc=${root}${pathWithoutLang}`;
 
         if (lang === currentLang) {
           link.classList.add('active');
@@ -540,28 +557,19 @@
         if (!href) return;
 
         // Skip external links and anchors
-        if (href.startsWith('http') || href.startsWith('#')) return;
+        if (/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(href)) return;
 
-        // Handle relative markdown links
-        if (href.endsWith('.md') || href.includes('.md#')) {
-          const baseDir = basePath.substring(0, basePath.lastIndexOf('/') + 1);
-          let newHref = href;
+        // Resolve against the document, as GitHub does
+        const url = new URL(href, `https://repo.invalid/${basePath}`);
+        const path = url.pathname.slice(1);
 
-          // Resolve relative paths
-          if (href.startsWith('../')) {
-            // Go up one directory
-            const parentDir = baseDir.substring(0, baseDir.lastIndexOf('/', baseDir.length - 2) + 1);
-            newHref = parentDir + href.substring(3);
-          } else if (href.startsWith('./')) {
-            newHref = baseDir + href.substring(2);
-          } else if (!href.startsWith('/')) {
-            newHref = baseDir + href;
-          }
-
-          // Normalize path
-          newHref = newHref.replace(/\/+/g, '/');
-
-          link.href = `?doc=${newHref}`;
+        if (isPublished(path) && path.endsWith('.md')) {
+          link.href = `?doc=${path}${url.hash}`;
+        } else if (isPublished(path) && !path.endsWith('/')) {
+          link.href = path;
+        } else {
+          // Folders and source code are not on the site
+          link.href = REPO + path + url.hash;
         }
       });
 
@@ -592,7 +600,7 @@
     // Load and render document
     async function loadDocument() {
       const content = document.getElementById('content');
-      const docPath = getDocPath();
+      const docPath = await getDocPath();
       const currentLang = getCurrentLang(docPath);
 
       updateLangSwitch(docPath, currentLang);
