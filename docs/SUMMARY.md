@@ -62,6 +62,7 @@ The first version of VIVA. This code is no longer in the repository.
 - [Module Ablation](../experiments/module-ablation/report.md)
 - [Healing](../experiments/healing/report.md)
 - [Rebirth](../experiments/rebirth/report.md)
+- [Inheritance](../experiments/inheritance/report.md)
 
 ---
 

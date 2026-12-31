@@ -12,7 +12,8 @@
     "experiments/README.md",
     "experiments/module-ablation/report.md", "experiments/module-ablation/prereg.md",
     "experiments/healing/report.md", "experiments/healing/prereg.md",
-    "experiments/rebirth/report.md", "experiments/rebirth/prereg.md"
+    "experiments/rebirth/report.md", "experiments/rebirth/prereg.md",
+    "experiments/inheritance/report.md", "experiments/inheritance/prereg.md"
   ],
   "ideas": [
     "docs/research/theoretical-foundations.md",
