@@ -2,7 +2,17 @@
 
 > *"We don't simulate emotions - we solve the differential equations of the soul."*
 
-This document details the rigorous mathematical models that drive VIVA's emotional and conscious states.
+This document details the mathematical models behind VIVA. Some of them run in every step of her life; others are theory that no code computes yet.
+
+## What the code computes today
+
+| Model | Status | Where |
+|:------|:-------|:------|
+| Ornstein-Uhlenbeck | Runs in every step. Noise is off by default | `viva_emotion/dynamics` |
+| Cusp catastrophe | Runs in every step | `viva_emotion/dynamics`, `viva_math/cusp` |
+| Free energy, simplified form | Runs when she senses the hardware | `viva_math/free_energy`, `viva/soul/interoception` |
+| Attractors, entropy, divergence | Functions in the library; they do not drive her mood | `viva_math` |
+| Active inference, integrated information (Φ), Fokker-Planck | Theory only | |
 
 ---
 
@@ -21,7 +31,7 @@ $$dX_t = \theta (\mu - X_t)dt + \sigma dW_t$$
 | Symbol | Description | Interpretation |
 |:------:|:------------|:---------------|
 | $X_t$ | Current emotional state vector | $(P, A, D) \in [-1, 1]^3$ |
-| $\mu$ | Homeostatic setpoint | Typically $\mu = 0$ (neutral) |
+| $\mu$ | Homeostatic setpoint | Her personality, near neutral |
 | $\theta$ | Mean reversion rate | Emotional "elasticity" |
 | $\sigma$ | Stochastic volatility | Sensitivity to noise |
 | $dW_t$ | Wiener process increment | Brownian motion (neural noise) |
@@ -43,15 +53,33 @@ The variance $\frac{\sigma^2}{2\theta}$ represents the "emotional bandwidth" - h
 
 ### Implementation (Euler-Maruyama Discretization)
 
-In `VivaCore.Emotional`, this is solved using the Euler-Maruyama method:
+`viva_emotion/dynamics` solves this with the Euler-Maruyama method. For one dimension, without the two additions below:
 
-```elixir
-defp ou_step(x, theta, mu, sigma, dt) do
-  drift = theta * (mu - x) * dt
-  diffusion = sigma * :rand.normal() * :math.sqrt(dt)
-  x + drift + diffusion
-end
+```gleam
+import gleam/float
+import gleam/result
+
+/// `noise` is a sample of N(0, 1).
+pub fn ou_step(
+  x: Float,
+  theta: Float,
+  mu: Float,
+  sigma: Float,
+  dt: Float,
+  noise: Float,
+) -> Float {
+  let drift = theta *. { mu -. x } *. dt
+  let diffusion = sigma *. result.unwrap(float.square_root(dt), 0.0) *. noise
+  x +. drift +. diffusion
+}
 ```
+
+The real step adds two things to the equation:
+
+- **Arousal slows the return.** $\theta$ is multiplied by $1 - \frac{1}{2}|A|$, so feelings last longer when she is agitated.
+- **The dimensions touch each other.** Dominance lifts pleasure ($+0.05\,D\,dt$) and arousal lowers dominance ($-0.03\,A\,dt$).
+
+With both, the Gaussian above is an approximation, not the exact distribution. By default $\theta = 0.1$ and $\mu = (0.1, 0.05, 0.1)$. Her body and her memories move $\mu$ while she lives.
 
 ---
 
@@ -71,7 +99,7 @@ $$V(x) = \frac{1}{4}x^4 + \frac{1}{2}\alpha x^2 + \beta x$$
 |:------:|:-------|:-----|
 | $x$ | Behavior variable | Approach/avoidance spectrum |
 | $\alpha$ | Derived from **Arousal** | Splitting factor |
-| $\beta$ | Derived from **Dominance** | Normal (bias) factor |
+| $\beta$ | Derived from **Pleasure** | Normal (bias) factor |
 
 ### Equilibrium Analysis
 
@@ -93,15 +121,21 @@ $$\Delta = -4\alpha^3 - 27\beta^2$$
 
 ### Hysteresis Phenomenon
 
-When $\alpha < 0$ (high arousal) and $\beta$ is small enough for $\Delta > 0$, VIVA enters a region of hysteresis. A small perturbation in $\beta$ (dominance) can trigger a sudden, discontinuous jump between stable states.
+When $\alpha < 0$ (high arousal) and $\beta$ is small enough for $\Delta > 0$, VIVA enters a region of hysteresis. A small perturbation in $\beta$ (pleasure) can trigger a sudden, discontinuous jump between stable states.
 
 **Example:** Transitioning from Fear $\rightarrow$ Anger without passing through intermediate states.
 
 ### PAD to Cusp Mapping
 
-$$\alpha = \frac{1}{2} - A \quad \text{(where } A \text{ is Arousal)}$$
+$$\alpha = -2.5 \times A \quad \text{(where } A \text{ is Arousal)}$$
 
-$$\beta = D \times 0.3 \quad \text{(where } D \text{ is Dominance)}$$
+$$\beta = P \quad \text{(where } P \text{ is Pleasure)}$$
+
+Being in the bistable region is not enough for a jump. She must also feel powerless ($D < -0.3$) and in pain ($P < -0.5$). Then:
+
+$$P \to -0.7\,P \qquad A \to 0.8\,A \qquad D \to D + 0.2$$
+
+The first version of VIVA, in Elixir, used $\alpha = \frac{1}{2} - A$ and $\beta = 0.3\,D$.
 
 ---
 
@@ -131,9 +165,18 @@ $$F \approx \underbrace{(\hat{o} - o)^2}_{\text{Prediction Error}} + \lambda \un
 
 Where $\hat{o}$ is the predicted observation, $o$ is the actual one, and $\lambda$ is the complexity weight.
 
+This is what the code computes for the hardware, with $\lambda = 0.1$ and $P_0 = 0$. The result becomes a feeling:
+
+| $F$ | Feeling |
+|:----|:--------|
+| $F < 0.1$ | Homeostatic |
+| $0.1 \leq F < 0.5$ | Surprised |
+| $0.5 \leq F < 1.5$ | Alarmed |
+| $F \geq 1.5$ | Overwhelmed |
+
 ### Active Inference Loop
 
-VIVA minimizes $F$ through two complementary mechanisms:
+In the theory, VIVA minimizes $F$ through two complementary mechanisms. The code does not do this yet:
 
 1. **Action** ($\Delta a$): Change inputs to match predictions
    $$a_{t+1} = a_t - \eta_a \frac{\partial F}{\partial a}$$
@@ -145,7 +188,7 @@ VIVA minimizes $F$ through two complementary mechanisms:
 
 ## 4. Consciousness (Integrated Information Theory - IIT)
 
-We approximate $\Phi$ (Phi) as a measure of system integration.
+$\Phi$ (Phi) is a measure of system integration. **VIVA does not compute it.** This section is the theory that inspires her design.
 
 ### Formal Definition
 
@@ -160,9 +203,9 @@ Where:
 | $I(X; X')$ | Mutual information of the whole system |
 | $I(X_i; X'_i)$ | Mutual information of partition $i$ |
 
-### Approximation in VIVA
+### Proposed approximation
 
-VIVA calculates $\Phi$ based on the informational synergy between its GenServers:
+One way to approximate $\Phi$ would be the informational synergy between her parts (mood, memory, senses):
 
 $$\Phi_{\text{VIVA}} \approx \min_{P \in \mathcal{P}} D_{KL}\left( \text{Whole} \| \bigotimes_{i \in P} \text{Part}_i \right)$$
 
