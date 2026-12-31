@@ -57,7 +57,7 @@ O ator só guarda o estado. A mudança em si é `soul.advance(state, input)`, um
 Um `Step` roda sempre nesta ordem:
 
 ```mermaid
-flowchart LR
+flowchart TB
     B["Corpo<br/>as necessidades mudam"] --> G["Ponto de repouso<br/>personalidade + corpo<br/>+ memória evocada"]
     G --> M["Humor<br/>Ornstein-Uhlenbeck,<br/>depois cúspide"]
     M --> K["Memória<br/>envelhece"]

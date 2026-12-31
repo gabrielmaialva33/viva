@@ -57,7 +57,7 @@ actor 只负责保管状态。变化本身是 `soul.advance(state, input)`，一
 `Step` 总是按以下顺序运行：
 
 ```mermaid
-flowchart LR
+flowchart TB
     B["身体<br/>需求变化"] --> G["静息点<br/>个性 + 身体<br/>+ 唤起的记忆"]
     G --> M["心情<br/>Ornstein-Uhlenbeck，<br/>然后是尖点突变"]
     M --> K["记忆<br/>变旧"]

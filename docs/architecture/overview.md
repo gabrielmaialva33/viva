@@ -57,7 +57,7 @@ The actor only guards the state. The change itself is `soul.advance(state, input
 A `Step` always runs in this order:
 
 ```mermaid
-flowchart LR
+flowchart TB
     B["Body<br/>needs change"] --> G["Setpoint<br/>personality + body<br/>+ evoked memory"]
     G --> M["Mood<br/>Ornstein-Uhlenbeck,<br/>then cusp"]
     M --> K["Memory<br/>ages"]
