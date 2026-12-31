@@ -545,13 +545,10 @@ fn trace_chain(
             False -> result.link.effect
           }
           // Avoid cycles
-          case list.any(visited, fn(v) { glyph.equals(v, next_glyph) }) {
-            True -> list.reverse(visited)
-            False ->
-              trace_chain(memory, next_glyph, depth - 1, backwards, [
-                current,
-                ..visited
-              ])
+          let path = [current, ..visited]
+          case list.any(path, fn(v) { glyph.equals(v, next_glyph) }) {
+            True -> list.reverse(path)
+            False -> trace_chain(memory, next_glyph, depth - 1, backwards, path)
           }
         }
         Error(_) -> list.reverse([current, ..visited])

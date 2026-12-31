@@ -255,6 +255,38 @@ pub fn trace_causes_follows_chain_backwards_test() {
   list.length(chain) |> should.equal(3)
 }
 
+/// The node that closes a cycle belongs to the chain, exactly once.
+pub fn trace_keeps_last_node_of_cycle_test() {
+  let a = make_glyph(10, 10, 10, 10)
+  let b = make_glyph(20, 20, 20, 20)
+  let c = make_glyph(30, 30, 30, 30)
+  let pair =
+    narrative.new()
+    |> narrative.record_caused(a, b, 1)
+    |> narrative.record_caused(b, a, 2)
+  assert narrative.trace_effects(pair, a, 10) == [a, b]
+  assert narrative.trace_causes(pair, a, 10) == [a, b]
+  // a -> b -> c -> b: the cycle does not go through the start
+  let tail =
+    narrative.new()
+    |> narrative.record_caused(a, b, 1)
+    |> narrative.record_caused(b, c, 2)
+    |> narrative.record_caused(c, b, 3)
+  assert narrative.trace_effects(tail, a, 10) == [a, b, c]
+}
+
+/// A glyph linked to itself is a cycle of one node, not two entries.
+pub fn trace_lists_self_linked_node_once_test() {
+  let a = make_glyph(10, 10, 10, 10)
+  let b = make_glyph(20, 20, 20, 20)
+  let mem =
+    narrative.new()
+    |> narrative.record_caused(a, b, 1)
+    |> narrative.record_caused(b, b, 2)
+  assert narrative.trace_effects(mem, b, 10) == [b]
+  assert narrative.trace_effects(mem, a, 10) == [a, b]
+}
+
 // =============================================================================
 // MAINTENANCE
 // =============================================================================
