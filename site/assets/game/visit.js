@@ -1,0 +1,83 @@
+// The game: her life on one side, the diary, the notebook and the clock on the other. No screen in here, so
+// site/test/game.mjs runs exactly what the page runs.
+import { happened } from "./journal.js";
+import { begin } from "./life.js";
+import * as notebook from "./notebook.js";
+import { atRisk, speed } from "./pace.js";
+
+const DIARY = 30; // entries kept, for this life only
+
+/** `told` hears about every step: {before, after, by, lines, was, page}. */
+export function visit(soul, seed, { page = notebook.blank(), told = () => {} } = {}) {
+  const life = begin(soul, seed);
+  let diary = [];
+  let chosen = 5; // the speed the visitor asked for
+  let boost = false;
+
+  function watch(before, after, by) {
+    const lines = happened(before, after, by);
+    diary = [...diary, ...lines].slice(-DIARY);
+    const was = page;
+    page = notebook.see(page, before, after, by, life);
+    const over = after.dead || lines.some((line) => line.kind === "trust");
+    const dropped = by === "hurt" && was.phase !== "waiting" && page.phase === "waiting";
+    if (over || dropped) release();
+    told({ before, after, by, lines, was, page });
+  }
+  function act(deed, value) {
+    const before = life.view;
+    watch(before, life.act(deed, value), deed);
+  }
+  // Healed or dead, nothing the page asked for outlives its reason: the fence opens, the storms come back and the
+  // fast-forward ends.
+  function release() {
+    boost = false;
+    if (life.stay) life.act("stay", false);
+    if (life.calm) life.act("calm", false);
+  }
+
+  return {
+    get view() { return life.view; },
+    get world() { return life.world; },
+    get stay() { return life.stay; },
+    get calm() { return life.calm; },
+    get page() { return page; },
+    get diary() { return diary; },
+    get chosen() { return chosen; },
+    get boost() { return boost; },
+    get crisis() { return page.urgent || atRisk(life.view); },
+    get pace() { return speed(chosen, { crisis: this.crisis, boost }); },
+    record: life.record,
+
+    second() {
+      const before = life.view;
+      watch(before, life.second(), "world");
+    },
+    act,
+    rebirth() {
+      release();
+      life.act("next");
+      diary = [];
+      page = notebook.reborn(page);
+    },
+    choose(pace) {
+      chosen = pace;
+      boost = false;
+    },
+    hasten() { boost = true; },
+    guess(band) {
+      page = notebook.guess(page, band);
+      page = notebook.see(page, life.view, life.view, "guess", life);
+    },
+    later() { page = notebook.later(page); },
+    again() { page = notebook.again(page); },
+    /** End the threat with what the world already offers. She can't live on thorns, so there it means leaving. */
+    shelter() {
+      if (page.phase === "rescue") return act("carry", notebook.REFUGE);
+      if (page.phase !== "asking" && page.phase !== "watching") return;
+      if (!life.calm) act("calm", true);
+      if (!life.stay) act("stay", true);
+      if (life.view.place !== notebook.BRAMBLES) act("carry", notebook.BRAMBLES);
+    },
+  };
+}
