@@ -2,15 +2,18 @@
 ////
 //// Testa o sistema de imprinting (período crítico de aprendizado).
 
+import gleam/dict
+import gleam/dynamic.{type Dynamic}
 import gleam/list
 import gleam/option.{None, Some}
 import gleeunit/should
+import viva/memory/hrr
 import viva/memory/imprint
 import viva/memory/imprint/motor
 import viva/memory/imprint/sensory
 import viva/memory/imprint/social
 import viva/memory/imprint/survival
-import viva/memory/imprint/types.{AttachmentChanged}
+import viva/memory/imprint/types.{AttachmentChanged, SensoryLearned}
 
 // =============================================================================
 // LIFECYCLE
@@ -85,6 +88,59 @@ pub fn sensory_observe_creates_association_test() {
 
   // Should emit events for new associations
   events |> should.not_equal([])
+}
+
+@external(erlang, "rand", "export_seed")
+fn export_random_seed() -> Dynamic
+
+@external(erlang, "rand", "seed")
+fn restore_random_seed(seed: Dynamic) -> Dynamic
+
+pub fn sensory_observe_preserves_events_and_random_draws_test() {
+  let _ = hrr.random(1)
+  let seed = export_random_seed()
+  let light_hrr = hrr.random(4)
+  let sound_hrr = hrr.random(4)
+  let positive_hrr = hrr.random(4)
+  let new_sound_hrr = hrr.random(4)
+  let negative_hrr = hrr.random(4)
+  let next_hrr = hrr.random(4)
+  let _ = restore_random_seed(seed)
+
+  let #(s, events) =
+    sensory.observe(sensory.new(4), 599, 399, True, 0.75, 2.0, 1)
+  events
+  |> should.equal([
+    SensoryLearned("touch_positive", 0.75),
+    SensoryLearned("sound_300", 1.0),
+    SensoryLearned("light_500", 1.0),
+  ])
+
+  let #(s, events) = sensory.observe(s, 500, 300, True, 0.5, 2.0, 2)
+  events |> should.equal([])
+  let assert Ok(light) = dict.get(s.light_associations, 5)
+  let assert Ok(sound) = dict.get(s.sound_associations, 3)
+  let assert Some(positive) = s.touch_positive
+  light.stimulus |> should.equal(sensory.Light(500))
+  sound.stimulus |> should.equal(sensory.Sound(300))
+  light.hrr |> should.equal(light_hrr)
+  sound.hrr |> should.equal(sound_hrr)
+  positive.hrr |> should.equal(positive_hrr)
+  [light.observations, sound.observations, positive.observations]
+  |> should.equal([2, 2, 2])
+
+  let #(s, events) = sensory.observe(s, 599, 499, False, -0.75, 2.0, 3)
+  events |> should.equal([SensoryLearned("sound_400", -1.0)])
+  s.touch_positive |> should.equal(Some(positive))
+  s.touch_negative |> should.equal(None)
+  let assert Ok(new_sound) = dict.get(s.sound_associations, 4)
+  new_sound.hrr |> should.equal(new_sound_hrr)
+
+  let #(s, events) = sensory.observe(s, 599, 499, True, 0.0, 2.0, 4)
+  events |> should.equal([SensoryLearned("touch_negative", 0.0)])
+  let assert Some(negative) = s.touch_negative
+  negative.hrr |> should.equal(negative_hrr)
+  hrr.random(4) |> should.equal(next_hrr)
 }
 
 /// Critical-period amplification cannot create valences outside the PAD range.

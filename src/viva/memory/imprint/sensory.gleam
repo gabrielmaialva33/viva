@@ -97,39 +97,26 @@ pub fn observe(
   // Keep the EMA coefficient (0.1 * intensity) in [0, 1].
   let intensity_multiplier = common.clamp(intensity_multiplier, 0.0, 10.0)
   let pleasure = common.clamp(pleasure, -1.0, 1.0)
-  let events = []
-
-  // Observe light
   let #(new_light_assoc, light_event) =
-    observe_light(
+    observe_level(
       state.light_associations,
       light,
+      Light,
       pleasure,
       intensity_multiplier,
       state.hrr_dim,
       tick,
     )
-  let events = case light_event {
-    Some(e) -> [e, ..events]
-    None -> events
-  }
-
-  // Observe sound
   let #(new_sound_assoc, sound_event) =
-    observe_sound(
+    observe_level(
       state.sound_associations,
       sound,
+      Sound,
       pleasure,
       intensity_multiplier,
       state.hrr_dim,
       tick,
     )
-  let events = case sound_event {
-    Some(e) -> [e, ..events]
-    None -> events
-  }
-
-  // Observe touch
   let #(new_touch_pos, new_touch_neg, touch_event) =
     observe_touch(
       state.touch_positive,
@@ -140,10 +127,10 @@ pub fn observe(
       state.hrr_dim,
       tick,
     )
-  let events = case touch_event {
-    Some(e) -> [e, ..events]
-    None -> events
-  }
+  let events =
+    list.filter_map([touch_event, sound_event, light_event], fn(event) {
+      option.to_result(event, Nil)
+    })
 
   let new_state =
     SensoryImprint(
@@ -157,85 +144,26 @@ pub fn observe(
   #(new_state, events)
 }
 
-/// Observe light level
-fn observe_light(
+fn observe_level(
   associations: Dict(Int, SensoryAssociation),
   level: Int,
+  stimulus: fn(Int) -> StimulusType,
   pleasure: Float,
   intensity: Float,
   hrr_dim: Int,
   tick: Int,
 ) -> #(Dict(Int, SensoryAssociation), Option(ImprintEvent)) {
   let bin = level / 100
-  // Bin by 100s (0-10 bins)
-
-  case dict.get(associations, bin) {
-    // Update existing
-    Ok(existing) -> {
-      let new_assoc = update_association(existing, pleasure, intensity, tick)
-      let new_dict = dict.insert(associations, bin, new_assoc)
-      #(new_dict, None)
-    }
-    // Create new
-    Error(_) -> {
-      let new_assoc =
-        SensoryAssociation(
-          stimulus: Light(bin * 100),
-          hrr: hrr.random(hrr_dim),
-          valence: common.clamp(pleasure *. intensity, -1.0, 1.0),
-          confidence: 0.1 *. intensity,
-          observations: 1,
-          first_seen: tick,
-          last_seen: tick,
-        )
-      let new_dict = dict.insert(associations, bin, new_assoc)
-      let event =
-        SensoryLearned(
-          stimulus_type: "light_" <> int.to_string(bin * 100),
-          valence: new_assoc.valence,
-        )
-      #(new_dict, Some(event))
-    }
-  }
-}
-
-/// Observe sound level
-fn observe_sound(
-  associations: Dict(Int, SensoryAssociation),
-  level: Int,
-  pleasure: Float,
-  intensity: Float,
-  hrr_dim: Int,
-  tick: Int,
-) -> #(Dict(Int, SensoryAssociation), Option(ImprintEvent)) {
-  let bin = level / 100
-
-  case dict.get(associations, bin) {
-    Ok(existing) -> {
-      let new_assoc = update_association(existing, pleasure, intensity, tick)
-      let new_dict = dict.insert(associations, bin, new_assoc)
-      #(new_dict, None)
-    }
-    Error(_) -> {
-      let new_assoc =
-        SensoryAssociation(
-          stimulus: Sound(bin * 100),
-          hrr: hrr.random(hrr_dim),
-          valence: common.clamp(pleasure *. intensity, -1.0, 1.0),
-          confidence: 0.1 *. intensity,
-          observations: 1,
-          first_seen: tick,
-          last_seen: tick,
-        )
-      let new_dict = dict.insert(associations, bin, new_assoc)
-      let event =
-        SensoryLearned(
-          stimulus_type: "sound_" <> int.to_string(bin * 100),
-          valence: new_assoc.valence,
-        )
-      #(new_dict, Some(event))
-    }
-  }
+  let #(association, event) =
+    observe_association(
+      dict.get(associations, bin) |> option.from_result,
+      stimulus(bin * 100),
+      pleasure,
+      intensity,
+      hrr_dim,
+      tick,
+    )
+  #(dict.insert(associations, bin, association), event)
 }
 
 /// Observe touch
@@ -255,60 +183,64 @@ fn observe_touch(
   case touched {
     False -> #(touch_pos, touch_neg, None)
     True -> {
-      case pleasure >. 0.0 {
-        // Positive touch experience
-        True -> {
-          let new_assoc = case touch_pos {
-            Some(existing) ->
-              Some(update_association(existing, pleasure, intensity, tick))
-            None ->
-              Some(SensoryAssociation(
-                stimulus: Touch(True),
-                hrr: hrr.random(hrr_dim),
-                valence: common.clamp(pleasure *. intensity, -1.0, 1.0),
-                confidence: 0.1 *. intensity,
-                observations: 1,
-                first_seen: tick,
-                last_seen: tick,
-              ))
+      let positive = pleasure >. 0.0
+      let existing = case positive {
+        True -> touch_pos
+        False -> touch_neg
+      }
+      let #(association, event) =
+        observe_association(
+          existing,
+          Touch(True),
+          pleasure,
+          intensity,
+          hrr_dim,
+          tick,
+        )
+      case positive {
+        True -> #(Some(association), touch_neg, event)
+        False -> #(touch_pos, Some(association), event)
+      }
+    }
+  }
+}
+
+fn observe_association(
+  existing: Option(SensoryAssociation),
+  stimulus: StimulusType,
+  pleasure: Float,
+  intensity: Float,
+  hrr_dim: Int,
+  tick: Int,
+) -> #(SensoryAssociation, Option(ImprintEvent)) {
+  case existing {
+    Some(association) -> #(
+      update_association(association, pleasure, intensity, tick),
+      None,
+    )
+    None -> {
+      let association =
+        SensoryAssociation(
+          stimulus: stimulus,
+          hrr: hrr.random(hrr_dim),
+          valence: common.clamp(pleasure *. intensity, -1.0, 1.0),
+          confidence: 0.1 *. intensity,
+          observations: 1,
+          first_seen: tick,
+          last_seen: tick,
+        )
+      let #(stimulus_type, valence) = case stimulus {
+        Light(level) -> #("light_" <> int.to_string(level), association.valence)
+        Sound(level) -> #("sound_" <> int.to_string(level), association.valence)
+        Touch(_) -> {
+          let name = case pleasure >. 0.0 {
+            True -> "touch_positive"
+            False -> "touch_negative"
           }
-          let event = case touch_pos {
-            None ->
-              Some(SensoryLearned(
-                stimulus_type: "touch_positive",
-                valence: pleasure,
-              ))
-            Some(_) -> None
-          }
-          #(new_assoc, touch_neg, event)
-        }
-        // Negative touch experience
-        False -> {
-          let new_assoc = case touch_neg {
-            Some(existing) ->
-              Some(update_association(existing, pleasure, intensity, tick))
-            None ->
-              Some(SensoryAssociation(
-                stimulus: Touch(True),
-                hrr: hrr.random(hrr_dim),
-                valence: common.clamp(pleasure *. intensity, -1.0, 1.0),
-                confidence: 0.1 *. intensity,
-                observations: 1,
-                first_seen: tick,
-                last_seen: tick,
-              ))
-          }
-          let event = case touch_neg {
-            None ->
-              Some(SensoryLearned(
-                stimulus_type: "touch_negative",
-                valence: pleasure,
-              ))
-            Some(_) -> None
-          }
-          #(touch_pos, new_assoc, event)
+          #(name, pleasure)
         }
       }
+      #(association, Some(SensoryLearned(stimulus_type:, valence:)))
     }
   }
 }
