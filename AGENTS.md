@@ -147,12 +147,12 @@ docs/, .github/       docs; CI (ci.yml, test.yml, pages.yml); CODEOWNERS
   are absent. `sinuca*` tests were dropped (modules no longer exist). Reported soul-pool throughput: 3.14M soul-ticks/sec.
 - Cleanup in progress: `arduino/`, legacy UI simulator, `scripts/`, `src/site/`
   deleted; game-specific modules in `src/viva/embodied/` removed.
-- Experiments (2026-11-01, uncommitted): `VivaConfig.noise_sigma`/`seed` make the O-U noise
+- Experiments: `VivaConfig.noise_sigma`/`seed` make the O-U noise
   term opt-in (default 0.0 keeps today's deterministic path); `gleam run -- ablation --souls N --ticks T --seed S`
   (`src/viva/infra/ablation.gleam`) compares supervisor+actors+resonance against the same souls run
-  sequentially in one process. Result with 50 souls / 200 ticks: `IDENTICAL` (max_abs_diff 0.0) for
-  sigma 0 and 0.05, and every soul saturates at pleasure=1.0, arousal=-1.0 by tick ~200 — investigate
-  the drift (body→PAD delta vs. O-U reversion) before trusting any emergent-behaviour claim.
+  sequentially in one process. Body rates are per simulated second; the body shifts the O-U target,
+  not PAD directly. With 5 souls / 800 ticks / seed 42, both sigma 0 and 0.05 finish `IDENTICAL`
+  without the old pleasure/arousal saturation. This tests execution parity, not emergence.
 - Baseline 2026-11-01 (Gleam 1.17 / OTP 28, rebar3 3.28, no NIFs, no CUDA): `gleam build` ok,
   `gleam test` 6 passed (smoke suite), 13 pre-existing `src/` files fail `gleam format --check`. Full table in the
   workspace `AGENTS.md` table one directory up.

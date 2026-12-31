@@ -32,14 +32,14 @@ pub type Body {
   )
 }
 
-/// Body configuration (metabolism rates)
+/// Body configuration (metabolism rates per simulated second)
 pub type BodyConfig {
   BodyConfig(
-    /// Energy decay per tick (default 0.001)
+    /// Energy decay (default 0.001)
     energy_decay: Float,
-    /// Satiety decay per tick (default 0.0005)
+    /// Satiety decay (default 0.0005)
     satiety_decay: Float,
-    /// Rest decay per tick (default 0.0002)
+    /// Rest decay (default 0.0002)
     rest_decay: Float,
     /// Stress accumulation rate when needs unmet
     stress_rate: Float,
@@ -131,12 +131,20 @@ pub fn slow_metabolism() -> BodyConfig {
 // SIMULATION
 // =============================================================================
 
-/// Tick the body (decay needs, accumulate/recover stress)
+/// Advance the body by one unit step (one second).
 pub fn tick(body: Body) -> Body {
+  tick_for(body, 1.0)
+}
+
+/// Advance metabolism and stress by the elapsed time in seconds.
+@internal
+pub fn tick_for(body: Body, dt: Float) -> Body {
+  let dt = float.max(dt, 0.0)
   // Decay needs
-  let new_energy = float.max(0.0, body.energy -. body.config.energy_decay)
-  let new_satiety = float.max(0.0, body.satiety -. body.config.satiety_decay)
-  let new_rest = float.max(0.0, body.rest -. body.config.rest_decay)
+  let new_energy = float.max(0.0, body.energy -. body.config.energy_decay *. dt)
+  let new_satiety =
+    float.max(0.0, body.satiety -. body.config.satiety_decay *. dt)
+  let new_rest = float.max(0.0, body.rest -. body.config.rest_decay *. dt)
 
   // Assess if needs are unmet
   let energy_unmet = new_energy <. 0.3
@@ -162,7 +170,7 @@ pub fn tick(body: Body) -> Body {
     True -> unmet_count *. body.config.stress_rate
     False -> 0.0 -. body.config.stress_recovery
   }
-  let new_stress = common.clamp(body.stress +. stress_delta, 0.0, 1.0)
+  let new_stress = common.clamp(body.stress +. stress_delta *. dt, 0.0, 1.0)
 
   Body(
     ..body,
@@ -236,7 +244,7 @@ pub fn assess_needs(body: Body) -> NeedsState {
   )
 }
 
-/// Convert body state to PAD delta
+/// Convert body state to a PAD setpoint offset, not a repeated impulse.
 /// Unmet needs create negative emotions
 pub fn to_pad_delta(body: Body) -> Vec3 {
   let needs = assess_needs(body)

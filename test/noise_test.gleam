@@ -1,3 +1,4 @@
+import gleam/erlang/process
 import gleam/float
 import gleam/list
 import viva/soul/soul
@@ -8,25 +9,22 @@ import viva_emotion/pad
 import viva_emotion/stimulus
 import viva_math/random
 
-// Captured from the unmodified actor, before adding the opt-in noise path.
-// Catches any change to the default dynamics, body influence or update order.
-pub fn zero_noise_preserves_original_trajectory_test() {
+/// Golden trajectory with body-adjusted O-U target and no diffusion.
+pub fn zero_noise_homeostatic_trajectory_test() {
   let assert Ok(s) = soul.start(1)
   let expected = [
-    pad.Pad(0.18026933333333334, -0.01974299999999999, 0.020732000000000004),
-    pad.Pad(0.35861714691276003, -0.03932563391975497, 0.04132383284062),
-    pad.Pad(0.5350883819995446, -0.058759076389669346, 0.061764834206733364),
-    pad.Pad(0.7097356015260039, -0.07804868672488294, 0.08205992920291524),
+    pad.Pad(0.0616837756, 0.0199009604, 0.020732),
+    pad.Pad(0.122850538996, 0.039607837777, 0.041193152868),
+    pad.Pad(0.183516267642, 0.059126428056, 0.061390831865),
+    pad.Pad(0.24369649212, 0.078462358742, 0.081332181877),
   ]
   list.each(expected, fn(want) {
     soul.feel(s, stimulus.Acceptance, 0.2)
     soul.tick(s, 0.1)
-    assert soul.get_pad(s) == want
+    assert pad.distance(soul.get_pad(s), want) <. 1.0e-12
   })
   process.send(s, soul.Stop)
 }
-
-import gleam/erlang/process
 
 pub fn noise_replays_seed_and_changes_with_another_seed_test() {
   let a = trajectory(42, 0.05)

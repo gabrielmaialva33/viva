@@ -40,6 +40,7 @@ pub fn ablation_report_shape_test() {
     assert list.length(case_report.mean_sequential) == 20
     assert list.length(case_report.final_actor) == 5
     assert list.length(case_report.final_sequential) == 5
-    assert case_report.max_abs_diff >=. 0.0
+    assert case_report.verdict == "IDENTICAL"
+    assert case_report.max_abs_diff == 0.0
   })
 }

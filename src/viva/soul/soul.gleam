@@ -521,29 +521,23 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
       )
     }
 
+    Step(dt) if dt <=. 0.0 -> state
     Step(dt) -> {
-      let #(emotional, noise_seed) =
-        evolve_emotional(
-          state.emotional,
-          state.noise_sigma,
-          state.noise_seed,
-          dt,
+      let new_body = embodiment.tick_for(state.body, dt)
+      // Shift the O-U target for this step only. Persistent needs are not
+      // repeated stimuli, and must not rewrite the personality baseline.
+      let offset = embodiment.to_pad_delta(new_body)
+      let config = state.emotional.config
+      let target =
+        pad.add(config.baseline, pad.new(offset.x, offset.y, offset.z))
+      let embodied =
+        viva_emotion.EmotionalState(
+          ..state.emotional,
+          config: dynamics.DynamicsConfig(..config, baseline: target),
         )
-
-      // Tick the body (decay needs, accumulate stress)
-      let new_body = embodiment.tick(state.body)
-
-      // Apply body's influence on emotions
-      let body_delta = embodiment.to_pad_delta(new_body)
-      let current_pad = viva_emotion.get_pad(emotional)
-      let body_influenced_pad =
-        pad.new(
-          current_pad.pleasure +. body_delta.x,
-          current_pad.arousal +. body_delta.y,
-          current_pad.dominance +. body_delta.z,
-        )
-      let emotional =
-        viva_emotion.EmotionalState(..emotional, pad: body_influenced_pad)
+      let #(next, noise_seed) =
+        evolve_emotional(embodied, state.noise_sigma, state.noise_seed, dt)
+      let emotional = viva_emotion.EmotionalState(..next, config: config)
 
       // Update glyph
       let new_glyph = pad_to_glyph(viva_emotion.get_pad(emotional))
