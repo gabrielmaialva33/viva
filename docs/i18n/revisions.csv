@@ -7,6 +7,8 @@ pt-br,docs/i18n/pt-br/architecture/api/thoughtseeds.md,docs/architecture/api/tho
 pt-br,docs/i18n/pt-br/architecture/api/ultra.md,docs/architecture/api/ultra.md,de0bad7,de0bad7,9660091,current
 pt-br,docs/i18n/pt-br/architecture/architecture-distillation.md,docs/architecture/architecture-distillation.md,de0bad7,de0bad7,9660091,current
 pt-br,docs/i18n/pt-br/architecture/concepts/labyrinth_web/README.md,docs/architecture/concepts/labyrinth_web/README.md,8c5d247,8c5d247,bb3dd75,english-derived
+pt-br,docs/i18n/pt-br/architecture/elixir/overview.md,docs/architecture/elixir/overview.md,d0a529e,d0a529e,d0a529e,current
+pt-br,docs/i18n/pt-br/architecture/elixir/status.md,docs/architecture/elixir/status.md,d0a529e,d0a529e,d0a529e,current
 pt-br,docs/i18n/pt-br/architecture/modules/agency.md,docs/architecture/modules/agency.md,e7ff24e,e7ff24e,de0bad7,current
 pt-br,docs/i18n/pt-br/architecture/modules/dreamer.md,docs/architecture/modules/dreamer.md,1005493,1005493,1005493,current
 pt-br,docs/i18n/pt-br/architecture/modules/emotion-fusion.md,docs/architecture/modules/emotion-fusion.md,1005493,1005493,1005493,current
@@ -17,8 +19,6 @@ pt-br,docs/i18n/pt-br/architecture/modules/personality.md,docs/architecture/modu
 pt-br,docs/i18n/pt-br/architecture/modules/senses.md,docs/architecture/modules/senses.md,6238c9e,6238c9e,9660091,current
 pt-br,docs/i18n/pt-br/architecture/modules/voice.md,docs/architecture/modules/voice.md,1005493,1005493,1005493,current
 pt-br,docs/i18n/pt-br/architecture/modules/workspace.md,docs/architecture/modules/workspace.md,6238c9e,6238c9e,9660091,current
-pt-br,docs/i18n/pt-br/architecture/overview.md,docs/architecture/overview.md,1005493,1005493,1005493,current
-pt-br,docs/i18n/pt-br/architecture/status.md,docs/architecture/status.md,1005493,1005493,1005493,current
 pt-br,docs/i18n/pt-br/architecture/tech-stack.md,docs/architecture/tech-stack.md,de0bad7,de0bad7,9660091,current
 pt-br,docs/i18n/pt-br/architecture/ultra.md,docs/architecture/ultra.md,de0bad7,de0bad7,9660091,current
 pt-br,docs/i18n/pt-br/architecture/viva-qd/README.md,docs/architecture/viva-qd/README.md,1005493,1005493,1005493,current
@@ -59,6 +59,8 @@ zh-cn,docs/i18n/zh-cn/architecture/api/thoughtseeds.md,docs/architecture/api/tho
 zh-cn,docs/i18n/zh-cn/architecture/api/ultra.md,docs/architecture/api/ultra.md,de0bad7,de0bad7,de0bad7,current
 zh-cn,docs/i18n/zh-cn/architecture/architecture-distillation.md,docs/architecture/architecture-distillation.md,de0bad7,de0bad7,9660091,current
 zh-cn,docs/i18n/zh-cn/architecture/concepts/labyrinth_web/README.md,docs/architecture/concepts/labyrinth_web/README.md,8c5d247,8c5d247,9660091,current
+zh-cn,docs/i18n/zh-cn/architecture/elixir/overview.md,docs/architecture/elixir/overview.md,d0a529e,d0a529e,d0a529e,current
+zh-cn,docs/i18n/zh-cn/architecture/elixir/status.md,docs/architecture/elixir/status.md,d0a529e,d0a529e,d0a529e,current
 zh-cn,docs/i18n/zh-cn/architecture/modules/agency.md,docs/architecture/modules/agency.md,e7ff24e,e7ff24e,e7ff24e,current
 zh-cn,docs/i18n/zh-cn/architecture/modules/dreamer.md,docs/architecture/modules/dreamer.md,1005493,1005493,1005493,current
 zh-cn,docs/i18n/zh-cn/architecture/modules/emotion-fusion.md,docs/architecture/modules/emotion-fusion.md,1005493,1005493,1005493,current
@@ -69,8 +71,6 @@ zh-cn,docs/i18n/zh-cn/architecture/modules/personality.md,docs/architecture/modu
 zh-cn,docs/i18n/zh-cn/architecture/modules/senses.md,docs/architecture/modules/senses.md,6238c9e,6238c9e,9660091,current
 zh-cn,docs/i18n/zh-cn/architecture/modules/voice.md,docs/architecture/modules/voice.md,1005493,1005493,1005493,current
 zh-cn,docs/i18n/zh-cn/architecture/modules/workspace.md,docs/architecture/modules/workspace.md,6238c9e,6238c9e,9660091,current
-zh-cn,docs/i18n/zh-cn/architecture/overview.md,docs/architecture/overview.md,1005493,1005493,1005493,current
-zh-cn,docs/i18n/zh-cn/architecture/status.md,docs/architecture/status.md,1005493,1005493,1005493,current
 zh-cn,docs/i18n/zh-cn/architecture/tech-stack.md,docs/architecture/tech-stack.md,de0bad7,de0bad7,9660091,current
 zh-cn,docs/i18n/zh-cn/architecture/ultra.md,docs/architecture/ultra.md,de0bad7,de0bad7,9660091,current
 zh-cn,docs/i18n/zh-cn/architecture/viva-qd/README.md,docs/architecture/viva-qd/README.md,1005493,1005493,1005493,current
