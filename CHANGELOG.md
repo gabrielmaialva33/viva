@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `native/viva_jolt` builds from a clean clone. Its `joltc-sys` dependency pointed to a folder that was never in the repository; it is now pinned to the upstream commit the code was written for.
 - `viva_jolt` no longer aborts the VM on a Rust panic, and creating a body no longer leaks its shape.
+- `/api/world`, `/api/metrics` and `/api/graph` show the living souls; nothing fed them before. Each soul is a body placed at its pleasure, arousal, dominance and intensity, with the energy and sleep of its own body, and the graph links souls that feel alike.
 
 ## [1.0.101] - 2026-12-31
 

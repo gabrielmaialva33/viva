@@ -252,7 +252,7 @@ pub fn step_dt(world: World, dt: Float) -> World {
 /// Update islands only every 10 ticks (O(n²) optimization)
 fn step_update_islands_periodic(world: World) -> World {
   case world.tick % 10 == 0 {
-    True -> step_update_islands(world)
+    True -> update_islands(world)
     False -> world
   }
 }
@@ -340,7 +340,7 @@ fn step_energy_decay(world: World) -> World {
 }
 
 /// Update islands based on proximity
-fn step_update_islands(world: World) -> World {
+pub fn update_islands(world: World) -> World {
   // Simple island detection: group bodies within threshold distance
   let active =
     dict.to_list(world.bodies)

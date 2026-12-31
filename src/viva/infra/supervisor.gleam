@@ -19,8 +19,10 @@ import gleam/otp/supervision
 import gleam/result
 import viva/infra/soul_batch as batch
 import viva/infra/telemetry/server.{type Broadcaster}
+import viva/infra/telemetry/soul_world
 import viva/lifecycle/bardo
 import viva/lifecycle/creator.{type Creator}
+import viva/memory/world.{type World}
 import viva/soul/interoception
 import viva/soul/resonance.{type ResonanceEvent, type ResonancePool}
 import viva/soul/soul
@@ -140,6 +142,8 @@ type Coordinator {
     factory: factory.Supervisor(Child, Subject(soul.Message)),
     registry: Registry,
     caller: Option(Pid),
+    /// Last world sent to telemetry, to measure how fast the souls move
+    world: Option(World),
   )
 }
 
@@ -154,12 +158,20 @@ type Input {
 
 /// Start the Supervisor
 pub fn start() -> Result(Subject(Message), actor.StartError) {
-  standalone(True, dict.new(), dict.new())
+  standalone(start_telemetry, dict.new(), dict.new())
 }
 
 /// Start the Supervisor without telemetry (for tests)
 pub fn start_without_telemetry() -> Result(Subject(Message), actor.StartError) {
-  standalone(False, dict.new(), dict.new())
+  standalone(no_telemetry, dict.new(), dict.new())
+}
+
+/// Publish to an existing broadcaster, without the HTTP server on port 8080.
+@internal
+pub fn start_with_broadcaster(
+  broadcaster: Broadcaster,
+) -> Result(Subject(Message), actor.StartError) {
+  standalone(fn() { Some(broadcaster) }, dict.new(), dict.new())
 }
 
 /// Manage existing souls with the ordinary tick/resonance/lifecycle pipeline.
@@ -178,7 +190,7 @@ pub fn start_with_souls(
         list.all(dict.to_list(checkpoints), fn(pair) { pair.0 == pair.1.id })
       {
         False -> Error(actor.InitFailed("Soul id does not match registry key"))
-        True -> standalone(False, souls, checkpoints)
+        True -> standalone(no_telemetry, souls, checkpoints)
       }
   }
 }
@@ -188,11 +200,11 @@ pub fn start_with_souls(
 pub fn supervised(
   name: Name(Message),
 ) -> supervision.ChildSpecification(Subject(Message)) {
-  specification(name, None, False, dict.new(), dict.new())
+  specification(name, None, no_telemetry, dict.new(), dict.new())
 }
 
 fn standalone(
-  telemetry: Bool,
+  telemetry: fn() -> Option(Broadcaster),
   members: Members,
   checkpoints: Checkpoints,
 ) -> Result(Subject(Message), actor.StartError) {
@@ -259,7 +271,7 @@ pub fn get_stats(sup: Subject(Message)) -> String {
 fn specification(
   name: Name(Message),
   caller: Option(Pid),
-  telemetry: Bool,
+  telemetry: fn() -> Option(Broadcaster),
   members: Members,
   checkpoints: Checkpoints,
 ) -> supervision.ChildSpecification(Subject(Message)) {
@@ -283,7 +295,7 @@ fn specification(
   |> tree.add(
     supervision.worker(fn() {
       actor.new_with_initialiser(5000, fn(_) {
-        let state = init(telemetry)
+        let state = init(telemetry())
         // Resumed lives enter at tick zero, without synthetic Born events.
         let bank =
           list.fold(dict.to_list(checkpoints), state.creator, fn(c, pair) {
@@ -410,7 +422,7 @@ fn start_coordinator(name, caller, vault, workers) {
     // Serialize with any in-flight factory registration before loading.
     let adopt = factory.count_children(workers) == 0
     let registry = process.call(vault, 5000, Load)
-    let initial = Coordinator(vault, workers, registry, caller)
+    let initial = Coordinator(vault, workers, registry, caller, None)
     use ready <- result.try(
       list.try_fold(
         dict.to_list(registry.state.souls),
@@ -439,21 +451,22 @@ fn start_coordinator(name, caller, vault, workers) {
   |> actor.start
 }
 
-fn init(enable_telemetry: Bool) -> SupervisorState {
-  // Start telemetry (only if enabled)
-  let telemetry = case enable_telemetry {
-    True ->
-      case server.start_broadcaster() {
-        Ok(broadcaster) -> {
-          // Start HTTP server on 8080
-          let _ = server.start(8080, broadcaster)
-          Some(broadcaster)
-        }
-        Error(_) -> None
-      }
-    False -> None
+fn start_telemetry() -> Option(Broadcaster) {
+  case server.start_broadcaster() {
+    Ok(broadcaster) -> {
+      // Start HTTP server on 8080
+      let _ = server.start(8080, broadcaster)
+      Some(broadcaster)
+    }
+    Error(_) -> None
   }
+}
 
+fn no_telemetry() -> Option(Broadcaster) {
+  None
+}
+
+fn init(telemetry: Option(Broadcaster)) -> SupervisorState {
   SupervisorState(
     creator: creator.new(),
     resonance_pool: resonance.new_pool(),
@@ -858,16 +871,17 @@ fn do_global_tick(c: Coordinator, dt: Float) {
       }
     }),
   )
-  broadcast_telemetry(c.registry.state, observed, dying, deadline)
-  Ok(c)
+  Ok(broadcast_telemetry(c, observed, dying, dt, deadline))
 }
 
 fn broadcast_telemetry(
-  state: SupervisorState,
+  c: Coordinator,
   observed: Dict(VivaId, soul.Observation),
   dying: List(VivaId),
+  dt: Float,
   deadline: Int,
-) {
+) -> Coordinator {
+  let state = c.registry.state
   case state.telemetry {
     Some(broadcaster) -> {
       let reborn =
@@ -901,8 +915,26 @@ fn broadcast_telemetry(
         |> json.to_string
 
       server.broadcast(broadcaster, payload)
+
+      // A soul that misses the deadline is left out instead of guessed.
+      let bodies =
+        batch.request(
+          dict.take(state.souls, dict.keys(snapshots)),
+          deadline,
+          fn(member, reply) { process.send(member, soul.GetBody(reply)) },
+        )
+      let seen =
+        dict.fold(bodies, dict.new(), fn(acc, id, body) {
+          case dict.get(snapshots, id) {
+            Ok(snapshot) -> dict.insert(acc, id, #(snapshot, body))
+            Error(_) -> acc
+          }
+        })
+      let world = soul_world.project(seen, state.tick - 1, dt, c.world)
+      server.broadcast_world(broadcaster, world)
+      Coordinator(..c, world: Some(world))
     }
-    None -> Nil
+    None -> c
   }
 }
 
