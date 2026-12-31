@@ -179,7 +179,7 @@ function pageText(page, brief = false) {
   const named = page.guess === null ? words.no_guess : words.guesses[page.guess];
   switch (page.phase) {
     case "rescue": return words.rescue;
-    case "asking": return brief ? words.question_short : page.retry ? join(words.retry, words.question) : words.question;
+    case "asking": return brief ? words.question_short : page.retry ? join(words.retry, words.question_short) : words.question;
     case "watching": return fill(words.task[notebook.missing(view, game)], { guess: named });
     case "answered": {
       const { guess, calm } = page.answer;
@@ -412,7 +412,7 @@ for (const [id, rows] of Object.entries({ feed: SMALL.bigApple, calm: SMALL.bolt
 
 const playing = () => document.documentElement.classList.contains("play");
 const phone = matchMedia("(max-width: 719px)");
-const small = matchMedia("(max-width: 1199px), (max-height: 500px)"); // where game mode is laid out for thumbs
+const small = matchMedia("(max-width: 1199px), (max-height: 800px)"); // where game mode is laid out for thumbs
 const compact = () => document.documentElement.classList.contains("compact"); // the layout of a phone, on the page or in game mode
 
 /**
