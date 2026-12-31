@@ -32,7 +32,7 @@ import viva_telemetry/log
 // NATURAL DEATH CRITERIA
 // =============================================================================
 
-/// Maximum lifespan in ticks (~166 minutes at 60fps)
+/// Maximum lifespan in ticks (about 17 minutes at the default 10 Hz)
 const max_lifespan: Int = 10_000
 
 /// Pleasure threshold below which soul falls into despair
