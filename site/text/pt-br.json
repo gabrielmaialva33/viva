@@ -124,12 +124,13 @@
         "rest": "descanso"
       },
       "alarm": {
-        "body": "O estresse dela está em {stress}% e subindo, porque isto está abaixo de 30%: {lack}. Acima de 70% o corpo pode não aguentar.",
-        "easing": "O estresse dela está em {stress}% e caindo. Acima de 70% o corpo pode não aguentar."
+        "body": "Estresse em {stress}% e subindo: {lack}. Acima de 70% ela pode morrer.",
+        "easing": "Estresse em {stress}%, caindo. Acima de 70% ela pode morrer.",
+        "mood": "O prazer dela caiu para {pleasure}. Abaixo de −0,70 ela morre. Pare as tempestades ou leve ela daqui."
       },
       "waiting": "Esta página abre quando uma tempestade machucar a VIVA nas amoreiras. Lá tem comida, então ela pode ficar até confiar no lugar.",
       "waiting_calm": "Você parou as tempestades. Esta página abre se uma voltar e machucar a VIVA nas amoreiras.",
-      "question": "Uma tempestade a machucou nas amoreiras. Se a tempestade parar e ela ficar lá, quanto tempo calmo, no relógio dela, até ela confiar no lugar de novo?",
+      "question": "Uma tempestade a machucou aqui nas amoreiras. Se você der abrigo e ela ficar, quantos minutos de calma, no relógio dela, até confiar no lugar?",
       "guesses": [
         "menos de 10 min",
         "de 10 a 15 min",
@@ -141,7 +142,6 @@
         "loose": "Seu palpite: {guess}. A tempestade parou, mas ela ainda pode sair, e só conta o tempo calmo nas amoreiras.",
         "": "Seu palpite: {guess}. A tempestade parou e ela vai ficar. Agora é com o tempo."
       },
-      "missed": "No ritmo em que este lugar a machucava, {n} golpes já deviam ter vindo e não vieram. Ela precisa de uns 10.",
       "right": "Foram {time} de calma. Você marcou {guess}, e foi isso que aconteceu.",
       "wrong": "Foram {time} de calma. Você marcou {guess}.",
       "rule": "Por quê: ela tinha vivido {lived} ali quando veio o último golpe, mais os 60 s com que todo lugar começa, e levou {blows} ao todo. É esse o ritmo que ela espera. Ela volta a confiar quando uns 10 golpes que deviam ter vindo não vêm. Um lugar que machuca muito convence mais cedo que um lugar que machuca pouco.",
@@ -159,18 +159,21 @@
         "stress_blow": "Um golpe levou o estresse a passar de 10%."
       },
       "short": "{need} em {level}%",
-      "slowed": "O tempo fica em 5× por enquanto e depois volta a {speed}×.",
-      "unhurried": "Pause se quiser ler com calma.",
       "waiting_marked": "Você a machucou nas amoreiras, então os golpes de lá não são mais só da tempestade. Esta página não abre de novo nesta visita.",
-      "rescue": "Uma tempestade a machucou nos espinhos, e lá não tem comida. Sem maçãs, ficar até ela confiar no lugar quase sempre a mata.",
+      "rescue": "Uma tempestade a machucou nos espinhos, e lá não tem comida. Ficar até confiar no lugar quase sempre a mata.",
       "rescued": "Na macieira tem comida e nenhuma tempestade a alcança. O medo dos espinhos continua: só tempo calmo lá mudaria isso. Esta página abre nas amoreiras, onde ela pode ficar.",
-      "retry": "Outro golpe caiu, então a resposta mudou. Marque de novo.",
+      "retry": "Outro golpe, então a resposta mudou.",
       "no_guess": "nenhum",
       "unguessed": "Foram {time} de calma. Você não tinha marcado palpite.",
       "freed": "Ela pode sair de novo, e as tempestades voltaram.",
       "waiting_quiet": "Você pulou esta página, então ela fica fechada pelo resto desta vida.",
       "waiting_long": "Uma tempestade a machucou nas amoreiras, mas ela já tinha vivido tanto tempo lá que voltar a confiar no lugar levaria mais de 30 min. Esta página só abre para esperas mais curtas.",
-      "and": ", "
+      "and": ", ",
+      "leave": "Sair do modo jogo",
+      "played": "Modo jogo. Esc ou o voltar do navegador sai dele.",
+      "now": "agora {speed}×",
+      "truce": "Ela pode sair de novo. As tempestades voltam depois de 60 s dela.",
+      "stress_blow": "Um golpe levou o estresse a passar de 5%."
     }
   },
   "harm": "Isto não é cuidar. É o golpe dos meus experimentos, e três seguidos podem matar. Não abre nem completa nenhuma página.",
@@ -189,22 +192,22 @@
   "stress": "Estresse",
   "stress_limit": "limite 70%",
   "experiment": "Experimento",
-  "notebook": "Caderno",
   "page_h": "Ela volta a confiar?",
-  "guess0": "Menos de 10 min",
-  "guess1": "De 10 a 15 min",
-  "guess2": "Mais de 15 min",
+  "guess0": "Menos de 10",
+  "guess1": "10 a 15",
+  "guess2": "Mais de 15",
   "later": "Pular nesta vida",
-  "shelter": "Parar a tempestade e ficar com ela",
+  "shelter": "Dar abrigo aqui",
   "calm_time": "Tempo calmo nas amoreiras",
   "trust": "Confiança dela nas amoreiras",
-  "hasten": "Acelerar para 30×",
+  "hasten": "Ir a 30×",
   "one_life": "Isto é uma vida só: uma história, não uma prova.",
   "page_report": "O relatório mede 40 seeds.",
   "again": "Fazer de novo",
-  "death_last": "As últimas coisas que aconteceram",
   "death_lapsed": "A página do caderno fecha sem resposta. Ela abre de novo com outra tempestade.",
   "diary": "Diário dela",
   "diary_empty": "Nada ainda.",
-  "rescue": "Levar para a macieira"
+  "rescue": "Levar para a macieira",
+  "play": "Modo jogo",
+  "why": "Por quê?"
 }

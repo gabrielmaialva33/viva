@@ -5,7 +5,7 @@ import * as soul from "./soul.js";
 import { lacking } from "./game/body.js";
 import { TRUSTS } from "./game/journal.js";
 import * as notebook from "./game/notebook.js";
-import { atRisk, clock as ticker, SLOW } from "./game/pace.js";
+import { atRisk, clock as ticker, FAST } from "./game/pace.js";
 import { visit } from "./game/visit.js";
 import { draw, HEIGHT, PLACE_X, WORLD_WIDTH } from "./world.js";
 
@@ -16,6 +16,7 @@ const still = matchMedia("(prefers-reduced-motion: reduce)");
 
 const TRACE = 300; // simulated seconds
 const PACES = [0, 5, 30];
+const HORIZON = 62; // rows of the picture in game mode: the ground she walks on, without the graph under it
 
 const storage = (() => {
   try {
@@ -30,6 +31,10 @@ let view = game.view;
 let trace = [];
 let scale = 4;
 let camera = 0;
+let drawn = ""; // what the picture shows, to draw it again only when that changes
+let moments = 0; // changes in the graph
+let ringing = ""; // the danger already announced
+let truced = false;
 let shown = true;
 const tick = ticker();
 let redraw = true;
@@ -56,17 +61,26 @@ function told({ before, after, by, lines, was, page }) {
   if (by === "world" && after.event === "kind") flash.kind = 1.1;
   if (after.place !== before.place) walk(after.place);
   if (by === "world") remember(storm, after.place !== before.place);
-  if (by === "hurt" && trace.length) Object.assign(trace.at(-1), { v: after.pleasure, hurt: true });
+  if (by === "hurt" && trace.length) {
+    Object.assign(trace.at(-1), { v: after.pleasure, hurt: true });
+    moments++;
+  }
   if (page.phase === "answered" && was.phase !== "answered") notebook.save(storage, page);
   stale ||= page !== was;
+  const danger = dangerOf(after);
+  const alarmed = danger && danger !== ringing && (!ringing || danger === "mood");
+  ringing = danger;
+  const over = truced && !game.truce && by === "world";
+  truced = game.truce;
 
   // Read aloud what the visitor caused, a death, a crisis, a page that opens or ends and a change of trust. One of
   // them, the most important, and never every second.
   if (after.dead && !before.dead) say(join(ending(), cause()));
   else if (page.phase !== was.phase && page.phase !== "waiting") say(pageText(page));
-  else if (atRisk(after) && !atRisk(before)) say(warning());
+  else if (alarmed) say(warning());
   else if (lines.length && by !== "world") say(lines.map(sentence).join(text.space));
-  else if (lines.some((line) => line.kind === "trust")) say(join(history(), words.freed));
+  else if (lines.some((line) => line.kind === "trust")) say(join(history(), game.truce ? words.truce : words.freed));
+  else if (over) say(words.freed);
   else if (storm && after.harms_here === 1) say(history());
 }
 
@@ -74,6 +88,7 @@ function told({ before, after, by, lines, was, page }) {
 function remember(hurt, moved) {
   trace.push({ v: view.pleasure, hurt, moved });
   if (trace.length > TRACE) trace.shift();
+  moments++;
 }
 
 function walk(place) {
@@ -139,8 +154,10 @@ function cause() {
   }), last_blow);
 }
 
-const slowed = () => (game.chosen > SLOW || game.boost ? fill(words.slowed, { speed: game.boost ? 30 : game.chosen }) : "");
-const warning = () => join(fill(words.alarm[lacking(view).length ? "body" : "easing"], { stress: percent(view.stress), lack: lack() }), slowed());
+/** What the page warns about: "mood", "body" (stress going up), "easing" (going down) or "". */
+const dangerOf = (her) => (game.sinking ? "mood" : !atRisk(her) ? "" : lacking(her).length ? "body" : "easing");
+const warning = () =>
+  fill(words.alarm[dangerOf(view)], { stress: percent(view.stress), lack: lack(), pleasure: signed(view.pleasure) });
 
 function pageText(page) {
   const named = page.guess === null ? words.no_guess : words.guesses[page.guess];
@@ -151,8 +168,8 @@ function pageText(page) {
     case "answered": {
       const { guess, calm } = page.answer;
       const told = guess === null ? words.unguessed : guess === notebook.bandOf(calm) ? words.right : words.wrong;
-      const free = page.note === "healed" && !game.stay && !game.calm;
-      return join(fill(told, { time: exact(calm), guess: named }), free && words.freed);
+      const free = page.note === "healed" && !game.stay && (game.truce ? words.truce : !game.calm && words.freed);
+      return join(fill(told, { time: exact(calm), guess: named }), free);
     }
     default:
       if (page.note === "rescued") return words.rescued;
@@ -203,26 +220,24 @@ function writePage() {
   if (opened && $("panel").contains(document.activeElement)) $("page-title").focus({ preventScroll: true });
   shownPhase = phase;
   put("page-text", pageText(page));
-  $("panel").classList.toggle("paged", phase !== "waiting");
   document.querySelectorAll("[data-phase]").forEach((part) => (part.hidden = part.dataset.phase !== phase));
-  $("shelter").hidden = !(phase === "asking" || watching) || notebook.missing(view, game) === "";
+  const missing = notebook.missing(view, game);
+  $("shelter").hidden = !(phase === "asking" || watching) || missing === "";
   $("rescue").hidden = phase !== "rescue";
-  $("urgent").hidden = !["rescue", "asking"].includes(phase) && !(watching && page.urgent);
-  put("slowed", !page.urgent || game.chosen === 0 ? "" : slowed() || words.unhurried);
+  $("later").hidden = !["rescue", "asking"].includes(phase) && !(watching && page.urgent);
+  $("again").hidden = !answered;
+  $("hasten").hidden = !watching || missing !== "" || game.most < FAST || game.boost || game.chosen === FAST;
   // Away from the brambles nothing counts, so there is nothing to show.
   const counting = watching && !page.urgent && view.place === notebook.BRAMBLES;
   $("progress").hidden = !counting && !answered;
-  $("hasten").hidden = !watching || game.crisis || game.boost || game.chosen === 30;
+  $("trust-part").hidden = answered;
   if (answered || counting) {
     const calm = answered ? page.answer.calm : view.calm_here;
-    const trust = answered ? TRUSTS : view.trust;
     put("calm-time", exact(calm));
-    put("trust", `${percent(trust)}%`);
-    $("trust-bar").style.setProperty("--size", `${trust * 100}%`);
+    put("trust", `${percent(view.trust)}%`);
+    $("trust-bar").style.setProperty("--size", `${view.trust * 100}%`);
     $("track").style.setProperty("--at", `${Math.min(1, calm / 1200) * 100}%`);
-    if (watching) put("missed", fill(words.missed, { n: Math.floor(notebook.missedBlows(view)) }));
   }
-  $("missed").hidden = answered;
   $("track").querySelectorAll("i").forEach((band, i) => band.classList.toggle("guess", i === page.guess));
   if (answered) put("rule", fill(words.rule, { lived: exact(page.answer.lived), blows: page.answer.blows }));
   // What had the focus is gone: go on from the next step, or from the title.
@@ -237,11 +252,10 @@ function write(now, at_once = stale) {
   if (now - written < 250 && !at_once) return;
   stale = false;
   written = now;
-  const lines = [feeling(), history()];
-  if ($("feeling").textContent !== lines[0]) $("feeling").textContent = lines[0];
-  if ($("history").textContent !== lines[1]) $("history").textContent = lines[1];
+  put("feeling", feeling());
+  put("history", history());
   $("life").hidden = view.dead;
-  $("life").textContent = fill(text.life, { life: view.life, age: span(view.age) });
+  put("life", fill(text.life, { life: view.life, age: span(view.age) }));
   for (const key of ["pleasure", "arousal", "dominance"]) {
     $(key).textContent = signed(view[key]);
     const bar = $(`${key}-bar`);
@@ -257,11 +271,15 @@ function write(now, at_once = stale) {
   );
   $("stay").setAttribute("aria-pressed", String(game.stay));
   $("calm").setAttribute("aria-pressed", String(game.calm));
-  const shownPace = view.dead ? game.chosen : game.pace;
-  paces.forEach((button) => button.setAttribute("aria-pressed", String(PACES[button.dataset.pace] === shownPace)));
-  $("alarm").hidden = !atRisk(view);
-  if (atRisk(view)) put("alarm-text", warning());
-  $("feed-now").hidden = !lacking(view).includes("satiety");
+  const asked = game.boost ? FAST : game.chosen;
+  paces.forEach((button) => button.setAttribute("aria-pressed", String(PACES[button.dataset.pace] === asked)));
+  put("now", view.dead || game.pace === asked ? "" : fill(words.now, { speed: String(game.pace).replace(".", point) }));
+  const danger = dangerOf(view);
+  $("panel").classList.toggle("alarmed", danger !== "");
+  $("alarm").hidden = !danger;
+  if (danger) put("alarm", warning());
+  $("feed").classList.toggle("urge", danger !== "" && lacking(view).includes("satiety"));
+  $("calm").classList.toggle("urge", danger === "mood");
   $("diary-empty").hidden = game.diary.length > 0;
   list("diary", game.diary.slice(-5).reverse());
   writePage();
@@ -270,13 +288,12 @@ function write(now, at_once = stale) {
     const held = $("panel").contains(document.activeElement);
     if (view.dead) {
       put("cause", cause());
-      list("last", game.diary.slice(-3).reverse());
       $("lapsed").hidden = game.page.note !== "died" || game.page.marked;
       $("death").hidden = false;
       if (held) $("rebirth").focus({ preventScroll: true });
     }
     $("panel").classList.toggle("over", view.dead);
-    $("care").hidden = $("notebook").hidden = $("diary-part").hidden = view.dead;
+    $("notebook").hidden = view.dead;
     if (!view.dead) $("death").hidden = true;
   }
 }
@@ -313,43 +330,141 @@ function frame(now) {
   }
   const room = WORLD_WIDTH - canvas.width;
   const wanted = room > 0 ? Math.max(0, Math.min(room, her.x - canvas.width / 2)) : room / 2;
-  camera = Math.round(Math.abs(wanted - camera) < 1 || frozen ? wanted : camera + (wanted - camera) * 0.3);
+  camera = Math.abs(wanted - camera) < 0.5 || frozen ? wanted : wanted + (camera - wanted) * 0.011 ** passed;
 
-  draw(canvas, {
-    camera, trace, calm: game.calm, beat,
+  const picture = {
+    camera: Math.round(camera), trace, calm: game.calm, beat,
     traceLength: TRACE,
-    her: { x: her.x, face: face(beat), lift: Math.round(lift), flip: her.flip },
+    her: { x: Math.round(her.x), face: face(beat), lift: Math.round(lift), flip: her.flip },
     bolt: flash.bolt > 0,
     heart: flash.kind > 0 ? (frozen ? 2 : Math.round((1.1 - flash.kind) * 5)) : null,
     apple: flash.apple > 1 ? 0 : null,
     sleep: !view.dead && hatching <= 0 && view.activity === "sleeping",
-  });
+  };
+  const { trace: _, beat: at, ...rest } = picture;
+  const key = JSON.stringify([rest, moments, rest.sleep && at % 4]);
+  if (key !== drawn) draw(canvas, picture);
+  drawn = key;
   write(now);
 }
 
+const playing = () => document.documentElement.classList.contains("play");
+const phone = matchMedia("(max-width: 719px)");
+
+/**
+ * Give what changes by itself the room of its longest version, so a storm or an alarm moves no button. Each one is
+ * measured on a copy, laid out where the real one is and gone before the browser paints.
+ */
+function reserve() {
+  const panel = $("panel");
+  const measure = (node, states) => {
+    const copy = node.cloneNode(true);
+    copy.hidden = false;
+    copy.style.cssText = "position: absolute; visibility: hidden; --feeling: 0px; --status: 0px; --page: 0px;";
+    if (!node.matches(".card")) copy.style.width = "100%";
+    if (node.matches(".status")) copy.style.display = "block";
+    panel.append(copy);
+    const part = (id) => (copy.id === id ? copy : copy.querySelector(`#${id}`));
+    const tallest = Math.max(...states.map((state) => {
+      for (const [id, value] of Object.entries(state)) {
+        part(id).hidden = value === false;
+        if (typeof value === "string") part(id).textContent = value;
+      }
+      return copy.offsetHeight;
+    }));
+    copy.remove();
+    return tallest;
+  };
+  const wide = {
+    n: 88, m: 88, s: 88, life: 88, age: "88 min", ago: "88 min", stress: "88", time: fill(words.exact, { m: 88, s: 88 }),
+    pleasure: `−0${point}888`, wellbeing: "28", speed: 30, guess: words.guesses.reduce((a, b) => (b.length > a.length ? b : a)),
+    lack: Object.values(words.needs).map((need) => fill(words.short, { need, level: 28 })).join(words.and),
+  };
+  const says = (sentence) => fill(sentence, wide);
+
+  const moods = ["hatching", "awake", "low", "high", "sleeping", "eating", "starving"].map((key) => text[key]);
+  const feelings = measure($("feeling"), [...moods, says(words.ended)].map((feeling) => ({ feeling })));
+
+  const life = says(text.life);
+  const alarms = Object.values(words.alarm).map(says);
+  const past = [text.unhurt, text.inherited, ...[text.fears, text.softens, text.trusts].map((trust) =>
+    join(says(text.blows), says(text.blows_before), says(text.calm_time), trust))];
+  const status = measure(document.querySelector(".status"), phone.matches
+    ? [{ history: false, alarm: false, life }, ...alarms.map((alarm) => ({ history: false, life: false, alarm }))]
+    : [...(playing() ? [""] : past).map((history) => ({ history, life, alarm: false })), ...alarms.map((alarm) => ({ history: false, life, alarm }))]);
+
+  const parts = ["guesses", "progress", "trust-part", "shelter", "rescue", "hasten", "again", "later", "why"];
+  const page = (sentence, ...shown) => ({
+    ...Object.fromEntries(parts.map((id) => [id, shown.includes(id)])), "page-text": says(sentence),
+  });
+  const { storm, elsewhere, loose, "": settled } = words.task;
+  const states = [
+    ...["waiting", "waiting_calm", "waiting_quiet", "waiting_long", "waiting_marked", "rescued"].map((key) => page(words[key])),
+    page(words.rescue, "rescue", "later"),
+    page(join(words.retry, words.question), "guesses", "shelter", "later"),
+    page(storm, "shelter", "later"), page(elsewhere, "shelter", "later"),
+    page(storm, "progress", "trust-part", "shelter"), page(loose, "progress", "trust-part", "shelter"),
+    page(settled, "progress", "trust-part", "hasten"),
+    ...[words.right, words.wrong, words.unguessed].flatMap((told) =>
+      [words.truce, words.freed].map((free) => page(join(told, free), "progress", "again", "why"))),
+  ];
+  const why = $("why").open;
+  $("why").open = false;
+  const pages = measure($("notebook"), states);
+  $("why").open = why;
+  // On a phone the card of a death also takes the row of the buttons she no longer needs.
+  const row = phone.matches ? $("feed").parentElement.offsetHeight : 0;
+  const death = measure($("death"), [
+    ...["body", "body_late"].map((key) => ({ cause: join(says(text.died[key]), text.died.blow), lapsed: true })),
+    ...["despair", "age"].map((key) => ({ cause: says(text.died[key]), lapsed: true })),
+  ]);
+  panel.style.setProperty("--feeling", `${feelings}px`);
+  panel.style.setProperty("--status", `${status}px`);
+  panel.style.setProperty("--row", `${row}px`);
+  panel.style.setProperty("--page", `${Math.max(pages, death - row)}px`);
+}
+
+let measured = "";
 function fit() {
   const width = document.documentElement.clientWidth;
-  const free = innerHeight - 24.5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
-  // On a short phone the picture gives way to the words and the buttons under it.
-  scale = width < 720 ? Math.max(3, Math.min(Math.floor(width / 92), Math.floor(innerHeight / 270))) : Math.max(4, Math.min(12, Math.floor(free / HEIGHT)));
+  const play = playing();
+  // The bar of a phone's browser comes and goes with the scroll. That is no reason to move everything.
+  const size = `${width} ${play} ${phone.matches ? innerWidth > innerHeight : innerHeight}`;
+  if (size === measured) return;
+  measured = size;
+  reserve();
+  if (play) {
+    const free = innerHeight - $("panel").offsetHeight;
+    const most = Math.floor(width / (phone.matches ? 92 : 150));
+    scale = Math.max(3, Math.min(most, Math.floor(free / HORIZON)));
+  } else if (phone.matches) scale = Math.max(3, Math.min(Math.floor(width / 92), Math.floor(innerHeight / 270)));
+  else {
+    const free = innerHeight - 24.5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    scale = Math.max(4, Math.min(12, Math.floor(free / HEIGHT)));
+  }
   canvas.width = Math.ceil(width / scale);
-  canvas.height = HEIGHT;
+  canvas.height = play ? HORIZON : HEIGHT;
   canvas.style.width = `${canvas.width * scale}px`;
-  canvas.style.height = `${HEIGHT * scale}px`;
+  canvas.style.height = `${canvas.height * scale}px`;
   redraw = true; // resizing clears the canvas
+  drawn = "";
   document.documentElement.style.setProperty("--art", `${scale}px`);
 }
 
+/** Write what a control did before the next frame, so it answers under the finger. */
+function respond() {
+  redraw = true;
+  write(performance.now(), true);
+}
 const press = (id, action) => $(id).addEventListener("click", (event) => {
   action(event);
-  stale = true;
+  respond();
 });
 function feed() {
   game.act("feed");
   flash.apple = 1.8;
 }
 press("feed", feed);
-press("feed-now", feed);
 press("hurt", () => game.act("hurt"));
 press("stay", () => game.act("stay", !game.stay));
 press("calm", () => game.act("calm", !game.calm));
@@ -361,14 +476,13 @@ press("rebirth", () => {
   trace = [];
   hatching = still.matches ? 0 : HATCH;
   say(fill(text.said.reborn, { n: view.memories }));
-  stale = true;
-  write(performance.now());
+  respond();
   $("feed").focus({ preventScroll: true });
 });
 document.querySelectorAll("[data-place]").forEach((button) =>
   button.addEventListener("click", () => {
     game.act("carry", Number(button.dataset.place));
-    stale = true;
+    respond();
     say(history());
   }),
 );
@@ -379,7 +493,7 @@ document.querySelectorAll("[data-guess]").forEach((button) =>
 // A step of the page the visitor took: write it at once, and say where it led.
 function turn(step) {
   step();
-  write(performance.now(), true);
+  respond();
   say(pageText(game.page));
 }
 $("shelter").addEventListener("click", () => turn(game.shelter));
@@ -391,7 +505,7 @@ press("hasten", game.hasten);
 const paces = document.querySelectorAll("[data-pace]");
 function setPace(index) {
   game.choose(PACES[index]);
-  stale = true;
+  respond();
 }
 paces.forEach((button) => button.addEventListener("click", () => setPace(Number(button.dataset.pace))));
 // Her life moves the page, so who asked for less motion starts it.
@@ -410,10 +524,45 @@ $("copy").addEventListener("click", async (event) => {
   setTimeout(() => (button.textContent = text.copy), 2500);
 });
 
+// Game mode puts the rest of the page away. It is one more step in the browser's history, at the same address, so "back"
+// leaves it. Nothing about her changes: it is the same picture, the same buttons and the same life.
+let left = null; // where the visitor was
+let leaving = false;
+const enter = $("mode").textContent;
+function mode(play) {
+  if (play === playing()) return;
+  if (play) left = { top: scrollY, focus: document.activeElement };
+  document.documentElement.classList.toggle("play", play);
+  $("mode").textContent = play ? words.leave : enter;
+  fit();
+  write(performance.now(), true);
+  scrollTo({ top: play ? 0 : left.top, behavior: "instant" });
+  if (play) say(words.played);
+  else if (left.focus?.isConnected) left.focus.focus({ preventScroll: true });
+  leaving = false;
+}
+function leave() {
+  if (leaving) return;
+  leaving = true;
+  window.history.back();
+}
+$("mode").addEventListener("click", () => {
+  if (playing()) return leave();
+  window.history.pushState({ play: true }, "");
+  mode(true);
+});
+addEventListener("popstate", () => mode(Boolean(window.history.state?.play)));
+addEventListener("keydown", (event) => event.key === "Escape" && playing() && !event.defaultPrevented && leave());
+
 new IntersectionObserver(([entry]) => (shown = entry.isIntersecting)).observe(document.querySelector(".place"));
-addEventListener("resize", fit);
-fit();
 document.documentElement.classList.add("alive");
+fit();
+if (window.history.state?.play) mode(true); // reloaded in the middle of a game
+addEventListener("resize", fit);
+document.fonts?.ready.then(() => {
+  measured = ""; // the letters changed size
+  fit();
+});
 requestAnimationFrame(frame);
 
 // Opens again without a connection. Only on the site itself: on localhost it would keep old files around.
