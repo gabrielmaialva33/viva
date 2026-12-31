@@ -212,6 +212,9 @@ html.play { overflow-anchor: none; scroll-behavior: auto; }
 .compact #calm { grid-area: 5 / 5 / 6 / span 4; }
 .compact #stay { grid-area: 5 / 9 / 6 / span 4; }
 .compact .card { grid-area: 6 / 1 / 7 / -1; }
+.compact .card :is(.button, .button.strong, .quiet) { padding: 8px min(12px, 3vw); font-size: min(.89rem, 3.9vw); }
+.compact .calm-time { flex-wrap: nowrap; font-size: min(.89rem, 3.7vw); }
+.compact .calm-time b { font-size: 1rem; white-space: nowrap; }
 .compact .over #death { grid-area: 5 / 1 / 7 / -1; min-height: calc(var(--page) + var(--row)); }
 .compact [data-place="1"] { grid-area: 7 / 1 / 8 / span 3; }
 .compact [data-place="0"] { grid-area: 7 / 4 / 8 / span 3; }
