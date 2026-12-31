@@ -13,6 +13,7 @@ import { draw, HEIGHT, PLACE_X, stamp, WORLD_WIDTH } from "./world.js";
 const text = JSON.parse(document.getElementById("text").textContent);
 const $ = (id) => document.getElementById(id);
 const canvas = $("world");
+const graph = $("graph");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 
 const TRACE = 300; // simulated seconds
@@ -243,7 +244,7 @@ function writePage() {
   const opened = phase !== shownPhase && ["rescue", "asking"].includes(phase);
   if (opened && $("panel").contains(document.activeElement)) $("page-title").focus({ preventScroll: true });
   shownPhase = phase;
-  put("page-text", pageText(page, playing() && compact()));
+  put("page-text", pageText(page, compact()));
   document.querySelectorAll("[data-phase]").forEach((part) => (part.hidden = part.dataset.phase !== phase));
   const missing = notebook.missing(view, game);
   $("shelter").hidden = !(phase === "asking" || watching) || missing === "";
@@ -390,20 +391,27 @@ function paint(passed, now) {
   };
   const { trace: _, beat: at, ...shape } = picture;
   const key = JSON.stringify([shape, moments, shape.sleep && at % 4]);
-  if (key !== drawn) draw(canvas, picture);
+  if (key !== drawn) {
+    draw(canvas, picture);
+    if (compact() && !playing()) {
+      const pen = graph.getContext("2d");
+      pen.clearRect(0, 0, graph.width, graph.height);
+      pen.drawImage(canvas, 0, HORIZON.small - HEIGHT); // the same drawing, from the ground down
+    }
+  }
   drawn = key;
   write(now);
 }
 
 // The three ways to look after her have a drawing on the phone, where there is room for one.
-const FENCE = ["o..o..o", "ooooooo", "obbobbo", "ooooooo", "obbobbo", "o..o..o"];
+const FENCE = ["t..t..t", "ntnntnn", "t..t..t", "ntnntnn", "t..t..t", "t..t..t"]; // it shows on the light button and on the dark one
 for (const [id, rows] of Object.entries({ feed: SMALL.bigApple, calm: SMALL.bolt, stay: FENCE })) {
   $(id).style.setProperty("--icon", `url(${stamp(rows).toDataURL()})`);
 }
 
 const playing = () => document.documentElement.classList.contains("play");
 const phone = matchMedia("(max-width: 719px)");
-const small = matchMedia("(max-width: 899px), (max-height: 500px)"); // where game mode has the layout of a phone
+const small = matchMedia("(max-width: 1199px), (max-height: 500px)"); // where game mode is laid out for thumbs
 const compact = () => document.documentElement.classList.contains("compact"); // the layout of a phone, on the page or in game mode
 
 /**
@@ -460,7 +468,7 @@ function reserve() {
     ...Object.fromEntries(parts.map((id) => [id, shown.includes(id)])), "page-text": says(sentence), "calm-time": wide.time,
   });
   const { storm, elsewhere, loose, "": settled } = words.task;
-  const asking = page(brief && playing() ? words.question_short : join(words.retry, words.question), "guesses", "shelter", "later");
+  const asking = page(brief ? words.question_short : join(words.retry, words.question), "guesses", "shelter", "later");
   // Everything the shelter button can be under. It stays put when a storm brings the question back.
   const sheltering = [
     page(storm, "shelter", "later"), page(elsewhere, "shelter", "later"),
@@ -523,7 +531,7 @@ function fit() {
     const over = parseFloat(getComputedStyle($("notebook")).getPropertyValue("--over"));
     const most = [Math.floor(across / (compact() ? 72 : 150)), Math.floor(free / rows), Math.floor((free - question - over) / 22)];
     scale = Math.max(3, Math.min(...most));
-  } else if (phone.matches) scale = Math.max(3, Math.min(Math.floor(width / 92), Math.floor(innerHeight / 270)));
+  } else if (phone.matches) scale = Math.max(3, Math.min(Math.floor(width / 72), Math.floor((innerHeight * 0.36) / HORIZON.small)));
   else {
     const under = Math.max(question, $("feed").getBoundingClientRect().bottom - $("panel").getBoundingClientRect().top) + 16;
     const free = innerHeight - scene.offsetTop - under;
@@ -532,6 +540,8 @@ function fit() {
   canvas.width = Math.ceil(across / scale);
   canvas.height = rows;
   canvas.style.width = `${canvas.width * scale}px`;
+  graph.width = canvas.width;
+  graph.style.width = canvas.style.width;
   canvas.style.height = `${canvas.height * scale}px`;
   redraw = true; // resizing clears the canvas
   drawn = "";
