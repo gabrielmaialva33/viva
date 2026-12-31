@@ -7,9 +7,12 @@ on:
     branches: [master, main]
 
 env:
-  GLEAM_VERSION: "1.14.0"
-  OTP_VERSION: "27"
+  GLEAM_VERSION: "1.20.0"
+  OTP_VERSION: "28"
   ELIXIR_VERSION: "1.18"
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -18,7 +21,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Gleam
         uses: erlef/setup-beam@v1
@@ -29,7 +32,7 @@ jobs:
           rebar3-version: "3"
 
       - name: Cache deps
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             build
@@ -40,6 +43,9 @@ jobs:
 
       - name: Download dependencies
         run: gleam deps download
+
+      - name: Check security advisories
+        run: gleam audit
 
       - name: Build
         run: gleam build
@@ -53,7 +59,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Gleam
         uses: erlef/setup-beam@v1
@@ -70,7 +76,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Gleam
         uses: erlef/setup-beam@v1
@@ -92,7 +98,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Gleam
         uses: erlef/setup-beam@v1

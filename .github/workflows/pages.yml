@@ -15,8 +15,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  GLEAM_VERSION: "1.14.0"
-  OTP_VERSION: "27"
+  GLEAM_VERSION: "1.20.0"
+  OTP_VERSION: "28"
   ELIXIR_VERSION: "1.18"
 
 jobs:
@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Gleam
         uses: erlef/setup-beam@v1
@@ -37,34 +37,23 @@ jobs:
       - name: Download dependencies
         run: gleam deps download
 
-      - name: Build static site (Pure Gleam)
-        run: gleam run -m site/build
-
       - name: Build API documentation
         run: gleam docs build
 
-      - name: Combine outputs
+      - name: Assemble site
         run: |
-          # Copy API docs into dist/viva/
+          set -euo pipefail
+          mkdir dist
+          cp -r docs/. dist/
           cp -r build/dev/docs/viva dist/viva
-
-          # Copy remaining docs assets
-          cp -r docs/pt-br dist/
-          cp -r docs/en dist/
-          cp -r docs/zh-cn dist/
-          cp docs/reader.html dist/ 2>/dev/null || true
-
-      - name: Inject Mermaid.js into API docs
-        run: |
-          if [ -f scripts/inject-mermaid.py ]; then
-            python3 scripts/inject-mermaid.py dist/viva
-          fi
+          test -f dist/index.html
+          test -f dist/viva/index.html
 
       - name: Setup Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: 'dist'
 
@@ -77,4 +66,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
