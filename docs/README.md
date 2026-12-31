@@ -137,15 +137,7 @@ None of this needs a GPU. Avoid `make build` on a CPU-only machine: it also buil
 
 ## How she works
 
-```mermaid
-flowchart LR
-    X[Events] -->|push| E((Mood))
-    B[Hunger<br/>and rest] -->|move| T[Resting<br/>point]
-    P[Memories<br/>of this place] -->|move| T
-    C[Calm time<br/>here] -.->|weakens the<br/>painful ones| P
-    T -->|pulls| E
-    X -->|strong ones are stored| P
-```
+<img src="assets/how.svg" width="100%" alt="What moves her mood. Things that happen push it at once, and the strong ones become memories of the place. Those memories, hunger and sleep move the resting point, which pulls her mood back all the time. Calm time in a place wears down its painful memories.">
 
 The code for one step is [`soul.advance`](../src/viva/soul/soul.gleam), and the demo and the experiments share it. Noise
 is off in the demo; I turned it on for the experiments. The narrative, self-model and holographic memory are in the

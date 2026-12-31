@@ -354,6 +354,7 @@ GEMINI.md
 *.wav
 *.jpg
 *.png
+!site/assets/*.png
 *.mp3
 *.mp4
 

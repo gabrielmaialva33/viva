@@ -140,15 +140,7 @@ Nada disso precisa de GPU. Evite `make build` em máquina sem placa NVIDIA: ele 
 
 ## Como ela funciona
 
-```mermaid
-flowchart LR
-    X[Acontecimentos] -->|empurram| E((Humor))
-    B[Fome<br/>e descanso] -->|movem| T[Ponto de<br/>repouso]
-    P[Lembranças<br/>deste lugar] -->|movem| T
-    C[Tempo calmo<br/>aqui] -.->|enfraquece<br/>as dolorosas| P
-    T -->|puxa| E
-    X -->|os fortes ficam guardados| P
-```
+<img src="assets/how.svg" width="100%" alt="O que move o humor dela. O que acontece empurra o humor na hora, e o que é forte vira lembrança do lugar. Essas lembranças, a fome e o sono deslocam o ponto de repouso, que puxa o humor de volta o tempo todo. O tempo calmo num lugar enfraquece as lembranças dolorosas dele.">
 
 O código de um passo é [`soul.advance`](../../../src/viva/soul/soul.gleam), o mesmo na demonstração e nos experimentos.
 Na demonstração o ruído fica desligado; nos experimentos, eu liguei. A narrativa, o modelo de si mesma e a memória
