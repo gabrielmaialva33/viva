@@ -258,7 +258,7 @@ pub fn sample_population_cpu(
         let mut y = vec![0.0f32; n];
         for i in 0..n {
             for j in 0..n {
-                y[i] += state.eigenvectors[j * n + i] * z_scaled[j];
+                y[i] += state.eigenvectors[i * n + j] * z_scaled[j];
             }
         }
 
@@ -903,6 +903,22 @@ mod tests {
 
         assert_eq!(samples.len(), state.lambda);
         assert_eq!(samples[0].len(), 10);
+    }
+
+    #[test]
+    fn test_sampling_uses_eigenvector_rows() {
+        let mut state = CmaEsState::new(vec![0.0, 0.0], 1.0);
+        state.eigenvalues = vec![4.0, 1.0];
+        state.eigenvectors = vec![0.0, -1.0, 1.0, 0.0];
+
+        let samples = sample_population_cpu(&state, 42);
+        let mut rng = StdRng::seed_from_u64(42);
+        let normal = Normal::new(0.0f32, 1.0f32).unwrap();
+        let z0 = normal.sample(&mut rng);
+        let z1 = normal.sample(&mut rng);
+
+        assert!((samples[0][0] + z1).abs() < 1e-6);
+        assert!((samples[0][1] - 2.0 * z0).abs() < 1e-6);
     }
 
     #[test]
