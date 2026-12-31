@@ -291,12 +291,15 @@ pub type Report {
   PerSeed
 }
 
-/// Run every seed and print the CSV.
-pub fn print(plan: Plan, report: Report) -> Nil {
-  let results =
-    range.range_inclusive(plan.first_seed, plan.first_seed + plan.seeds - 1)
-    |> protocol.in_parallel(run(plan, _))
-    |> list.flatten
+/// Run every seed, each in its own process.
+pub fn simulate(plan: Plan) -> List(#(Condition, Run)) {
+  range.range_inclusive(plan.first_seed, plan.first_seed + plan.seeds - 1)
+  |> protocol.in_parallel(run(plan, _))
+  |> list.flatten
+}
+
+/// Print the CSV of the results, from any engine.
+pub fn print(results: List(#(Condition, Run)), report: Report) -> Nil {
   let lines = case report {
     Summary -> rows(results)
     Equivalence(margin) ->
@@ -318,7 +321,9 @@ fn runs_of(
   })
 }
 
-fn world(swapped: Bool) -> String {
+/// Name of a world in the CSV.
+@internal
+pub fn world(swapped: Bool) -> String {
   case swapped {
     True -> "swapped"
     False -> "same"

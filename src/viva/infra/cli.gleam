@@ -12,6 +12,7 @@ import gleam/result
 import gleam/string
 import glint
 import viva/experiments/inheritance
+import viva/experiments/inheritance_native
 import viva/experiments/module_ablation
 import viva/infra/ablation
 import viva/infra/benchmark
@@ -34,6 +35,10 @@ type InputError {
 
 @external(erlang, "viva_cli_ffi", "read_line")
 fn read_line(prompt: String) -> Result(String, InputError)
+
+/// Print on stderr and stop the program with status 1.
+@external(erlang, "viva_engine_ffi", "fail")
+fn fail(why: String) -> Nil
 
 // =============================================================================
 // MAIN ENTRY POINT
@@ -223,6 +228,18 @@ fn inheritance_command() -> glint.Command(Nil) {
     |> glint.flag_default(False)
     |> glint.flag_help("Print every seed instead of means"),
   )
+  use engine <- glint.flag(
+    glint.string_flag("engine")
+    |> glint.flag_default("beam")
+    |> glint.flag_help(
+      "beam, the reference, or native, an external program (make native-inheritance)",
+    ),
+  )
+  use program <- glint.flag(
+    glint.string_flag("engine-program")
+    |> glint.flag_default(inheritance_native.default_program)
+    |> glint.flag_help("Path of the program of the native engine"),
+  )
   use _, _, flags <- glint.command()
   let report = case margin(flags), per_seed(flags) {
     Error(_), Ok(True) -> Ok(inheritance.PerSeed)
@@ -237,7 +254,19 @@ fn inheritance_command() -> glint.Command(Nil) {
       )
     Ok(seeds), Ok(seconds), Ok(first), Ok(report)
       if seeds > 0 && seconds >= 600
-    -> inheritance.print(inheritance.plan(first, seeds, seconds), report)
+    -> {
+      let plan = inheritance.plan(first, seeds, seconds)
+      let results = case engine(flags), program(flags) {
+        Ok("beam"), _ -> Ok(inheritance.simulate(plan))
+        Ok("native"), Ok(program) -> inheritance_native.simulate(program, plan)
+        _, _ ->
+          Error("Invalid flags: expected --engine=beam or --engine=native")
+      }
+      case results {
+        Ok(results) -> inheritance.print(results, report)
+        Error(why) -> fail(why)
+      }
+    }
     _, _, _, _ ->
       io.println(
         "Invalid flags: expected --seeds of 1 or more and --seconds of 600 or more",
