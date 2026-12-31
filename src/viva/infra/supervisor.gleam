@@ -917,37 +917,20 @@ pub fn propagate_snapshots(
   snapshots: List(VivaSnapshot),
   tick: Int,
 ) -> #(ResonancePool, List(ResonanceEvent)) {
-  // Convert snapshots to resonance VivaState
-  let viva_states =
-    snapshots
-    |> list.map(fn(snap) {
-      resonance.VivaState(
-        id: snap.id,
-        pad: snap.pad,
-        glyph: snap.glyph,
-        alive: snap.alive,
-        tick: snap.tick,
-      )
-    })
+  let viva_states = list.map(snapshots, resonance_view)
+  resonance.exchange(viva_states, viva_states, tick, resonance.ExactGlyph)
+}
 
-  // Update pool with current states
-  let pool =
-    viva_states
-    |> list.fold(resonance.new_pool(), fn(pool, viva_state) {
-      resonance.register(pool, viva_state)
-    })
-
-  // Propagate resonance from each source
-  let #(final_pool, all_events) =
-    viva_states
-    |> list.fold(#(pool, []), fn(acc, source) {
-      let #(current_pool, events) = acc
-      let #(new_pool, new_events) =
-        resonance.propagate(current_pool, source, tick)
-      #(new_pool, list.append(new_events, events))
-    })
-
-  #(final_pool, all_events)
+/// What resonance reads of a snapshot.
+@internal
+pub fn resonance_view(snap: VivaSnapshot) -> resonance.VivaState {
+  resonance.VivaState(
+    id: snap.id,
+    pad: snap.pad,
+    glyph: snap.glyph,
+    alive: snap.alive,
+    tick: snap.tick,
+  )
 }
 
 // =============================================================================
