@@ -5,8 +5,8 @@
 """Applies prereg.md to the confirmatory run. Run with: uv run analyse.py <seeds.csv> <shards.csv>
 
 seeds.csv holds the rows of `resonance --replay --per-seed`: seed,arm,metric,value. shards.csv has one line per shard
-that ran, with at least first_seed, last_seed, node, role (main or repeat) and the sha256 of its output, header included.
-If the run is not valid, this prints why and no estimate at all.
+that ran, with at least first_seed, last_seed, node, role (main or repeat) and the sha256 of its output, header
+included. If the run is not valid, this prints why and no estimate at all.
 
 prereg.md leaves three readings open. The program that measures them (src/viva/experiments/coupling.gleam) and this
 script use the same ones:

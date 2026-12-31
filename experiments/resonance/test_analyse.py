@@ -80,7 +80,7 @@ class Frozen(unittest.TestCase):
     def test_seeds(self):
         blocks = re.search(r"2880 seeds in three blocks: ([\d, -]+)\.", PREREG)[1]
         planned = [s for block in blocks.split(", ") for s in range(int(block[:6]), int(block[7:]) + 1)]
-        self.assertEqual(planned, list(a.SEEDS))
+        self.assertTrue(planned == list(a.SEEDS))  # assertEqual takes minutes to show a difference this long
         self.assertEqual(len(a.SEEDS), 2880)
 
     def test_numbers(self):
@@ -244,6 +244,12 @@ class Planted(unittest.TestCase):
     def answers(self, **planted):
         return a.analyse(invent(np.random.default_rng(5), **planted))
 
+    def test_each_contrast_takes_its_two_arms(self):
+        shift = {"off": 0.01, "exact": 0.02, "graded": 0.04, "shuffled": 0.08, "replay": 0.16}
+        found = self.answers(shift=shift, spread=1e-9)["contrasts"]
+        estimates = [round(i.estimate, 6) for i in found.values()]
+        self.assertEqual(estimates, [0.01, 0.03, -0.04, -0.12, 0.08])
+
     def test_nothing(self):
         found = self.answers(near=0.01)
         self.assertEqual(list(found["answers"].values()), [
@@ -301,7 +307,7 @@ class Validity(unittest.TestCase):
         self.table = invent(np.random.default_rng(8), 64)
         self.lines = lines_of(self.table)
 
-    def run_main(self, lines, change=lambda shards: shards):
+    def run_main(self, lines, change=lambda shards: shards, here=HERE):
         mine = lambda first: [x for x in lines[1:] if first <= int(x.split(",")[0]) < first + 32]
         cut = lambda first: "\n".join([lines[0], *mine(first)]) + "\n"
         shard = lambda first, node, role: {
@@ -316,7 +322,7 @@ class Validity(unittest.TestCase):
                 writer = csv.DictWriter(file, shards[0])
                 writer.writeheader()
                 writer.writerows(shards)
-            code = a.main(rows, listing, HERE, self.SEEDS)
+            code = a.main(rows, listing, here, self.SEEDS)
         return code, out.getvalue()
 
     def refused(self, lines, why, change=lambda shards: shards):
@@ -371,7 +377,9 @@ class Validity(unittest.TestCase):
                 self.refused(lines_of(table), f"1 seeds where a wound changed {metric} in {arm}")
 
     def test_impossible_pairs(self):
-        for value in (8.0, 0.5, -1.0):
+        self.assertEqual(sum(self.table["graded"][f"moved_pairs_{band}"][3] for band in a.BANDS), 7)
+        whole = self.table["graded"]["moved_pairs_far"][3]
+        for value in (whole + 1, 0.5, -1.0):
             self.table["graded"]["moved_pairs_far"][3] = value
             self.refused(lines_of(self.table), "impossible number of pairs in graded")
 
@@ -391,7 +399,10 @@ class Validity(unittest.TestCase):
             (here / "confirmatory").mkdir()
             (here / "confirmatory/ORDER.txt").write_text((HERE / "confirmatory/ORDER.txt").read_text())
             (here / "prereg.md").write_text(PREREG.replace("Margin: 0.005", "Margin: 0.009"))
-            self.assertFalse(a.frozen(here))
+            code, out = self.run_main(self.lines, here=here)
+        self.assertEqual(code, 1)
+        self.assertIn("prereg.md is not the text in ORDER.txt", out)
+        self.assertNotIn("PRIMARY", out)
 
 
 if __name__ == "__main__":
