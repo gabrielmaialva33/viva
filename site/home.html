@@ -41,7 +41,7 @@
 
     <div class="scene">
       <canvas id="world" width="288" height="96" role="img" aria-label="{{scene}}"></canvas>
-      <p class="graph-label">{{graph}} <span><i aria-hidden="true"></i>{{graph_blow}}</span></p>
+      <p class="graph-label">{{graph}} <span><i aria-hidden="true"></i>{{graph_blow}}</span> <span><i class="exit" aria-hidden="true"></i>{{graph_exit}}</span></p>
       <div class="time" role="group" aria-labelledby="time"><p id="time">{{time}}</p>
         <button class="button" data-pace="0" aria-pressed="false">{{pause}}</button>
         <button class="button" data-pace="1" aria-pressed="true">{{normal}}</button>
@@ -57,34 +57,89 @@
         <p id="life"></p>
         <p id="said" class="unseen" role="status"></p>
       </div>
-      <button id="rebirth" class="button strong" hidden>{{rebirth}}</button>
+
+      <div id="alarm" class="alarm" hidden>
+        <p id="alarm-text"></p>
+        <button class="button" id="feed-now">{{feed}}</button>
+      </div>
+
+      <section id="death" class="card" aria-labelledby="death-title" hidden>
+        <h2 id="death-title" tabindex="-1"></h2>
+        <p id="cause"></p>
+        <button id="rebirth" class="button strong">{{rebirth}}</button>
+        <h3>{{death_last}}</h3>
+        <ol id="last" class="entries"></ol>
+        <p id="lapsed">{{death_lapsed}}</p>
+      </section>
+
+      <section id="notebook" class="card" aria-labelledby="page-title">
+        <p class="kind">{{notebook}}</p>
+        <h2 id="page-title" tabindex="-1">{{page_h}}</h2>
+        <p id="page-text"></p>
+        <div data-phase="asking" hidden>
+          <div class="choices" role="group" aria-labelledby="page-text">
+            <button class="button" data-guess="0">{{guess0}}</button>
+            <button class="button" data-guess="1">{{guess1}}</button>
+            <button class="button" data-guess="2">{{guess2}}</button>
+          </div>
+          <p class="note"><span id="stopped">{{page_stopped}}</span> <button class="quiet" id="later">{{later}}</button></p>
+        </div>
+        <button class="button strong" id="shelter" hidden>{{shelter}}</button>
+        <div data-phase="watching answered" hidden>
+          <p class="calm-time"><span>{{calm_time}}</span> <b id="calm-time"></b></p>
+          <div class="track" id="track" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+          <p class="scale" aria-hidden="true"><span>10 min</span><span>15 min</span></p>
+          <dl class="numbers">
+            <div><dt>{{trust}}</dt><dd id="trust"></dd><i id="trust-bar"></i></div>
+          </dl>
+        </div>
+        <div data-phase="watching" hidden>
+          <p id="missed"></p>
+          <button class="button" id="hasten">{{hasten}}</button>
+        </div>
+        <div data-phase="answered" hidden>
+          <p id="rule"></p>
+          <p class="note">{{one_life}} <a href="{{root}}reader.html?doc=experiments/healing/report.md{{lang_query}}">{{page_report}}</a></p>
+          <p class="choices"><button class="button" id="release">{{release}}</button> <button class="button" id="again">{{again}}</button></p>
+        </div>
+      </section>
+
       <div id="care" class="care">
         <div role="group" aria-labelledby="do"><p id="do">{{do}}</p>
           <button class="button" id="feed">{{feed}}</button>
-          <button class="button" id="stay" aria-pressed="false">{{stay}}</button>
           <button class="button" id="calm" aria-pressed="false">{{calm}}</button>
         </div>
         <div role="group" aria-labelledby="go"><p id="go">{{go}}</p>
           <button class="button" data-place="1" aria-pressed="true">{{place1}}</button>
-          <button class="button" data-place="0" aria-pressed="false">{{place0}}</button>
+          <button class="button" data-place="0" aria-pressed="false">{{place0}} <small>{{no_food}}</small></button>
           <button class="button" data-place="3" aria-pressed="false">{{place3}}</button>
-          <button class="button" data-place="2" aria-pressed="false">{{place2}}</button>
+          <button class="button" data-place="2" aria-pressed="false">{{place2}} <small>{{no_food}}</small></button>
+          <button class="button" id="stay" aria-pressed="false">{{stay}}</button>
         </div>
-        <div role="group" aria-labelledby="harm"><p id="harm">{{harm}}</p>
-          <button class="button" id="hurt">{{hurt}}</button>
-        </div>
+        <details id="experiment">
+          <summary>{{experiment}}</summary>
+          <p id="harm">{{harm}}</p>
+          <button class="button" id="hurt" aria-describedby="harm">{{hurt}}</button>
+        </details>
       </div>
+
       <dl class="numbers mood" aria-label="{{mood}}">
         <div><dt>{{pleasure}}</dt><dd id="pleasure">0.00</dd><i id="pleasure-bar"></i></div>
         <div><dt>{{arousal}}</dt><dd id="arousal">0.00</dd><i id="arousal-bar"></i></div>
         <div><dt>{{dominance}}</dt><dd id="dominance">0.00</dd><i id="dominance-bar"></i></div>
       </dl>
       <dl class="numbers body" aria-label="{{body}}">
+        <div class="stress"><dt>{{stress}} <small>{{stress_limit}}</small></dt><dd id="stress">0%</dd><i id="stress-bar"></i></div>
         <div><dt>{{satiety}}</dt><dd id="satiety">80%</dd><i id="satiety-bar"></i></div>
         <div><dt>{{energy}}</dt><dd id="energy">80%</dd><i id="energy-bar"></i></div>
         <div><dt>{{rest}}</dt><dd id="rest">80%</dd><i id="rest-bar"></i></div>
       </dl>
-      <p class="try" id="try">{{try}}</p>
+
+      <section class="diary" aria-labelledby="diary-title">
+        <h2 id="diary-title">{{diary}}</h2>
+        <p id="diary-empty">{{diary_empty}}</p>
+        <ol id="diary" class="entries"></ol>
+      </section>
     </div>
   </div>
 

@@ -35,7 +35,6 @@
   "rest": "Descansada",
   "mood": "O humor dela",
   "body": "O corpo dela",
-  "try": "Quer ver a cura? Leve ela para as amoreiras, não deixe sair e espere um × vermelho. Depois pare as tempestades e ponha o tempo em 30×. Fique de olho no curativo. Só conta o tempo calmo naquele lugar.",
   "real_h": "O que é de verdade aqui",
   "real_1": "Cada passo que ela vive aqui é <a href=\"{{repo}}src/viva/soul/soul.gleam\"><code>soul.advance</code></a>, a função que a minha demo e os meus experimentos rodam, compilada de Gleam para JavaScript. As contas e os números aleatórios são os mesmos dos dois lados. Você pode <a href=\"{{root}}reader.html?doc=experiments/healing/report.md{{lang_query}}#live\">rodar um experimento inteiro neste navegador</a> e comparar cada número com o publicado.",
   "real_2": "O mundo é pequeno: quatro lugares, dois deles perigosos, e 5% de chance por segundo de acontecer alguma coisa. Eu não digo a ela quais são os perigosos. A chance de ela ir embora aumenta quando ela se sente pior que a média recente, e o próximo lugar é sorteado. Três golpes seguidos podem matar.",
@@ -78,13 +77,11 @@
     "copied": "Copiado",
     "selected": "Selecionado, agora copie",
     "died": {
-      "despair": "Ela morreu de desespero. A vida {life} durou {age}.",
-      "hunger": "Ela morreu de fome. A vida {life} durou {age}.",
-      "age": "Ela morreu de velhice. A vida {life} durou {age}."
+      "despair": "O prazer dela caiu para {pleasure}. Abaixo de −0.70, a vida acaba.",
+      "body": "O corpo dela não aguentou: estresse em {stress}%, acima de 70%, e bem-estar em {wellbeing}%, abaixo de 30%. O que mais faltava era {need}, em {level}%.",
+      "age": "Ela viveu os {age} que eu dei a uma vida."
     },
     "said": {
-      "feed": "Ela comeu a maçã.",
-      "hurt": "Você a machucou. O prazer dela agora é {pleasure}.",
       "reborn": "Ela nasceu de novo. Lembranças que trouxe: {n}."
     },
     "space": " ",
@@ -97,9 +94,70 @@
       "speed": "Seu computador consegue viver {n} segundos da vida dela por segundo.",
       "play": "Rodar",
       "pause": "Pausar"
+    },
+    "game": {
+      "ended": "A vida {life} acabou depois de {age}.",
+      "exact": "{m} min {s} s",
+      "at": [
+        "nas flores",
+        "na macieira",
+        "nos espinhos",
+        "nas amoreiras"
+      ],
+      "from": [
+        "das flores",
+        "da macieira",
+        "dos espinhos",
+        "das amoreiras"
+      ],
+      "to": [
+        "as flores",
+        "a macieira",
+        "os espinhos",
+        "as amoreiras"
+      ],
+      "needs": {
+        "satiety": "comida",
+        "energy": "energia",
+        "rest": "descanso"
+      },
+      "alarm": {
+        "body": "O estresse dela está em {stress}% e subindo, porque falta {need}: {level}%. Acima de 70% o corpo pode não aguentar.",
+        "mood": "O prazer dela está em {pleasure}. Abaixo de −0.70 ela morre.",
+        "slowed": "O tempo caiu para 5×, para você poder agir."
+      },
+      "waiting": "Esta página abre quando uma tempestade machucar a VIVA. Só acontece nas amoreiras e nos espinhos.",
+      "waiting_calm": "Você parou as tempestades. Esta página abre se uma voltar e machucar a VIVA.",
+      "question": "Uma tempestade a machucou {at}. Se você ficar com ela ali e parar a tempestade, quanto tempo calmo, no relógio dela, até ela confiar no lugar de novo?",
+      "guesses": [
+        "menos de 10 min",
+        "de 10 a 15 min",
+        "mais de 15 min"
+      ],
+      "task": {
+        "storm": "Seu palpite: {guess}. A tempestade continua lá, e outro golpe zera o tempo calmo.",
+        "elsewhere": "Seu palpite: {guess}. Ela não está {at} agora, e só conta o tempo calmo ali.",
+        "loose": "Seu palpite: {guess}. A tempestade parou, mas ela ainda pode sair, e só conta o tempo calmo {at}.",
+        "": "Seu palpite: {guess}. A tempestade parou e ela fica {at}. Agora é com o tempo."
+      },
+      "missed": "No ritmo em que este lugar a machucava, {n} golpes já deviam ter vindo e não vieram. Ela precisa de uns 10.",
+      "right": "Foram {time} de calma. Você marcou {guess}, e foi isso que aconteceu.",
+      "wrong": "Foram {time} de calma. Você marcou {guess}.",
+      "rule": "Por quê: ela tinha vivido {lived} ali quando veio o último golpe, e levou {blows} ao todo. É esse o ritmo que ela espera. Ela volta a confiar quando uns 10 golpes que deviam ter vindo não vêm. Um lugar que machuca muito convence mais cedo que um lugar que machuca pouco.",
+      "healed": "Ela confia no lugar de novo.",
+      "diary": {
+        "left": "Saiu {from}. O prazer estava {gap} abaixo da média recente, o que dava {chance}% de chance de sair por segundo. O próximo lugar foi sorteado.",
+        "left_level": "Saiu {from} por acaso ({chance}% de chance por segundo), com o humor perto da média ou acima. O próximo lugar foi sorteado.",
+        "storm": "Uma tempestade a machucou {at}. Prazer: {pleasure}.",
+        "hand": "Você a machucou {at}. Prazer: {pleasure}.",
+        "stress": "O estresse começou a subir: {need} em {level}%.",
+        "trust": "Voltou a confiar {at}, depois de {calm} de calma.",
+        "fed": "Você deu uma maçã. Alimentada: {satiety}%.",
+        "carried": "Você a levou para {to}."
+      }
     }
   },
-  "harm": "Três seguidas podem matar",
+  "harm": "Isto não é cuidar. É o golpe dos meus experimentos, e três seguidos podem matar. Não abre nem completa nenhuma página.",
   "chart_note": "Prazer da cópia ferida menos o da cópia ilesa. Média de 40 seeds.",
   "how_h": "O que move o humor dela",
   "meadow_h": "Milhares dela de uma vez",
@@ -109,5 +167,29 @@
   "n2": "2.000",
   "n20": "20.000",
   "how_alt": "O que move o humor dela. O que acontece empurra o humor na hora, e o que é forte vira lembrança do lugar. Essas lembranças, a fome e o sono deslocam o ponto de repouso, que puxa o humor de volta o tempo todo. O tempo calmo num lugar enfraquece as lembranças dolorosas dele.",
-  "dangerous": "perigoso"
+  "dangerous": "perigoso",
+  "graph_exit": "ela saiu",
+  "no_food": "sem comida",
+  "stress": "Estresse",
+  "stress_limit": "limite 70%",
+  "experiment": "Experimento",
+  "notebook": "Caderno",
+  "page_h": "Ela volta a confiar?",
+  "guess0": "Menos de 10 min",
+  "guess1": "De 10 a 15 min",
+  "guess2": "Mais de 15 min",
+  "page_stopped": "O tempo parou enquanto você escolhe.",
+  "later": "Agora não",
+  "shelter": "Parar a tempestade e ficar com ela",
+  "calm_time": "Tempo calmo aqui",
+  "trust": "Confiança dela neste lugar",
+  "hasten": "Acelerar para 30×",
+  "one_life": "Isto é uma vida só: uma história, não uma prova.",
+  "page_report": "O relatório mede 40 seeds.",
+  "release": "Deixar ela sair",
+  "again": "Fazer de novo",
+  "death_last": "As últimas coisas que aconteceram",
+  "death_lapsed": "A página do caderno fecha sem resposta. Ela abre de novo com outra tempestade.",
+  "diary": "Diário dela",
+  "diary_empty": "Nada ainda."
 }

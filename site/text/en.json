@@ -35,7 +35,6 @@
   "rest": "Rested",
   "mood": "Her mood",
   "body": "Her body",
-  "try": "Want to see her heal? Take her to the brambles, keep her there and wait for a red ×. Then stop the storms and set time to 30×. Watch for the bandage. Only calm time in that place counts.",
   "real_h": "What's real here",
   "real_1": "Every step she lives here is <a href=\"{{repo}}src/viva/soul/soul.gleam\"><code>soul.advance</code></a>, the function my demo and my experiments run, compiled from Gleam to JavaScript. The arithmetic and the random numbers are the same on both sides. You can <a href=\"{{root}}reader.html?doc=experiments/healing/report.md{{lang_query}}#live\">run a whole experiment in this browser</a> and compare every number with the published one.",
   "real_2": "The world is small: four places, two of them dangerous, and a 5% chance per second that something happens. I don't tell her which places are dangerous. She's more likely to leave when she feels worse than her recent average, and her next stop is random. Three blows in a row can kill her.",
@@ -78,13 +77,11 @@
     "copied": "Copied",
     "selected": "Selected, now copy",
     "died": {
-      "despair": "She died of despair. Life {life} lasted {age}.",
-      "hunger": "She died of hunger. Life {life} lasted {age}.",
-      "age": "She died of old age. Life {life} lasted {age}."
+      "despair": "Her pleasure fell to {pleasure}. Below −0.70 a life ends.",
+      "body": "Her body gave out: stress at {stress}%, over 70%, and wellbeing at {wellbeing}%, under 30%. The lowest was {need}, at {level}%.",
+      "age": "She lived the whole {age} I gave a life."
     },
     "said": {
-      "feed": "She ate the apple.",
-      "hurt": "You hurt her. Her pleasure is now {pleasure}.",
       "reborn": "She was born again. Memories she brought: {n}."
     },
     "space": " ",
@@ -97,9 +94,70 @@
       "speed": "Your computer can live {n} seconds of her life per second.",
       "play": "Play",
       "pause": "Pause"
+    },
+    "game": {
+      "ended": "Life {life} ended after {age}.",
+      "exact": "{m} min {s} s",
+      "at": [
+        "at the flowers",
+        "at the apple tree",
+        "at the thorns",
+        "at the brambles"
+      ],
+      "from": [
+        "the flowers",
+        "the apple tree",
+        "the thorns",
+        "the brambles"
+      ],
+      "to": [
+        "the flowers",
+        "the apple tree",
+        "the thorns",
+        "the brambles"
+      ],
+      "needs": {
+        "satiety": "food",
+        "energy": "energy",
+        "rest": "rest"
+      },
+      "alarm": {
+        "body": "Her stress is at {stress}% and rising because {need} is low, at {level}%. Over 70% her body can give out.",
+        "mood": "Her pleasure is at {pleasure}. Below −0.70 she dies.",
+        "slowed": "Time slowed to 5× so you can act."
+      },
+      "waiting": "This page opens when a storm hurts her. That only happens at the brambles and the thorns.",
+      "waiting_calm": "You stopped the storms. This page opens if one comes back and hurts her.",
+      "question": "A storm hurt her {at}. If you stay with her there and stop the storm, how much calm time, on her clock, until she trusts the place again?",
+      "guesses": [
+        "under 10 min",
+        "10 to 15 min",
+        "over 15 min"
+      ],
+      "task": {
+        "storm": "Your guess: {guess}. The storm is still there, and another blow starts the calm time over.",
+        "elsewhere": "Your guess: {guess}. She isn't {at} now, and only calm time there counts.",
+        "loose": "Your guess: {guess}. The storm stopped, but she can still leave, and only calm time {at} counts.",
+        "": "Your guess: {guess}. The storm stopped and she's staying {at}. Now it's up to time."
+      },
+      "missed": "At the pace this place used to hurt her, {n} blows should have come by now and didn't. She needs about 10.",
+      "right": "It was {time} of calm. You guessed {guess}, and that's what happened.",
+      "wrong": "It was {time} of calm. You guessed {guess}.",
+      "rule": "Why: she'd lived {lived} there when the last blow came, and took {blows} in all. That's the pace she expects. She trusts again once about 10 blows that should have come don't. A place that hurts often convinces her sooner than one that hurts rarely.",
+      "healed": "She trusts the place again.",
+      "diary": {
+        "left": "Left {from}. Her pleasure was {gap} below her recent average, which made leaving a {chance}% chance per second. The next place was drawn at random.",
+        "left_level": "Left {from} by chance ({chance}% per second), with her mood near its average or above. The next place was drawn at random.",
+        "storm": "A storm hurt her {at}. Pleasure: {pleasure}.",
+        "hand": "You hurt her {at}. Pleasure: {pleasure}.",
+        "stress": "Her stress started to build: {need} at {level}%.",
+        "trust": "Trusted again {at}, after {calm} of calm.",
+        "fed": "You gave her an apple. Fed: {satiety}%.",
+        "carried": "You took her to {to}."
+      }
     }
   },
-  "harm": "Three in a row can kill her",
+  "harm": "This isn't looking after her. It's the blow my experiments use, and three in a row can kill her. It doesn't open or fill any page.",
   "chart_note": "Hurt copy minus unhurt copy, pleasure. Mean of 40 seeds.",
   "how_h": "What moves her mood",
   "meadow_h": "Thousands of her at once",
@@ -109,5 +167,29 @@
   "n2": "2,000",
   "n20": "20,000",
   "how_alt": "What moves her mood. Things that happen push it at once, and the strong ones become memories of the place. Those memories, hunger and sleep move the resting point, which pulls her mood back all the time. Calm time in a place wears down its painful memories.",
-  "dangerous": "dangerous"
+  "dangerous": "dangerous",
+  "graph_exit": "she left",
+  "no_food": "no food",
+  "stress": "Stress",
+  "stress_limit": "limit 70%",
+  "experiment": "Experiment",
+  "notebook": "Notebook",
+  "page_h": "Does she trust again?",
+  "guess0": "Under 10 min",
+  "guess1": "10 to 15 min",
+  "guess2": "Over 15 min",
+  "page_stopped": "Time has stopped while you choose.",
+  "later": "Not now",
+  "shelter": "Stop the storm and stay with her",
+  "calm_time": "Calm time here",
+  "trust": "Her trust in this place",
+  "hasten": "Speed up to 30×",
+  "one_life": "This is one life, so it's a story, not proof.",
+  "page_report": "The report measures 40 seeds.",
+  "release": "Let her go",
+  "again": "Do it again",
+  "death_last": "The last things that happened",
+  "death_lapsed": "The notebook page closes without an answer. It opens again with another storm.",
+  "diary": "Her diary",
+  "diary_empty": "Nothing yet."
 }
