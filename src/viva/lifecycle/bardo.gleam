@@ -148,7 +148,7 @@ pub fn process_chikhai(
         True -> {
           // Almost zero karma - total liberation
           let all_glyphs =
-            bank.memories
+            memory.own(bank)
             |> list.map(fn(m) { m.glyph })
           FullLiberation(
             final_contribution: all_glyphs,

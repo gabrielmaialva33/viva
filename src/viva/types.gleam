@@ -2,6 +2,8 @@
 ////
 //// Unifies types used across multiple modules to avoid duplication.
 
+import viva/memory/memory.{type GlyphMemory}
+import viva/memory/safety.{type Place}
 import viva_emotion/pad.{type Pad}
 import viva_glyph/glyph.{type Glyph}
 
@@ -92,8 +94,29 @@ pub type VivaConfig {
     body_influence: Float,
     /// Whether calm time in a place can hold back its bad memories.
     healing: Bool,
+    /// How many of the strongest memories this life passes to the next one.
+    /// Zero makes the next life start with an empty past.
+    legacy: Int,
+    /// What the previous life left behind.
+    past: Past,
   )
 }
+
+/// What one life leaves to the next.
+pub type Past {
+  Past(
+    /// Memories, aged as if the clock had never stopped
+    memories: List(GlyphMemory),
+    /// What was learned about the safety of each place
+    places: List(Place),
+  )
+}
+
+/// The past of a first life.
+pub const no_past: Past = Past(memories: [], places: [])
+
+/// Memories that survive death unless configured otherwise.
+pub const default_legacy: Int = 32
 
 /// One simulated day.
 pub const default_lifespan: Float = 86_400.0
@@ -117,6 +140,8 @@ pub fn default_config(name: String) -> VivaConfig {
     memory_influence: default_memory_influence,
     body_influence: 1.0,
     healing: True,
+    legacy: default_legacy,
+    past: no_past,
   )
 }
 
@@ -143,6 +168,8 @@ pub fn config_from_seed(
     memory_influence: default_memory_influence,
     body_influence: 1.0,
     healing: True,
+    legacy: default_legacy,
+    past: no_past,
   )
 }
 

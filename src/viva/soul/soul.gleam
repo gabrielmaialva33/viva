@@ -68,6 +68,8 @@ pub type SoulState {
     safety: Safety,
     /// Whether learned safety holds back bad memories
     healing: Bool,
+    /// Memories that pass to the next life
+    legacy: Int,
     /// Self-model (reflexivity)
     self_model: SelfModel,
     /// Narrative memory (causal links)
@@ -418,6 +420,28 @@ pub fn get_monologue(soul: Subject(Message)) -> List(String) {
 // INTERNAL
 // =============================================================================
 
+/// Configure the next life of a soul: the same nature, and the strongest part
+/// of its past. What it learned about each place goes along, or the fear would
+/// be inherited without the healing.
+pub fn heir(state: SoulState, config: VivaConfig) -> VivaConfig {
+  types.VivaConfig(
+    ..config,
+    lifespan: state.lifespan,
+    memory_influence: state.memory_influence,
+    body_influence: state.body_influence,
+    healing: state.healing,
+    legacy: state.legacy,
+    past: case state.legacy > 0 {
+      True ->
+        types.Past(
+          memories: memory.legacy(state.karma_bank, state.legacy),
+          places: state.safety.places,
+        )
+      False -> types.no_past
+    },
+  )
+}
+
 /// Initialize the same state for actor and sequential execution.
 pub fn init(id: VivaId, config: VivaConfig) -> SoulState {
   // Initial mood sets pleasure, not the long-term personality target.
@@ -434,7 +458,7 @@ pub fn init(id: VivaId, config: VivaConfig) -> SoulState {
   // Initial KarmaBank
   let karma_bank = case config.life_number {
     1 -> memory.new(1)
-    n -> memory.from_transcendent(n, [], config.initial_mood)
+    n -> memory.from_transcendent(n, config.past.memories, config.initial_mood)
   }
 
   let karma_bank =
@@ -464,8 +488,9 @@ pub fn init(id: VivaId, config: VivaConfig) -> SoulState {
     recollection: None,
     memory_influence: config.memory_influence,
     body_influence: config.body_influence,
-    safety: safety.new(glyph.neutral()),
+    safety: safety.enter(safety.Safety(config.past.places), glyph.neutral()),
     healing: config.healing,
+    legacy: config.legacy,
     self_model: self_model,
     narrative: narrative.new(),
     imprint: imprint_state,

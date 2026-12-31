@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `VivaConfig.body_influence` scales how much of the body a soul feels.
 - Healing. Calm time lived in a place holds back its painful memories, measured against how often that place used to hurt; a new blow brings the fear back at once. `VivaConfig.healing: False` turns it off.
 - `gleam run -- healing`: does she tell places that became safe from dangerous ones? Results in `docs/HEALING.md`.
+- Rebirth keeps the past. The 32 strongest memories, at their real age, and the learned safety of each place pass to the next life. `VivaConfig.legacy: 0` starts every life empty, as before.
+- `gleam run -- lives`: does a remembered life help the next one? Results in `docs/REBIRTH.md`.
 
 ### Changed
 

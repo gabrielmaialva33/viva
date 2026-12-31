@@ -733,8 +733,9 @@ fn finish_death(
       let #(rebirth_creator, seed) =
         creator.begin_life(new_creator, id, soul_state.life_number + 1)
       let config =
-        types.VivaConfig(
-          ..types.config_from_seed(
+        soul.heir(
+          soul_state,
+          types.config_from_seed(
             "VIVA-" <> int.to_string(id) <> "-R",
             seed.life_number,
             seed.initial_mood,
@@ -742,10 +743,6 @@ fn finish_death(
             seed.inherited_glyphs,
             seed.relevant_archetypes,
           ),
-          lifespan: soul_state.lifespan,
-          memory_influence: soul_state.memory_influence,
-          body_influence: soul_state.body_influence,
-          healing: soul_state.healing,
         )
 
       let state = SupervisorState(..state, creator: rebirth_creator)
@@ -758,8 +755,10 @@ fn finish_death(
       let saved = soul.init(id, config)
       case live {
         Some(member) -> {
+          // Save first: a crash in between must not lose the inherited past.
+          let c = commit(c, registry, dict.from_list([#(id, saved)]))
           soul.rebirth(member, config)
-          Ok(commit(c, registry, dict.from_list([#(id, saved)])))
+          Ok(c)
         }
         None -> launch(c, registry, saved)
       }

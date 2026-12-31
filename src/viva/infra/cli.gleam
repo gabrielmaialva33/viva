@@ -52,6 +52,7 @@ pub fn main() {
   |> glint.add(at: ["ablation"], do: ablation_command())
   |> glint.add(at: ["modules"], do: modules_command())
   |> glint.add(at: ["healing"], do: healing_command())
+  |> glint.add(at: ["lives"], do: lives_command())
   |> glint.run(normalize_ablation_args(argv.load().arguments))
 }
 
@@ -157,6 +158,40 @@ fn healing_command() -> glint.Command(Nil) {
         harm_chance: 0.05,
       ))
     _, _, _ -> io.println("Invalid flags: expected positive integers")
+  }
+}
+
+/// Rebirth experiment: does the past help the next life?
+fn lives_command() -> glint.Command(Nil) {
+  use <- glint.command_help("Does a remembered life help the next one? (CSV)")
+  use <- glint.unnamed_args(glint.EqArgs(0))
+  use seeds <- glint.flag(glint.int_flag("seeds") |> glint.flag_default(4))
+  use seconds <- glint.flag(
+    glint.int_flag("seconds") |> glint.flag_default(1800),
+  )
+  use first <- glint.flag(glint.int_flag("first-seed") |> glint.flag_default(1))
+  use legacies <- glint.flag(
+    glint.ints_flag("legacies")
+    |> glint.flag_default([0, types.default_legacy])
+    |> glint.flag_help("Memories inherited; the first is the reference"),
+  )
+  use _, _, flags <- glint.command()
+  case seeds(flags), seconds(flags), first(flags), legacies(flags) {
+    Ok(seeds), Ok(seconds), Ok(first), Ok(legacies)
+      if seeds > 0 && seconds >= 600
+    ->
+      module_ablation.print_lives(
+        module_ablation.Plan(
+          first_seed: first,
+          seeds: seeds,
+          field_seconds: seconds,
+          souls: 8,
+          danger_ends: False,
+          harm_chance: 0.05,
+        ),
+        legacies,
+      )
+    _, _, _, _ -> io.println("Invalid flags: expected --seconds of 600 or more")
   }
 }
 

@@ -22,7 +22,7 @@ the place keep their weight, and so do the painful ones in the bank.
 - Only time lived in the place counts. Staying away teaches nothing.
 - One new blow brings the fear back at once, even one too weak to be remembered.
 - Healing never lowers the mood below what remembering would give.
-- A bank inherited from another life can heal too, but the supervisor does not pass memories on at rebirth yet.
+- Fear inherited from another life can heal too, and healing is inherited with it ([`REBIRTH.md`](REBIRTH.md)).
 - She is never told whether a place is hostile.
 - `VivaConfig.healing: False` gives the previous behaviour, byte for byte in the `modules` output.
 

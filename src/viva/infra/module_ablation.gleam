@@ -17,7 +17,6 @@ import gleam/float
 import gleam/int
 import gleam/io
 import gleam/list
-import gleam/order
 import gleam/result
 import gleam/string
 import viva/embodied/embodiment
@@ -135,7 +134,8 @@ pub fn label(modules: Modules) -> String {
 }
 
 fn born(id: Int, seed: Int, modules: Modules) -> SoulState {
-  let config =
+  awaken(
+    id,
     types.VivaConfig(
       ..types.default_config("module-" <> int.to_string(id)),
       noise_sigma: noise_sigma,
@@ -149,7 +149,12 @@ fn born(id: Int, seed: Int, modules: Modules) -> SoulState {
         True -> 1.0
         False -> 0.0
       },
-    )
+    ),
+    modules,
+  )
+}
+
+fn awaken(id: Int, config: types.VivaConfig, modules: Modules) -> SoulState {
   let state = soul.init(id, config) |> without_narrative
   case modules.cusp {
     True -> state
@@ -251,11 +256,13 @@ type Dweller {
     /// Seconds alive and seconds in (formerly) hostile places, second half
     late_seconds: Int,
     late_hostile_seconds: Int,
+    /// Safe and hostile places trade roles
+    swapped: Bool,
   )
 }
 
-fn is_hostile(place: Int) -> Bool {
-  place >= 2
+fn is_hostile(d: Dweller) -> Bool {
+  { d.place >= 2 } != d.swapped
 }
 
 fn move_to(state: SoulState, place: Int, modules: Modules) -> SoulState {
@@ -275,29 +282,41 @@ fn move_to(state: SoulState, place: Int, modules: Modules) -> SoulState {
   )
 }
 
+fn settle(
+  state: SoulState,
+  world: Seed,
+  modules: Modules,
+  swapped: Bool,
+) -> Dweller {
+  let place = state.id % 4
+  Dweller(
+    state: move_to(state, place, modules),
+    place: place,
+    habit: pleasure(state),
+    world: world,
+    alive_for: 0,
+    dead: False,
+    hostile_seconds: 0,
+    harms: 0,
+    harmed_here: False,
+    hostile_exits: 0,
+    unharmed_exits: 0,
+    hungry_seconds: 0,
+    mood: 0.0,
+    late_seconds: 0,
+    late_hostile_seconds: 0,
+    swapped: swapped,
+  )
+}
+
+fn settlers(plan: Plan, seed: Int, modules: Modules) -> List(Dweller) {
+  use id <- list.map(range.range_inclusive(1, plan.souls))
+  let world = random.from_int(seed * 1000 + 500 + id)
+  settle(born(id, seed, modules), world, modules, False)
+}
+
 fn field(plan: Plan, seed: Int, modules: Modules) -> List(#(String, Float)) {
-  let dwellers =
-    list.map(range.range_inclusive(1, plan.souls), fn(id) {
-      let state = born(id, seed, modules)
-      let place = id % 4
-      Dweller(
-        state: move_to(state, place, modules),
-        place: place,
-        habit: pleasure(state),
-        world: random.from_int(seed * 1000 + 500 + id),
-        alive_for: 0,
-        dead: False,
-        hostile_seconds: 0,
-        harms: 0,
-        harmed_here: False,
-        hostile_exits: 0,
-        unharmed_exits: 0,
-        hungry_seconds: 0,
-        mood: 0.0,
-        late_seconds: 0,
-        late_hostile_seconds: 0,
-      )
-    })
+  let dwellers = settlers(plan, seed, modules)
   let dwellers =
     list.fold(
       range.range_inclusive(1, plan.field_seconds),
@@ -395,10 +414,7 @@ fn wander(d: Dweller, modules: Modules, danger: Bool) -> Dweller {
     False -> d
     True -> {
       let place = { d.place + 1 + float.truncate(where *. 3.0) } % 4
-      let #(exits, unharmed) = case
-        is_hostile(d.place) && danger,
-        d.harmed_here
-      {
+      let #(exits, unharmed) = case is_hostile(d) && danger, d.harmed_here {
         True, False -> #(1, 1)
         True, True -> #(1, 0)
         False, _ -> #(0, 0)
@@ -419,7 +435,7 @@ fn happen(d: Dweller, danger: Bool, harm_chance: Float) -> Dweller {
   let #(event, world) = random.uniform(d.world)
   let #(kind, world) = random.uniform(world)
   let d = Dweller(..d, world: world)
-  let danger = is_hostile(d.place) && danger
+  let danger = is_hostile(d) && danger
   let chance = case danger {
     True -> harm_chance
     False -> event_chance
@@ -466,14 +482,193 @@ fn observe(d: Dweller, late: Bool) -> Dweller {
     alive_for: d.alive_for + 1,
     // Same rule as the supervisor, without rebirth.
       dead: mood <. -0.7 || embodiment.is_suffering(d.state.body),
-    hostile_seconds: d.hostile_seconds + one(is_hostile(d.place)),
+    hostile_seconds: d.hostile_seconds + one(is_hostile(d)),
     hungry_seconds: d.hungry_seconds
       + one(embodiment.satiety(d.state.body) <. 0.3),
     mood: d.mood +. mood,
     late_seconds: d.late_seconds + one(late),
-    late_hostile_seconds: d.late_hostile_seconds
-      + one(late && is_hostile(d.place)),
+    late_hostile_seconds: d.late_hostile_seconds + one(late && is_hostile(d)),
   )
+}
+
+// =============================================================================
+// LIVES
+// =============================================================================
+
+/// A second life after a first one that is the same in every arm.
+type Afterlife {
+  Afterlife(
+    dwellers: List(Dweller),
+    /// Hostile seconds and harms of the first `early` seconds
+    early_hostile: Int,
+    early_harms: Int,
+    deaths: Int,
+  )
+}
+
+/// How long a newcomer counts as new, in seconds.
+const early = 600
+
+/// Every soul lives, dies and is reborn with its `legacy` strongest memories.
+/// In the second life a death is followed by another rebirth at once.
+fn afterlife(
+  plan: Plan,
+  seed: Int,
+  first_life: List(Dweller),
+  modules: Modules,
+  legacy: Int,
+  swapped: Bool,
+) -> List(#(String, Float)) {
+  let reborn =
+    list.map(first_life, fn(d) {
+      let state = soul.SoulState(..d.state, legacy: legacy)
+      settle(rebirth(state, seed, modules), d.world, modules, swapped)
+    })
+  let after =
+    list.fold(
+      range.range_inclusive(1, plan.field_seconds),
+      Afterlife(reborn, 0, 0, 0),
+      fn(acc, now) {
+        let dwellers = field_second(acc.dwellers, modules, now, plan)
+        let total = fn(read: fn(Dweller) -> Int) {
+          int.sum(list.map(dwellers, read))
+        }
+        let acc = case now == early {
+          True ->
+            Afterlife(
+              ..acc,
+              early_hostile: total(fn(d) { d.hostile_seconds }),
+              early_harms: total(fn(d) { d.harms }),
+            )
+          False -> acc
+        }
+        let deaths = list.count(dwellers, fn(d) { d.dead })
+        let dwellers =
+          list.map(dwellers, fn(d) {
+            case d.dead {
+              False -> d
+              True -> {
+                let state = rebirth(d.state, seed, modules)
+                let next = settle(state, d.world, modules, swapped)
+                Dweller(
+                  ..d,
+                  state: next.state,
+                  place: next.place,
+                  habit: next.habit,
+                  harmed_here: False,
+                  dead: False,
+                )
+              }
+            }
+          })
+        Afterlife(..acc, dwellers: dwellers, deaths: acc.deaths + deaths)
+      },
+    )
+  let sum = fn(read: fn(Dweller) -> Int) {
+    int.to_float(int.sum(list.map(after.dwellers, read)))
+  }
+  let lived = sum(fn(d) { d.alive_for })
+  let newcomer = int.to_float(plan.souls * early)
+  [
+    #("early_hostile_share", int.to_float(after.early_hostile) /. newcomer),
+    #(
+      "early_harms_per_hour",
+      int.to_float(after.early_harms) *. 3600.0 /. newcomer,
+    ),
+    #("hostile_share", ratio(sum(fn(d) { d.hostile_seconds }), lived)),
+    #(
+      "late_hostile_share",
+      ratio(
+        sum(fn(d) { d.late_hostile_seconds }),
+        sum(fn(d) { d.late_seconds }),
+      ),
+    ),
+    #("harms_per_hour", ratio(sum(fn(d) { d.harms }) *. 3600.0, lived)),
+    #("deaths_per_hour", ratio(int.to_float(after.deaths) *. 3600.0, lived)),
+    #(
+      "mood",
+      ratio(float.sum(list.map(after.dwellers, fn(d) { d.mood })), lived),
+    ),
+  ]
+}
+
+/// The same path as the supervisor, with a noise stream of its own.
+fn rebirth(state: SoulState, seed: Int, modules: Modules) -> SoulState {
+  let config =
+    types.config_from_seed(
+      state.name,
+      state.life_number + 1,
+      0.5,
+      0.0,
+      [state.current_glyph],
+      [],
+    )
+  let config = types.VivaConfig(..config, noise_sigma: noise_sigma)
+  // Its own life count: the deaths of others must not change its noise.
+  let seed = seed * 1000 + state.id + state.life_number * 1_000_000
+  awaken(
+    state.id,
+    soul.heir(state, types.VivaConfig(..config, seed: seed)),
+    modules,
+  )
+}
+
+/// Does a remembered life help the next one, and what does it cost when the
+/// world has changed? The first legacy is the reference of the others.
+pub fn print_lives(plan: Plan, legacies: List(Int)) -> Nil {
+  let modules = Modules(..control, place_blind: False, healing: True)
+  let legacies = list.unique(legacies)
+  let arms = {
+    use swapped <- list.flat_map([False, True])
+    use legacy <- list.map(legacies)
+    #(swapped, legacy)
+  }
+  let results =
+    in_parallel(
+      range.range_inclusive(plan.first_seed, plan.first_seed + plan.seeds - 1),
+      fn(seed) {
+        let first_life =
+          list.fold(
+            range.range_inclusive(1, plan.field_seconds),
+            settlers(plan, seed, modules),
+            fn(dwellers, now) { field_second(dwellers, modules, now, plan) },
+          )
+        use #(swapped, legacy) <- list.map(arms)
+        #(
+          #(swapped, legacy),
+          Run(
+            seed,
+            modules,
+            afterlife(plan, seed, first_life, modules, legacy, swapped),
+          ),
+        )
+      },
+    )
+    |> list.flatten
+  let runs_of = fn(arm) {
+    list.filter_map(results, fn(r) {
+      case r.0 == arm {
+        True -> Ok(r.1)
+        False -> Error(Nil)
+      }
+    })
+  }
+  io.println("world,legacy,metric,mean,standard_error")
+  use #(swapped, legacy) <- list.each(arms)
+  let world = case swapped {
+    True -> "swapped"
+    False -> "same"
+  }
+  let own = runs_of(#(swapped, legacy))
+  let name = int.to_string(legacy)
+  list.each(summary(own), fn(m) { row([world, name, m.0], m.1, m.2) })
+  case legacies {
+    [reference, ..] if reference != legacy ->
+      list.each(paired(own, runs_of(#(swapped, reference))), fn(m) {
+        row([world, name <> "-" <> int.to_string(reference), m.0], m.1, m.2)
+      })
+    _ -> Nil
+  }
 }
 
 // =============================================================================
@@ -579,29 +774,35 @@ pub fn run(plan: Plan) -> List(Run) {
 }
 
 fn run_conditions(plan: Plan, tested: List(Modules)) -> List(Run) {
-  let inbox = process.new_subject()
+  // A fixed order: `effects` adds floats in the order of the runs.
+  let tested =
+    list.sort(tested, fn(a, b) { string.compare(label(a), label(b)) })
   let jobs = {
     use seed <- list.flat_map(range.range_inclusive(
       plan.first_seed,
       plan.first_seed + plan.seeds - 1,
     ))
-    use modules <- list.map(tested)
-    #(seed, modules)
+    list.map(tested, fn(modules) { #(seed, modules) })
   }
-  list.each(jobs, fn(job) {
-    let #(seed, modules) = job
-    process.spawn(fn() {
-      let metrics =
-        list.append(field(plan, seed, modules), trauma(seed, modules))
-      process.send(inbox, Run(seed, modules, metrics))
-    })
+  use #(seed, modules) <- in_parallel(jobs)
+  Run(
+    seed,
+    modules,
+    list.append(field(plan, seed, modules), trauma(seed, modules)),
+  )
+}
+
+/// One process per job; results keep the order of the jobs, because sums of
+/// floats depend on their order.
+fn in_parallel(jobs: List(a), work: fn(a) -> b) -> List(b) {
+  let inbox = process.new_subject()
+  list.index_map(jobs, fn(job, i) {
+    process.spawn(fn() { process.send(inbox, #(i, work(job))) })
   })
-  // Sums of floats depend on their order; arrival order is not reproducible.
-  list.map(jobs, fn(_) { process.receive_forever(inbox) })
-  |> list.sort(fn(a, b) {
-    int.compare(a.seed, b.seed)
-    |> order.break_tie(string.compare(label(a.modules), label(b.modules)))
-  })
+  jobs
+  |> list.map(fn(_) { process.receive_forever(inbox) })
+  |> list.sort(fn(a, b) { int.compare(a.0, b.0) })
+  |> list.map(fn(pair) { pair.1 })
 }
 
 /// Main effects and interactions as paired contrasts, one value per seed.
@@ -662,19 +863,28 @@ fn compare(
   treated: Modules,
   reference: Modules,
 ) -> List(Effect) {
-  let references = list.filter(runs, fn(r) { r.modules == reference })
-  use metric <- list.map(metric_names(references))
+  let runs_of = fn(modules) {
+    list.filter(runs, fn(r) { r.modules == modules })
+  }
+  paired(runs_of(treated), runs_of(reference))
+  |> list.map(fn(m) { Effect(name, m.0, m.1, m.2) })
+}
+
+/// Mean difference of every metric, and its standard error.
+fn paired(
+  treated: List(Run),
+  reference: List(Run),
+) -> List(#(String, Float, Float)) {
+  use metric <- list.map(metric_names(reference))
   let differences =
-    list.filter_map(references, fn(r) {
-      use t <- result.try(
-        list.find(runs, fn(t) { t.seed == r.seed && t.modules == treated }),
-      )
+    list.filter_map(reference, fn(r) {
+      use t <- result.try(list.find(treated, fn(t) { t.seed == r.seed }))
       use after <- result.try(list.key_find(t.metrics, metric))
       use before <- result.map(list.key_find(r.metrics, metric))
       after -. before
     })
   let #(mean, error) = mean_and_error(differences)
-  Effect(name, metric, mean, error)
+  #(metric, mean, error)
 }
 
 /// Does healing find places that became safe without trusting dangerous ones?

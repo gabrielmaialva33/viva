@@ -140,10 +140,17 @@ pub fn from_transcendent(
   inherited: List(GlyphMemory),
   mood_carryover: Float,
 ) -> KarmaBank {
-  // Inherit memories but reset access_count
+  // The new life counts from zero, so nothing inherited can be in its future.
   let memories =
     inherited
-    |> list.map(fn(m) { GlyphMemory(..m, access_count: 0, felt_at: 0.0) })
+    |> list.map(fn(m) {
+      GlyphMemory(
+        ..m,
+        access_count: 0,
+        felt_at: float.min(m.felt_at, 0.0),
+        created_at: int.min(m.created_at, 0),
+      )
+    })
 
   let initial_karma =
     memories
@@ -160,6 +167,24 @@ pub fn from_transcendent(
     tick: 0,
     clock: 0.0,
   )
+}
+
+/// The `count` strongest memories, dated as the next life will see them: birth
+/// is time zero, so they keep their age and old wounds do not reopen.
+pub fn legacy(bank: KarmaBank, count: Int) -> List(GlyphMemory) {
+  bank.memories
+  |> list.map(fn(m) { #(m, strength(m, bank.clock)) })
+  |> list.sort(fn(a, b) { float.compare(b.1, a.1) })
+  |> list.take(int.min(count, capacity))
+  |> list.map(fn(pair) {
+    GlyphMemory(
+      ..pair.0,
+      felt_at: { pair.0 }.felt_at -. bank.clock,
+      created_at: { pair.0 }.created_at - bank.tick,
+    )
+  })
+  // A bank is kept newest first.
+  |> list.sort(fn(a, b) { int.compare(b.id, a.id) })
 }
 
 /// Store new memory, forgetting the weakest one when the bank is full
@@ -356,12 +381,18 @@ pub fn recall_and_strengthen(
   #(KarmaBank(..bank, memories: memories), recalled)
 }
 
-/// Select transcendent memories (high DRE)
+/// Memories made in this life. Inherited ones already reached the collective
+/// when they were first lived.
+pub fn own(bank: KarmaBank) -> List(GlyphMemory) {
+  list.filter(bank.memories, fn(m) { m.life_number == bank.life_number })
+}
+
+/// Select transcendent memories of this life (high DRE)
 pub fn select_transcendent(
   bank: KarmaBank,
   threshold: Float,
 ) -> List(GlyphMemory) {
-  bank.memories
+  own(bank)
   |> list.filter(fn(m) { m.karma_weight >. threshold })
   |> list.sort(fn(a, b) { float.compare(b.karma_weight, a.karma_weight) })
 }

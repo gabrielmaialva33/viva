@@ -107,7 +107,7 @@ pub fn healing_one_place_leaves_the_others_feared_test() {
   assert safety.trust(back.safety) <. 0.01
 }
 
-/// The supervisor does not pass memories on yet; a bank that carries them can.
+/// A fear whose place was never learned about still heals, as from one blow.
 pub fn inherited_fear_can_heal_test() {
   let past =
     memory.new(1)
