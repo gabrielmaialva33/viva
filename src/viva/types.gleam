@@ -155,21 +155,12 @@ pub fn config_from_seed(
   relevant_archetypes: List(ArchetypeId),
 ) -> VivaConfig {
   VivaConfig(
-    name: name,
+    ..default_config(name),
     life_number: life_number,
     initial_mood: initial_mood,
     initial_karma: initial_karma,
     inherited_glyphs: inherited_glyphs,
     relevant_archetypes: relevant_archetypes,
-    recency_decay: 0.99,
-    noise_sigma: 0.0,
-    seed: 42,
-    lifespan: default_lifespan,
-    memory_influence: default_memory_influence,
-    body_influence: 1.0,
-    healing: True,
-    legacy: default_legacy,
-    past: no_past,
   )
 }
 

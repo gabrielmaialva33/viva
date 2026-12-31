@@ -5,6 +5,35 @@ import viva/infra/supervisor
 import viva/memory/memory
 import viva/soul/soul
 import viva/types
+import viva_glyph/glyph
+
+pub fn config_from_seed_preserves_defaults_test() {
+  assert types.config_from_seed("first", 1, 0.5, 0.0, [], [])
+    == types.default_config("first")
+}
+
+pub fn config_from_seed_applies_inherited_values_test() {
+  let inherited_glyphs = [glyph.new([9, 9, 9, 9])]
+  let relevant_archetypes = [7]
+  let config =
+    types.config_from_seed(
+      "next",
+      3,
+      0.75,
+      2.0,
+      inherited_glyphs,
+      relevant_archetypes,
+    )
+  assert config
+    == types.VivaConfig(
+      ..types.default_config("next"),
+      life_number: 3,
+      initial_mood: 0.75,
+      initial_karma: 2.0,
+      inherited_glyphs: inherited_glyphs,
+      relevant_archetypes: relevant_archetypes,
+    )
+}
 
 /// Configured initial conditions must reach both first and subsequent lives.
 pub fn initial_mood_and_karma_reach_actor_test() {
