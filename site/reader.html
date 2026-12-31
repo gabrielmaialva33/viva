@@ -260,6 +260,12 @@
 
     article blockquote p:last-child { margin-bottom: 0; }
 
+    article .alert-title {
+      display: block;
+      color: var(--accent);
+      font-style: normal;
+    }
+
     /* Tables */
     article table {
       width: 100%;
@@ -289,6 +295,14 @@
       display: block;
       margin: 1.5rem auto;
     }
+
+    article img[src*="img.shields.io"] {
+      display: inline;
+      margin: 0;
+      vertical-align: middle;
+    }
+
+    article [align="center"] p { text-align: center; }
 
     /* Mermaid Diagrams */
     .mermaid {
@@ -571,6 +585,14 @@
           // Folders and source code are not on the site
           link.href = REPO + path + url.hash;
         }
+      });
+
+      // GitHub alerts: > [!NOTE]
+      div.querySelectorAll('blockquote > p:first-child').forEach(p => {
+        p.innerHTML = p.innerHTML.replace(
+          /^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(<br>)?/,
+          (_, type) => `<strong class="alert-title">${type[0]}${type.slice(1).toLowerCase()}</strong>`
+        );
       });
 
       // Images too: the page itself is at the root of the site
