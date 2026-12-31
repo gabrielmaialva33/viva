@@ -1,5 +1,13 @@
 {
-  "now": ["docs/README.md", "docs/methods/getting-started.md"],
+  "now": [
+    "docs/README.md",
+    "docs/methods/getting-started.md",
+    "docs/architecture/overview.md",
+    "docs/architecture/status.md",
+    "docs/architecture/backends.md",
+    "docs/methods/mathematics.md",
+    "docs/methods/hardware-sensor.md"
+  ],
   "experiments": [
     "experiments/README.md",
     "experiments/module-ablation/report.md", "experiments/module-ablation/prereg.md",
@@ -31,8 +39,8 @@
   "elixir": [
     "docs/research/philosophy.md",
     "docs/research/whitepaper.md",
-    "docs/architecture/overview.md",
-    "docs/architecture/status.md",
+    "docs/architecture/elixir/overview.md",
+    "docs/architecture/elixir/status.md",
     "docs/architecture/tech-stack.md",
     "docs/architecture/ultra.md",
     "docs/architecture/concepts/labyrinth_web/README.md",
@@ -50,8 +58,6 @@
     "docs/architecture/api/cortex.md",
     "docs/architecture/api/ultra.md",
     "docs/architecture/api/thoughtseeds.md",
-    "docs/methods/windows-build.md",
-    "docs/methods/mathematics.md",
-    "docs/methods/hardware-sensor.md"
+    "docs/methods/windows-build.md"
   ]
 }
