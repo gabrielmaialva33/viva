@@ -21,11 +21,6 @@ import viva_math/complex
 import viva_math/fft
 import viva_tensor/tensor.{type Tensor}
 
-/// Helper to extract data from tensor
-fn td(t: Tensor) -> List(Float) {
-  tensor.to_list(t)
-}
-
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -108,7 +103,8 @@ pub fn bind(a: HRR, b: HRR) -> Result(HRR, HRRError) {
   case a.dim == b.dim {
     False -> Error(DimensionMismatch(expected: a.dim, got: b.dim))
     True -> {
-      let result = circular_conv(td(a.vector), td(b.vector))
+      let result =
+        circular_conv(tensor.to_list(a.vector), tensor.to_list(b.vector))
       Ok(HRR(vector: tensor.Tensor(data: result, shape: [a.dim]), dim: a.dim))
     }
   }
@@ -122,8 +118,8 @@ pub fn unbind(trace: HRR, cue: HRR) -> Result(HRR, HRRError) {
   case trace.dim == cue.dim {
     False -> Error(DimensionMismatch(expected: trace.dim, got: cue.dim))
     True -> {
-      let cue_inv = approximate_inverse(td(cue.vector))
-      let result = circular_conv(td(trace.vector), cue_inv)
+      let cue_inv = approximate_inverse(tensor.to_list(cue.vector))
+      let result = circular_conv(tensor.to_list(trace.vector), cue_inv)
       Ok(HRR(
         vector: tensor.Tensor(data: result, shape: [trace.dim]),
         dim: trace.dim,
@@ -143,8 +139,8 @@ pub fn superpose(vectors: List(HRR)) -> Result(HRR, HRRError) {
         Ok(other) -> Error(DimensionMismatch(expected: dim, got: other.dim))
         Error(_) -> {
           let sum_data =
-            list.fold(rest, td(first.vector), fn(acc, h) {
-              list.map2(acc, td(h.vector), fn(a, b) { a +. b })
+            list.fold(rest, tensor.to_list(first.vector), fn(acc, h) {
+              list.map2(acc, tensor.to_list(h.vector), fn(a, b) { a +. b })
             })
           Ok(HRR(vector: tensor.Tensor(data: sum_data, shape: [dim]), dim: dim))
         }
@@ -156,7 +152,7 @@ pub fn superpose(vectors: List(HRR)) -> Result(HRR, HRRError) {
 /// Normalize to unit length
 /// Uses SIMD AVX acceleration when available (4x faster)
 pub fn normalize(h: HRR) -> HRR {
-  let data = td(h.vector)
+  let data = tensor.to_list(h.vector)
   let norm = vector_norm_simd(data)
   case norm >. 0.0001 {
     True -> {
@@ -180,8 +176,8 @@ pub fn similarity(a: HRR, b: HRR) -> Float {
     _, False -> 0.0
     // Empty vectors
     True, True -> {
-      let a_data = td(a.vector)
-      let b_data = td(b.vector)
+      let a_data = tensor.to_list(a.vector)
+      let b_data = tensor.to_list(b.vector)
       let dot_product = simd.dot(a_data, b_data)
       let norm_a = vector_norm_simd(a_data)
       let norm_b = vector_norm_simd(b_data)
@@ -198,7 +194,7 @@ pub fn similarity(a: HRR, b: HRR) -> Float {
 pub fn dot(a: HRR, b: HRR) -> Float {
   case a.dim == b.dim {
     False -> 0.0
-    True -> simd.dot(td(a.vector), td(b.vector))
+    True -> simd.dot(tensor.to_list(a.vector), tensor.to_list(b.vector))
   }
 }
 

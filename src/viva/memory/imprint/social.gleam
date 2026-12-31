@@ -2,6 +2,7 @@
 ////
 //// Tracks attachment figures and social preferences.
 
+import gleam/float
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import viva/memory/imprint/types.{type ImprintEvent, AttachmentChanged}
@@ -100,7 +101,7 @@ pub fn observe_presence(
               }
             })
 
-          let events = case abs_float(delta) >. 0.1 {
+          let events = case float.absolute_value(delta) >. 0.1 {
             True -> [AttachmentChanged(entity: entity, strength: new_strength)]
             False -> []
           }
@@ -162,15 +163,4 @@ pub fn primary_attachment_strength(imprint: SocialImprint) -> Float {
 pub fn update_trust(imprint: SocialImprint, delta: Float) -> SocialImprint {
   let new_trust = common.clamp(imprint.trust_level +. delta, 0.0, 1.0)
   SocialImprint(..imprint, trust_level: new_trust)
-}
-
-// =============================================================================
-// HELPERS
-// =============================================================================
-
-fn abs_float(a: Float) -> Float {
-  case a <. 0.0 {
-    True -> 0.0 -. a
-    False -> a
-  }
 }

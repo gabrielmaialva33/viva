@@ -1,6 +1,5 @@
 //// NarrativeAttention - Attention-enhanced narrative generation
 ////
-//// Integrates Multi-Head Attention with the Narrative System (Qwen3-235B Priority #2)
 //// Uses attention mechanisms to:
 //// - Weight memories by relevance to current context
 //// - Generate more coherent thought streams
@@ -190,9 +189,8 @@ fn attend_to_candidates(
   // Build query from current context
   let query = build_query_vector(current, ctx)
 
-  // Build key/value from candidates
+  // Build keys from candidates
   let keys = list.map(candidates, fn(c) { link_to_vector(c.link) })
-  let _values = list.map(candidates, fn(c) { c.link.strength })
 
   // Compute attention scores
   let scores = compute_attention_scores(query, keys, ctx.temperature)
@@ -223,7 +221,7 @@ fn build_query_vector(current: Glyph, ctx: NarrativeContext) -> List(Float) {
   let glyph_features = glyph_to_features(current)
   let emotion_features = tensor.to_list(ctx.emotional_state)
 
-  // Concatenate and normalize
+  // Concatenate without rescaling either feature set.
   list.append(glyph_features, emotion_features)
 }
 
@@ -255,7 +253,7 @@ fn glyph_to_features(g: Glyph) -> List(Float) {
   ]
 }
 
-/// Hash for glyph using positional encoding (avoids collisions)
+/// Positional hash for glyphs; different token lengths may collide.
 fn glyph_hash(g: Glyph) -> Int {
   case g.tokens {
     [t1, t2, t3, t4] -> t1 + t2 * 256 + t3 * 65_536 + t4 * 16_777_216

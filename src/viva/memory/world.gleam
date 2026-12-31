@@ -15,11 +15,6 @@ import viva/memory/hrr.{type HRR}
 import viva/utils/range.{range_inclusive}
 import viva_tensor/tensor.{type Tensor}
 
-/// Helper to extract data from tensor
-fn td(t: Tensor) -> List(Float) {
-  tensor.to_list(t)
-}
-
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -112,14 +107,14 @@ pub fn default_config() -> WorldConfig {
 /// VIVA-optimized config (emotional space)
 pub fn viva_config() -> WorldConfig {
   WorldConfig(
-    spatial_dims: 4,
     // Pleasure, Arousal, Dominance, Intensity
-    hrr_dims: 512,
+    spatial_dims: 4,
     // Rich semantic content
+    hrr_dims: 512,
     attraction_strength: 0.3,
     repulsion_strength: 0.05,
-    energy_decay: 0.99,
     // Slower decay for longer retention
+    energy_decay: 0.99,
     island_threshold: 3.0,
     damping: 0.9,
     max_velocity: 5.0,
@@ -480,7 +475,7 @@ fn random_position(dims: Int) -> Tensor {
 }
 
 fn project_to_spatial(h: HRR, dims: Int) -> Tensor {
-  let data = list.take(td(h.vector), dims)
+  let data = list.take(tensor.to_list(h.vector), dims)
   let padded = case list.length(data) < dims {
     True -> list.append(data, list.repeat(0.0, dims - list.length(data)))
     False -> data
@@ -491,7 +486,8 @@ fn project_to_spatial(h: HRR, dims: Int) -> Tensor {
 fn body_distance_to_point(b: Body, point: Tensor) -> Float {
   case tensor.sub(b.position, point) {
     Ok(diff) -> {
-      let sq_sum = list.fold(td(diff), 0.0, fn(acc, x) { acc +. x *. x })
+      let sq_sum =
+        list.fold(tensor.to_list(diff), 0.0, fn(acc, x) { acc +. x *. x })
       float_sqrt(sq_sum)
     }
     Error(_) -> 9999.0
@@ -499,7 +495,7 @@ fn body_distance_to_point(b: Body, point: Tensor) -> Float {
 }
 
 fn clamp_velocity(vel: Tensor, max: Float) -> Tensor {
-  let mag_sq = list.fold(td(vel), 0.0, fn(acc, x) { acc +. x *. x })
+  let mag_sq = list.fold(tensor.to_list(vel), 0.0, fn(acc, x) { acc +. x *. x })
   let mag = float_sqrt(mag_sq)
   case mag >. max {
     True -> tensor.scale(vel, max /. mag)

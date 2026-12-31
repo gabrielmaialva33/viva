@@ -3,6 +3,8 @@
 //// Tracks survival-related learning during critical period.
 //// Learns danger/safety signals from sensory context.
 
+import gleam/float
+import gleam/int
 import gleam/list
 import gleam/option.{type Option, None}
 import viva/memory/imprint/types.{
@@ -163,8 +165,8 @@ pub fn is_safety_signal(
   entity_present: Option(String),
 ) -> Bool {
   list.any(imprint.safety_signals, fn(s) {
-    abs_int(light - s.light_level) < 200
-    && abs_int(sound - s.sound_level) < 200
+    int.absolute_value(light - s.light_level) < 200
+    && int.absolute_value(sound - s.sound_level) < 200
     && {
       option.is_none(s.entity_present) || s.entity_present == entity_present
     }
@@ -197,8 +199,8 @@ fn learn_danger(
   // Check if similar danger exists
   let existing =
     list.find(imprint.danger_signals, fn(d) {
-      abs_int(light - d.light_threshold) < 100
-      && abs_int(sound - d.sound_threshold) < 100
+      int.absolute_value(light - d.light_threshold) < 100
+      && int.absolute_value(sound - d.sound_threshold) < 100
     })
 
   case existing {
@@ -206,7 +208,7 @@ fn learn_danger(
       let updated =
         DangerSignal(
           ..d,
-          intensity: min_float(d.intensity +. intensity *. 0.1, 1.0),
+          intensity: float.min(d.intensity +. intensity *. 0.1, 1.0),
           observations: d.observations + 1,
         )
       let signals =
@@ -254,8 +256,8 @@ fn learn_safety(
   // Check if similar safety exists
   let existing =
     list.find(imprint.safety_signals, fn(s) {
-      abs_int(light - s.light_level) < 100
-      && abs_int(sound - s.sound_level) < 100
+      int.absolute_value(light - s.light_level) < 100
+      && int.absolute_value(sound - s.sound_level) < 100
     })
 
   case existing {
@@ -289,19 +291,5 @@ fn learn_safety(
         SafetyLearned(trigger: trigger, comfort: comfort *. intensity),
       ])
     }
-  }
-}
-
-fn abs_int(a: Int) -> Int {
-  case a < 0 {
-    True -> 0 - a
-    False -> a
-  }
-}
-
-fn min_float(a: Float, b: Float) -> Float {
-  case a <. b {
-    True -> a
-    False -> b
   }
 }

@@ -28,7 +28,7 @@ import viva/memory/imprint/types.{type ImprintEvent, CriticalPeriodEnded}
 /// Configuration for imprinting system
 pub type ImprintConfig {
   ImprintConfig(
-    /// Duration of critical period in ticks (default: 1000 ~16s @ 60fps)
+    /// Duration of critical period in ticks (default: 1000, ~100 s at 10 Hz)
     critical_period: Int,
     /// Learning intensity multiplier during critical period (default: 3.0)
     intensity_multiplier: Float,
@@ -68,8 +68,6 @@ pub type ImprintState {
     total_observations: Int,
   )
 }
-
-// ImprintEvent imported from viva/imprint/types
 
 /// Summary after imprinting completes
 pub type ImprintSummary {
@@ -161,8 +159,8 @@ pub fn progress(state: ImprintState, current_tick: Int) -> Float {
     True -> {
       let elapsed_ticks = current_tick - state.started_at
       let progress_raw =
-        int_to_float(elapsed_ticks)
-        /. int_to_float(state.config.critical_period)
+        int.to_float(elapsed_ticks)
+        /. int.to_float(state.config.critical_period)
       float.min(1.0, progress_raw)
     }
     False -> 1.0
@@ -378,9 +376,9 @@ pub fn describe(state: ImprintState, current_tick: Int) -> String {
   let status = case state.active {
     True ->
       "ACTIVE (tick "
-      <> int_to_string(elapsed(state, current_tick))
+      <> int.to_string(elapsed(state, current_tick))
       <> "/"
-      <> int_to_string(state.config.critical_period)
+      <> int.to_string(state.config.critical_period)
       <> ")"
     False -> "INACTIVE"
   }
@@ -392,45 +390,27 @@ pub fn describe(state: ImprintState, current_tick: Int) -> String {
   <> float_to_string(state.current_intensity)
   <> "x\n"
   <> "  Observations: "
-  <> int_to_string(state.total_observations)
+  <> int.to_string(state.total_observations)
   <> "\n"
   <> "  Sensory: "
-  <> int_to_string(sensory.association_count(state.sensory))
+  <> int.to_string(sensory.association_count(state.sensory))
   <> " associations\n"
   <> "  Motor: "
-  <> int_to_string(motor.pattern_count(state.motor))
+  <> int.to_string(motor.pattern_count(state.motor))
   <> " patterns\n"
   <> "  Social: "
-  <> int_to_string(social.entity_count(state.social))
+  <> int.to_string(social.entity_count(state.social))
   <> " entities\n"
   <> "  Survival: "
-  <> int_to_string(survival.danger_count(state.survival))
+  <> int.to_string(survival.danger_count(state.survival))
   <> " dangers, "
-  <> int_to_string(survival.safety_count(state.survival))
+  <> int.to_string(survival.safety_count(state.survival))
   <> " safeties"
 }
 
 // =============================================================================
 // HELPERS
 // =============================================================================
-
-fn int_to_float(i: Int) -> Float {
-  case i >= 0 {
-    True -> do_int_to_float_positive(i, 0.0)
-    False -> 0.0 -. do_int_to_float_positive(-i, 0.0)
-  }
-}
-
-fn do_int_to_float_positive(i: Int, acc: Float) -> Float {
-  case i {
-    0 -> acc
-    _ -> do_int_to_float_positive(i - 1, acc +. 1.0)
-  }
-}
-
-fn int_to_string(i: Int) -> String {
-  int.to_string(i)
-}
 
 fn float_to_string(f: Float) -> String {
   float.to_string(f)

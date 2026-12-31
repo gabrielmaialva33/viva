@@ -22,10 +22,10 @@ import viva_math/common
 
 /// Type of sensory stimulus
 pub type StimulusType {
+  // 0-1023
   Light(level: Int)
   // 0-1023
   Sound(level: Int)
-  // 0-1023
   Touch(active: Bool)
 }
 
@@ -191,7 +191,7 @@ fn observe_light(
       let new_dict = dict.insert(associations, bin, new_assoc)
       let event =
         SensoryLearned(
-          stimulus_type: "light_" <> int_to_string(bin * 100),
+          stimulus_type: "light_" <> int.to_string(bin * 100),
           valence: new_assoc.valence,
         )
       #(new_dict, Some(event))
@@ -230,7 +230,7 @@ fn observe_sound(
       let new_dict = dict.insert(associations, bin, new_assoc)
       let event =
         SensoryLearned(
-          stimulus_type: "sound_" <> int_to_string(bin * 100),
+          stimulus_type: "sound_" <> int.to_string(bin * 100),
           valence: new_assoc.valence,
         )
       #(new_dict, Some(event))
@@ -453,12 +453,4 @@ pub fn all_associations(state: SensoryImprint) -> List(SensoryAssociation) {
     })
 
   list.flatten([light_list, sound_list, touch_list])
-}
-
-// =============================================================================
-// HELPERS
-// =============================================================================
-
-fn int_to_string(i: Int) -> String {
-  int.to_string(i)
 }
