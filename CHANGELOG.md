@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The license is now the GNU General Public License, version 3 (`GPL-3.0-only`). Earlier releases keep the license they were published with.
 - `gleam run -- modules` is about ten times faster and its output is reproducible byte for byte.
+- Documentation is split into `docs/research`, `docs/methods` and `docs/architecture`, with English as the original. Translations mirror it in `docs/i18n`, and `docs/i18n/revisions.csv` records the revision each one follows.
 - Each experiment has its own folder in `experiments/`, with criteria, report, raw output and command.
 
 ## [1.0.101] - 2026-12-31

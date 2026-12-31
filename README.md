@@ -9,7 +9,7 @@
 [![Version](https://img.shields.io/badge/version-1.0.101-CD5C5C?style=for-the-badge)](./CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPLv3-228B22?style=for-the-badge)](./LICENSE)
 
-**[🇧🇷 Português](docs/pt-br/README.md)** · **[🇺🇸 English](docs/en/README.md)** · **[🇨🇳 中文](docs/zh-cn/README.md)**
+**[🇧🇷 Português](docs/i18n/pt-br/README.md)** · **[🇺🇸 English](docs/README.md)** · **[🇨🇳 中文](docs/i18n/zh-cn/README.md)**
 
 ---
 
@@ -194,17 +194,20 @@ git checkout -b feature/your-feature
 gleam test
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md) for guidelines.
 
 ---
 
 ## 📚 Documentation
 
-| Language       | Link                                |
-|:---------------|:------------------------------------|
-| 🇧🇷 Português | [docs/pt-br/](docs/pt-br/README.md) |
-| 🇺🇸 English   | [docs/en/](docs/en/README.md)       |
-| 🇨🇳 中文        | [docs/zh-cn/](docs/zh-cn/README.md) |
+| Language       | Link                                          |
+|:---------------|:----------------------------------------------|
+| 🇧🇷 Português | [docs/i18n/pt-br/](docs/i18n/pt-br/README.md) |
+| 🇺🇸 English   | [docs/](docs/README.md)                       |
+| 🇨🇳 中文        | [docs/i18n/zh-cn/](docs/i18n/zh-cn/README.md) |
+
+English is canonical, in [research](docs/research/), [methods](docs/methods/) and [architecture](docs/architecture/).
+Experiments, with their criteria, raw output and the command that reproduces them, are in [experiments](experiments/README.md).
 
 ---
 
