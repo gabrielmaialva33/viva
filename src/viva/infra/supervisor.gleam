@@ -13,6 +13,7 @@ import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/otp/actor
+import gleam/result
 import viva/infra/telemetry/server.{type Broadcaster}
 import viva/lifecycle/bardo
 import viva/lifecycle/creator.{type Creator}
@@ -103,9 +104,29 @@ pub fn start_without_telemetry() -> Result(Subject(Message), actor.StartError) {
 pub fn start_with_souls(
   souls: Dict(VivaId, Subject(soul.Message)),
 ) -> Result(Subject(Message), actor.StartError) {
-  let next_id =
-    list.fold(dict.keys(souls), 1, fn(next, id) { int.max(next, id + 1) })
-  let state = SupervisorState(..init(False), souls: souls, next_id: next_id)
+  // Imported lives enter the registry at simulation tick zero. Do not
+  // synthesize birth events: ablation stops on its first lifecycle event.
+  let initial = init(False)
+  use registry <- result.try(
+    list.try_fold(dict.to_list(souls), initial.creator, fn(c, pair) {
+      let #(id, member) = pair
+      let reply = process.new_subject()
+      process.send(member, soul.GetSnapshot(reply))
+      case process.receive(reply, 1000) {
+        Ok(snapshot) if snapshot.id == id ->
+          Ok(creator.begin_life(c, id, snapshot.life_number).0)
+        Ok(_) -> Error(actor.InitFailed("Soul id does not match registry key"))
+        Error(_) -> Error(actor.InitTimeout)
+      }
+    }),
+  )
+  let state =
+    SupervisorState(
+      ..initial,
+      creator: registry,
+      souls: souls,
+      next_id: registry.next_viva_id,
+    )
   case actor.new(state) |> actor.on_message(handle_message) |> actor.start {
     Ok(started) -> Ok(started.data)
     Error(error) -> Error(error)
@@ -269,7 +290,7 @@ fn do_spawn_viva(state: SupervisorState) -> #(SupervisorState, VivaId) {
     )
 
   // Start Soul
-  let id = state.next_id
+  let id = seed.viva_id
   let assert Ok(soul_subject) = soul.start_with_config(id, config)
 
   // Register event
@@ -282,7 +303,7 @@ fn do_spawn_viva(state: SupervisorState) -> #(SupervisorState, VivaId) {
       creator: new_creator,
       souls: dict.insert(state.souls, id, soul_subject),
       events: [event, ..state.events],
-      next_id: state.next_id + 1,
+      next_id: new_creator.next_viva_id,
     )
 
   #(new_state, id)
@@ -347,7 +368,8 @@ fn do_process_death(state: SupervisorState, id: VivaId) -> SupervisorState {
         }
         False -> {
           // Rebirth
-          let #(rebirth_creator, seed) = creator.spawn_life(new_creator)
+          let #(rebirth_creator, seed) =
+            creator.begin_life(new_creator, id, soul_state.life_number + 1)
           let config =
             types.config_from_seed(
               "VIVA-" <> int.to_string(id) <> "-R",

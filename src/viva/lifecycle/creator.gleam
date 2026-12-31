@@ -180,9 +180,16 @@ fn init_archetypes() -> Dict(ArchetypeId, Archetype) {
 
 /// Generate seed for new life
 pub fn spawn_life(creator: Creator) -> #(Creator, LifeSeed) {
-  let viva_id = creator.next_viva_id
-  let life_number = count_lives(creator, viva_id) + 1
+  begin_life(creator, creator.next_viva_id, 1)
+}
 
+/// Register a new or resumed life without allocating a new id on rebirth.
+@internal
+pub fn begin_life(
+  creator: Creator,
+  viva_id: VivaId,
+  life_number: Int,
+) -> #(Creator, LifeSeed) {
   // Inherit high strength glyphs from akashic
   let inherited =
     creator.akashic_glyphs
@@ -215,10 +222,11 @@ pub fn spawn_life(creator: Creator) -> #(Creator, LifeSeed) {
     )
 
   let new_creator =
-    Creator(..creator, next_viva_id: creator.next_viva_id + 1, life_registry: [
-      record,
-      ..creator.life_registry
-    ])
+    Creator(
+      ..creator,
+      next_viva_id: int.max(creator.next_viva_id, viva_id + 1),
+      life_registry: [record, ..creator.life_registry],
+    )
 
   #(new_creator, seed)
 }
@@ -375,13 +383,6 @@ pub fn get_archetype(creator: Creator, id: ArchetypeId) -> Option(Archetype) {
 pub fn list_archetypes(creator: Creator) -> List(Archetype) {
   creator.archetypes
   |> dict.values()
-}
-
-/// Count lives of a VIVA
-fn count_lives(creator: Creator, viva_id: VivaId) -> Int {
-  creator.life_registry
-  |> list.filter(fn(r) { r.viva_id == viva_id })
-  |> list.length()
 }
 
 /// Find relevant archetypes for glyphs
