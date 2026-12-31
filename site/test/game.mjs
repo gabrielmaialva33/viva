@@ -141,6 +141,8 @@ const SECONDS = 1200;
 const SEEDS = 24;
 const FAIR_LIVES = 200;
 const HEEDED = 300;
+/** Lives where doing what the warning says comes too late, the first one sooner than in any other of 9000. */
+const LATE = [4003, 352, 1052, 6337, 7588, 8833, 1276, 3803, 4162];
 /** Lives that end with two needs under 30% at the same time, which halves the time stress takes. */
 const JOINT = [9377, 9484];
 /** Lives that end in despair one second after the warning, by a last blow. */
@@ -208,7 +210,7 @@ if (!isMainThread) {
   };
   const seeds = (count, from) => Array.from({ length: count }, (_, i) => from + i);
   const job = (name, list) => list.map((seed) => [name, seed]);
-  const heavy = pool([...job("busy", seeds(SEEDS, 1)), ...job("watched", seeds(SEEDS, 101)), ...job("fair", [...seeds(FAIR_LIVES, 9001), ...JOINT, ...SUDDEN]), ...job("heeds", seeds(HEEDED, 1))]);
+  const heavy = pool([...job("busy", seeds(SEEDS, 1)), ...job("watched", seeds(SEEDS, 101)), ...job("fair", [...seeds(FAIR_LIVES, 9001), ...JOINT, ...SUDDEN]), ...job("heeds", [...seeds(HEEDED, 1), ...LATE])]);
   const ok = (what) => console.log(`ok  ${what}`);
 
   // The comparison has to notice a game that cheats, even where the page shows nothing.
@@ -625,7 +627,7 @@ if (!isMainThread) {
   // Doing what the warning says, or switching things on and off after it, never makes the end come sooner.
   const heeded = results.slice(2 * SEEDS + fair).filter(Boolean);
   const [lost, saved] = [true, false].map((dead) => wait(heeded.filter((life) => life.dead === dead)));
-  assert(lost.length > 5 && lost[0] >= 10, `${lost.length} deaths, one ${lost[0]} s after the visitor heeded the warning`);
+  assert(lost.length >= LATE.length && lost[0] >= 10, `${lost.length} deaths, one ${lost[0]} s after the visitor heeded the warning`);
   assert(saved.length > lost.length);
   ok(`${heeded.length} warnings heeded: ${lost.length} still die, ${lost[0].toFixed(1)} s later or more; the clock is back to 30× in ${saved[saved.length >> 1].toFixed(0)} s for half of the others, ${saved.at(-1).toFixed(0)} at most`);
 }
