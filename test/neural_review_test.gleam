@@ -5,6 +5,7 @@ import viva/neural/activation
 import viva/neural/layer
 import viva/neural/network
 import viva/neural/nx_backend
+import viva/neural/recurrent
 import viva/neural/serialize
 import viva/neural/train
 import viva_tensor/tensor
@@ -133,4 +134,18 @@ pub fn pure_hrr_bind_computes_circular_convolution_test() {
   let b = tensor.from_list([4.0, 5.0, 6.0])
   let bound = nx_backend.hrr_bind(a, b, nx_backend.Pure)
   should.equal(tensor.to_list(bound), [31.0, 31.0, 28.0])
+}
+
+pub fn lstm_sequence_propagates_invalid_step_test() {
+  let cell = recurrent.lstm_new(2, 1)
+  let state = recurrent.lstm_init_state(1)
+  let inputs = [tensor.zeros([2]), tensor.zeros([3])]
+  should.be_error(recurrent.lstm_sequence(cell, inputs, state))
+}
+
+pub fn gru_sequence_propagates_invalid_step_test() {
+  let cell = recurrent.gru_new(2, 1)
+  let state = recurrent.gru_init_state(1)
+  let inputs = [tensor.zeros([2]), tensor.zeros([3])]
+  should.be_error(recurrent.gru_sequence(cell, inputs, state))
 }

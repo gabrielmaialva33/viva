@@ -230,16 +230,13 @@ pub fn lstm_sequence(
   inputs: List(Tensor),
   initial_state: LSTMState,
 ) -> Result(#(List(Tensor), LSTMState, List(LSTMCache)), TensorError) {
-  let #(outputs_rev, final_state, caches_rev) =
-    list.fold(inputs, #([], initial_state, []), fn(acc, input) {
+  use #(outputs_rev, final_state, caches_rev) <- result.try(
+    list.try_fold(inputs, #([], initial_state, []), fn(acc, input) {
       let #(outs, state, caches) = acc
-      case lstm_forward(cell, input, state) {
-        Ok(#(h, new_state, cache)) -> {
-          #([h, ..outs], new_state, [cache, ..caches])
-        }
-        Error(_) -> acc
-      }
-    })
+      use #(h, new_state, cache) <- result.try(lstm_forward(cell, input, state))
+      Ok(#([h, ..outs], new_state, [cache, ..caches]))
+    }),
+  )
 
   Ok(#(list.reverse(outputs_rev), final_state, list.reverse(caches_rev)))
 }
@@ -405,16 +402,13 @@ pub fn gru_sequence(
   inputs: List(Tensor),
   initial_state: GRUState,
 ) -> Result(#(List(Tensor), GRUState, List(GRUCache)), TensorError) {
-  let #(outputs_rev, final_state, caches_rev) =
-    list.fold(inputs, #([], initial_state, []), fn(acc, input) {
+  use #(outputs_rev, final_state, caches_rev) <- result.try(
+    list.try_fold(inputs, #([], initial_state, []), fn(acc, input) {
       let #(outs, state, caches) = acc
-      case gru_forward(cell, input, state) {
-        Ok(#(h, new_state, cache)) -> {
-          #([h, ..outs], new_state, [cache, ..caches])
-        }
-        Error(_) -> acc
-      }
-    })
+      use #(h, new_state, cache) <- result.try(gru_forward(cell, input, state))
+      Ok(#([h, ..outs], new_state, [cache, ..caches]))
+    }),
+  )
 
   Ok(#(list.reverse(outputs_rev), final_state, list.reverse(caches_rev)))
 }
