@@ -52,7 +52,8 @@ for name, shape in SHAPES.items():
     gap = np.array([shape(s, apart).cdf(0.5) - below_half for s in grid])
     crossing = np.flatnonzero(np.diff(np.sign(gap)))
     if len(crossing):
-        s = optimize.brentq(lambda s: shape(s, apart).cdf(0.5) - below_half, grid[crossing[0]], grid[crossing[0] + 1])
+        low, high = grid[crossing[0]], grid[crossing[0] + 1]
+        s = optimize.brentq(lambda s: shape(s, apart).cdf(0.5) - below_half, low, high)
     else:
         s = grid[np.argmin(abs(gap))]
     near_one = shape(s, np.mean([mean((*k, "partner_distance")) for k in weak])).cdf(1.0)
@@ -60,17 +61,21 @@ for name, shape in SHAPES.items():
     alone = shape(s, free)
     eligible[name] = alone.cdf(REACHES)
     closeness = integrate.quad(lambda d: (1 - d / 0.25) * alone.pdf(d), 0, 0.25)[0]
-    print(
-        f"{name:9} shape {s:.2f}, misfit {shape(s, apart).cdf(0.5) - below_half:+.3f}; below 1.0: {near_one:.3f}, seen {seen:.3f}; "
-        f"without coupling below 0.125/0.25/0.5/1.0: " + " ".join(f"{alone.cdf(r):.2f}" for r in (0.125, 0.25, 0.5, 1.0))
-        + f"; mean closeness at 0.25: {closeness:.3f}"
-    )
+    shares = " ".join(f"{alone.cdf(r):.2f}" for r in (0.125, 0.25, 0.5, 1.0))
+    print(f"{name}: shape {s:.2f}, misfit {shape(s, apart).cdf(0.5) - below_half:+.3f}")
+    print(f"  check at gain 0.01: {near_one:.3f} of the pairs below 1.0, seen {seen:.3f}")
+    print(f"  without coupling, below 0.125/0.25/0.5/1.0: {shares}; mean closeness at 0.25: {closeness:.3f}")
 worst = np.max(list(eligible.values()), axis=0)
-print(f"largest multiple of 0.05 with at most a third of the pairs eligible, in every shape: {REACHES[worst <= 1 / 3].max():.2f}")
+# The same length from the rule itself: two equal souls that nothing disturbs, noise 0.05, return rate 0.1.
+rest = stats.maxwell(scale=(2 * 0.05**2 / (2 * 0.1)) ** 0.5)
+print(f"two undisturbed souls: median distance {rest.median():.3f}, below 0.25 {rest.cdf(0.25):.2f} of the time")
+chosen = REACHES[worst <= 1 / 3].max()
+print(f"largest multiple of 0.05 with at most a third of the pairs eligible, in every shape: {chosen:.2f}")
 
 # SAMPLE SIZE. Percentage points of hostile_share.
 MARGIN, SEEDS, CONTRASTS, RUNS = 0.5, 2880, 6, 1_000_000
-hostile = {arm: read("seeds.csv", {"hostile_share"})[("", "", arm, "hostile_share")] for arm in ("off", "exact", "graded", "shuffled")}
+outcome = read("seeds.csv", {"hostile_share"})
+hostile = {arm: outcome["", "", arm, "hostile_share"] for arm in ("off", "exact", "graded", "shuffled")}
 draw = np.random.default_rng(20261231)
 for one, other in (("exact", "off"), ("graded", "off"), ("graded", "shuffled")):
     differences = [100 * (hostile[one][s] - hostile[other][s]) for s in sorted(hostile[other])]
@@ -78,7 +83,8 @@ for one, other in (("exact", "off"), ("graded", "off"), ("graded", "shuffled")):
     spread = np.std(differences, ddof=1)
     careful = spread * np.sqrt((n - 1) / stats.chi2.ppf(0.05, n - 1))
     reach = stats.t.ppf(1 - 0.05 / CONTRASTS / 2, SEEDS - 1)
-    print(f"{one}-{other}: spread {spread:.2f}, upper 95% limit {careful:.2f}, half width {reach * careful / SEEDS**0.5:.3f}")
+    width = reach * careful / SEEDS**0.5
+    print(f"{one}-{other}: spread {spread:.2f}, upper 95% limit {careful:.2f}, half width {width:.3f}")
     for true in (0, 0.125, 0.25, 0.375, 0.5):
         centre = true + careful / SEEDS**0.5 * draw.standard_normal(RUNS)
         wide = reach * careful * np.sqrt(draw.chisquare(SEEDS - 1, RUNS) / (SEEDS - 1) / SEEDS)
