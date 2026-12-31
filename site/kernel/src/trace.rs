@@ -8,7 +8,7 @@ use std::string::String;
 
 use crate::body::Activity;
 use crate::inheritance::{Arm, Probe};
-use crate::memory::{Memory, Past, Place, Trace as Felt};
+use crate::memory::{CAPACITY, Memory, Past, Place, Trace as Felt};
 use crate::protocol::Dweller;
 use crate::random::Seed;
 use crate::soul::Pad;
@@ -74,7 +74,8 @@ impl Trace {
             Activity::Sleeping => "sleeping",
         });
         self.stream(soul.noise);
-        self.word(soul.made);
+        // Gleam counts the ones still in the bank.
+        self.word(soul.made.min(CAPACITY as u32));
         self.word(soul.clear_light as u8);
         self.floats(&[soul.bank.clock]);
         self.places(&soul.places);
