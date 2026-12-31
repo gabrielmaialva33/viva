@@ -96,7 +96,7 @@
       "pause": "暂停"
     },
     "game": {
-      "ended": "第 {life} 世在 {age}后结束了。",
+      "ended": "第 {life} 世在 {age}后走到了终点。",
       "exact": "{m} 分 {s} 秒",
       "at": [
         "在花丛",
