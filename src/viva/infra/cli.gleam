@@ -303,7 +303,18 @@ fn resonance_command() -> glint.Command(Nil) {
     |> glint.flag_default(False)
     |> glint.flag_help("Print every seed instead of means"),
   )
+  use replay <- glint.flag(
+    glint.bool_flag("replay")
+    |> glint.flag_default(False)
+    |> glint.flag_help(
+      "Add the arm that hears a recording, and the readouts about similarity",
+    ),
+  )
   use _, _, flags <- glint.command()
+  let simulate = case replay(flags) {
+    Ok(True) -> coupling.simulate_with_replay
+    _ -> coupling.simulate
+  }
   case seeds(flags), seconds(flags), first(flags), reach(flags), gain(flags) {
     Ok(seeds), Ok(seconds), Ok(first), Ok(reach), Ok(gain)
       if seeds > 0
@@ -313,7 +324,7 @@ fn resonance_command() -> glint.Command(Nil) {
       && gain <=. 1.0
     ->
       coupling.plan(first, seeds, seconds)
-      |> coupling.simulate(resonance.Graded(reach:, gain:))
+      |> simulate(resonance.Graded(reach:, gain:))
       |> coupling.print(per_seed: per_seed(flags) == Ok(True))
     _, _, _, _, _ ->
       io.println(
