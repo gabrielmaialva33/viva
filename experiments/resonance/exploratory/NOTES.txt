@@ -1,0 +1,62 @@
+EXPLORATORY. No criterion was fixed before this run, so it supports no conclusion.
+
+Question: do souls in similar moods change each other, or are the events of the exact glyph rule too rare to matter?
+
+Run on 2026-12-31, 18:54-19:13 -03:00, on one machine (i9-13900K, Gleam 1.20.0, OTP 28.5), CPU only.
+Code: commit 844115e (the same src/, committed while the run was in progress). The sweep ran with a default gain of
+1.0 instead of 0.03; it always passed --gain, so its numbers do not depend on that.
+
+  gleam run -- resonance --seeds=160 --first-seed=20200 --per-seed             > seeds.csv
+  gleam run -- resonance --seeds=160 --first-seed=20200 --gain=0.1 --per-seed  > seeds-gain-0.1.csv
+  sweep.csv joins seven runs of 40 seeds (--first-seed=20100): gain 0.01, 0.03, 0.1, 0.3 and 1.0 at reach 1.0, and
+  reach 0.5 and 2.0 at gain 0.03. off and exact ignore both flags, so they are stored once, with both columns empty.
+
+summary.csv and summary-gain-0.1.csv have the means and paired differences. They were rebuilt from the raw values by
+the same function that prints them; run.sh should print them directly.
+
+DESIGN
+Eight souls, 1800 s at 10 Hz, today's soul with healing. The four arms have the same draws in the world and the same noise.
+  off       nobody hears anybody
+  exact     the rule of the coordinator: at least two of four glyph tokens equal
+  graded    closeness = 1 - distance / reach, amplified by arousal, times gain
+  shuffled  the graded rule, hearing eight souls of another seed that never hear her
+Each arm has a twin field where the first soul alive at 600 s takes three threats, and the trauma of module_ablation
+with its own twin. others_* is what the blow changes in the souls that did not take it. In off and shuffled it is
+zero by construction, which checks the program and is not a finding.
+
+METRICS THAT NEED A WORD
+  resonance_rate       events / directed pairs of living souls, per tick
+  resonance_seconds    mean length of an unbroken run of events in one pair
+  influence            PAD distance that resonance moves a soul, per minute
+  others_elsewhere     share of the time the others spend in a place where they would not have been. It has no
+                       direction: one push at the right second changes a whole path
+  place_contrast       pleasure her memories evoke in safe places minus hostile ones
+  contagion, lasting_harm, recovery_seconds   as in module_ablation: positive is worse than the untouched twin
+
+WHAT WAS SEEN (160 seeds, mean and standard error of paired differences)
+1. exact: 0.135% of pairs and ticks, 0.1 s each. Hostile time against off: -0.006 +- 0.083 points. The blow still
+   reaches the others (they are elsewhere 6.3% of the time), without any direction.
+2. graded, gain 0.03: a blow lowers the mood of the others by 0.0144 +- 0.0014 in the first minute, and they are
+   elsewhere 33% of the time. Hostile time caused by the blow: -0.13 +- 0.24 points, so no direction either.
+3. graded against off: recovery from trauma 124 +- 4 s faster, but hostile time +2.3 +- 0.2 points and 4.5 +- 0.5
+   more harms per hour. At gain 0.1: 323 +- 4 s faster and +9.4 +- 0.3 points.
+4. shuffled does most of the same. graded minus shuffled, hostile time: -0.64 +- 0.25 points at gain 0.03 and
+   -2.8 +- 0.4 at gain 0.1. Recovery is 19 +- 3 s and 64 +- 4 s slower with the real partners.
+
+LIMITS
+- That moods pull each other is what the rule says. Only the consequences are measured.
+- Real partners differ from strangers in two ways: they are the souls she touches, and they answer. These arms do not
+  separate the two. An arm that hears a recording of her own group would.
+- shuffled gets 5% more influence than graded, because strangers do not come closer to her.
+- The pull grows with the number of partners. Only groups of eight, one world and one decision rule were tried.
+- About thirty metrics and five contrasts per setting: read |t| < 4 as noise.
+- The default gain was chosen after seeing the sweep. At 0.03 seven partners pull about as hard as her temperament.
+
+Seeds used up: 20000-20007, 20100-20139, 20200-20359, the same plus 2000000 (strangers), and each plus 500000 (trauma).
+
+sha256
+d83f168eeca476fe9c7bb6a69f18c50d9f969c2f12571dae6639e5f1164a5887  seeds.csv
+412606deb72eb0b9062ac3f766c7f67f6c85686070e0754df44cc39b0fbe1ada  seeds-gain-0.1.csv
+fbacc8d4278f8a314b266bb41b8f995b720fc8babdb4f6ac11f09a16778041fe  summary.csv
+292d07677db32ddcd8f3b8136571dfd6e26b316cac5b38652b2137a30d03c472  summary-gain-0.1.csv
+4ff104cc3a62670487aa9244ff582b6bad9700efd694fe922c30fd215928daa9  sweep.csv
