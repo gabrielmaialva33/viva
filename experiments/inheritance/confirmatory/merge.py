@@ -13,6 +13,10 @@ from plan import SIZE, plan
 HOSTS = {"gato": "gato-arch", "acer": "archlinux"}
 HEADER = "seed,world,arm,metric,value"
 WORLDS, ARMS = ("same", "swapped"), ("empty", "own", "other", "shuffled", "places")
+METRICS = [
+    "early_hostile_share", "early_harms_per_hour", "hostile_share", "late_hostile_share", "harms_per_hour",
+    "deaths_per_hour", "mood", "early_deaths", "liberated", "inherited_memories",
+]
 here = pathlib.Path(__file__).parent
 
 
@@ -49,7 +53,7 @@ different = [first for first, found in by_first.items() if len(found) > 1]
 check(not different, f"the nodes disagree on shards {different}")
 repeats = sorted(first for first, _, role in planned if role == "repeat")
 
-lines, metrics = [HEADER], None
+lines = [HEADER]
 for first in sorted(f for f, _, role in planned if role == "main"):
     node = next(n for f, n, role in planned if f == first and role == "main")
     shard = contents[first, node].decode().splitlines()
@@ -60,9 +64,10 @@ for first in sorted(f for f, _, role in planned if role == "main"):
         seen[int(seed), world, arm].append(metric)
     expected = {(s, w, a) for s in range(first, first + SIZE) for w in WORLDS for a in ARMS}
     check(set(seen) == expected, f"shard {first} lacks or adds conditions")
-    for found in seen.values():
-        metrics = metrics or found
-        check(found == metrics, f"shard {first} lacks, adds or repeats metrics")
+    for (_, _, arm), found in seen.items():
+        # Only the shuffled arm counts the memories whose place changed.
+        wanted = METRICS + ["moved_memories"] * (arm == "shuffled")
+        check(found == wanted, f"shard {first} lacks, adds or repeats metrics")
     lines += shard[1:]
 
 seeds = {line.split(",", 1)[0] for line in lines[1:]}
@@ -73,5 +78,5 @@ with open(here / "shards.csv", "w") as out:
     print("first_seed,last_seed,node,role,start,end,sha256,manifest_sha256", file=out)
     for first, node, role in planned:
         print(first, first + SIZE - 1, node, role, *shards[first, node], sep=",", file=out)
-print(f"{len(seeds)} seeds, {len(lines) - 1} rows = seeds x {len(WORLDS) * len(ARMS)} conditions x {len(metrics)} metrics")
+print(f"{len(seeds)} seeds, {len(lines) - 1} rows, {(len(lines) - 1) // len(seeds)} per seed")
 print(f"{len(shards)} shards from one bundle; repeated on both nodes and identical: {repeats}")
