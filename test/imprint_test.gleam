@@ -10,6 +10,7 @@ import viva/memory/imprint/motor
 import viva/memory/imprint/sensory
 import viva/memory/imprint/social
 import viva/memory/imprint/survival
+import viva/memory/imprint/types.{AttachmentChanged}
 
 // =============================================================================
 // LIFECYCLE
@@ -184,6 +185,22 @@ pub fn social_observe_presence_updates_attachment_test() {
   let old_strength = social.attachment_strength(s, "Gabriel")
   let new_strength = social.attachment_strength(s2, "Gabriel")
   { new_strength >=. old_strength } |> should.be_true()
+}
+
+/// First-contact events must agree with the stored strength at both bounds.
+pub fn social_event_matches_attachment_test() {
+  list.each([-0.5, 1.0], fn(pleasure) {
+    let assert #(state, [AttachmentChanged("new", strength)]) =
+      social.observe_presence(
+        social.new("primary"),
+        Some("new"),
+        pleasure,
+        0.2,
+        3.0,
+        1,
+      )
+    assert strength == social.attachment_strength(state, "new")
+  })
 }
 
 pub fn social_observe_new_entity_test() {
