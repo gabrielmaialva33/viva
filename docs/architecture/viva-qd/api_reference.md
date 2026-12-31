@@ -10,7 +10,7 @@
 | `viva/neural/neat_hybrid` | NEAT with Conv/Attention modules |
 | `viva/glands` | GPU-accelerated HRR operations |
 | `viva/lifecycle/burn_physics` | Legacy physics batch simulation helpers |
-| `viva/jolt` | Jolt Physics engine bindings |
+| `viva/lifecycle/jolt` | Jolt Physics engine bindings |
 
 ---
 
@@ -479,9 +479,18 @@ The domain-specific training modules from a previous iteration were removed from
 
 ---
 
-## viva/jolt
+## viva/lifecycle/jolt
+
+Rigid body simulation on the CPU. It needs the optional `viva_jolt` NIF; `native/viva_jolt/README.md` explains how to
+build it.
+
+A `World` is mutable: functions change it in place and do not return a new one. Functions that take a `BodyId` return
+`False` or `Error(Nil)` when the world has no such body.
 
 ### Types
+
+#### `World`
+Opaque type for a Jolt physics world.
 
 #### `Vec3`
 ```gleam
@@ -490,28 +499,237 @@ pub type Vec3 {
 }
 ```
 
-#### `PhysicsWorld`
-Opaque type for Jolt physics world.
+#### `Quat`
+```gleam
+pub type Quat {
+  Quat(x: Float, y: Float, z: Float, w: Float)
+}
+```
 
-### Functions
+#### `MotionType`
+```gleam
+pub type MotionType {
+  Static
+  Kinematic
+  Dynamic
+}
+```
 
-#### `create_world() -> PhysicsWorld`
-Creates new physics world with gravity.
+`Static` bodies never move, `Kinematic` bodies move only by code and ignore forces, and `Dynamic` bodies are fully
+simulated.
 
-#### `step(world: PhysicsWorld, dt: Float) -> PhysicsWorld`
-Steps physics simulation by `dt` seconds.
+#### `BodyId`
+```gleam
+pub type BodyId {
+  BodyId(index: Int)
+}
+```
 
-#### `add_sphere(world: PhysicsWorld, position: Vec3, radius: Float, mass: Float) -> #(PhysicsWorld, Int)`
-Adds sphere body, returns (world, body_id).
+#### `BodyState`
+```gleam
+pub type BodyState {
+  BodyState(
+    id: BodyId,
+    position: Vec3,
+    velocity: Vec3,
+    angular_velocity: Vec3,
+    rotation: Quat,
+    active: Bool,
+  )
+}
+```
 
-#### `apply_impulse(world: PhysicsWorld, body_id: Int, impulse: Vec3) -> PhysicsWorld`
-Applies impulse to body.
+#### `RayHit`
+```gleam
+pub type RayHit {
+  RayHit(body: BodyId, fraction: Float, point: Vec3)
+}
+```
 
-#### `get_position(world: PhysicsWorld, body_id: Int) -> Option(Vec3)`
-Gets body position.
+#### `RayResult`
+```gleam
+pub type RayResult {
+  Hit(RayHit)
+  Miss
+}
+```
 
-#### `get_velocity(world: PhysicsWorld, body_id: Int) -> Option(Vec3)`
-Gets body velocity.
+#### `ContactEventType`
+```gleam
+pub type ContactEventType {
+  ContactAdded
+  ContactPersisted
+  ContactRemoved
+}
+```
+
+#### `ContactEvent`
+```gleam
+pub type ContactEvent {
+  ContactEvent(
+    event_type: ContactEventType,
+    body1: BodyId,
+    body2: BodyId,
+    normal: Vec3,
+    penetration_depth: Float,
+    contact_point: Vec3,
+  )
+}
+```
+
+`normal` is the direction that moves `body2` out of the collision. `contact_point` is the base offset of Jolt's contact
+manifold, not an exact point on either surface. In `ContactRemoved` events, `normal`, `penetration_depth` and
+`contact_point` are zero.
+
+### Vectors and quaternions
+
+#### `vec3(x: Float, y: Float, z: Float) -> Vec3`
+Creates a vector.
+
+#### `vec3_zero() -> Vec3`
+Returns the zero vector.
+
+#### `vec3_up()`, `vec3_down()`, `vec3_forward()`, `vec3_back()`, `vec3_right()`, `vec3_left()`
+Return the unit vectors +Y, -Y, +Z, -Z, +X and -X. Each takes no arguments and returns a `Vec3`.
+
+#### `quat(x: Float, y: Float, z: Float, w: Float) -> Quat`
+Creates a quaternion.
+
+#### `quat_identity() -> Quat`
+Returns the identity quaternion (no rotation).
+
+### World
+
+#### `world_new() -> World`
+Creates an empty world with Jolt's default gravity, 9.81 m/s² along -Y.
+
+#### `step(world: World, dt: Float) -> Int`
+Advances the simulation by `dt` seconds and returns the total number of steps taken.
+
+#### `step_n(world: World, n: Int, dt: Float) -> Int`
+Advances the simulation by `n` steps of `dt` seconds each and returns the total number of steps taken.
+
+#### `optimize(world: World) -> Nil`
+Optimizes the broad phase. Call it after adding the static bodies.
+
+#### `body_count(world: World) -> Int`
+Returns the number of bodies.
+
+#### `get_tick(world: World) -> Int`
+Returns the total number of steps taken.
+
+#### `check() -> String`
+Returns the version string of the NIF.
+
+### Body creation
+
+New bodies have density 1000 kg/m³, friction 0.5 and restitution 0.5; mass follows from the shape. If Jolt rejects the
+shape, such as a sphere with negative radius, no body is added and the returned `BodyId` matches none.
+
+#### `create_box(world: World, position: Vec3, half_extents: Vec3, motion_type: MotionType) -> BodyId`
+Adds a box. `half_extents` is half its size on each axis.
+
+#### `create_sphere(world: World, position: Vec3, radius: Float, motion_type: MotionType) -> BodyId`
+Adds a sphere.
+
+#### `create_capsule(world: World, position: Vec3, half_height: Float, radius: Float, motion_type: MotionType) -> BodyId`
+Adds a capsule. `half_height` is half the height of its cylindrical part, without the caps.
+
+#### `create_cylinder(world: World, position: Vec3, half_height: Float, radius: Float, motion_type: MotionType) -> BodyId`
+Adds a cylinder.
+
+### Body state
+
+#### `get_state(world: World, body: BodyId) -> Result(BodyState, Nil)`
+Gets position, velocities, rotation and activity in one value.
+
+#### `get_position(world: World, body: BodyId) -> Result(Vec3, Nil)`
+Gets the position.
+
+#### `set_position(world: World, body: BodyId, position: Vec3) -> Bool`
+Teleports the body.
+
+#### `get_rotation(world: World, body: BodyId) -> Result(Quat, Nil)`
+Gets the rotation.
+
+#### `set_rotation(world: World, body: BodyId, rotation: Quat) -> Bool`
+Sets the rotation.
+
+#### `get_velocity(world: World, body: BodyId) -> Result(Vec3, Nil)`
+Gets the linear velocity.
+
+#### `set_velocity(world: World, body: BodyId, velocity: Vec3) -> Bool`
+Sets the linear velocity.
+
+#### `get_angular_velocity(world: World, body: BodyId) -> Result(Vec3, Nil)`
+Gets the angular velocity.
+
+#### `set_angular_velocity(world: World, body: BodyId, velocity: Vec3) -> Bool`
+Sets the angular velocity.
+
+#### `is_active(world: World, body: BodyId) -> Bool`
+Tells whether the body is awake. Jolt puts resting bodies to sleep.
+
+#### `activate(world: World, body: BodyId) -> Bool`
+Wakes the body.
+
+#### `deactivate(world: World, body: BodyId) -> Bool`
+Puts the body to sleep.
+
+### Forces and movement
+
+#### `add_force(world: World, body: BodyId, force: Vec3) -> Bool`
+Adds a force, in N, for the next step.
+
+#### `add_torque(world: World, body: BodyId, torque: Vec3) -> Bool`
+Adds a torque, in N·m, for the next step.
+
+#### `add_impulse(world: World, body: BodyId, impulse: Vec3) -> Bool`
+Applies an impulse, in N·s.
+
+#### `add_angular_impulse(world: World, body: BodyId, impulse: Vec3) -> Bool`
+Applies an angular impulse, in N·m·s.
+
+#### `move_kinematic(world: World, body: BodyId, target_position: Vec3, target_rotation: Quat, dt: Float) -> Bool`
+Gives the body the velocity that takes it to the target in `dt` seconds. The movement happens in the next `step`.
+
+#### `move_kinematic_to(world: World, body: BodyId, target: Vec3, dt: Float) -> Bool`
+Same as `move_kinematic` with the identity quaternion as target rotation, so a rotated body turns back to it.
+
+### Body properties
+
+#### `get_friction(world: World, body: BodyId) -> Result(Float, Nil)`
+Gets the friction coefficient.
+
+#### `set_friction(world: World, body: BodyId, friction: Float) -> Bool`
+Sets the friction coefficient.
+
+#### `get_restitution(world: World, body: BodyId) -> Result(Float, Nil)`
+Gets the restitution (bounciness).
+
+#### `set_restitution(world: World, body: BodyId, restitution: Float) -> Bool`
+Sets the restitution, from 0 (no bounce) to 1.
+
+#### `get_gravity_factor(world: World, body: BodyId) -> Result(Float, Nil)`
+Gets the gravity multiplier of the body.
+
+#### `set_gravity_factor(world: World, body: BodyId, factor: Float) -> Bool`
+Sets the gravity multiplier: 0 is weightless, 1 is normal.
+
+### Queries
+
+#### `cast_ray(world: World, origin: Vec3, direction: Vec3) -> RayResult`
+Finds the first body along the ray. The length of `direction` is the length of the ray, and `fraction` is how far along
+it the hit is, from 0 to 1. A ray that starts inside a body hits that body at 0.
+
+#### `cast_ray_down(world: World, from: Vec3, distance: Float) -> RayResult`
+Casts a ray along -Y, for ground checks.
+
+#### `has_contacts(world: World) -> Bool`
+Tells whether there are unread contact events.
+
+#### `get_contacts(world: World) -> List(ContactEvent)`
+Returns the contact events since the last call and clears them. Unread events accumulate, so call it regularly.
 
 ---
 
