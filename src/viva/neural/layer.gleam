@@ -32,7 +32,7 @@ import viva_tensor/tensor.{type Tensor, type TensorError}
 /// Dense layer (fully connected)
 pub type DenseLayer {
   DenseLayer(
-    /// Weights: [input_size, output_size]
+    /// Weights: [output_size, input_size]
     weights: Tensor,
     /// Biases: [output_size]
     biases: Tensor,
@@ -164,7 +164,7 @@ pub fn dense_with_weights(
   activation: ActivationType,
 ) -> Result(DenseLayer, TensorError) {
   case weights.shape, biases.shape {
-    [input_size, output_size], [bias_size] if output_size == bias_size ->
+    [output_size, input_size], [bias_size] if output_size == bias_size ->
       Ok(DenseLayer(
         weights: weights,
         biases: biases,
@@ -344,7 +344,7 @@ pub fn clone(layer: DenseLayer) -> DenseLayer {
 /// Zero gradients (useful for batch accumulation)
 pub fn zero_gradients(layer: DenseLayer) -> DenseGradients {
   DenseGradients(
-    d_weights: tensor.zeros([layer.input_size, layer.output_size]),
+    d_weights: tensor.zeros([layer.output_size, layer.input_size]),
     d_biases: tensor.zeros([layer.output_size]),
     d_input: tensor.zeros([layer.input_size]),
   )

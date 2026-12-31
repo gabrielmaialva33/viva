@@ -286,8 +286,8 @@ fn distribute_weights(
             layer.DenseLayer(
               ..l,
               weights: tensor.Tensor(data: layer_weights, shape: [
-                l.input_size,
                 l.output_size,
+                l.input_size,
               ]),
               biases: tensor.Tensor(data: layer_biases, shape: [l.output_size]),
             )
