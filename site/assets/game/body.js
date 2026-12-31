@@ -10,4 +10,3 @@ export const NEED_LIMIT = 0.3;
 const NEEDS = ["satiety", "energy", "rest"];
 /** The needs that are building stress now, the worst first. */
 export const lacking = (view) => NEEDS.filter((need) => view[need] < NEED_LIMIT).sort((a, b) => view[a] - view[b]);
-export const lowest = (view) => NEEDS.reduce((a, b) => (view[b] < view[a] ? b : a));

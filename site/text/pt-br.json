@@ -80,7 +80,8 @@
       "despair": "O prazer dela caiu para {pleasure}. Abaixo de −0,70, a vida acaba.",
       "body": "Duas coisas ao mesmo tempo: estresse em {stress}%, acima de 70%, e bem-estar em {wellbeing}%, abaixo de 30%. O estresse subiu porque isto estava abaixo de 30%: {lack}.",
       "age": "Ela viveu os {age} que eu dei a uma vida.",
-      "body_late": "Duas coisas ao mesmo tempo: estresse em {stress}%, acima de 70%, e bem-estar em {wellbeing}%, abaixo de 30%. As necessidades já tinham voltado a passar de 30%, mas o estresse demora mais a cair."
+      "body_late": "Duas coisas ao mesmo tempo: estresse em {stress}%, acima de 70%, e bem-estar em {wellbeing}%, abaixo de 30%. As necessidades já tinham voltado a passar de 30%, mas o estresse demora mais a cair.",
+      "blow": "O último golpe também aumentou o estresse."
     },
     "said": {
       "reborn": "Ela nasceu de novo. Lembranças que trouxe: {n}."
@@ -154,7 +155,8 @@
         "trust": "Voltou a confiar {at}, depois de {calm} de calma.",
         "fed": "Você deu uma maçã. Alimentada: {satiety}%.",
         "carried": "Você a levou para {to}.",
-        "opened": "O estresse subiu, então ela pode sair de novo."
+        "opened": "O estresse subiu, então ela pode sair de novo.",
+        "stress_blow": "Um golpe levou o estresse a passar de 10%."
       },
       "short": "{need} em {level}%",
       "slowed": "O tempo fica em 5× por enquanto e depois volta a {speed}×.",

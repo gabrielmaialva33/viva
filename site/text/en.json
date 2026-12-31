@@ -80,7 +80,8 @@
       "despair": "Her pleasure fell to {pleasure}. Below −0.70 a life ends.",
       "body": "Two things at once: stress at {stress}%, over 70%, and wellbeing at {wellbeing}%, under 30%. Her stress grew because this was under 30%: {lack}.",
       "age": "She lived the whole {age} I gave a life.",
-      "body_late": "Two things at once: stress at {stress}%, over 70%, and wellbeing at {wellbeing}%, under 30%. Her needs were already back above 30%, but stress takes longer to fall."
+      "body_late": "Two things at once: stress at {stress}%, over 70%, and wellbeing at {wellbeing}%, under 30%. Her needs were already back above 30%, but stress takes longer to fall.",
+      "blow": "The last blow added to her stress too."
     },
     "said": {
       "reborn": "She was born again. Memories she brought: {n}."
@@ -154,7 +155,8 @@
         "trust": "Trusted again {at}, after {calm} of calm.",
         "fed": "You gave her an apple. Fed: {satiety}%.",
         "carried": "You took her to {to}.",
-        "opened": "Her stress rose, so she's free to leave again."
+        "opened": "Her stress rose, so she's free to leave again.",
+        "stress_blow": "A blow pushed her stress past 10%."
       },
       "short": "{need} at {level}%",
       "slowed": "Time is at 5× for now, then goes back to {speed}×.",

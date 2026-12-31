@@ -2,10 +2,10 @@
 // from soul.js, compiled from site/live and the soul in src/viva. The rules of
 // the game are in game/visit.js, which can only change the world around her.
 import * as soul from "./soul.js";
-import { lacking, lowest } from "./game/body.js";
+import { lacking } from "./game/body.js";
 import { TRUSTS } from "./game/journal.js";
 import * as notebook from "./game/notebook.js";
-import { atRisk, SLOW } from "./game/pace.js";
+import { atRisk, clock as ticker, SLOW } from "./game/pace.js";
 import { visit } from "./game/visit.js";
 import { draw, HEIGHT, PLACE_X, WORLD_WIDTH } from "./world.js";
 
@@ -28,11 +28,11 @@ const storage = (() => {
 const game = visit(soul, Math.floor(Math.random() * 1e6) + 1, { page: notebook.load(storage), told });
 let view = game.view;
 let trace = [];
-let owed = 0; // simulated seconds not lived yet
 let scale = 4;
 let camera = 0;
 let shown = true;
-let last = 0;
+const tick = ticker();
+let redraw = true;
 const HATCH = 1.9; // real seconds until she is out of the egg
 let hatching = still.matches ? 0 : HATCH;
 let died = 0;
@@ -46,17 +46,6 @@ const decimal = (x, digits) => x.toFixed(digits).replace(".", point);
 const signed = (x) => (Math.abs(x) < 0.005 ? decimal(0, 2) : `${x < 0 ? "−" : "+"}${decimal(Math.abs(x), 2)}`);
 const span = (seconds) =>
   seconds < 60 ? fill(text.seconds, { n: Math.round(seconds) }) : fill(text.minutes, { n: Math.floor(seconds / 60) });
-
-function live(seconds) {
-  owed += seconds;
-  const { pace } = game;
-  // Stop at the second a crisis begins: what is left of a fast frame belongs to the slower clock.
-  while (owed >= 1 && !view.dead && game.pace >= pace) {
-    owed -= 1;
-    game.second();
-  }
-  if (view.dead || game.pace < pace) owed = 0;
-}
 
 // Every step of her life comes through here, whoever caused it.
 function told({ before, after, by, lines, was, page }) {
@@ -135,22 +124,19 @@ const exact = (seconds) =>
 
 const ending = () => fill(words.ended, { life: view.life, age: span(view.age) });
 /** The needs under 30%, which are what makes stress grow. */
-const lack = () => {
-  const needs = lacking(view);
-  return (needs.length ? needs : [lowest(view)])
-    .map((need) => fill(words.short, { need: words.needs[need], level: percent(view[need]) })).join(", ");
-};
+const lack = () => lacking(view).map((need) => fill(words.short, { need: words.needs[need], level: percent(view[need]) })).join(", ");
 
 // She dies right past a limit, so these round away from it: "70.0%, over 70%" would explain nothing.
 function cause() {
   // Stress falls slowly, so it can end her after every need is back above 30%.
   const told = view.cause === "body" && lacking(view).length === 0 ? "body_late" : view.cause;
-  return fill(text.died[told], {
+  const last_blow = view.cause === "body" && view.event === "hurt" && text.died.blow;
+  return join(fill(text.died[told], {
     pleasure: `−${decimal(Math.ceil(-view.pleasure * 1000) / 1000, 3)}`,
     stress: decimal(Math.ceil(view.stress * 1000) / 10, 1),
     wellbeing: decimal(Math.floor(view.wellbeing * 1000) / 10, 1),
     lack: lack(), age: span(view.age),
-  });
+  }), last_blow);
 }
 
 const slowed = () => (game.chosen > SLOW || game.boost ? fill(words.slowed, { speed: game.boost ? 30 : game.chosen }) : "");
@@ -223,10 +209,11 @@ function writePage() {
   $("rescue").hidden = phase !== "rescue";
   $("urgent").hidden = !["rescue", "asking"].includes(phase) && !(watching && page.urgent);
   put("slowed", !page.urgent || game.chosen === 0 ? "" : slowed() || words.unhurried);
-  $("progress").hidden = !(watching && !page.urgent) && !answered;
+  // Away from the brambles nothing counts, so there is nothing to show.
+  const counting = watching && !page.urgent && view.place === notebook.BRAMBLES;
+  $("progress").hidden = !counting && !answered;
   $("hasten").hidden = !watching || game.crisis || game.boost || game.chosen === 30;
-  // Away from the brambles nothing counts, so the last numbers stay.
-  if (answered || (watching && view.place === notebook.BRAMBLES)) {
+  if (answered || counting) {
     const calm = answered ? page.answer.calm : view.calm_here;
     const trust = answered ? TRUSTS : view.trust;
     put("calm-time", exact(calm));
@@ -296,10 +283,10 @@ function write(now, at_once = stale) {
 
 function frame(now) {
   requestAnimationFrame(frame);
-  if (now - last < 80) return;
-  const passed = Math.min(0.25, (now - last) / 1000);
-  last = now;
+  const passed = tick(now, redraw);
+  if (passed === null) return;
   if (!shown || document.hidden) return;
+  redraw = false;
 
   // Paused, nothing moves by itself; what the visitor does shows as stills.
   const running = game.pace;
@@ -307,7 +294,7 @@ function frame(now) {
   if (running > 0) {
     clock += passed * 1000;
     if (hatching > 0) hatching -= passed;
-    else live(passed * running);
+    else game.pass(passed);
     for (const key in flash) flash[key] = Math.max(0, flash[key] - passed);
   }
 
@@ -349,7 +336,7 @@ function fit() {
   canvas.height = HEIGHT;
   canvas.style.width = `${canvas.width * scale}px`;
   canvas.style.height = `${HEIGHT * scale}px`;
-  last = 0; // resizing clears the canvas
+  redraw = true; // resizing clears the canvas
   document.documentElement.style.setProperty("--art", `${scale}px`);
 }
 

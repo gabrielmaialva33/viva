@@ -1,5 +1,5 @@
 // What happened to her, as facts. Compares what the page saw before and after; keeps nothing and changes nothing.
-import { lowest } from "./body.js";
+import { lacking } from "./body.js";
 import { atRisk } from "./pace.js";
 
 /** Trust above this counts as trusting again. */
@@ -23,8 +23,8 @@ export function happened(before, after, by) {
   if (by === "world" && after.event === "hurt") add("storm", { pleasure: after.pleasure });
   if (by === "hurt" && !before.dead) add("hand", { pleasure: after.pleasure });
   if (atRisk(after) && !atRisk(before)) {
-    const need = lowest(after);
-    add("stress", { need, level: after[need] });
+    const [need] = lacking(after);
+    need ? add("stress", { need, level: after[need] }) : add("stress_blow");
   }
   if (by === "world" && !after.dead && after.place === before.place && hurtHere(after) > 0 && before.trust <= TRUSTS && after.trust > TRUSTS) {
     add("trust", { calm: after.calm_here });

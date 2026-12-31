@@ -13,6 +13,7 @@ export function visit(soul, seed, { page = notebook.blank(), told = () => {} } =
   let diary = [];
   let chosen = 5; // the speed the visitor asked for
   let boost = false;
+  let owed = 0; // simulated seconds not lived yet
 
   function watch(before, after, by) {
     const lines = happened(before, after, by);
@@ -24,7 +25,9 @@ export function visit(soul, seed, { page = notebook.blank(), told = () => {} } =
     diary = [...diary, ...lines].slice(-DIARY);
     const was = page;
     page = notebook.see(page, before, after, by, life);
-    const over = after.dead || lines.some((line) => line.kind === "trust");
+    if (page.phase !== "watching") boost = false;
+    const answered = page.phase === "answered" && was.phase !== "answered";
+    const over = after.dead || answered || lines.some((line) => line.kind === "trust");
     const dropped = by === "hurt" && was.phase !== "waiting" && page.phase === "waiting";
     if (over || dropped) release();
     told({ before, after, by, lines, was, page });
@@ -41,7 +44,7 @@ export function visit(soul, seed, { page = notebook.blank(), told = () => {} } =
     if (life.calm) life.act("calm", false);
   }
 
-  return {
+  const game = {
     get view() { return life.view; },
     get world() { return life.world; },
     get stay() { return life.stay; },
@@ -51,15 +54,26 @@ export function visit(soul, seed, { page = notebook.blank(), told = () => {} } =
     get chosen() { return chosen; },
     get boost() { return boost; },
     get crisis() { return page.urgent || atRisk(life.view); },
-    get pace() { return speed(chosen, { crisis: this.crisis, boost }); },
+    get pace() { return speed(chosen, { crisis: game.crisis, boost }); },
     record: life.record,
 
     second() {
       const before = life.view;
       watch(before, life.second(), "world");
     },
+    /** Live what `real` seconds are worth now. It stops at the second a crisis begins: the rest belongs to the slower clock. */
+    pass(real) {
+      const { pace } = game;
+      owed += real * pace;
+      while (owed >= 1 && !life.view.dead && game.pace >= pace) {
+        owed -= 1;
+        game.second();
+      }
+      if (life.view.dead || game.pace < pace) owed = 0;
+    },
     act,
     rebirth() {
+      if (!life.view.dead) return;
       release();
       life.act("next");
       diary = [];
@@ -69,7 +83,7 @@ export function visit(soul, seed, { page = notebook.blank(), told = () => {} } =
       chosen = pace;
       boost = false;
     },
-    hasten() { boost = true; },
+    hasten() { if (page.phase === "watching") boost = true; },
     guess(band) {
       page = notebook.guess(page, band);
       page = notebook.see(page, life.view, life.view, "guess", life);
@@ -85,4 +99,5 @@ export function visit(soul, seed, { page = notebook.blank(), told = () => {} } =
       if (life.view.place !== notebook.BRAMBLES) act("carry", notebook.BRAMBLES);
     },
   };
+  return game;
 }

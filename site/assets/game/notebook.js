@@ -11,7 +11,8 @@ export const REFUGE = APPLE_TREE;
 
 /** Minutes of her time that divide the three guesses. */
 export const MARKS = [10, 15];
-export const bandOf = (seconds) => MARKS.filter((minutes) => seconds >= minutes * 60).length;
+/** "10 to 15 min" has both ends in it. */
+export const bandOf = (seconds) => (seconds < MARKS[0] * 60 ? 0 : seconds <= MARKS[1] * 60 ? 1 : 2);
 
 // Trust passes 0.95 after ln(1000 * 19) blows that should have come and did not. See src/viva/memory/safety.gleam.
 export const MISSED = Math.log(1000 * (TRUSTS / (1 - TRUSTS)));
@@ -45,31 +46,38 @@ export function missing(view, { stay, calm }) {
   return stay ? "" : "loose";
 }
 
+/** A storm hurt her: the page it opens, or the same one if this storm opens none. */
+function opened(page, after) {
+  if (page.quiet) return page;
+  if (after.place === THORNS) return { ...close(page), phase: "rescue", at: after.age, urgent: true };
+  if (page.marked) return page;
+  if (calmNeeded(livedBefore(after), hurtHere(after)) > LONGEST) return close(page, "long");
+  return { ...close(page), phase: "asking", at: after.age, urgent: true };
+}
+
 /** Something was seen. `by` as in journal.js; `ways` are the two switches, `stay` and `calm`. */
 export function see(page, before, after, by, ways) {
-  if (after.dead) return open(page) ? close(page, "died") : page;
-  if (by === "hurt" && after.place === BRAMBLES) {
+  // Before anything else, even her death: she inherits the blow, so the mark has to outlive her too.
+  if (by === "hurt" && !before.dead && after.place === BRAMBLES) {
     const marked = { ...page, marked: true };
-    return open(page) ? close(marked) : marked;
+    return open(page) ? close(marked, after.dead ? "died" : "") : marked;
   }
+  if (after.dead) return open(page) ? close(page, "died") : page;
   const storm = by === "world" && after.event === "hurt";
-  if (page.phase === "waiting") {
-    if (!storm || page.quiet) return page;
-    if (after.place === THORNS) return { ...close(page), phase: "rescue", at: after.age, urgent: true };
-    const short = calmNeeded(livedBefore(after), hurtHere(after)) <= LONGEST;
-    if (!page.marked && !short) return { ...page, note: "long" };
-    return page.marked ? page : { ...close(page), phase: "asking", at: after.age, urgent: true };
-  }
+  if (page.phase === "waiting") return storm ? opened(page, after) : page;
   const late = after.age - page.at > WINDOW;
   if (page.phase === "rescue") {
-    if (after.place !== THORNS) return close(page, by === "carry" && after.place === REFUGE ? "rescued" : "");
-    return late ? close(page) : page;
+    if (after.place === THORNS) return late ? close(page) : page;
+    // She can leave and be hurt where she arrives, in the same second.
+    if (storm) return opened(close(page), after);
+    return close(page, by === "carry" && after.place === REFUGE ? "rescued" : "");
   }
   if (page.phase !== "asking" && page.phase !== "watching") return page;
   if (after.place === BRAMBLES && storm) {
-    // The blow changes the answer, so a guess made before it is void.
-    if (calmNeeded(livedBefore(after), hurtHere(after)) > LONGEST) return close(page);
-    return { ...page, phase: "asking", guess: null, at: after.age, retry: page.guess !== null };
+    // The blow changes the answer, so a guess made before it is void. An unanswered question keeps its first deadline.
+    const next = opened(page, after);
+    if (next.phase !== "asking" || page.phase === "watching") return { ...next, retry: page.guess !== null };
+    return { ...next, at: page.at, urgent: page.urgent, retry: page.retry };
   }
   if (after.place === BRAMBLES && after.trust > TRUSTS) {
     return {
@@ -92,7 +100,7 @@ export const later = (page) => (open(page) ? close({ ...page, quiet: true }) : p
 export const again = (page) => (page.phase === "answered" ? close(page) : page);
 
 /** A new life starts quiet pages over. A mark stays, because she inherits the blows. */
-export const reborn = (page) => (page.phase === "answered" ? page : close({ ...page, quiet: false }));
+export const reborn = (page) => (page.phase === "answered" ? { ...page, note: "" } : close({ ...page, quiet: false }));
 
 const KEY = "viva.notebook";
 const VERSION = 1;
@@ -109,9 +117,12 @@ export function load(storage) {
   }
 }
 
+// Numbers she could not have lived are not an answer. Whole seconds and her noisy clock leave some room around the rule.
+const ROOM = 12;
 const sound = (answer) =>
-  [0, 1, 2].includes(answer?.guess) && Number.isInteger(answer.blows) && answer.blows > 0 &&
-  [answer.calm, answer.lived].every((x) => Number.isFinite(x) && x >= 0);
+  [0, 1, 2].includes(answer?.guess) && Number.isSafeInteger(answer.blows) && answer.blows > 0 &&
+  [answer.calm, answer.lived].every((x) => Number.isSafeInteger(x) && x >= 0) &&
+  Math.abs(answer.calm - calmNeeded(answer.lived, answer.blows)) <= ROOM;
 
 /** Keep an answered guess. Her life is not kept: closing the tab ends the visit. */
 export function save(storage, page) {
