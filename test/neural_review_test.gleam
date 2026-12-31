@@ -4,6 +4,7 @@ import gleeunit/should
 import viva/neural/activation
 import viva/neural/layer
 import viva/neural/network
+import viva/neural/nx_backend
 import viva/neural/serialize
 import viva/neural/train
 import viva_tensor/tensor
@@ -125,4 +126,11 @@ pub fn dense_backward_matches_finite_differences_test() {
   assert_close(tensor.to_list(gradient.d_weights), numeric_weights, 0.0002)
   assert_close(tensor.to_list(gradient.d_biases), numeric_biases, 0.0002)
   assert_close(tensor.to_list(gradient.d_input), numeric_input, 0.0002)
+}
+
+pub fn pure_hrr_bind_computes_circular_convolution_test() {
+  let a = tensor.from_list([1.0, 2.0, 3.0])
+  let b = tensor.from_list([4.0, 5.0, 6.0])
+  let bound = nx_backend.hrr_bind(a, b, nx_backend.Pure)
+  should.equal(tensor.to_list(bound), [31.0, 31.0, 28.0])
 }

@@ -475,11 +475,9 @@ pub fn neat_parallel_fitness(
 pub fn hrr_bind(a: Tensor, b: Tensor, backend: Backend) -> Tensor {
   case backend {
     Pure -> {
-      // Fallback to pure implementation
-      // Circular convolution via FFT is complex in pure Gleam
-      case tensor.mul(a, b) {
-        Ok(result) -> result
-        Error(_) -> tensor.zeros(a.shape)
+      case a.shape == b.shape {
+        True -> circular_convolution(tensor.to_list(a), tensor.to_list(b))
+        False -> tensor.zeros(a.shape)
       }
     }
     Nx | CUDA(_) -> from_nx(nx_hrr_bind(to_nx(a), to_nx(b)))
@@ -640,6 +638,19 @@ pub fn benchmark(iterations: Int, op: fn() -> a) -> Float {
 // =============================================================================
 // HELPERS
 // =============================================================================
+
+fn circular_convolution(a: List(Float), b: List(Float)) -> Tensor {
+  let n = list.length(a)
+  let reversed_b = list.reverse(b)
+  let data =
+    list.index_map(a, fn(_, i) {
+      let shift = n - 1 - i
+      let #(left, right) = list.split(reversed_b, shift)
+      list.map2(a, list.append(right, left), fn(x, y) { x *. y })
+      |> list.fold(0.0, fn(acc, value) { acc +. value })
+    })
+  tensor.Tensor(data: data, shape: [n])
+}
 
 fn chunk_list(items: List(a), size: Int) -> List(List(a)) {
   case items {
