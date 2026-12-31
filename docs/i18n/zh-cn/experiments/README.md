@@ -7,6 +7,7 @@
 | [模块消融](module-ablation/report.md) | 2026-12-31 | [否](module-ablation/prereg.md) |
 | [愈合](healing/report.md) | 2026-12-31 | [是](healing/prereg.md) |
 | [重生](rebirth/report.md) | 2026-12-31 | [是](rebirth/prereg.md) |
+| [继承](inheritance/report.md) | 2026-12-31 | [是](inheritance/prereg.md) |
 
 每个文件夹包含：
 

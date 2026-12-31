@@ -7,6 +7,7 @@ One self-contained folder per experiment. Negative results stay in the report.
 | [Module ablation](module-ablation/report.md) | 2026-12-31 | [no](module-ablation/prereg.md) |
 | [Healing](healing/report.md) | 2026-12-31 | [yes](healing/prereg.md) |
 | [Rebirth](rebirth/report.md) | 2026-12-31 | [yes](rebirth/prereg.md) |
+| [Inheritance](inheritance/report.md) | 2026-12-31 | [yes](inheritance/prereg.md) |
 
 Each folder has:
 

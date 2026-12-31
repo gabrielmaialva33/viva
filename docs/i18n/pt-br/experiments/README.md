@@ -7,6 +7,7 @@ Cada experimento tem uma pasta com tudo que é dele. Os resultados negativos fic
 | [Ablação de módulos](module-ablation/report.md) | 2026-12-31 | [não](module-ablation/prereg.md) |
 | [Cura](healing/report.md) | 2026-12-31 | [sim](healing/prereg.md) |
 | [Renascimento](rebirth/report.md) | 2026-12-31 | [sim](rebirth/prereg.md) |
+| [Herança](inheritance/report.md) | 2026-12-31 | [sim](inheritance/prereg.md) |
 
 Cada pasta tem:
 
