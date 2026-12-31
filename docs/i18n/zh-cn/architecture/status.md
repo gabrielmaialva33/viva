@@ -18,7 +18,7 @@ VIVA 现在有什么。以下内容于 2026-12-31 对照代码核实（版本 1.
 | 模拟的身体 | `viva/embodied/embodiment` | 她自己吃、自己睡 |
 | 会改变心情的记忆 | `viva/memory/memory` | 最多 512 条记忆 |
 | 愈合 | `viva/memory/safety` | [已测量](../experiments/healing/report.md) |
-| 带有继承的重生 | `viva/lifecycle`、`soul.heir` | [已测量](../experiments/rebirth/report.md)。关于“过去属于谁”的对照：`gleam run -- inheritance`，尚未进行验证性运行 |
+| 带有继承的重生 | `viva/lifecycle`、`soul.heir` | [已测量](../experiments/rebirth/report.md)。在本性相同的灵魂之间，另一个灵魂的过去与她自己的过去[等效](../experiments/inheritance/report.md)，前期敌对时间的差异在半个百分点之内 |
 | 灵魂之间的共振 | `viva/soul/resonance` | [未发现](../experiments/module-ablation/report.md)对行为的影响 |
 | 叙事、印记、自我模型、内心生活 | `viva/memory`、`viva/soul` | 会被记录，但不会改变她的心情 |
 | 内感受 | `viva/soul/interoception` | 仅限 Linux |

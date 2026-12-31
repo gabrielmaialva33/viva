@@ -18,7 +18,7 @@ What exists in VIVA today, checked against the code on 2026-12-31 (version 1.0.1
 | Simulated body | `viva/embodied/embodiment` | Eats and sleeps by herself |
 | Memory that changes mood | `viva/memory/memory` | Up to 512 memories |
 | Healing | `viva/memory/safety` | [Measured](../../experiments/healing/report.md) |
-| Rebirth with inheritance | `viva/lifecycle`, `soul.heir` | [Measured](../../experiments/rebirth/report.md). Controls for whose past it is: `gleam run -- inheritance`, no confirmatory run yet |
+| Rebirth with inheritance | `viva/lifecycle`, `soul.heir` | [Measured](../../experiments/rebirth/report.md). Another soul's past [is equivalent](../../experiments/inheritance/report.md) to her own, within half a point of early hostile time, among souls of the same nature |
 | Resonance between souls | `viva/soul/resonance` | No behavioral effect [found](../../experiments/module-ablation/report.md) |
 | Narrative, imprinting, self-model, inner life | `viva/memory`, `viva/soul` | Recorded, but do not change her mood |
 | Interoception | `viva/soul/interoception` | Linux only |

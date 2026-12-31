@@ -229,5 +229,7 @@ site/                 public site (GitHub Pages); build.sh assembles it. home.ht
   per-soul switch must be copied there. Only `memory.own` memories reach the Creator. `gleam run -- lives` measures
   it; see `experiments/rebirth/report.md`.
 - Inheritance controls: `gleam run -- inheritance` compares five pasts (`empty`, `own`, `other`, `shuffled`, `places`)
-  from one first life, through bardo and Creator. There is no confirmatory run yet. `--margin` tests `other` against
-  `own` for equivalence: preregister it, the seeds and the world first. `--per-seed` prints raw values.
+  from one first life, through bardo and Creator. `--margin` tests `other` against `own` for equivalence: preregister it,
+  the seeds and the world first. `--per-seed` prints raw values. In the confirmatory run (2880 seeds) both were equivalent
+  within 0.5 points, among souls of the same nature; see `experiments/inheritance/report.md`. `uv run
+  experiments/inheritance/verify.py` checks the stored data. Do not reuse its seeds or edit its `prereg.md`.
