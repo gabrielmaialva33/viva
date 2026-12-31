@@ -76,9 +76,9 @@ const hz = 10
 
 const dt = 0.1
 
+/// Diffusion makes seeds differ; the same sigma is used by the parity ablation.
 const noise_sigma = 0.05
 
-/// Diffusion makes seeds differ; the same sigma is used by the parity ablation.
 const event_chance = 0.05
 
 /// Chance per second of leaving when mood is far below its own average.
