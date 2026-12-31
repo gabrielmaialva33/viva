@@ -127,8 +127,8 @@ pub fn calculate_resonance(viva_a: VivaState, viva_b: VivaState) -> Float {
       let arousal_b = viva_b.pad.arousal
       let arousal_amp = { arousal_a +. arousal_b } /. 2.0
 
-      // Resonance = similarity x (1 + average arousal)
-      base_sim *. { 1.0 +. arousal_amp }
+      // Amplification may double the score, but event intensity is in [0, 1].
+      float.min(1.0, base_sim *. { 1.0 +. arousal_amp })
     }
   }
 }

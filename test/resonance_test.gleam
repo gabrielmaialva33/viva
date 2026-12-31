@@ -114,6 +114,16 @@ pub fn dead_viva_no_resonance_test() {
   resonance_val |> should.equal(0.0)
 }
 
+/// Arousal must not produce an out-of-range event intensity.
+pub fn high_arousal_resonance_is_bounded_test() {
+  let a =
+    resonance.VivaState(..create_test_viva(1), pad: pad.new(0.0, 1.0, 0.0))
+  let b = resonance.VivaState(..a, id: 2)
+  let pool = resonance.new_pool() |> resonance.register(b)
+  let assert #(_, [event]) = resonance.propagate(pool, a, 0)
+  assert event.intensity == 1.0
+}
+
 pub fn identical_glyphs_max_similarity_test() {
   let viva = create_test_viva(1)
 
