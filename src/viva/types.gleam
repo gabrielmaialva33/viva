@@ -88,6 +88,8 @@ pub type VivaConfig {
     /// Zero makes memories inert; near one, a traumatic past alone can
     /// lead to despair.
     memory_influence: Float,
+    /// How much of the body's state is felt (1 = fully, 0 = numb).
+    body_influence: Float,
   )
 }
 
@@ -111,6 +113,7 @@ pub fn default_config(name: String) -> VivaConfig {
     seed: 42,
     lifespan: default_lifespan,
     memory_influence: default_memory_influence,
+    body_influence: 1.0,
   )
 }
 
@@ -135,6 +138,7 @@ pub fn config_from_seed(
     seed: 42,
     lifespan: default_lifespan,
     memory_influence: default_memory_influence,
+    body_influence: 1.0,
   )
 }
 

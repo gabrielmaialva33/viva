@@ -744,6 +744,7 @@ fn finish_death(
           ),
           lifespan: soul_state.lifespan,
           memory_influence: soul_state.memory_influence,
+          body_influence: soul_state.body_influence,
         )
 
       let state = SupervisorState(..state, creator: rebirth_creator)

@@ -61,6 +61,8 @@ pub type SoulState {
     recollection: Option(Recollection),
     /// Largest pull of a recollection on the setpoint; zero disables it
     memory_influence: Float,
+    /// How much of the body offset reaches the setpoint
+    body_influence: Float,
     /// Self-model (reflexivity)
     self_model: SelfModel,
     /// Narrative memory (causal links)
@@ -456,6 +458,7 @@ pub fn init(id: VivaId, config: VivaConfig) -> SoulState {
     context_glyph: glyph.neutral(),
     recollection: None,
     memory_influence: config.memory_influence,
+    body_influence: config.body_influence,
     self_model: self_model,
     narrative: narrative.new(),
     imprint: imprint_state,
@@ -589,7 +592,10 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
       let offset = embodiment.to_pad_delta(new_body)
       let config = state.emotional.config
       let target =
-        pad.add(config.baseline, pad.new(offset.x, offset.y, offset.z))
+        pad.add(
+          config.baseline,
+          pad.scale(pad.new(offset.x, offset.y, offset.z), state.body_influence),
+        )
         |> remember_into(state)
       let embodied =
         viva_emotion.EmotionalState(
@@ -687,6 +693,24 @@ pub fn advance(state: SoulState, input: Input) -> SoulState {
   }
 }
 
+/// Feel another soul's emotion, shared by actors and sequential harnesses.
+@internal
+pub fn resonate(
+  state: SoulState,
+  event: resonance.ResonanceEvent,
+) -> SoulState {
+  let old = viva_emotion.get_pad(state.emotional)
+  let next = resonance.apply_resonance(old, event, 0.5)
+  advance(
+    state,
+    Delta(
+      next.pleasure -. old.pleasure,
+      next.arousal -. old.arousal,
+      next.dominance -. old.dominance,
+    ),
+  )
+}
+
 /// The same Die command when only a checkpoint remains to enter bardo.
 @internal
 pub fn death_state(state: SoulState) -> SoulState {
@@ -699,7 +723,9 @@ pub fn death_state(state: SoulState) -> SoulState {
   )
 }
 
-fn snapshot(state: SoulState) -> VivaSnapshot {
+/// What the coordinator and resonance see of a soul.
+@internal
+pub fn snapshot(state: SoulState) -> VivaSnapshot {
   types.VivaSnapshot(
     id: state.id,
     pad: viva_emotion.get_pad(state.emotional),
@@ -720,18 +746,7 @@ fn handle_message(
       actor.continue(advance(state, Stimulate(stimulus, intensity)))
     Tick(dt) -> actor.continue(advance(state, Step(dt)))
     ApplyDelta(p, a, d) -> actor.continue(advance(state, Delta(p, a, d)))
-    Resonate(event) -> {
-      let old = viva_emotion.get_pad(state.emotional)
-      let next = resonance.apply_resonance(old, event, 0.5)
-      actor.continue(advance(
-        state,
-        Delta(
-          next.pleasure -. old.pleasure,
-          next.arousal -. old.arousal,
-          next.dominance -. old.dominance,
-        ),
-      ))
-    }
+    Resonate(event) -> actor.continue(resonate(state, event))
     Stop -> actor.stop()
     SetContext(context) -> actor.continue(advance(state, Enter(context)))
 

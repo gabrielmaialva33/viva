@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `gleam run -- modules`: factorial ablation of memory, body, resonance and cusp. Results in `docs/MODULE_ABLATION.md`.
+- `VivaConfig.body_influence` scales how much of the body a soul feels.
+
 ## [1.0.101] - 2026-12-31
 
 ### Added

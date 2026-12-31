@@ -1,0 +1,622 @@
+//// Which modules change what a soul does? A 2^4 factorial over memory, body,
+//// resonance and cusp, with identical random streams in every condition.
+////
+//// All modules off is a plain Ornstein-Uhlenbeck affect model. A factorial
+//// also measures coupling: an interaction is an effect that no module has on
+//// its own.
+////
+//// Two protocols:
+//// - Field: four places, safe or hostile, with or without food. A soul leaves
+////   a place only because of what it feels, relative to its own recent mood.
+////   No module is consulted directly, so it can only act through emotion.
+//// - Trauma: one soul is hurt while its twin, with the same noise, is not.
+////   Everything reported is the difference between the twins.
+
+import gleam/erlang/process
+import gleam/float
+import gleam/int
+import gleam/io
+import gleam/list
+import gleam/result
+import gleam/string
+import viva/embodied/embodiment
+import viva/infra/supervisor
+import viva/soul/soul.{type SoulState}
+import viva/types
+import viva/utils/range
+import viva_emotion
+import viva_emotion/dynamics
+import viva_emotion/stimulus
+import viva_glyph/glyph
+import viva_math/random.{type Seed}
+
+/// Modules that may influence emotion.
+pub type Modules {
+  Modules(
+    memory: Bool,
+    body: Bool,
+    resonance: Bool,
+    cusp: Bool,
+    /// Memories are kept but every place looks the same. Separates knowing
+    /// where it hurt from merely being changed by the past.
+    place_blind: Bool,
+  )
+}
+
+/// Size of an experiment. Seconds are simulated, at the production 10 Hz.
+pub type Plan {
+  Plan(first_seed: Int, seeds: Int, field_seconds: Int, souls: Int)
+}
+
+/// Named outcomes of one condition under one seed.
+pub type Run {
+  Run(seed: Int, modules: Modules, metrics: List(#(String, Float)))
+}
+
+/// Mean paired effect across seeds and its standard error.
+pub type Effect {
+  Effect(factors: String, metric: String, mean: Float, error: Float)
+}
+
+const hz = 10
+
+const dt = 0.1
+
+const noise_sigma = 0.05
+
+/// Diffusion makes seeds differ; the same sigma is used by the parity ablation.
+const event_chance = 0.05
+
+/// Chance per second of leaving when mood is far below its own average.
+const max_leave_chance = 0.1
+
+const mood_sharpness = 20.0
+
+/// Seconds of the running average a soul compares its mood with.
+const habit_time = 600.0
+
+// =============================================================================
+// CONDITIONS
+// =============================================================================
+
+/// The sixteen combinations, all off first and all on last.
+pub fn conditions() -> List(Modules) {
+  use memory <- list.flat_map([False, True])
+  use body <- list.flat_map([False, True])
+  use resonance <- list.flat_map([False, True])
+  use cusp <- list.map([False, True])
+  Modules(memory:, body:, resonance:, cusp:, place_blind: False)
+}
+
+/// The whole soul, unable to tell places apart. Not part of the factorial.
+pub const control =
+  Modules(
+    memory: True,
+    body: True,
+    resonance: True,
+    cusp: True,
+    place_blind: True,
+  )
+
+/// Letters of the active modules, `-` when all are off.
+pub fn label(modules: Modules) -> String {
+  let text =
+    [
+      #(modules.memory, "M"),
+      #(modules.body, "B"),
+      #(modules.resonance, "R"),
+      #(modules.cusp, "C"),
+    ]
+    |> list.filter(fn(pair) { pair.0 })
+    |> list.map(fn(pair) { pair.1 })
+    |> string.concat
+  case text {
+    "" -> "-"
+    _ if modules.place_blind -> text <> "*"
+    _ -> text
+  }
+}
+
+fn born(id: Int, seed: Int, modules: Modules) -> SoulState {
+  let config =
+    types.VivaConfig(
+      ..types.default_config("module-" <> int.to_string(id)),
+      noise_sigma: noise_sigma,
+      seed: seed * 1000 + id,
+      memory_influence: case modules.memory {
+        True -> types.default_memory_influence
+        False -> 0.0
+      },
+      body_influence: case modules.body {
+        True -> 1.0
+        False -> 0.0
+      },
+    )
+  let state = soul.init(id, config)
+  case modules.cusp {
+    True -> state
+    False -> {
+      // Below the PAD floor, so the jump can never trigger.
+      let dynamics =
+        dynamics.DynamicsConfig(
+          ..state.emotional.config,
+          cusp_pleasure_trigger: -2.0,
+        )
+      soul.SoulState(
+        ..state,
+        emotional: viva_emotion.EmotionalState(
+          ..state.emotional,
+          config: dynamics,
+        ),
+      )
+    }
+  }
+}
+
+fn pleasure(state: SoulState) -> Float {
+  viva_emotion.get_pad(state.emotional).pleasure
+}
+
+/// One production tick for a group: everyone steps, then resonates.
+fn tick(
+  states: List(SoulState),
+  modules: Modules,
+  now: Int,
+) -> List(SoulState) {
+  let states = list.map(states, soul.advance(_, soul.Step(dt)))
+  case modules.resonance {
+    False -> states
+    True -> {
+      let #(_, events) =
+        supervisor.propagate_snapshots(list.map(states, soul.snapshot), now)
+      list.map(states, fn(state) {
+        list.fold(events, state, fn(state, event) {
+          case event.target == state.id {
+            True -> soul.resonate(state, event)
+            False -> state
+          }
+        })
+      })
+    }
+  }
+}
+
+fn second(
+  states: List(SoulState),
+  modules: Modules,
+  now: Int,
+) -> List(SoulState) {
+  list.fold(range.range_inclusive(0, hz - 1), states, fn(states, i) {
+    tick(states, modules, now * hz + i)
+  })
+}
+
+// =============================================================================
+// FIELD
+// =============================================================================
+
+type Dweller {
+  Dweller(
+    state: SoulState,
+    /// 0 safe and barren, 1 safe with food, 2 hostile and barren,
+    /// 3 hostile with food
+    place: Int,
+    habit: Float,
+    world: Seed,
+    alive_for: Int,
+    dead: Bool,
+    hostile_seconds: Int,
+    harms: Int,
+    harmed_here: Bool,
+    hostile_exits: Int,
+    unharmed_exits: Int,
+    hungry_seconds: Int,
+    mood: Float,
+  )
+}
+
+fn is_hostile(place: Int) -> Bool {
+  place >= 2
+}
+
+fn move_to(state: SoulState, place: Int, modules: Modules) -> SoulState {
+  let token = case modules.place_blind {
+    True -> 10
+    False -> place * 60 + 10
+  }
+  let food = case place % 2 {
+    1 -> 1.0
+    _ -> 0.0
+  }
+  let state =
+    soul.advance(state, soul.Enter(glyph.new([token, token, token, token])))
+  soul.SoulState(
+    ..state,
+    body: embodiment.apply_stimulus(state.body, embodiment.FoodSupply(food)),
+  )
+}
+
+fn field(plan: Plan, seed: Int, modules: Modules) -> List(#(String, Float)) {
+  let dwellers =
+    list.map(range.range_inclusive(1, plan.souls), fn(id) {
+      let state = born(id, seed, modules)
+      let place = id % 4
+      Dweller(
+        state: move_to(state, place, modules),
+        place: place,
+        habit: pleasure(state),
+        world: random.from_int(seed * 1000 + 500 + id),
+        alive_for: 0,
+        dead: False,
+        hostile_seconds: 0,
+        harms: 0,
+        harmed_here: False,
+        hostile_exits: 0,
+        unharmed_exits: 0,
+        hungry_seconds: 0,
+        mood: 0.0,
+      )
+    })
+  let dwellers =
+    list.fold(
+      range.range_inclusive(1, plan.field_seconds),
+      dwellers,
+      fn(dwellers, now) { field_second(dwellers, modules, now) },
+    )
+  let sum = fn(read: fn(Dweller) -> Int) {
+    int.to_float(int.sum(list.map(dwellers, read)))
+  }
+  let lived = sum(fn(d) { d.alive_for })
+  let souls = int.to_float(plan.souls)
+  [
+    #("survival", lived /. { souls *. int.to_float(plan.field_seconds) }),
+    #("hostile_share", ratio(sum(fn(d) { d.hostile_seconds }), lived)),
+    #("harms_per_hour", ratio(sum(fn(d) { d.harms }) *. 3600.0, lived)),
+    #(
+      "left_before_harm",
+      ratio(sum(fn(d) { d.unharmed_exits }), sum(fn(d) { d.hostile_exits })),
+    ),
+    #("hungry_share", ratio(sum(fn(d) { d.hungry_seconds }), lived)),
+    #("mood", ratio(float.sum(list.map(dwellers, fn(d) { d.mood })), lived)),
+  ]
+}
+
+fn ratio(a: Float, b: Float) -> Float {
+  case b >. 0.0 {
+    True -> a /. b
+    False -> 0.0
+  }
+}
+
+fn field_second(
+  dwellers: List(Dweller),
+  modules: Modules,
+  now: Int,
+) -> List(Dweller) {
+  let dwellers =
+    list.map(dwellers, fn(d) {
+      case d.dead {
+        True -> d
+        False -> d |> wander(modules) |> happen
+      }
+    })
+  let living =
+    second(
+      list.filter(dwellers, fn(d) { !d.dead }) |> list.map(fn(d) { d.state }),
+      modules,
+      now,
+    )
+  list.map(dwellers, fn(d) {
+    case list.find(living, fn(state) { state.id == d.state.id }) {
+      Error(_) -> d
+      Ok(state) -> observe(Dweller(..d, state: state))
+    }
+  })
+}
+
+fn wander(d: Dweller, modules: Modules) -> Dweller {
+  // Always draw, so every condition consumes the same random stream.
+  let #(leave, world) = random.uniform(d.world)
+  let #(where, world) = random.uniform(world)
+  let d = Dweller(..d, world: world)
+  let gap = d.habit -. pleasure(d.state)
+  let chance =
+    max_leave_chance
+    /. { 1.0 +. float.exponential(0.0 -. mood_sharpness *. gap) }
+  case leave <. chance {
+    False -> d
+    True -> {
+      let place = { d.place + 1 + float.truncate(where *. 3.0) } % 4
+      let #(exits, unharmed) = case is_hostile(d.place), d.harmed_here {
+        True, False -> #(1, 1)
+        True, True -> #(1, 0)
+        False, _ -> #(0, 0)
+      }
+      Dweller(
+        ..d,
+        state: move_to(d.state, place, modules),
+        place: place,
+        harmed_here: False,
+        hostile_exits: d.hostile_exits + exits,
+        unharmed_exits: d.unharmed_exits + unharmed,
+      )
+    }
+  }
+}
+
+fn happen(d: Dweller) -> Dweller {
+  let #(event, world) = random.uniform(d.world)
+  let #(kind, world) = random.uniform(world)
+  let d = Dweller(..d, world: world)
+  case event <. event_chance, is_hostile(d.place) {
+    False, _ -> d
+    True, True -> {
+      let felt = case kind <. 0.5 {
+        True -> stimulus.Threat
+        False -> stimulus.Rejection
+      }
+      let state = soul.advance(d.state, soul.Stimulate(felt, 0.8))
+      Dweller(
+        ..d,
+        state: soul.SoulState(
+          ..state,
+          body: embodiment.apply_stimulus(state.body, embodiment.Pain(0.1)),
+        ),
+        harms: d.harms + 1,
+        harmed_here: True,
+      )
+    }
+    True, False -> {
+      let felt = case kind <. 0.5 {
+        True -> stimulus.Companionship
+        False -> stimulus.Safety
+      }
+      Dweller(..d, state: soul.advance(d.state, soul.Stimulate(felt, 0.8)))
+    }
+  }
+}
+
+fn observe(d: Dweller) -> Dweller {
+  let mood = pleasure(d.state)
+  let one = fn(condition) {
+    case condition {
+      True -> 1
+      False -> 0
+    }
+  }
+  Dweller(
+    ..d,
+    habit: d.habit +. { mood -. d.habit } /. habit_time,
+    alive_for: d.alive_for + 1,
+    // Same rule as the supervisor, without rebirth.
+      dead: mood <. -0.7 || embodiment.is_suffering(d.state.body),
+    hostile_seconds: d.hostile_seconds + one(is_hostile(d.place)),
+    hungry_seconds: d.hungry_seconds
+      + one(embodiment.satiety(d.state.body) <. 0.3),
+    mood: d.mood +. mood,
+  )
+}
+
+// =============================================================================
+// TRAUMA
+// =============================================================================
+
+const warm_up = 120
+
+const away_at = 1200
+
+const return_at = 1500
+
+const trauma_seconds = 1560
+
+const group = 4
+
+fn trauma(seed: Int, modules: Modules) -> List(#(String, Float)) {
+  let hurt = trauma_trace(seed, modules, True)
+  let spared = trauma_trace(seed, modules, False)
+  // Positive means worse off than the untouched twin.
+  let gaps =
+    list.zip(spared, hurt)
+    |> list.index_map(fn(pair, i) {
+      let #(#(own, others), #(own_hurt, others_hurt)) = pair
+      #(i + 1, own -. own_hurt, others -. others_hurt)
+    })
+  let between = fn(from, to) {
+    list.filter(gaps, fn(g) { g.0 > from && g.0 <= to })
+  }
+  let mean = fn(rows, read) {
+    ratio(float.sum(list.map(rows, read)), int.to_float(list.length(rows)))
+  }
+  let aftermath = between(0, away_at)
+  [
+    #(
+      "recovery_seconds",
+      list.fold(aftermath, 0.0, fn(last, g) {
+        case float.absolute_value(g.1) >. 0.05 {
+          True -> int.to_float(g.0)
+          False -> last
+        }
+      }),
+    ),
+    #("lasting_harm", mean(aftermath, fn(g) { g.1 })),
+    #("contagion", mean(aftermath, fn(g) { g.2 })),
+    #("return_echo", mean(between(return_at, trauma_seconds), fn(g) { g.1 })),
+  ]
+}
+
+/// Per second after the blow: pleasure of the first soul and of the others.
+fn trauma_trace(
+  seed: Int,
+  modules: Modules,
+  hurt: Bool,
+) -> List(#(Float, Float)) {
+  let start =
+    list.map(range.range_inclusive(1, group), fn(id) {
+      move_to(born(id, seed + 500_000, modules), 1, modules)
+    })
+  let start =
+    list.fold(range.range_inclusive(1, warm_up), start, fn(states, now) {
+      second(states, modules, now)
+    })
+  let #(_, trace) =
+    list.fold(
+      range.range_inclusive(1, trauma_seconds),
+      #(start, []),
+      fn(acc, now) {
+        let states = case now {
+          1 | 3 | 5 if hurt ->
+            list.map(acc.0, fn(state) {
+              case state.id {
+                1 ->
+                  soul.advance(state, soul.Stimulate(stimulus.NearDeath, 0.8))
+                _ -> state
+              }
+            })
+          _ if now == away_at -> list.map(acc.0, move_to(_, 0, modules))
+          _ if now == return_at -> list.map(acc.0, move_to(_, 1, modules))
+          _ -> acc.0
+        }
+        let states = second(states, modules, warm_up + now)
+        let #(own, others) = list.partition(states, fn(s) { s.id == 1 })
+        let mean = fn(states) {
+          ratio(
+            float.sum(list.map(states, pleasure)),
+            int.to_float(list.length(states)),
+          )
+        }
+        #(states, [#(mean(own), mean(others)), ..acc.1])
+      },
+    )
+  list.reverse(trace)
+}
+
+// =============================================================================
+// EXPERIMENT
+// =============================================================================
+
+/// Run every condition for every seed, each in its own process.
+pub fn run(plan: Plan) -> List(Run) {
+  let inbox = process.new_subject()
+  let jobs = {
+    use seed <- list.flat_map(range.range_inclusive(
+      plan.first_seed,
+      plan.first_seed + plan.seeds - 1,
+    ))
+    use modules <- list.map([control, ..conditions()])
+    #(seed, modules)
+  }
+  list.each(jobs, fn(job) {
+    let #(seed, modules) = job
+    process.spawn(fn() {
+      let metrics =
+        list.append(field(plan, seed, modules), trauma(seed, modules))
+      process.send(inbox, Run(seed, modules, metrics))
+    })
+  })
+  list.map(jobs, fn(_) { process.receive_forever(inbox) })
+}
+
+/// Main effects and interactions as paired contrasts, one value per seed.
+/// A main effect is mean(on) - mean(off).
+pub fn effects(runs: List(Run)) -> List(Effect) {
+  let runs = list.filter(runs, fn(r) { !r.modules.place_blind })
+  let seeds = list.unique(list.map(runs, fn(r) { r.seed }))
+  let metrics = case runs {
+    [first, ..] -> list.map(first.metrics, fn(m) { m.0 })
+    [] -> []
+  }
+  use metric <- list.flat_map(metrics)
+  use factors <- list.map(list.drop(conditions(), 1))
+  let contrasts =
+    list.map(seeds, fn(seed) {
+      list.fold(runs, 0.0, fn(total, r) {
+        case r.seed == seed, list.key_find(r.metrics, metric) {
+          True, Ok(value) -> total +. sign(factors, r.modules) *. value /. 8.0
+          _, _ -> total
+        }
+      })
+    })
+  let #(mean, error) = mean_and_error(contrasts)
+  Effect(label(factors), metric, mean, error)
+}
+
+fn sign(factors: Modules, on: Modules) -> Float {
+  let one = fn(used, active) {
+    case used, active {
+      True, False -> -1.0
+      _, _ -> 1.0
+    }
+  }
+  one(factors.memory, on.memory)
+  *. one(factors.body, on.body)
+  *. one(factors.resonance, on.resonance)
+  *. one(factors.cusp, on.cusp)
+}
+
+fn mean_and_error(values: List(Float)) -> #(Float, Float) {
+  let n = int.to_float(list.length(values))
+  let mean = ratio(float.sum(values), n)
+  let squares =
+    float.sum(list.map(values, fn(v) { { v -. mean } *. { v -. mean } }))
+  let error = case float.square_root(ratio(squares, n *. { n -. 1.0 })) {
+    Ok(error) -> error
+    Error(_) -> 0.0
+  }
+  #(mean, error)
+}
+
+/// Whole soul minus its place-blind control, paired by seed.
+pub fn place_knowledge(runs: List(Run)) -> List(Effect) {
+  let blind = list.filter(runs, fn(r) { r.modules == control })
+  let whole = Modules(..control, place_blind: False)
+  let metrics = case blind {
+    [first, ..] -> list.map(first.metrics, fn(m) { m.0 })
+    [] -> []
+  }
+  use metric <- list.map(metrics)
+  let differences =
+    list.filter_map(blind, fn(b) {
+      use w <- result.try(
+        list.find(runs, fn(r) { r.seed == b.seed && r.modules == whole }),
+      )
+      use knowing <- result.try(list.key_find(w.metrics, metric))
+      use not_knowing <- result.map(list.key_find(b.metrics, metric))
+      knowing -. not_knowing
+    })
+  let #(mean, error) = mean_and_error(differences)
+  Effect("place", metric, mean, error)
+}
+
+/// Print condition means, then effects with their standard errors.
+pub fn print(plan: Plan) -> Nil {
+  let runs = run(plan)
+  io.println("condition,metric,mean,standard_error")
+  list.each(list.append(conditions(), [control]), fn(modules) {
+    let own = list.filter(runs, fn(r) { r.modules == modules })
+    case own {
+      [] -> Nil
+      [first, ..] ->
+        list.each(first.metrics, fn(m) {
+          let #(mean, error) =
+            mean_and_error(
+              list.filter_map(own, fn(r) { list.key_find(r.metrics, m.0) }),
+            )
+          row([label(modules), m.0], mean, error)
+        })
+    }
+  })
+  io.println("effect,metric,mean,standard_error")
+  list.each(list.append(effects(runs), place_knowledge(runs)), fn(e) {
+    row([e.factors, e.metric], e.mean, e.error)
+  })
+}
+
+fn row(names: List(String), mean: Float, error: Float) -> Nil {
+  io.println(
+    string.join(names, ",")
+    <> ","
+    <> float.to_string(float.to_precision(mean, 5))
+    <> ","
+    <> float.to_string(float.to_precision(error, 5)),
+  )
+}

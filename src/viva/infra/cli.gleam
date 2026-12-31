@@ -13,6 +13,7 @@ import gleam/string
 import glint
 import viva/infra/ablation
 import viva/infra/benchmark
+import viva/infra/module_ablation
 import viva/infra/supervisor
 import viva/lifecycle/breath
 import viva/soul/reflexivity
@@ -49,6 +50,7 @@ pub fn main() {
   |> glint.add(at: ["metrics"], do: metrics_command())
   |> glint.add(at: ["compare"], do: compare_command())
   |> glint.add(at: ["ablation"], do: ablation_command())
+  |> glint.add(at: ["modules"], do: modules_command())
   |> glint.run(normalize_ablation_args(argv.load().arguments))
 }
 
@@ -95,6 +97,30 @@ fn ablation_command() -> glint.Command(Nil) {
       io.println(
         "Invalid ablation flags: expected integer souls, ticks and seed",
       )
+  }
+}
+
+fn modules_command() -> glint.Command(Nil) {
+  use <- glint.command_help(
+    "Factorial ablation of memory, body, resonance and cusp (CSV)",
+  )
+  use <- glint.unnamed_args(glint.EqArgs(0))
+  use seeds <- glint.flag(glint.int_flag("seeds") |> glint.flag_default(4))
+  use seconds <- glint.flag(
+    glint.int_flag("seconds") |> glint.flag_default(600),
+  )
+  use souls <- glint.flag(glint.int_flag("souls") |> glint.flag_default(8))
+  use first <- glint.flag(glint.int_flag("first-seed") |> glint.flag_default(1))
+  use _, _, flags <- glint.command()
+  case seeds(flags), seconds(flags), souls(flags), first(flags) {
+    Ok(seeds), Ok(seconds), Ok(souls), Ok(first) ->
+      module_ablation.print(module_ablation.Plan(
+        first_seed: first,
+        seeds: seeds,
+        field_seconds: seconds,
+        souls: souls,
+      ))
+    _, _, _, _ -> io.println("Invalid flags: expected integers")
   }
 }
 

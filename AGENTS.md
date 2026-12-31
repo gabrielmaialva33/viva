@@ -146,7 +146,7 @@ docs/, .github/       docs; CI (ci.yml, pages.yml); CODEOWNERS
 - Version `1.0.101` (VIVA `X.Y.NNN` scheme). Deps: `viva_tensor` 2.2.x,
   `viva_math` 1.2.x, `viva_telemetry` 1.0.x, `viva_emotion` 1.1.x,
   `viva_aion` 1.0.x, `viva_glyph` 1.0.x, `mist` 6.x, `glint` 1.x.
-- Tests: 656 (2026-12-31, Gleam 1.20.0 / OTP 28). `test/nif_guard.gleam` skips the ones that need
+- Tests: 661 (2026-12-31, Gleam 1.20.0 / OTP 28). `test/nif_guard.gleam` skips the ones that need
   `viva_burn.so`/`viva_llm.so`. Soul-pool throughput reported by the maintainer: 3.14M soul-ticks/sec.
 - Cleanup in progress: `arduino/`, legacy UI simulator, `scripts/`, `src/site/`
   deleted; game-specific modules in `src/viva/embodied/` removed.
@@ -161,5 +161,8 @@ docs/, .github/       docs; CI (ci.yml, pages.yml); CODEOWNERS
 - Memory and age: `memory.recollect` evokes the past of the current context on a strong stimulus or on `SetContext`
   (`soul.Enter`), and `Step` blends it into the O-U target; it fades and never adds an impulse. `age`/`lifespan` are
   simulated seconds, never ticks. Banks hold `memory.capacity` memories.
+- `gleam run -- modules` (`src/viva/infra/module_ablation.gleam`) tests which modules change behaviour; see
+  `docs/MODULE_ABLATION.md`. Rerun it when a module starts or stops feeding emotion. The full plan takes about
+  15 minutes on 26 cores; `--seeds=2` takes one.
 - `native/viva_jolt` does not build: its `joltc-sys` path dependency is missing and the published crate
   lacks the ContactListener API.
