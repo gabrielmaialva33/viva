@@ -14,7 +14,6 @@
 ## Methods
 
 - [Quick Start](methods/getting-started.md)
-- [Windows Build](methods/windows-build.md)
 - [Mathematics](methods/mathematics.md)
 - [Add Hardware Sensor](methods/hardware-sensor.md)
 - [Benchmark Results](methods/benchmark-results.md)
@@ -22,12 +21,21 @@
 ## Architecture
 
 - [Architecture](architecture/overview.md)
-- [Architecture Distillation](architecture/architecture-distillation.md)
-- [ULTRA Integration](architecture/ultra.md)
-- [Tech Stack](architecture/tech-stack.md)
 - [Project Status](architecture/status.md)
+- [Compute Backends](architecture/backends.md)
+- [Architecture Distillation](architecture/architecture-distillation.md)
 - [VIVA-QD Technical Documentation](architecture/viva-qd/README.md)
+
+## Elixir archive
+
+The first version of VIVA. This code is no longer in the repository.
+
+- [Architecture](architecture/elixir/overview.md)
+- [Technical Report, Phases 1-8](architecture/elixir/status.md)
+- [Tech Stack](architecture/tech-stack.md)
+- [ULTRA Integration](architecture/ultra.md)
 - [Labyrinth Web Concept](architecture/concepts/labyrinth_web/README.md)
+- [Windows Build](methods/windows-build.md)
 
 ### Modules
 

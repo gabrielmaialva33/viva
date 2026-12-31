@@ -12,15 +12,25 @@
 ## 方法
 
 - [快速开始](methods/getting-started.md)
-- [Windows 构建](methods/windows-build.md)
 - [数学](methods/mathematics.md)
 - [添加硬件传感器](methods/hardware-sensor.md)
 
 ## 架构
 
 - [架构](architecture/overview.md)
-- [技术栈](architecture/tech-stack.md)
 - [项目状态](architecture/status.md)
+- [计算后端](architecture/backends.md)
+
+## Elixir 存档
+
+VIVA 的第一个版本。这些代码已不在仓库中。
+
+- [架构](architecture/elixir/overview.md)
+- [技术报告：阶段 1-8](architecture/elixir/status.md)
+- [技术栈](architecture/tech-stack.md)
+- [ULTRA 集成](architecture/ultra.md)
+- [迷宫网页概念](architecture/concepts/labyrinth_web/README.md)
+- [Windows 构建](methods/windows-build.md)
 
 ### 模块
 

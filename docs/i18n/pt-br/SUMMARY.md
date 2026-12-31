@@ -14,16 +14,25 @@
 ## Métodos
 
 - [Começando](methods/getting-started.md)
-- [Build no Windows](methods/windows-build.md)
 - [Matemática](methods/mathematics.md)
 - [Adicionar Sensor de Hardware](methods/hardware-sensor.md)
 
 ## Arquitetura
 
 - [Arquitetura](architecture/overview.md)
-- [Stack Tecnológico](architecture/tech-stack.md)
 - [Status do Projeto](architecture/status.md)
+- [Backends de Computação](architecture/backends.md)
+
+## Arquivo do Elixir
+
+A primeira versão da VIVA. Este código não está mais no repositório.
+
+- [Arquitetura](architecture/elixir/overview.md)
+- [Relatório Técnico, Fases 1-8](architecture/elixir/status.md)
+- [Stack Tecnológico](architecture/tech-stack.md)
+- [Integração com ULTRA](architecture/ultra.md)
 - [Conceito: Labirinto Web](architecture/concepts/labyrinth_web/README.md)
+- [Build no Windows](methods/windows-build.md)
 
 ### Módulos
 
