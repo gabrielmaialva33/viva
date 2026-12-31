@@ -11,6 +11,7 @@ import gleam/otp/actor
 import gleam/result
 import gleam/string
 import glint
+import viva/experiments/coupling
 import viva/experiments/inheritance
 import viva/experiments/inheritance_native
 import viva/experiments/module_ablation
@@ -19,6 +20,7 @@ import viva/infra/benchmark
 import viva/infra/epic
 import viva/infra/supervisor
 import viva/lifecycle/breath
+import viva/soul/resonance
 import viva/types
 import viva_telemetry/log
 
@@ -64,6 +66,7 @@ pub fn main() {
   |> glint.add(at: ["healing"], do: healing_command())
   |> glint.add(at: ["lives"], do: lives_command())
   |> glint.add(at: ["inheritance"], do: inheritance_command())
+  |> glint.add(at: ["resonance"], do: resonance_command())
   |> glint.run(normalize_ablation_args(argv.load().arguments))
 }
 
@@ -270,6 +273,53 @@ fn inheritance_command() -> glint.Command(Nil) {
     _, _, _, _ ->
       io.println(
         "Invalid flags: expected --seeds of 1 or more and --seconds of 600 or more",
+      )
+  }
+}
+
+/// Resonance experiment: do souls in similar moods change each other?
+fn resonance_command() -> glint.Command(Nil) {
+  use <- glint.command_help(
+    "Do souls in similar moods change each other? (CSV)",
+  )
+  use <- glint.unnamed_args(glint.EqArgs(0))
+  use seeds <- glint.flag(glint.int_flag("seeds") |> glint.flag_default(4))
+  use seconds <- glint.flag(
+    glint.int_flag("seconds") |> glint.flag_default(1800),
+  )
+  use first <- glint.flag(glint.int_flag("first-seed") |> glint.flag_default(1))
+  use reach <- glint.flag(
+    glint.float_flag("reach")
+    |> glint.flag_default(coupling.default_reach)
+    |> glint.flag_help("PAD distance where the graded rule stops"),
+  )
+  use gain <- glint.flag(
+    glint.float_flag("gain")
+    |> glint.flag_default(coupling.default_gain)
+    |> glint.flag_help("Strength of the graded rule, above 0 and up to 1"),
+  )
+  use per_seed <- glint.flag(
+    glint.bool_flag("per-seed")
+    |> glint.flag_default(False)
+    |> glint.flag_help("Print every seed instead of means"),
+  )
+  use _, _, flags <- glint.command()
+  case seeds(flags), seconds(flags), first(flags), reach(flags), gain(flags) {
+    Ok(seeds), Ok(seconds), Ok(first), Ok(reach), Ok(gain)
+      if seeds > 0
+      && seconds >= coupling.shortest
+      && reach >. 0.0
+      && gain >. 0.0
+      && gain <=. 1.0
+    ->
+      coupling.plan(first, seeds, seconds)
+      |> coupling.simulate(resonance.Graded(reach:, gain:))
+      |> coupling.print(per_seed: per_seed(flags) == Ok(True))
+    _, _, _, _, _ ->
+      io.println(
+        "Invalid flags: expected --seeds of 1 or more, --seconds of "
+        <> int.to_string(coupling.shortest)
+        <> " or more, a positive --reach and a --gain above 0 and up to 1",
       )
   }
 }
