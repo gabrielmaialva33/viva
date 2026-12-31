@@ -3,8 +3,8 @@
 //// Manages the Erlang Port that bridges to the Arduino body.
 //// Uses Subject/Selector pattern from gleam_otp 1.0+
 
-import gleam/dynamic.{type Dynamic}
 import gleam/bit_array
+import gleam/dynamic.{type Dynamic}
 import gleam/erlang/process.{type Subject}
 import gleam/list
 import gleam/option.{type Option, None, Some}
@@ -87,7 +87,8 @@ pub fn start(
 
   let parent = process.self()
   let builder =
-    actor.new_with_initialiser(2000, fn(subject) {
+    actor.new_with_initialiser(2000, fn(_) {
+      let subject = process.new_subject()
       process.trap_exits(True)
       let port = case open_serial_port(device, baud) {
         Ok(port) -> Some(port)
@@ -150,16 +151,12 @@ fn handle_event(state: State, event: Event) -> actor.Next(State, Event) {
     Command(message) -> handle_message(state, message)
     Data(port, data) if state.port == Some(port) ->
       handle_message(state, PortData(data))
-    Closed(port) if state.port == Some(port) ->
-      handle_message(state, PortClosed)
-    _ -> actor.continue(state)
+    Closed(port) if state.port == Some(port) -> handle_message(state, PortClosed)
+    Ignore | Data(_, _) | Closed(_) -> actor.continue(state)
   }
 }
 
-fn handle_message(
-  state: State,
-  message: Message,
-) -> actor.Next(State, Event) {
+fn handle_message(state: State, message: Message) -> actor.Next(State, Event) {
   case message {
     // Send packet to Arduino
     Send(pkt) -> {
