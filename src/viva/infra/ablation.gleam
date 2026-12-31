@@ -16,8 +16,8 @@ import gleam/io
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import viva/infra/supervisor
+import viva/soul/sequential_souls
 import viva/soul/soul
-import viva/soul/soul_pool
 import viva/types.{type VivaSnapshot}
 import viva_emotion/pad.{type Pad}
 import viva_emotion/stimulus.{type Stimulus}
@@ -88,7 +88,7 @@ fn run_case(count: Int, ticks: Int, seed: Int, sigma: Float) -> CaseReport {
           let result =
             compare_ticks(
               sup,
-              soul_pool.sequential(states),
+              sequential_souls.from_souls(states),
               actors,
               ticks,
               0,
@@ -126,7 +126,7 @@ fn stop_actors(actors: Dict(Int, Subject(soul.Message))) {
 
 fn compare_ticks(
   sup: Subject(supervisor.Message),
-  pool: soul_pool.SequentialPool,
+  pool: sequential_souls.SequentialSouls,
   actors: Dict(Int, Subject(soul.Message)),
   remaining: Int,
   tick: Int,
@@ -142,7 +142,7 @@ fn compare_ticks(
       let _ = actor_snapshots(actors)
       supervisor.global_tick(sup, 0.1)
       let sup_state = supervisor.get_state(sup)
-      let pool = soul_pool.sequential_tick(pool, 0.1)
+      let pool = sequential_souls.tick(pool, 0.1)
       let #(_, events) =
         supervisor.propagate_snapshots(pool_snapshots(pool), tick)
       let pool =
@@ -198,11 +198,11 @@ fn compare_ticks(
 }
 
 fn apply_schedule(
-  pool: soul_pool.SequentialPool,
+  pool: sequential_souls.SequentialSouls,
   actors: Dict(Int, Subject(soul.Message)),
   tick: Int,
   seed: random.Seed,
-) -> #(soul_pool.SequentialPool, random.Seed) {
+) -> #(sequential_souls.SequentialSouls, random.Seed) {
   case tick % 10 == 0 {
     False -> #(pool, seed)
     True ->
@@ -216,7 +216,7 @@ fn apply_schedule(
         let intensity = 0.02 +. u *. 0.08
         soul.feel(subject, stimulus, intensity)
         #(
-          soul_pool.sequential_input(
+          sequential_souls.apply_input(
             acc.0,
             id,
             soul.Stimulate(stimulus, intensity),
@@ -233,7 +233,9 @@ fn actor_snapshots(
   list.map(dict.to_list(actors), fn(pair) { soul.get_snapshot(pair.1) })
 }
 
-fn pool_snapshots(pool: soul_pool.SequentialPool) -> List(VivaSnapshot) {
+fn pool_snapshots(
+  pool: sequential_souls.SequentialSouls,
+) -> List(VivaSnapshot) {
   list.map(dict.to_list(pool), fn(pair) { soul.snapshot(pair.1) })
 }
 

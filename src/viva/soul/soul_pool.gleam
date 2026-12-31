@@ -1,7 +1,8 @@
-//// Soul Pool - High-Performance Soul Management
+//// Compatibility API for the two soul collections.
 ////
-//// Single actor managing multiple souls internally.
-//// Eliminates per-soul message overhead.
+//// Use `viva/soul/sequential_souls` for pure full-soul transitions and
+//// `viva/soul/momentum_pool` for the single batched PAD/momentum actor.
+//// This module retains the momentum actor implementation and its constructors.
 
 import gleam/dict.{type Dict}
 import gleam/erlang/process.{type Subject}
@@ -10,19 +11,19 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/otp/actor
 import viva/soul/pad_glyph
+import viva/soul/sequential_souls
 import viva/soul/soul
 import viva/types.{type VivaConfig, type VivaId}
 import viva_emotion/pad.{type Pad}
 import viva_glyph/glyph.{type Glyph}
 
 /// Complete souls executed sequentially in the calling process.
-/// The original lightweight momentum pool below retains its existing behavior.
 pub type SequentialPool =
-  Dict(VivaId, soul.SoulState)
+  sequential_souls.SequentialSouls
 
 /// Build a sequential pool from the exact initial states used by actors.
 pub fn sequential(states: List(soul.SoulState)) -> SequentialPool {
-  dict.from_list(list.map(states, fn(state) { #(state.id, state) }))
+  sequential_souls.from_souls(states)
 }
 
 /// Apply the full soul transition to one member without spawning an actor.
@@ -31,15 +32,12 @@ pub fn sequential_input(
   id: VivaId,
   input: soul.Input,
 ) -> SequentialPool {
-  case dict.get(pool, id) {
-    Ok(state) -> dict.insert(pool, id, soul.advance(state, input))
-    Error(_) -> pool
-  }
+  sequential_souls.apply_input(pool, id, input)
 }
 
 /// Tick complete souls with the same dynamics as the per-soul OTP actor.
 pub fn sequential_tick(pool: SequentialPool, dt: Float) -> SequentialPool {
-  dict.map_values(pool, fn(_, state) { soul.advance(state, soul.Step(dt)) })
+  sequential_souls.tick(pool, dt)
 }
 
 // =============================================================================

@@ -15,10 +15,10 @@ import gleamy/bench.{
 import viva/infra/gpu
 import viva/lifecycle/bardo
 import viva/memory/memory
+import viva/soul/momentum_pool
 import viva/soul/reflexivity
 import viva/soul/resonance
 import viva/soul/soul
-import viva/soul/soul_pool
 import viva/utils/range.{range_inclusive}
 import viva_emotion/pad
 import viva_glyph/glyph
@@ -90,22 +90,22 @@ pub fn run_quick() -> Nil {
 }
 
 fn bench_soul_pool_quick() -> BenchResults {
-  let assert Ok(pool) = soul_pool.start()
-  let _ids = soul_pool.spawn_many(pool, 100)
+  let assert Ok(pool) = momentum_pool.start()
+  let _ids = momentum_pool.spawn_many(pool, 100)
 
   let results =
     bench.run(
       [Input("pool_100", pool)],
       [
         Function("tick_all", fn(p) {
-          soul_pool.tick_all(p, 0.1)
-          soul_pool.count(p)
+          momentum_pool.tick_all(p, 0.1)
+          momentum_pool.count(p)
         }),
       ],
       [Warmup(200), Duration(500), Quiet],
     )
 
-  soul_pool.kill_all(pool)
+  momentum_pool.kill_all(pool)
   results
 }
 
@@ -202,10 +202,10 @@ fn bench_soul_quick() -> BenchResults {
 }
 
 fn bench_soul_pool() -> BenchResults {
-  let assert Ok(pool) = soul_pool.start()
+  let assert Ok(pool) = momentum_pool.start()
 
   // Spawn 100 souls
-  let _ids = soul_pool.spawn_many(pool, 100)
+  let _ids = momentum_pool.spawn_many(pool, 100)
 
   // Benchmark batch operations
   let results =
@@ -214,16 +214,18 @@ fn bench_soul_pool() -> BenchResults {
       [
         // Single message ticks ALL 100 souls
         Function("tick_100", fn(p) {
-          soul_pool.tick_all(p, 0.1)
-          soul_pool.count(p)
+          momentum_pool.tick_all(p, 0.1)
+          momentum_pool.count(p)
         }),
         // Single message gets ALL 100 PADs
-        Function("get_100_pads", fn(p) { dict.size(soul_pool.get_all_pads(p)) }),
+        Function("get_100_pads", fn(p) {
+          dict.size(momentum_pool.get_all_pads(p))
+        }),
       ],
       [Warmup(500), Duration(2000), Quiet],
     )
 
-  soul_pool.kill_all(pool)
+  momentum_pool.kill_all(pool)
   results
 }
 
@@ -274,8 +276,8 @@ fn bench_scale(n: Int) -> Nil {
   list.each(souls, fn(s) { soul.kill(s) })
 
   // Soul Pool approach: 1 actor with n souls
-  let assert Ok(pool) = soul_pool.start()
-  let _ids = soul_pool.spawn_many(pool, n)
+  let assert Ok(pool) = momentum_pool.start()
+  let _ids = momentum_pool.spawn_many(pool, n)
 
   let pool_results =
     bench.run(
@@ -283,15 +285,15 @@ fn bench_scale(n: Int) -> Nil {
       [
         Function("tick+read", fn(p) {
           // Tick all (async) - 1 message for n souls
-          soul_pool.tick_all(p, 0.1)
+          momentum_pool.tick_all(p, 0.1)
           // Read all (sync) - 1 message for n pads
-          dict.size(soul_pool.get_all_pads(p))
+          dict.size(momentum_pool.get_all_pads(p))
         }),
       ],
       [Warmup(100), Duration(500), Quiet],
     )
 
-  soul_pool.kill_all(pool)
+  momentum_pool.kill_all(pool)
 
   // Extract IPS for comparison
   let actor_ips = get_first_ips(actor_results)
