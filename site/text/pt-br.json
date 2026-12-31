@@ -176,7 +176,14 @@
       "now": "agora {speed}×",
       "truce": "Ela pode sair de novo. As tempestades voltam depois de 60 s dela.",
       "question_short": "Com abrigo aqui, quantos minutos de calma até ela confiar no lugar?",
-      "leave_short": "Sair"
+      "leave_short": "Sair",
+      "alarm_short": {
+        "body": "Perigo: {lack}. Estresse {stress}%, subindo.",
+        "easing": "Estresse {stress}%, caindo.",
+        "mood": "Mais um golpe pode matá-la. Pare as tempestades ou tire ela daqui.",
+        "blow": "Um golpe: estresse {stress}%.",
+        "wary": "Mais um golpe pode matá-la. Não deixe ela sair ou pare as tempestades."
+      }
     }
   },
   "harm": "Isto não é cuidar. É o golpe dos meus experimentos, e três seguidos podem matar. Não abre nem completa nenhuma página.",

@@ -176,7 +176,14 @@
       "now": "now {speed}×",
       "truce": "She can leave again. The storms come back after 60 s of hers.",
       "question_short": "Sheltered here, how many minutes of calm until she trusts the place?",
-      "leave_short": "Leave"
+      "leave_short": "Leave",
+      "alarm_short": {
+        "body": "Danger: {lack}. Stress {stress}%, rising.",
+        "easing": "Stress {stress}%, going down.",
+        "mood": "One more blow can kill her. Stop the storms or take her away.",
+        "blow": "A blow: stress {stress}%.",
+        "wary": "One more blow can kill her. Don't let her leave, or stop the storms."
+      }
     }
   },
   "harm": "This isn't looking after her. It's the blow my experiments use, and three in a row can kill her. It doesn't open or fill any page.",
