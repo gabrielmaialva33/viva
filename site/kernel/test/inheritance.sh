@@ -9,15 +9,19 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 mode=${1:-quick}
 [[ $# -le 1 && ($mode == quick || $mode == --all) ]] || { echo "usage: inheritance.sh [--all]" >&2; exit 2; }
 
+cargo test --quiet --locked --manifest-path native/viva_inheritance/Cargo.toml >&2
 make --silent native-inheritance >&2
 gleam build >&2
 program=priv/native/viva_inheritance
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 
-# first seed, seeds, seconds. In the short lives some souls are liberated; 600 seconds is where the early window closes.
-cases=("401 1 1" "55 1 2" "534 1 3" "1 1 600" "9500 1 1800")
+# first seed, seeds, seconds. In the first three some souls are liberated. In the fourth one sees the clear light with
+# karma left, and comes back. The early window closes at 600 seconds.
+cases=("401 1 1" "55 1 2" "534 1 3" "6299 1 40" "1 1 600" "9500 1 1800")
 [[ $mode == --all ]] && cases+=("1 1500 1" "1 500 2" "1 200 3" "1 32 60" "1 16 600" "2 1 599" "2 1 601" "9500 32 1800")
+# Long enough to fill a bank of 512 memories and forget.
+[[ $mode == --all ]] && cases+=("1 2 12000")
 
 compare() {
   local first=$1 seeds=$2 seconds=$3 name="$out/$1-$2-$3"
@@ -38,7 +42,7 @@ failed=0
 for job in "${jobs[@]}"; do wait "$job" || failed=1; done
 ((failed == 0)) || { echo "the engines disagree" >&2; exit 1; }
 
-csv() { gleam run --no-print-progress -- inheritance "$@" 2>> "$out/csv.err"; }
+csv() { gleam run --no-print-progress -- inheritance "$@" 2> "$out/csv.err" || { cat "$out/csv.err" >&2; return 1; }; }
 if [[ $mode == --all ]]; then
   expected=$(sha256sum < experiments/inheritance/exploratory/seeds.csv)
   actual=$(csv --first-seed=9500 --seeds=160 --per-seed --engine=native | sha256sum)

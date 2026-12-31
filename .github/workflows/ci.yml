@@ -164,3 +164,7 @@ jobs:
       # The WebAssembly kernel must give the same numbers as the Gleam code it copies.
       - name: Compare the kernel with Gleam
         run: node site/kernel/test/parity.mjs
+
+      # The same source as a native program, for --engine=native: state, random streams and CSV.
+      - name: Compare the native inheritance engine with Gleam
+        run: site/kernel/test/inheritance.sh
