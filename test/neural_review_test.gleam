@@ -1,4 +1,5 @@
 import gleam/float
+import gleam/int
 import gleam/list
 import gleam/option
 import gleeunit/should
@@ -246,4 +247,34 @@ pub fn crossover_retains_unconnected_io_nodes_test() {
   let child = neat.crossover(parent1, parent2, 42)
   should.equal(list.length(child.nodes), 3)
   should.equal(list.length(neat.forward(child, [1.0])), 1)
+}
+
+pub fn crossover_disabled_gene_can_stay_disabled_test() {
+  let disabled = neat.ConnectionGene(0, 2, 0.5, False, 1)
+  let enabled = neat.ConnectionGene(0, 2, 0.5, True, 1)
+  let parent1 = genome_with_connections([disabled])
+  let parent2 =
+    neat.Genome(..genome_with_connections([enabled]), id: 2, fitness: 0.0)
+  let children =
+    int.range(0, 100, [], fn(acc, seed) {
+      [neat.crossover(parent1, parent2, seed), ..acc]
+    })
+  should.be_true(
+    list.any(children, fn(child) {
+      case child.connections {
+        [conn] -> !conn.enabled
+        _ -> False
+      }
+    }),
+  )
+}
+
+pub fn crossover_enabled_genes_stay_enabled_test() {
+  let enabled = neat.ConnectionGene(0, 2, 0.5, True, 1)
+  let parent1 = genome_with_connections([enabled])
+  let parent2 =
+    neat.Genome(..genome_with_connections([enabled]), id: 2, fitness: 0.0)
+  let child = neat.crossover(parent1, parent2, 42)
+  let assert [conn] = child.connections
+  should.be_true(conn.enabled)
 }

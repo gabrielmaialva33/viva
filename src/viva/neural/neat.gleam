@@ -692,8 +692,11 @@ pub fn crossover(parent1: Genome, parent2: Genome, seed: Int) -> Genome {
             True -> g1
             False -> g2
           }
-          // Re-enable se um dos pais tinha enabled
-          let enabled = g1.enabled || g2.enabled
+          // NEAT (2002): 75% chance disabled if disabled in either parent
+          let enabled = case g1.enabled && g2.enabled {
+            True -> True
+            False -> pseudo_random(seed + idx + 10_000) >=. 0.75
+          }
           Some(ConnectionGene(..chosen, enabled: enabled))
         }
         // Disjoint/Excess - herda do parent mais fit (parent1)
