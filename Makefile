@@ -231,7 +231,7 @@ help:
 	@echo ""
 	@echo "$(YELLOW)Docs:$(RESET)"
 	@echo "  docs      Generate documentation"
-	@echo "  site      Static site target removed (use docs tooling directly)"
+	@echo "  site      Assemble the public site in dist/"
 	@echo ""
 	@echo "$(YELLOW)Clean:$(RESET)"
 	@echo "  clean     Clean build artifacts"

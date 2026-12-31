@@ -104,7 +104,7 @@ jobs:
           otp-version: ${{ env.OTP_VERSION }}
 
       - name: Check format
-        run: gleam format --check src test
+        run: gleam format --check src test site/live/src site/live/test
 
   typecheck:
     name: Type Check
@@ -149,3 +149,11 @@ jobs:
 
       - name: Generate docs
         run: gleam docs build
+
+      # The home page runs the soul in the browser: both targets must agree.
+      - name: Test the soul of the home page
+        run: gleam test --target erlang && gleam test --target javascript
+        working-directory: site/live
+
+      - name: Assemble site
+        run: site/build.sh dist

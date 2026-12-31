@@ -9,6 +9,7 @@
 
 # Gleam build artifacts
 /build/
+/site/live/build/
 /_build/
 /deps/
 

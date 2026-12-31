@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `gleam run -- healing`: does she tell places that became safe from dangerous ones? Results in `experiments/healing/report.md`.
 - Rebirth keeps the past. The 32 strongest memories, at their real age, and the learned safety of each place pass to the next life. `VivaConfig.legacy: 0` starts every life empty, as before.
 - `gleam run -- lives`: does a remembered life help the next one? Results in `experiments/rebirth/report.md`.
+- New public site. A soul lives on the home page: `soul.advance` compiled to JavaScript, in a small world where she can be fed, hurt and moved. English, Portuguese and Chinese. The docs reader has a searchable index and marks docs written for the old Elixir version.
 - `soul.advance` compiles to JavaScript and gives the same numbers as on Erlang when noise is off.
 - `make jolt` builds the Jolt Physics NIF, with physics tests in the crate and in the Gleam suite and a CI job for both.
 
@@ -31,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A diagram with a syntax error no longer hides the whole page in the docs reader. The broken diagrams were fixed too.
 - `native/viva_jolt` builds from a clean clone. Its `joltc-sys` dependency pointed to a folder that was never in the repository; it is now pinned to the upstream commit the code was written for.
 - `viva_jolt` no longer aborts the VM on a Rust panic, and creating a body no longer leaks its shape.
 - `/api/world`, `/api/metrics` and `/api/graph` show the living souls; nothing fed them before. Each soul is a body placed at its pleasure, arousal, dominance and intensity, with the energy and sleep of its own body, and the graph links souls that feel alike.

@@ -1,6 +1,6 @@
 # GitHub Pages configuration
-title: VIVA - Sentient Digital Life
-description: Research in emergent digital consciousness through mathematical modeling
+title: VIVA
+description: A digital life written in Gleam
 url: https://gabrielmaialva33.github.io
 baseurl: /viva
 

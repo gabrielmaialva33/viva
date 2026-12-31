@@ -1,0 +1,58 @@
+{
+  "now": ["docs/README.md"],
+  "experiments": [
+    "experiments/README.md",
+    "experiments/module-ablation/report.md", "experiments/module-ablation/prereg.md",
+    "experiments/healing/report.md", "experiments/healing/prereg.md",
+    "experiments/rebirth/report.md", "experiments/rebirth/prereg.md"
+  ],
+  "ideas": [
+    "docs/research/theoretical-foundations.md",
+    "docs/research/001-philosophical-foundations.md",
+    "docs/architecture/architecture-distillation.md",
+    "docs/i18n/pt-br/research/thermodynamics.md",
+    "docs/i18n/pt-br/research/unified-consciousness.md"
+  ],
+  "qd": [
+    "docs/research/viva-qd/README.md",
+    "docs/architecture/viva-qd/README.md",
+    "docs/architecture/viva-qd/architecture.md",
+    "docs/architecture/viva-qd/api_reference.md",
+    "docs/architecture/viva-qd/performance_guide.md",
+    "docs/methods/benchmark-results.md",
+    "docs/research/viva-qd/paper/README.md",
+    "docs/research/viva-qd/paper/abstract.md",
+    "docs/research/viva-qd/paper/introduction.md",
+    "docs/research/viva-qd/paper/related_work.md",
+    "docs/research/viva-qd/paper/methodology.md",
+    "docs/research/viva-qd/paper/experiments.md",
+    "docs/research/viva-qd/paper/conclusion.md"
+  ],
+  "elixir": [
+    "docs/research/philosophy.md",
+    "docs/research/whitepaper.md",
+    "docs/architecture/overview.md",
+    "docs/architecture/status.md",
+    "docs/architecture/tech-stack.md",
+    "docs/architecture/ultra.md",
+    "docs/architecture/concepts/labyrinth_web/README.md",
+    "docs/architecture/modules/emotional.md",
+    "docs/architecture/modules/memory.md",
+    "docs/architecture/modules/senses.md",
+    "docs/architecture/modules/dreamer.md",
+    "docs/architecture/modules/agency.md",
+    "docs/architecture/modules/personality.md",
+    "docs/architecture/modules/interoception.md",
+    "docs/architecture/modules/emotion-fusion.md",
+    "docs/architecture/modules/voice.md",
+    "docs/architecture/modules/workspace.md",
+    "docs/architecture/api/core.md",
+    "docs/architecture/api/cortex.md",
+    "docs/architecture/api/ultra.md",
+    "docs/architecture/api/thoughtseeds.md",
+    "docs/methods/getting-started.md",
+    "docs/methods/windows-build.md",
+    "docs/methods/mathematics.md",
+    "docs/methods/hardware-sensor.md"
+  ]
+}

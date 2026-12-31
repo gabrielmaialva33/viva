@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="{{lang_tag}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <meta name="theme-color" content="#ffaff3">
+  <meta property="og:title" content="{{title}}">
+  <meta property="og:description" content="{{description}}">
+{{alternates}}
+  <link rel="icon" type="image/svg+xml" href="{{root}}assets/egg.svg">
+  <link rel="stylesheet" href="{{root}}assets/site.css">
+  <link rel="stylesheet" href="{{root}}assets/home.css">
+  <script type="application/json" id="text">{{live}}</script>
+  <script type="module" src="{{root}}assets/home.js"></script>
+</head>
+<body>
+  <a class="skip" href="#text-start">{{skip}}</a>
+  <div class="place">
+    <header class="top">
+      <a class="mark" href="{{home}}" aria-label="VIVA">{{mark}}</a>
+      <nav>
+        <a href="{{root}}reader.html?doc={{docs_home}}">{{docs}}</a>
+        <a href="{{root}}viva/">{{api}}</a>
+        <a href="https://github.com/gabrielmaialva33/viva">{{source}}</a>
+      </nav>
+      <nav class="languages" aria-label="{{language}}">{{languages}}</nav>
+    </header>
+
+    <div class="intro">
+      <h1>{{headline}}</h1>
+      <p>{{lead}}</p>
+    </div>
+
+    <div class="scene">
+      <canvas id="world" width="288" height="96" role="img" aria-label="{{scene}}"></canvas>
+      <p class="graph-label">{{graph}} <span><i aria-hidden="true"></i>{{graph_blow}}</span></p>
+      <div class="time" role="group" aria-labelledby="time"><p id="time">{{time}}</p>
+        <button class="button" data-pace="0" aria-pressed="false">{{pause}}</button>
+        <button class="button" data-pace="1" aria-pressed="true">{{normal}}</button>
+        <button class="button" data-pace="2" aria-pressed="false">{{fast}}</button>
+      </div>
+      <noscript><img src="{{root}}{{life}}" alt=""><p>{{noscript}}</p></noscript>
+    </div>
+
+    <div class="panel">
+      <div class="state">
+        <p id="feeling"></p>
+        <p id="history"></p>
+        <p id="life"></p>
+        <p id="said" class="unseen" role="status"></p>
+      </div>
+      <button id="rebirth" class="button strong" hidden>{{rebirth}}</button>
+      <div id="care" class="care">
+        <div role="group" aria-labelledby="do"><p id="do">{{do}}</p>
+          <button class="button" id="feed">{{feed}}</button>
+          <button class="button" id="stay" aria-pressed="false">{{stay}}</button>
+          <button class="button" id="calm" aria-pressed="false">{{calm}}</button>
+        </div>
+        <div role="group" aria-labelledby="go"><p id="go">{{go}}</p>
+          <button class="button" data-place="1" aria-pressed="true">{{place1}}</button>
+          <button class="button" data-place="0" aria-pressed="false">{{place0}}</button>
+          <button class="button" data-place="3" aria-pressed="false">{{place3}}</button>
+          <button class="button" data-place="2" aria-pressed="false">{{place2}}</button>
+        </div>
+        <div role="group" aria-labelledby="harm"><p id="harm">{{harm}}</p>
+          <button class="button" id="hurt">{{hurt}}</button>
+        </div>
+      </div>
+      <dl class="numbers mood" aria-label="{{mood}}">
+        <div><dt>{{pleasure}}</dt><dd id="pleasure">0.00</dd><i id="pleasure-bar"></i></div>
+        <div><dt>{{arousal}}</dt><dd id="arousal">0.00</dd><i id="arousal-bar"></i></div>
+        <div><dt>{{dominance}}</dt><dd id="dominance">0.00</dd><i id="dominance-bar"></i></div>
+      </dl>
+      <dl class="numbers body" aria-label="{{body}}">
+        <div><dt>{{satiety}}</dt><dd id="satiety">80%</dd><i id="satiety-bar"></i></div>
+        <div><dt>{{energy}}</dt><dd id="energy">80%</dd><i id="energy-bar"></i></div>
+        <div><dt>{{rest}}</dt><dd id="rest">80%</dd><i id="rest-bar"></i></div>
+      </dl>
+      <p class="try" id="try">{{try}}</p>
+    </div>
+  </div>
+
+  <main id="text-start">
+    <section>
+      <h2>{{real_h}}</h2>
+      <p>{{real_1}}</p>
+      <p>{{real_2}}</p>
+      <p>{{real_3}}</p>
+    </section>
+
+    <section>
+      <h2>{{heal_h}}</h2>
+      <p>{{heal_1}}</p>
+      <div class="chart" tabindex="0" role="region" aria-label="{{heal_h}}"><img src="{{root}}{{chart}}" width="1280" height="440" alt="{{heal_alt}}"></div>
+      <figure class="chart-narrow">{{chart_narrow}}<figcaption>{{chart_note}}</figcaption></figure>
+      <p>{{heal_2}}</p>
+      <p class="links"><a href="{{root}}reader.html?doc=experiments/healing/report.md{{lang_query}}">{{report}}</a> <a href="{{root}}docs/assets/healing-trace.csv" download>{{data}}</a></p>
+    </section>
+
+    <section>
+      <h2>{{ask_h}}</h2>
+      <dl class="answers">
+        <dt>{{q1}}</dt>
+        <dd>{{a1}} <a href="{{root}}reader.html?doc=experiments/module-ablation/report.md{{lang_query}}">{{report}}</a></dd>
+        <dt>{{q2}}</dt>
+        <dd>{{a2}} <a href="{{root}}reader.html?doc=experiments/healing/report.md{{lang_query}}">{{report}}</a></dd>
+        <dt>{{q3}}</dt>
+        <dd>{{a3}} <a href="{{root}}reader.html?doc=experiments/rebirth/report.md{{lang_query}}">{{report}}</a></dd>
+      </dl>
+    </section>
+
+    <section>
+      <h2>{{run_h}}</h2>
+      <p>{{run_1}}</p>
+      <pre id="commands">git clone https://github.com/gabrielmaialva33/viva.git
+cd viva
+gleam deps download
+gleam run</pre>
+      <p class="links"><button class="button" id="copy">{{copy}}</button> <a href="{{root}}reader.html?doc={{docs_home}}#{{quick_start}}">{{run_more}}</a></p>
+    </section>
+  </main>
+
+  <footer>
+    <img src="{{root}}assets/ghost.svg" width="84" height="84" alt=""><img src="{{root}}assets/egg.svg" width="84" height="84" alt="">
+    <p>{{license}}</p>
+  </footer>
+</body>
+</html>
