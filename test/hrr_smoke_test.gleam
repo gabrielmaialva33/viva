@@ -1,5 +1,12 @@
 import viva/memory/hrr
 
+/// An empty dimension must not create a descending range of samples.
+pub fn empty_hrr_shape_test() {
+  assert hrr.random(0) == hrr.from_list([])
+  assert hrr.random(-1) == hrr.from_list([])
+  let assert [_] = hrr.to_list(hrr.random(1))
+}
+
 /// A malformed sequence must not silently omit items and shift later positions.
 pub fn mixed_dimensions_rejected_test() {
   let base = hrr.from_list([1.0, 0.0])

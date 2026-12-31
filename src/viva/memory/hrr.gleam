@@ -17,7 +17,6 @@ import gleam/int
 import gleam/list
 import gleam/result
 import viva/memory/simd
-import viva/utils/range.{range_inclusive}
 import viva_math/complex
 import viva_math/fft
 import viva_tensor/tensor.{type Tensor}
@@ -54,12 +53,18 @@ pub type HRRError {
 
 /// Create random HRR vector (unit hypersphere)
 /// Each element drawn from N(0, 1/sqrt(dim)) for unit norm expectation
+/// Nonpositive dimensions produce an empty vector.
 pub fn random(dim: Int) -> HRR {
-  let data =
-    range_inclusive(1, dim)
-    |> list.map(fn(_) { random_gaussian() /. float_sqrt(int_to_float(dim)) })
-
-  HRR(vector: tensor.Tensor(data: data, shape: [dim]), dim: dim)
+  case dim > 0 {
+    False -> from_list([])
+    True -> {
+      let divisor = float_sqrt(int_to_float(dim))
+      let data =
+        list.repeat(Nil, dim)
+        |> list.map(fn(_) { random_gaussian() /. divisor })
+      HRR(vector: tensor.Tensor(data: data, shape: [dim]), dim: dim)
+    }
+  }
 }
 
 /// Create zero HRR vector
