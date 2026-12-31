@@ -586,7 +586,8 @@ pub fn move_kinematic(
   native_move_kinematic(world, index, #(px, py, pz), #(rx, ry, rz, rw), dt)
 }
 
-/// Simplified kinematic move (keeps current rotation)
+/// Simplified kinematic move that targets the identity rotation, so a rotated
+/// body turns back to it. Use `move_kinematic` to choose the rotation.
 pub fn move_kinematic_to(
   world: World,
   body: BodyId,
