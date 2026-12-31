@@ -78,7 +78,7 @@
     "selected": "Selecionado, agora copie",
     "died": {
       "despair": "O prazer dela caiu para {pleasure}. Abaixo de −0.70, a vida acaba.",
-      "body": "O corpo dela não aguentou: estresse em {stress}%, acima de 70%, e bem-estar em {wellbeing}%, abaixo de 30%. O que mais faltava era {need}, em {level}%.",
+      "body": "Duas coisas ao mesmo tempo: estresse em {stress}%, acima de 70%, e bem-estar em {wellbeing}%, abaixo de 30%. O estresse subiu porque isto estava abaixo de 30%: {lack}.",
       "age": "Ela viveu os {age} que eu dei a uma vida."
     },
     "said": {
@@ -122,25 +122,23 @@
         "rest": "descanso"
       },
       "alarm": {
-        "body": "O estresse dela está em {stress}% e subindo, porque falta {need}: {level}%. Acima de 70% o corpo pode não aguentar.",
-        "mood": "O prazer dela está em {pleasure}. Abaixo de −0.70 ela morre.",
-        "slowed": "O tempo caiu para 5×, para você poder agir."
+        "body": "O estresse dela está em {stress}% e subindo, porque isto está abaixo de 30%: {lack}. Acima de 70% o corpo pode não aguentar.",
+        "easing": "O estresse dela está em {stress}% e caindo. Acima de 70% o corpo pode não aguentar."
       },
-      "waiting": "Esta página abre quando uma tempestade machucar a VIVA. Só acontece nas amoreiras e nos espinhos.",
-      "waiting_calm": "Você parou as tempestades. Esta página abre se uma voltar e machucar a VIVA.",
-      "question": "Uma tempestade a machucou {at}. Se você ficar com ela ali e parar a tempestade, quanto tempo calmo, no relógio dela, até ela confiar no lugar de novo?",
+      "waiting": "Esta página abre quando uma tempestade machucar a VIVA nas amoreiras. Lá tem comida, então ela pode ficar até confiar no lugar.",
+      "waiting_calm": "Você parou as tempestades. Esta página abre se uma voltar e machucar a VIVA nas amoreiras.",
+      "question": "Uma tempestade a machucou nas amoreiras. Se a tempestade parar e ela ficar lá, quanto tempo calmo, no relógio dela, até ela confiar no lugar de novo?",
       "guesses": [
         "menos de 10 min",
         "de 10 a 15 min",
         "mais de 15 min"
       ],
       "task": {
-        "storm": "Seu palpite: {guess}. A tempestade continua lá, e outro golpe zera o tempo calmo.",
-        "elsewhere": "Seu palpite: {guess}. Ela não está {at} agora, e só conta o tempo calmo ali.",
-        "loose": "Seu palpite: {guess}. A tempestade parou, mas ela ainda pode sair, e só conta o tempo calmo {at}.",
-        "": "Seu palpite: {guess}. A tempestade parou e ela fica {at}. Agora é com o tempo."
+        "storm": "Seu palpite: {guess}. A tempestade continua lá, e outro golpe recomeça tudo.",
+        "elsewhere": "Seu palpite: {guess}. Ela não está nas amoreiras agora, e só conta o tempo calmo lá.",
+        "loose": "Seu palpite: {guess}. A tempestade parou, mas ela ainda pode sair, e só conta o tempo calmo nas amoreiras.",
+        "": "Seu palpite: {guess}. A tempestade parou e ela vai ficar. Agora é com o tempo."
       },
-      "barren": "Lá não tem comida: ela vai precisar de maçãs.",
       "missed": "No ritmo em que este lugar a machucava, {n} golpes já deviam ter vindo e não vieram. Ela precisa de uns 10.",
       "right": "Foram {time} de calma. Você marcou {guess}, e foi isso que aconteceu.",
       "wrong": "Foram {time} de calma. Você marcou {guess}.",
@@ -155,7 +153,17 @@
         "trust": "Voltou a confiar {at}, depois de {calm} de calma.",
         "fed": "Você deu uma maçã. Alimentada: {satiety}%.",
         "carried": "Você a levou para {to}."
-      }
+      },
+      "short": "{need} em {level}%",
+      "slowed": "O tempo fica em 5× por enquanto e depois volta a {speed}×.",
+      "unhurried": "Pause se quiser ler com calma.",
+      "waiting_marked": "Você a machucou nas amoreiras, então os golpes de lá não são mais só da tempestade. Esta página não abre de novo nesta visita.",
+      "rescue": "Uma tempestade a machucou nos espinhos, e lá não tem comida. Sem maçãs, ficar até ela confiar no lugar quase sempre a mata.",
+      "rescued": "Na macieira tem comida e nenhuma tempestade a alcança. O medo dos espinhos continua: só tempo calmo lá mudaria isso. Esta página abre nas amoreiras, onde ela pode ficar.",
+      "retry": "Outro golpe caiu, então a resposta mudou. Marque de novo.",
+      "no_guess": "nenhum",
+      "unguessed": "Foram {time} de calma. Você não tinha marcado palpite.",
+      "freed": "Ela pode sair de novo, e as tempestades voltaram."
     }
   },
   "harm": "Isto não é cuidar. É o golpe dos meus experimentos, e três seguidos podem matar. Não abre nem completa nenhuma página.",
@@ -179,7 +187,6 @@
   "guess0": "Menos de 10 min",
   "guess1": "De 10 a 15 min",
   "guess2": "Mais de 15 min",
-  "page_stopped": "O tempo parou enquanto você escolhe.",
   "later": "Agora não",
   "shelter": "Parar a tempestade e ficar com ela",
   "calm_time": "Tempo calmo aqui",
@@ -187,10 +194,10 @@
   "hasten": "Acelerar para 30×",
   "one_life": "Isto é uma vida só: uma história, não uma prova.",
   "page_report": "O relatório mede 40 seeds.",
-  "release": "Deixar ela sair",
   "again": "Fazer de novo",
   "death_last": "As últimas coisas que aconteceram",
   "death_lapsed": "A página do caderno fecha sem resposta. Ela abre de novo com outra tempestade.",
   "diary": "Diário dela",
-  "diary_empty": "Nada ainda."
+  "diary_empty": "Nada ainda.",
+  "rescue": "Levar para a macieira"
 }

@@ -78,7 +78,7 @@
     "selected": "Selected, now copy",
     "died": {
       "despair": "Her pleasure fell to {pleasure}. Below −0.70 a life ends.",
-      "body": "Her body gave out: stress at {stress}%, over 70%, and wellbeing at {wellbeing}%, under 30%. The lowest was {need}, at {level}%.",
+      "body": "Two things at once: stress at {stress}%, over 70%, and wellbeing at {wellbeing}%, under 30%. Her stress grew because this was under 30%: {lack}.",
       "age": "She lived the whole {age} I gave a life."
     },
     "said": {
@@ -122,25 +122,23 @@
         "rest": "rest"
       },
       "alarm": {
-        "body": "Her stress is at {stress}% and rising because {need} is low, at {level}%. Over 70% her body can give out.",
-        "mood": "Her pleasure is at {pleasure}. Below −0.70 she dies.",
-        "slowed": "Time slowed to 5× so you can act."
+        "body": "Her stress is at {stress}% and rising because this is under 30%: {lack}. Over 70% her body can give out.",
+        "easing": "Her stress is at {stress}% and going down. Over 70% her body can give out."
       },
-      "waiting": "This page opens when a storm hurts her. That only happens at the brambles and the thorns.",
-      "waiting_calm": "You stopped the storms. This page opens if one comes back and hurts her.",
-      "question": "A storm hurt her {at}. If you stay with her there and stop the storm, how much calm time, on her clock, until she trusts the place again?",
+      "waiting": "This page opens when a storm hurts her at the brambles. There's food there, so she can stay until she trusts the place.",
+      "waiting_calm": "You stopped the storms. This page opens if one comes back and hurts her at the brambles.",
+      "question": "A storm hurt her at the brambles. If the storm stops and she stays there, how much calm time, on her clock, until she trusts the place again?",
       "guesses": [
         "under 10 min",
         "10 to 15 min",
         "over 15 min"
       ],
       "task": {
-        "storm": "Your guess: {guess}. The storm is still there, and another blow starts the calm time over.",
-        "elsewhere": "Your guess: {guess}. She isn't {at} now, and only calm time there counts.",
-        "loose": "Your guess: {guess}. The storm stopped, but she can still leave, and only calm time {at} counts.",
-        "": "Your guess: {guess}. The storm stopped and she's staying {at}. Now it's up to time."
+        "storm": "Your guess: {guess}. The storm is still there, and another blow starts it all over.",
+        "elsewhere": "Your guess: {guess}. She isn't at the brambles now, and only calm time there counts.",
+        "loose": "Your guess: {guess}. The storm stopped, but she can still leave, and only calm time at the brambles counts.",
+        "": "Your guess: {guess}. The storm stopped and she's staying. Now it's up to time."
       },
-      "barren": "There's no food there, so she'll need apples.",
       "missed": "At the pace this place used to hurt her, {n} blows should have come by now and didn't. She needs about 10.",
       "right": "It was {time} of calm. You guessed {guess}, and that's what happened.",
       "wrong": "It was {time} of calm. You guessed {guess}.",
@@ -155,7 +153,17 @@
         "trust": "Trusted again {at}, after {calm} of calm.",
         "fed": "You gave her an apple. Fed: {satiety}%.",
         "carried": "You took her to {to}."
-      }
+      },
+      "short": "{need} at {level}%",
+      "slowed": "Time is at 5× for now, then goes back to {speed}×.",
+      "unhurried": "Pause if you want to read calmly.",
+      "waiting_marked": "You hurt her at the brambles, so the blows there aren't only the storm's any more. This page won't open again in this visit.",
+      "rescue": "A storm hurt her at the thorns, and there's no food there. Without apples, staying until she trusts the place almost always kills her.",
+      "rescued": "At the apple tree there's food and no storm reaches her. She still fears the thorns: only calm time there would change that. This page opens at the brambles, where she can stay.",
+      "retry": "Another blow fell, so the answer changed. Guess again.",
+      "no_guess": "none",
+      "unguessed": "It was {time} of calm. You hadn't guessed.",
+      "freed": "She can leave again, and the storms are back."
     }
   },
   "harm": "This isn't looking after her. It's the blow my experiments use, and three in a row can kill her. It doesn't open or fill any page.",
@@ -179,7 +187,6 @@
   "guess0": "Under 10 min",
   "guess1": "10 to 15 min",
   "guess2": "Over 15 min",
-  "page_stopped": "Time has stopped while you choose.",
   "later": "Not now",
   "shelter": "Stop the storm and stay with her",
   "calm_time": "Calm time here",
@@ -187,10 +194,10 @@
   "hasten": "Speed up to 30×",
   "one_life": "This is one life, so it's a story, not proof.",
   "page_report": "The report measures 40 seeds.",
-  "release": "Let her go",
   "again": "Do it again",
   "death_last": "The last things that happened",
   "death_lapsed": "The notebook page closes without an answer. It opens again with another storm.",
   "diary": "Her diary",
-  "diary_empty": "Nothing yet."
+  "diary_empty": "Nothing yet.",
+  "rescue": "Take her to the apple tree"
 }

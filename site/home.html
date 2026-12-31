@@ -41,12 +41,6 @@
 
     <div class="scene">
       <canvas id="world" width="288" height="96" role="img" aria-label="{{scene}}"></canvas>
-      <p class="graph-label">{{graph}} <span><i aria-hidden="true"></i>{{graph_blow}}</span> <span><i class="exit" aria-hidden="true"></i>{{graph_exit}}</span></p>
-      <div class="time" role="group" aria-labelledby="time"><p id="time">{{time}}</p>
-        <button class="button" data-pace="0" aria-pressed="false">{{pause}}</button>
-        <button class="button" data-pace="1" aria-pressed="true">{{normal}}</button>
-        <button class="button" data-pace="2" aria-pressed="false">{{fast}}</button>
-      </div>
       <noscript><img src="{{root}}{{art}}life.svg" alt=""><p>{{noscript}}</p></noscript>
     </div>
 
@@ -63,44 +57,40 @@
         <button class="button" id="feed-now">{{feed}}</button>
       </div>
 
-      <section id="death" class="card" aria-labelledby="death-title" hidden>
-        <h2 id="death-title" tabindex="-1"></h2>
+      <section id="death" class="card" aria-labelledby="feeling" hidden>
         <p id="cause"></p>
         <button id="rebirth" class="button strong">{{rebirth}}</button>
-        <h3>{{death_last}}</h3>
+        <h2>{{death_last}}</h2>
         <ol id="last" class="entries"></ol>
-        <p id="lapsed">{{death_lapsed}}</p>
+        <p id="lapsed" class="note">{{death_lapsed}}</p>
       </section>
 
       <section id="notebook" class="card" aria-labelledby="page-title">
         <p class="kind">{{notebook}}</p>
         <h2 id="page-title" tabindex="-1">{{page_h}}</h2>
         <p id="page-text"></p>
-        <div data-phase="asking" hidden>
-          <div class="choices" role="group" aria-labelledby="page-text">
-            <button class="button" data-guess="0">{{guess0}}</button>
-            <button class="button" data-guess="1">{{guess1}}</button>
-            <button class="button" data-guess="2">{{guess2}}</button>
-          </div>
-          <p class="note"><span id="stopped">{{page_stopped}}</span> <button class="quiet" id="later">{{later}}</button></p>
+        <div class="choices" data-phase="asking" role="group" aria-labelledby="page-text" hidden>
+          <button class="button" data-guess="0">{{guess0}}</button>
+          <button class="button" data-guess="1">{{guess1}}</button>
+          <button class="button" data-guess="2">{{guess2}}</button>
         </div>
         <button class="button strong" id="shelter" hidden>{{shelter}}</button>
-        <div data-phase="watching answered" hidden>
+        <button class="button strong" id="rescue" hidden>{{rescue}}</button>
+        <p class="note" id="urgent" hidden><span id="slowed"></span> <button class="quiet" id="later">{{later}}</button></p>
+        <div id="progress" hidden>
           <p class="calm-time"><span>{{calm_time}}</span> <b id="calm-time"></b></p>
           <div class="track" id="track" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
           <p class="scale" aria-hidden="true"><span>10 min</span><span>15 min</span></p>
           <dl class="numbers">
             <div><dt>{{trust}}</dt><dd id="trust"></dd><i id="trust-bar"></i></div>
           </dl>
-        </div>
-        <div data-phase="watching" hidden>
           <p id="missed"></p>
-          <button class="button" id="hasten">{{hasten}}</button>
         </div>
+        <button class="button" id="hasten" hidden>{{hasten}}</button>
         <div data-phase="answered" hidden>
           <p id="rule"></p>
           <p class="note">{{one_life}} <a href="{{root}}reader.html?doc=experiments/healing/report.md{{lang_query}}">{{page_report}}</a></p>
-          <p class="choices"><button class="button" id="release">{{release}}</button> <button class="button" id="again">{{again}}</button></p>
+          <p class="choices"><button class="button" id="again">{{again}}</button></p>
         </div>
       </section>
 
@@ -121,6 +111,13 @@
           <p id="harm">{{harm}}</p>
           <button class="button" id="hurt" aria-describedby="harm">{{hurt}}</button>
         </details>
+      </div>
+
+      <p class="graph-label">{{graph}} <span><i aria-hidden="true"></i>{{graph_blow}}</span> <span><i class="exit" aria-hidden="true"></i>{{graph_exit}}</span></p>
+      <div class="time" role="group" aria-labelledby="time"><p id="time">{{time}}</p>
+        <button class="button" data-pace="0" aria-pressed="false">{{pause}}</button>
+        <button class="button" data-pace="1" aria-pressed="true">{{normal}}</button>
+        <button class="button" data-pace="2" aria-pressed="false">{{fast}}</button>
       </div>
 
       <dl class="numbers mood" aria-label="{{mood}}">
