@@ -53,14 +53,11 @@ pub type BreathMsg {
 
 /// Start the Breath (and the Soul)
 pub fn start() -> Result(Subject(BreathMsg), actor.StartError) {
-  // 1. Ignite the Soul
   case soul.start(1) {
     Ok(soul_subject) -> {
-      // 2. Prepare Breath State
       let state =
         BreathState(self: None, soul: soul_subject, tick_count: 0, timer: None)
 
-      // 3. Start Actor using Builder Pattern
       let builder =
         actor.new(state)
         |> actor.on_message(handle_message)
@@ -68,7 +65,6 @@ pub fn start() -> Result(Subject(BreathMsg), actor.StartError) {
       case actor.start(builder) {
         Ok(started) -> {
           let breath_subject = started.data
-          // 4. Inject Self and Start Heartbeat
           process.send(breath_subject, SetSelf(breath_subject))
           process.send(breath_subject, Tick)
           Ok(breath_subject)
@@ -107,10 +103,8 @@ fn handle_message(
     }
 
     Tick -> {
-      // 1. Tick the Soul (0.1s delta)
       soul.tick(state.soul, int.to_float(heartbeat_interval) /. 1000.0)
 
-      // 2. Schedule next heartbeat
       let timer = case state.self {
         Some(self) -> {
           Some(process.send_after(self, heartbeat_interval, Tick))
@@ -134,14 +128,14 @@ fn handle_message(
 
       soul.receive_sensation(
         state.soul,
-        1000,
         // light
-        500,
+        1000,
         // sound
-        False,
+        500,
         // touch
-        Some("Teacher: " <> instruction),
+        False,
         // entity
+        Some("Teacher: " <> instruction),
       )
 
       actor.continue(state)

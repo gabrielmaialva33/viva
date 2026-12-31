@@ -257,13 +257,10 @@ pub fn process_death(
     })
 
   // Upload glyphs to akashic
-  let new_creator =
-    transcendent_glyphs
-    |> list.fold(Creator(..creator, life_registry: registry), fn(c, g) {
-      upload_to_akashic(c, g, viva_id)
-    })
-
-  new_creator
+  transcendent_glyphs
+  |> list.fold(Creator(..creator, life_registry: registry), fn(c, g) {
+    upload_to_akashic(c, g, viva_id)
+  })
 }
 
 /// Upload glyph to akashic (merge if similar exists)

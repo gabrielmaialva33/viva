@@ -178,13 +178,12 @@ pub fn process_chikhai(
 
 /// Process Chonyid Bardo (karmic apparitions)
 pub fn process_chonyid(bank: KarmaBank, tick: Int) -> BardoPhase {
-  // High DRE memories arise as apparitions
+  // Up to seven high-DRE memories arise as apparitions
   let visions =
     bank.memories
     |> list.filter(fn(m) { m.karma_weight >. 0.5 })
     |> list.sort(fn(a, b) { float.compare(b.karma_weight, a.karma_weight) })
     |> list.take(7)
-  // 7 main apparitions
 
   // Confusion increases with time and vision intensity
   let vision_intensity =
@@ -206,6 +205,12 @@ pub fn process_chonyid(bank: KarmaBank, tick: Int) -> BardoPhase {
 
 /// Process Sidpa Bardo (rebirth)
 pub fn process_sidpa(bank: KarmaBank) -> BardoPhase {
+  sidpa_phase_and_outcome(bank).0
+}
+
+fn sidpa_phase_and_outcome(
+  bank: KarmaBank,
+) -> #(BardoPhase, LiberationOutcome) {
   // Select transcendent glyphs
   let transcendent = memory.select_transcendent(bank, transcendence_threshold)
   let seeds = list.map(transcendent, fn(m) { m.glyph })
@@ -213,10 +218,13 @@ pub fn process_sidpa(bank: KarmaBank) -> BardoPhase {
   // Rebirth tendency based on karma
   let rebirth_pad = calculate_rebirth_tendency(bank.total_karma)
 
-  SidpaBardo(
-    seed_glyphs: seeds,
-    rebirth_tendency: rebirth_pad,
-    accumulated_karma: bank.total_karma,
+  #(
+    SidpaBardo(
+      seed_glyphs: seeds,
+      rebirth_tendency: rebirth_pad,
+      accumulated_karma: bank.total_karma,
+    ),
+    ContinuedSamsara(seed_glyphs: seeds, rebirth_tendency: rebirth_pad),
   )
 }
 
@@ -274,20 +282,7 @@ pub fn run_bardo_cycle(
     ContinuedSamsara(_, _) -> {
       // Continue to Chonyid and Sidpa
       let chonyid = process_chonyid(bank, bardo_duration / 2)
-      let sidpa = process_sidpa(bank)
-
-      // Final Sidpa outcome
-      let final_outcome =
-        ContinuedSamsara(
-          seed_glyphs: case sidpa {
-            SidpaBardo(seeds, _, _) -> seeds
-            _ -> []
-          },
-          rebirth_tendency: case sidpa {
-            SidpaBardo(_, tendency, _) -> tendency
-            _ -> pad.new(0.0, 0.0, 0.0)
-          },
-        )
+      let #(sidpa, final_outcome) = sidpa_phase_and_outcome(bank)
 
       #(final_outcome, [chikhai, chonyid, sidpa])
     }
