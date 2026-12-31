@@ -9,7 +9,7 @@ gleam_stdlib = ">= 1.0.0 and < 2.0.0"
 viva = { path = "../.." }
 viva_emotion = ">= 1.1.0 and < 2.0.0"
 viva_glyph = ">= 1.0.102 and < 2.0.0"
-viva_math = { git = "https://github.com/gabrielmaialva33/viva_math", ref = "b4f62b6ea309042b2c9616148ad1a091cd10f504" }
+viva_math = ">= 1.2.105 and < 2.0.0"
 
 [dev-dependencies]
 gleeunit = ">= 1.0.0 and < 2.0.0"
