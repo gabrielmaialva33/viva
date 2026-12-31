@@ -588,9 +588,9 @@ pub fn update_state_gpu(
     // Compute h_sigma (indicator for step size adaptation)
     let ps_norm_sq: f32 = state.ps.iter().map(|x| x * x).sum();
     let ps_norm = ps_norm_sq.sqrt();
-    let h_sigma_threshold = (1.0 - (1.0 - state.csigma).powi(2 * (state.generation as i32 + 1)))
-        * (1.4 + 2.0 / (n as f32 + 1.0));
-    let h_sigma = if ps_norm / state.chi_n < h_sigma_threshold.sqrt() { 1.0f32 } else { 0.0f32 };
+    let h_sigma_threshold = (1.4 + 2.0 / (n as f32 + 1.0))
+        * (1.0 - (1.0 - state.csigma).powi(2 * (state.generation as i32 + 1))).sqrt();
+    let h_sigma = if ps_norm / state.chi_n < h_sigma_threshold { 1.0f32 } else { 0.0f32 };
 
     let pc_data = TensorData::new(state.pc.clone(), [n]);
     let pc_tensor: Tensor<B, 1> = Tensor::from_data(pc_data, &device);
@@ -724,9 +724,9 @@ pub fn update_state_cpu(
     // 3. Update p_c
     let ps_norm_sq: f32 = state.ps.iter().map(|x| x * x).sum();
     let ps_norm = ps_norm_sq.sqrt();
-    let h_sigma_threshold = (1.0 - (1.0 - state.csigma).powi(2 * (state.generation as i32 + 1)))
-        * (1.4 + 2.0 / (n as f32 + 1.0));
-    let h_sigma = if ps_norm / state.chi_n < h_sigma_threshold.sqrt() { 1.0f32 } else { 0.0f32 };
+    let h_sigma_threshold = (1.4 + 2.0 / (n as f32 + 1.0))
+        * (1.0 - (1.0 - state.csigma).powi(2 * (state.generation as i32 + 1))).sqrt();
+    let h_sigma = if ps_norm / state.chi_n < h_sigma_threshold { 1.0f32 } else { 0.0f32 };
 
     let factor_pc = h_sigma * (state.cc * (2.0 - state.cc) * state.mu_eff).sqrt();
     for i in 0..n {
@@ -955,6 +955,21 @@ mod tests {
         update_state_cpu(&mut state, &population, &fitnesses);
 
         assert!((state.covariance[0] - expected).abs() < 1e-4);
+    }
+
+    #[test]
+    fn test_h_sigma_uses_normalized_threshold() {
+        let mut state = CmaEsState::new(vec![0.0], 1.0);
+        state.c1 = 0.0;
+        state.cmu = 0.0;
+        let mean_shift = 1.6 * state.weights[0] + 1.4 * state.weights[1];
+        let expected = (state.cc * (2.0 - state.cc) * state.mu_eff).sqrt() * mean_shift;
+        let population = vec![vec![1.4], vec![1.6]];
+        let fitnesses = vec![0.0, 1.0];
+
+        update_state_cpu(&mut state, &population, &fitnesses);
+
+        assert!((state.pc[0] - expected).abs() < 1e-4);
     }
 
     #[test]
