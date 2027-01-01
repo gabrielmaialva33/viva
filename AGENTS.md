@@ -191,9 +191,10 @@ site/                 public site (GitHub Pages); build.sh assembles it. home.ht
   recipe is in `site/README.md`.
 - `site/kernel` copies the arithmetic of `soul`, `memory`, `embodied` and the experiment protocol. After changing one of
   them, change the kernel and run `node site/kernel/test/parity.mjs`; CI fails if they disagree.
-- After changing `site/assets/game`, `home.js`, `site/assets/home` or `site/live`, run `node site/test/game.mjs` (CI runs
-  it). After changing what the home page shows (`home.js`, `home/`, `home.css`, `home.html`), run `site/test/page.mjs` too; CI does not, because
-  it needs a browser.
+- After changing `site/assets/game`, `site/assets/home`, `home.js` or `site/live`, run `node site/test/game.mjs` (CI runs
+  it). After changing what the home page shows (`home.js`, `home.css`, `site/assets/home` or `home.html`), run
+  `site/test/page.mjs` too; CI does not, because it needs a browser. The sheets of the home page are loaded in order, and
+  each one changes the ones before it: a rule goes in the sheet of its screen or mode.
 - `docs/assets/*.svg` are generated: edit `site/art.py`, `site/art-text.json` or `site/assets/sprites.js` and run
   `site/art.py`.
 - A new doc needs a shelf in `site/shelves.json`, or the site build fails. Docs about the old Elixir code go on `elixir`

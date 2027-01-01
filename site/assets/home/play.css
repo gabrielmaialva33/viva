@@ -1,0 +1,93 @@
+/* Game mode: the same page and the same life, with only the picture, how she is and the controls. The notebook opens over
+   the sky when there is something to decide. What is put away keeps its width, so the field below isn't measured again. */
+html.play {
+  overflow-anchor: none;
+  scroll-behavior: auto;
+}
+.play .place {
+  display: flex;
+  flex-direction: column;
+  background: var(--soil);
+}
+.play .place {
+  position: relative;
+  height: 100dvh;
+  min-height: 600px;
+  --over: 72px;
+  --room: calc(var(--scene) - var(--over) - 22 * var(--art));
+}
+.play .scene {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: end;
+  background: var(--sky);
+}
+.play :is(.skip, .top, .intro h1, .intro p, main, footer) {
+  visibility: hidden;
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  min-height: 0;
+  padding-block: 0;
+  margin-block: 0;
+  overflow: clip;
+}
+.play .panel :is(.graph-label, .diary, #experiment, .mood, #history, .body small) {
+  display: none;
+}
+.play .panel {
+  position: static;
+  padding-block: 10px 16px;
+  grid-template: "feeling do time" auto "status go body" 1fr / minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.play .card {
+  grid-area: auto;
+  position: absolute;
+  top: var(--over);
+  left: var(--edge);
+  width: calc(100% - 2 * var(--edge) - 8px);
+  max-width: 36em;
+  min-height: 0;
+  max-height: var(--room);
+  overflow: auto;
+  margin: 0 4px;
+}
+.play .over #death {
+  grid-row: auto;
+  min-height: 0;
+  margin: 0 4px;
+}
+/* A page too long for the screen scrolls under its buttons, which stay in sight. */
+.play .card :is(.steps, #rebirth) {
+  position: sticky;
+  bottom: 0;
+}
+.play .steps {
+  background: var(--shell);
+  padding: 2px 0;
+}
+.play .waiting #notebook:not(.copy) {
+  display: none;
+}
+.play .care {
+  margin-top: 8px;
+}
+.play .time {
+  grid-area: time;
+  position: static;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.play .time p {
+  flex-basis: 100%;
+}
+.play .body {
+  margin-top: 12px;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 20px;
+}
+.play .place {
+  --over: 20px;
+} /* the page and the way out fit side by side */

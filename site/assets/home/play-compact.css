@@ -1,0 +1,325 @@
+/* Game mode on a phone: her at the top with nothing over her, the clock in the middle, and her care under the thumbs. */
+.play.compact .place {
+  --over: 12px;
+  --edge: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+  min-height: 560px;
+} /* on a lower screen the page scrolls, nothing overlaps */
+.play.compact .scene {
+  position: static;
+}
+.play.compact #mode {
+  top: calc(var(--scene) + 12px);
+  right: var(--edge);
+  margin: 0 4px;
+  padding-inline: 12px;
+  font-size: 0.82rem;
+}
+.play.compact #mode span {
+  display: none;
+}
+.play.compact .panel {
+  padding: 0 var(--edge) max(4px, env(safe-area-inset-bottom));
+}
+.play.compact .panel #history {
+  display: none;
+}
+.play.compact .time {
+  grid-area: 1 / 1 / 2 / -1;
+  margin: 12px 0 6px;
+  gap: 0;
+}
+.play.compact .time p {
+  display: contents;
+}
+.play.compact #time {
+  display: none;
+}
+.play.compact #now {
+  order: 1;
+  margin-left: 8px;
+  font-size: min(0.82rem, 3.7vw);
+  white-space: nowrap;
+}
+.play.compact .time .button {
+  min-width: 48px;
+  padding-inline: 8px;
+  font-size: min(0.82rem, 3.7vw);
+}
+.play.compact #feeling {
+  font-size: 1.05rem;
+}
+.play.compact .card {
+  grid-area: auto;
+  padding: 4px 12px 0;
+}
+/* It hangs over her head, with room for the lightning, so its buttons are near the middle of the screen and never move. */
+.play.compact #notebook {
+  top: auto;
+  right: 0;
+  left: 0;
+  bottom: calc(
+    100% -
+    var(--scene) +
+    max(22 * var(--art), min(31 * var(--art), var(--scene) - var(--page) - var(--over)))
+  );
+  margin-inline: auto;
+}
+.play.compact .card p {
+  font-size: 0.82rem;
+  line-height: 1.3;
+  margin-top: 2px;
+}
+.play.compact .card .choices {
+  margin-top: 6px;
+  gap: 2px 4px;
+}
+.play.compact .card :is(.button, .quiet) {
+  font-size: min(0.82rem, 3.8vw);
+  padding: 8px min(10px, 2.2vw);
+}
+.play.compact .calm-time {
+  flex-wrap: nowrap;
+  font-size: 0.78rem;
+}
+.play.compact .calm-time b {
+  font-size: 1rem;
+  white-space: nowrap;
+}
+.play.compact .card :is(.scale, #why) {
+  display: none;
+}
+.play.compact .track {
+  flex: none;
+  height: 14px;
+  margin-top: 4px;
+}
+.play.compact .track b {
+  top: 4px;
+  height: 6px;
+}
+.play.compact .track i.guess {
+  box-shadow:
+    0 2px 0 var(--shell),
+    0 5px 0 var(--ink);
+}
+.play.compact #trust-part {
+  margin: 8px 0 0;
+}
+.play.compact #trust-part div {
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+.play.compact #trust-part i {
+  height: 6px;
+  margin-top: 2px;
+}
+.play.compact .deciding .lead {
+  min-height: 0;
+}
+.play.compact .steps {
+  order: 1;
+  flex-wrap: nowrap;
+  padding: 4px 0;
+}
+.play.compact .steps .button {
+  max-width: 60%;
+}
+.play.compact #later {
+  max-width: calc(40% - 8px);
+}
+.play.compact .card h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+} /* it still gets the focus */
+.play.compact .over #death {
+  position: relative;
+  top: 0;
+  left: 0;
+  grid-area: 4 / 1 / 8 / -1;
+  width: calc(100% - 8px);
+  max-width: none;
+  height: 0;
+  min-height: 100%;
+  max-height: none;
+}
+.play.compact .card #rebirth {
+  margin: 10px 4px 12px;
+}
+.play.compact .over :is(.time, .body) {
+  visibility: hidden;
+}
+@media (min-height: 640px) {
+  .play.compact :is(#feed, #calm, #stay) {
+    min-height: 72px;
+    font-size: min(0.89rem, 3.8vw);
+  }
+  .play.compact :is(#feed, #calm, #stay)::before {
+    content: "";
+    display: block;
+    width: 24px;
+    height: 24px;
+    margin: 0 auto 4px;
+    background: var(--icon) center / contain no-repeat;
+    image-rendering: pixelated;
+  }
+  .play.compact [data-place] {
+    min-height: 56px;
+  }
+}
+@media (max-height: 639px) {
+  .play.compact .go small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .play.compact :is(#feed, #calm, #stay, [data-place]) {
+    margin-top: 8px;
+  }
+}
+/* Lying down, each thumb has a side: the places on the left, her care on the right, and nothing over her in the middle. */
+@media (orientation: landscape) {
+  .play.compact .place {
+    --side: clamp(156px, 25vw, 16rem);
+    --over: 8px;
+    min-height: 320px;
+    display: grid;
+    padding: 0 var(--edge);
+    grid-template: 64px minmax(0, 1fr) auto auto auto / repeat(2, calc(var(--side) / 2)) minmax(0, 1fr) var(--side);
+  }
+  .play.compact .scene {
+    grid-area: 1 / 3 / -1 / 4;
+    margin: 0 8px;
+    min-width: 0;
+  }
+  .play.compact :is(.intro, .panel) {
+    display: contents;
+  }
+  .play.compact #mode {
+    top: 12px;
+  }
+  .play.compact .time {
+    grid-area: 1 / 1 / 2 / 3;
+    margin: 12px 0 0;
+    align-items: start;
+  }
+  .play.compact .time .button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 2px;
+    font-size: min(0.82rem, 2.1vw);
+  }
+  .play.compact #now {
+    margin: 0;
+  }
+  .play.compact #now:not(:empty) {
+    position: absolute;
+    left: calc(var(--edge) + var(--side) + 16px);
+    bottom: 8px;
+    margin: 0;
+    padding: 0 8px;
+    background: var(--shell);
+  }
+  .play.compact #guesses {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(44px, max-content));
+  }
+  .play.compact .card :is(.button, .quiet) {
+    padding: 4px min(10px, 0.9vw);
+    font-size: min(0.82rem, 2.1vw);
+    line-height: 1.2;
+  }
+  .play.compact #feeling {
+    grid-area: 2 / 1 / 3 / 3;
+    font-size: 1rem;
+  }
+  .play.compact #life {
+    grid-area: 3 / 1 / 4 / 3;
+    align-self: end;
+    min-height: 0;
+  }
+  .play.compact #alarm {
+    grid-area: 2 / 1 / 4 / 3;
+    font-size: 0.82rem;
+  }
+  .play.compact .body {
+    grid-area: 2 / 4 / 3 / 5;
+    align-self: start;
+    margin: 0 4px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .play.compact :is(#feed, #calm, #stay, [data-place]) {
+    min-height: clamp(44px, 11dvh, 88px);
+    margin: 6px 4px 8px;
+    font-size: min(0.89rem, 2.1vw);
+  }
+  .play.compact #feed {
+    grid-area: 3 / 4 / 4 / 5;
+  }
+  .play.compact #calm {
+    grid-area: 4 / 4 / 5 / 5;
+  }
+  .play.compact #stay {
+    grid-area: 5 / 4 / 6 / 5;
+  }
+  .play.compact [data-place="1"] {
+    grid-area: 4 / 1 / 5 / 2;
+  }
+  .play.compact [data-place="0"] {
+    grid-area: 4 / 2 / 5 / 3;
+  }
+  .play.compact [data-place="3"] {
+    grid-area: 5 / 1 / 6 / 2;
+  }
+  .play.compact [data-place="2"] {
+    grid-area: 5 / 2 / 6 / 3;
+  }
+  .play.compact .place .card,
+  .play.compact .over #death {
+    width: calc(100% - 2 * (var(--edge) + var(--side) + 16px));
+  }
+  .play.compact .over #death {
+    position: absolute;
+    grid-area: auto;
+    top: var(--over);
+    left: calc(var(--edge) + var(--side) + 12px);
+    height: auto;
+    min-height: 0;
+    max-height: var(--room);
+  }
+}
+/* A tablet is held further away and has the room. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .play.compact .place {
+    --edge: 24px;
+  }
+  .play.compact .panel {
+    padding-bottom: 16px;
+  }
+  .play.compact #feeling {
+    font-size: 1.4rem;
+  }
+  .play.compact :is(#life, #alarm, .card p) {
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  .play.compact :is(.body div, .calm-time, #trust-part div) {
+    font-size: 0.89rem;
+  }
+  .play.compact .body i {
+    height: 14px;
+  }
+  .play.compact :is(#feed, #calm, #stay, [data-place], .card .button, .card .quiet, .time .button, #mode) {
+    font-size: 1rem;
+  }
+  .play.compact .time .button {
+    min-width: 72px;
+  }
+  .play.compact .card {
+    padding: 12px 20px 6px;
+  }
+}

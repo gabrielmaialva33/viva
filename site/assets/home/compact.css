@@ -1,0 +1,226 @@
+/* The layout of a phone, on the page and in game mode (layout.js). From top to bottom: how she is, the four bars that
+   end her life, the ways to look after her, the notebook and the places. Every control is 44 px or more. */
+.compact .panel {
+  padding: 4px var(--edge) 28px;
+  gap: 0;
+  grid-template: none / repeat(12, minmax(0, 1fr));
+}
+.compact :is(.status, .do, .go) {
+  display: contents;
+}
+.compact :is(.do, .go) > p {
+  display: none;
+} /* they still name the groups */
+.compact #feeling {
+  grid-area: 2 / 1 / 3 / -1;
+  font-size: 1.15rem;
+}
+.compact #life {
+  grid-area: 3 / 1 / 4 / -1;
+  min-height: var(--status);
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+.compact #alarm {
+  grid-area: 2 / 1 / 4 / -1;
+  align-self: start;
+  margin: 0;
+  border-left-width: 6px;
+  padding-left: 10px;
+  font-size: 0.94rem;
+  line-height: 1.25;
+}
+.compact .alarmed #life {
+  visibility: hidden;
+}
+.compact .body {
+  grid-area: 4 / 1 / 5 / -1;
+  margin: 6px 0 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 10px;
+}
+.compact .body div {
+  display: block;
+  position: relative;
+  font-size: min(0.76rem, 3.4vw);
+  line-height: 1.25;
+}
+.compact .body dt {
+  white-space: nowrap;
+}
+.compact .body dt small {
+  display: none;
+}
+.compact .body dd {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+} /* the warning says the number when it matters */
+.compact .body i {
+  display: block;
+  height: 10px;
+  margin-top: 2px;
+}
+.compact .body i::after {
+  content: "";
+  position: absolute;
+  left: calc(30% - 1px);
+  inset-block: -2px;
+  width: 2px;
+  top: -2px;
+  bottom: -2px;
+  background: var(--blow);
+}
+.compact .stress i::after {
+  left: calc(70% - 1px);
+}
+.compact .low dt {
+  color: var(--blow);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+.compact .low i {
+  background-image: linear-gradient(var(--blow) 0 0);
+}
+.compact :is(#feed, #calm, #stay, [data-place]) {
+  min-width: 0;
+  min-height: 48px;
+  margin: 12px 4px 8px;
+  padding: 4px 2px;
+  font-size: min(0.82rem, 3.7vw);
+  line-height: 1.15;
+}
+.compact #feed {
+  grid-area: 5 / 1 / 6 / span 4;
+}
+.compact #calm {
+  grid-area: 5 / 5 / 6 / span 4;
+}
+.compact #stay {
+  grid-area: 5 / 9 / 6 / span 4;
+}
+.compact .card {
+  grid-area: 6 / 1 / 7 / -1;
+}
+.compact .card :is(.button, .button.strong, .quiet) {
+  padding: 8px min(12px, 3vw);
+  font-size: min(0.89rem, 3.9vw);
+}
+.compact .calm-time {
+  flex-wrap: nowrap;
+  font-size: min(0.89rem, 3.7vw);
+}
+.compact .calm-time b {
+  font-size: 1rem;
+  white-space: nowrap;
+}
+.compact .over #death {
+  grid-area: 5 / 1 / 7 / -1;
+  min-height: calc(var(--page) + var(--row));
+}
+.compact [data-place="1"] {
+  grid-area: 7 / 1 / 8 / span 3;
+}
+.compact [data-place="0"] {
+  grid-area: 7 / 4 / 8 / span 3;
+}
+.compact [data-place="3"] {
+  grid-area: 7 / 7 / 8 / span 3;
+}
+.compact [data-place="2"] {
+  grid-area: 7 / 10 / 8 / span 3;
+}
+.compact .go small {
+  display: block;
+  font-size: min(0.7rem, 3.1vw);
+}
+.compact .time {
+  grid-area: 8 / 1 / 9 / -1;
+  position: static;
+  margin-top: 8px;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0 4px;
+}
+.compact .time p {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+  white-space: normal;
+}
+.compact .time .button {
+  flex: none;
+  min-width: 52px;
+}
+.compact #experiment {
+  grid-area: 9 / 1 / 10 / -1;
+}
+.compact .panel #history {
+  grid-area: 10 / 1 / 11 / -1;
+  display: block;
+  min-height: var(--history);
+  margin-top: 14px;
+  font-size: 0.89rem;
+  line-height: 1.35;
+}
+.compact .graph-label {
+  grid-area: 11 / 1 / 12 / -1;
+  position: static;
+  max-width: none;
+  margin-top: 24px;
+}
+.compact .graph-label span {
+  margin: 0 16px 0 0;
+}
+.compact .mood {
+  grid-area: 13 / 1 / 14 / -1;
+  margin-top: 14px;
+}
+.compact .diary {
+  grid-area: 14 / 1 / 15 / -1;
+}
+/* The graph under her feet goes down to its own words, so the decisions fit on the first screen and she is drawn larger. */
+#graph {
+  display: none;
+}
+.compact:not(.play) .scene {
+  height: calc(58 * var(--art));
+  overflow: hidden;
+  background: var(--sky);
+}
+@media (max-height: 700px) {
+  /* the question itself is enough on a short screen; the title still gets the focus */
+  .compact .card {
+    margin-top: 4px;
+    padding-top: 2px;
+  }
+  .compact .card .scale {
+    display: none;
+  }
+  .compact .card p {
+    font-size: 0.82rem;
+    line-height: 1.3;
+  }
+  .compact .card .choices {
+    margin-top: 6px;
+  }
+  .compact :is(#feed, #calm, #stay) {
+    margin-block: 8px 6px;
+  }
+  .compact .card h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+.compact:not(.play) #graph {
+  display: block;
+  grid-area: 12 / 1 / 13 / -1;
+  margin: 6px calc(-1 * var(--edge)) 0;
+  image-rendering: pixelated;
+}

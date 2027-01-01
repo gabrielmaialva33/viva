@@ -371,7 +371,8 @@ if (!isMainThread) {
   // Only life.js speaks to the soul, and the page gives it nothing but the module.
   const source = (path) =>
     readFileSync(new URL(`../assets/${path}`, import.meta.url), "utf8").replace(/^\s*(\/\/|\/?\*).*$/gm, "");
-  const files = (folder) => readdirSync(new URL(`../assets/${folder}`, import.meta.url));
+  const files = (folder) =>
+    readdirSync(new URL(`../assets/${folder}`, import.meta.url)).filter((name) => name.endsWith(".js"));
   for (const name of files("game/")) {
     const code = source(`game/${name}`);
     assert.doesNotMatch(code, /Math\.random|Date\b|soul\.js/, name);

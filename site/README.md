@@ -10,6 +10,7 @@ every push to `master` deploys it.
 | `assets/home.js` | the home page: one life, and what each control does |
 | `assets/home/` | what that page shows: `scene.js` the picture and its frames, `panel.js` what is written under it, `sentences.js` the words, `voice.js` the warnings and what is read aloud, `layout.js` and `reserve.js` the sizes, `mode.js` game mode |
 | `assets/world.js` | draws one frame of the picture |
+| `assets/home.css`, `assets/home/*.css` | how it looks, and the order matters: each sheet changes the ones before it. `home.css` has her and the panel on a large screen, then `text.css` the text under her, `narrow.css` smaller windows and phones, `play.css` game mode, `compact.css` the layout of a phone, `play-compact.css` both |
 | `assets/game/` | the rules of the game on the home page, with no screen in them. Only `life.js` can reach her |
 | `assets/places.js`, `assets/screen.js` | what each place does, and what kind of screen this is. The rest of the JavaScript asks them |
 | `reader.html`, `assets/reader.js` | opens any Markdown file of `docs/` and `experiments/` |
@@ -30,7 +31,7 @@ is a template. CI runs the check.
 - `node site/test/game.mjs`, after `gleam build` in `site/live`: the game never touches her, its clock and its warnings
   keep their promises, and the words agree in the three languages. CI runs it, and a deploy stops if it fails.
 - `PLAYWRIGHT=/path/to/playwright-core/index.mjs node site/test/page.mjs dist`: the built page in Chromium, on large
-  screens, phones and in game mode. CI does not run it, so run it after changing `home.js`, `home/`, `home.css` or
+  screens, phones and in game mode. CI does not run it, so run it after changing `home.js`, `home.css`, `home/` or
   `home.html`.
 - `node site/kernel/test/parity.mjs`: the kernel against Gleam. See "Numbers must match".
 

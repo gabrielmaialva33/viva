@@ -1,5 +1,5 @@
-// What kind of screen this is. CSS and HTML can't read these numbers, so home.css, site.css, live.css and home.html repeat
-// them: change them together.
+// What kind of screen this is. CSS and HTML can't read these numbers, so the sheets and home.html repeat them: change them
+// together.
 const root = document.documentElement;
 
 /** Where the layout of a phone begins. */
