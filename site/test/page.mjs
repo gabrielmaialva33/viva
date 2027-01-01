@@ -150,7 +150,8 @@ async function mode(width, height, more = {}) {
   if (more.reducedMotion) assert.equal(await page.getAttribute('[data-pace="0"]', "aria-pressed"), "true");
   await page.press("#experiment summary");
   await page.evaluate(() => scrollTo({ top: 90, behavior: "instant" }));
-  await page.focus("#mode", { preventScroll: true });
+  // Not page.focus: it scrolls to the button, slowly, and the place kept below would be one on the way.
+  await page.evaluate(() => document.querySelector("#mode").focus({ preventScroll: true }));
   const state = () => page.evaluate(() => {
     const seen = (node) => node.checkVisibility({ visibilityProperty: true });
     const boxes = [...document.querySelectorAll("body *")].filter((node) => seen(node) && !node.closest("#panel, #meadow-part") && node.tagName !== "SOURCE").map((node) => {
