@@ -161,6 +161,10 @@ jobs:
       - name: Assemble site
         run: site/build.sh dist
 
+      # The rules of the game on the home page, next to the same lives without it.
+      - name: Test the game of the home page
+        run: node site/test/game.mjs
+
       # The WebAssembly kernel must give the same numbers as the Gleam code it copies.
       - name: Compare the kernel with Gleam
         run: node site/kernel/test/parity.mjs
