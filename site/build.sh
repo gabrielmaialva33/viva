@@ -13,6 +13,7 @@ fi
 mkdir -p "$out"
 cp site/legacy-paths.json site/404.html site/sw.js "$out/"
 cp -r site/assets docs experiments "$out/"
+rm -r "$out/assets/village" # not public yet: site/village/build.sh
 cp -r build/dev/docs/viva "$out/viva"
 
 # The soul and the experiments, compiled to JavaScript.
