@@ -407,7 +407,7 @@ async function paused() {
 /** The field of thousands lives in a worker of its own. If it can't start, the page hides it and says nothing. */
 async function field(width, height, souls) {
   const page = await open("", { width, height, fake: false });
-  await page.waitForSelector("html.meadow", { state: "attached", timeout: 20_000 });
+  await page.waitForSelector("#meadow-state:not(:empty)", { timeout: 20_000 });
   const there = await page.evaluate(() =>
     [...document.querySelectorAll("[data-count]")].reduce((sum, node) => sum + Number(node.textContent), 0),
   );

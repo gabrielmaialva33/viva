@@ -23,7 +23,6 @@ const { plant, live } = herd(
   ({ seconds, took, crowds }) => {
     const first = now === null;
     [now] = crowds;
-    document.documentElement.classList.add("meadow");
     if (seconds) {
       const rate = (souls * seconds) / (took / 1000);
       speed = speed ? speed * 0.9 + rate * 0.1 : rate;
