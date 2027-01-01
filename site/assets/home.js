@@ -5,7 +5,7 @@ import * as soul from "./soul.js";
 import { lacking } from "./game/body.js";
 import { hurtHere, TRUSTS } from "./game/journal.js";
 import * as notebook from "./game/notebook.js";
-import { atRisk, clock as ticker, FAST } from "./game/pace.js";
+import { atRisk, clock as ticker, FAST, PACES } from "./game/pace.js";
 import { visit } from "./game/visit.js";
 import { BRAMBLES, hasFood, hostile } from "./places.js";
 import { phone } from "./screen.js";
@@ -19,7 +19,6 @@ const graph = $("graph");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 
 const TRACE = 300; // simulated seconds
-const PACES = [0, 5, 30];
 const STEP = 1 / 60; // seconds between two positions of what moves on the picture
 const WALK = 60; // pixels of the picture a second: one a step, so every frame shows her in a new place
 // Rows of the picture in game mode, where the graph under the ground is put away: on a large screen and on a small one.
@@ -239,6 +238,13 @@ const setPressed = (button, on) => {
   if (button.getAttribute("aria-pressed") !== String(on)) button.setAttribute("aria-pressed", String(on));
 };
 
+// The bar is divided where the guesses are.
+{
+  const [first, last] = notebook.MARKS;
+  $("progress").style.setProperty("--bands", `${first}fr ${last - first}fr ${notebook.BAR - last}fr`);
+  $("progress").querySelectorAll(".scale span").forEach((mark, i) => (mark.textContent = fill(text.minutes, { n: notebook.MARKS[i] })));
+}
+
 let shownPhase = game.page.phase;
 function writePage() {
   const { page } = game;
@@ -269,7 +275,7 @@ function writePage() {
     put("calm-time", exact(calm));
     put("trust", `${percent(view.trust)}%`);
     size("trust-bar", "--size", view.trust * 100);
-    size("track", "--at", Math.min(1, calm / 1200) * 100);
+    size("track", "--at", Math.min(1, calm / (notebook.BAR * 60)) * 100);
   }
   $("track").querySelectorAll("i").forEach((band, i) => band.classList.toggle("guess", i === page.guess));
   if (answered) put("rule", fill(words.rule, { lived: exact(page.answer.lived), blows: page.answer.blows }));

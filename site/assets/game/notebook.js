@@ -7,8 +7,9 @@ import { hurtHere, TRUSTS } from "./journal.js";
 /** Where the thorns' answer takes her: food, and no storms. */
 export const REFUGE = APPLE_TREE;
 
-/** Minutes of her time that divide the three guesses. */
+/** Minutes of her time that divide the three guesses, and how many the bar shows. */
 export const MARKS = [10, 15];
+export const BAR = 20;
 /** "10 to 15 min" has both ends in it. */
 export const bandOf = (seconds) => (seconds < MARKS[0] * 60 ? 0 : seconds <= MARKS[1] * 60 ? 1 : 2);
 

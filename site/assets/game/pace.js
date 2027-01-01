@@ -3,9 +3,11 @@
 import { hostile } from "../places.js";
 import { lacking } from "./body.js";
 
-/** Simulated seconds per real second in a crisis. */
-export const SLOW = 5;
+/** Simulated seconds per real second: the speeds the visitor can choose, and the one of a crisis. */
+export const NORMAL = 5;
 export const FAST = 30;
+export const PACES = [0, NORMAL, FAST];
+export const SLOW = 5;
 
 /** Stress from here on is a crisis: the body gives out above 0.7. */
 export const RISK = 0.05;

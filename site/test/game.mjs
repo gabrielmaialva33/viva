@@ -11,7 +11,7 @@ import { DESPAIR, lacking, STRESS_LIMIT, WELLBEING_LIMIT } from "../assets/game/
 import { TRUSTS } from "../assets/game/journal.js";
 import { replay } from "../assets/game/life.js";
 import * as notebook from "../assets/game/notebook.js";
-import { clock, RISK, SLOW } from "../assets/game/pace.js";
+import { clock, FAST, NORMAL, RISK, SLOW } from "../assets/game/pace.js";
 import { TRUCE, visit } from "../assets/game/visit.js";
 import { BRAMBLES, hasFood, hostile, ORDER } from "../assets/places.js";
 
@@ -638,7 +638,11 @@ if (!isMainThread) {
   const words = (lang) => JSON.parse(readFileSync(new URL(`../text/${lang}.json`, import.meta.url), "utf8"));
   for (const lang of ["pt-br", "zh-cn"]) assert.deepEqual(shape(words(lang)), shape(words("en")), lang);
   for (const lang of ["en", "pt-br", "zh-cn"]) {
-    const { game } = words(lang).live;
+    const { live: { game }, guess0, guess1, guess2, normal, fast, hasten } = words(lang);
+    const [first, last] = notebook.MARKS;
+    const numbers = (sentence) => (sentence.match(/\d+/g) ?? []).map(Number);
+    for (const guesses of [game.guesses, [guess0, guess1, guess2]]) assert.deepEqual(guesses.map(numbers), [[first], [first, last], [last]], `${lang}: the guesses and the marks disagree`);
+    assert.deepEqual([normal, fast, hasten].map(numbers), [[NORMAL], [FAST], [FAST]], `${lang}: the buttons and the speeds disagree`);
     assert.match(game.diary.stress_blow, new RegExp(`(?<!\\d)${RISK * 100}%`), `${lang}: the diary and the brake disagree about where a crisis starts`);
   }
   ok("three languages");

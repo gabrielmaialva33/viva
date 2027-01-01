@@ -4,7 +4,7 @@ import { BRAMBLES } from "../places.js";
 import { happened } from "./journal.js";
 import { begin } from "./life.js";
 import * as notebook from "./notebook.js";
-import { atRisk, limit, sinks, speed } from "./pace.js";
+import { atRisk, limit, NORMAL, sinks, speed } from "./pace.js";
 
 const DIARY = 30; // entries kept, for this life only
 /** Her seconds without storms after she heals. It only holds the storms off a little longer: anything else can still happen. */
@@ -14,7 +14,7 @@ export const TRUCE = 60;
 export function visit(soul, seed, { page = notebook.blank(), told = () => {} } = {}) {
   const life = begin(soul, seed);
   let diary = [];
-  let chosen = 5; // the speed the visitor asked for
+  let chosen = NORMAL; // the speed the visitor asked for
   let boost = false;
   let owed = 0; // simulated seconds not lived yet
   let sunk = null; // her seconds since one more storm could end her life
