@@ -1,8 +1,10 @@
 // A soul as text, and back. A soul is a tree of Gleam records, lists and numbers, so the text keeps the name of each
 // record, and `shapes` ({ name: class }) gives it back its class. The same soul comes back, and lives the same life.
 
-const special = (v) =>
-  typeof v === "string" ? `s${v}` : typeof v === "number" ? (Number.isFinite(v) && !Object.is(v, -0) ? v : `n${v}`) : v;
+const special = (v) => {
+  if (Object.is(v, -0)) return "n-0"; // as text, -0 is "0"
+  return typeof v === "string" ? `s${v}` : typeof v === "number" && !Number.isFinite(v) ? `n${v}` : v;
+};
 
 export function write(root, shapes) {
   const names = new Map(Object.entries(shapes).map(([name, shape]) => [shape.prototype, name]));

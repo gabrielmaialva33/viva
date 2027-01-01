@@ -5,6 +5,17 @@ pub fn empty_hrr_shape_test() {
   assert hrr.random(0) == hrr.from_list([])
   assert hrr.random(-1) == hrr.from_list([])
   let assert [_] = hrr.to_list(hrr.random(1))
+  assert hrr.seeded(0, 1) == hrr.from_list([])
+  assert hrr.seeded(-1, 1) == hrr.from_list([])
+}
+
+/// A seed gives one vector, of about unit length as in `random`.
+pub fn seeded_vector_test() {
+  let a = hrr.seeded(512, 7)
+  assert a == hrr.seeded(512, 7)
+  assert a != hrr.seeded(512, 8)
+  let length = hrr.dot(a, a)
+  assert length >. 0.8 && length <. 1.2
 }
 
 /// A malformed sequence must not silently omit items and shift later positions.

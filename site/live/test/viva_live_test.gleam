@@ -5,6 +5,7 @@ import gleeunit/should
 import viva/experiments/module_ablation
 import viva/soul/soul
 import viva/types
+import viva/utils/seeds
 import viva_emotion
 import viva_emotion/stimulus
 import viva_glyph/glyph
@@ -52,6 +53,123 @@ fn steps(state: soul.SoulState, left: Int) -> soul.SoulState {
     0 -> state
     _ -> steps(soul.advance(state, soul.Step(0.1)), left - 1)
   }
+}
+
+/// The seed is the whole life: every number of her is the same the second time,
+/// and in a life after this one.
+pub fn a_seed_gives_one_whole_state_test() {
+  let first = fn() { viva_live.second(viva_live.new(3), True, False) }
+  assert first() == first()
+  let next = fn() {
+    viva_live.second(viva_live.next_life(first()), True, False)
+  }
+  assert next() == next()
+}
+
+/// There are four places. Any other leaves her where she is, unhurt by it.
+pub fn she_is_only_carried_to_a_place_that_exists_test() {
+  let world = viva_live.new(3)
+  use place <- list.each([-1, 4, 5, 131, -240, 9_007_199_254_740_991])
+  assert viva_live.carry(world, place) == world
+}
+
+pub fn every_place_can_be_reached_test() {
+  use place <- list.each([0, 2, 3])
+  let view = viva_live.look(viva_live.carry(viva_live.new(3), place))
+  assert view.place == place && view.event == "moved"
+}
+
+/// A seed in range is not touched, and two of them are two lives, in every life.
+/// One out of range is brought into it, where nothing is rounded.
+pub fn seeds_stay_exact_test() {
+  let life = fn(seed) {
+    viva_live.look(viva_live.second(viva_live.new(seed), True, True)).pleasure
+  }
+  let last = seeds.last_of_soul
+  assert life(last) != life(last - 1)
+  assert viva_live.new(last + 7)
+    == viva_live.new(seeds.bring_within(last + 7, last))
+  let heir = fn(seed) { viva_live.next_life(viva_live.new(seed)) }
+  assert heir(last) != heir(last - 1)
+  // The same numbers in the experiments, which have a door of their own.
+  let far = seeds.last_of_group + 5
+  let near = seeds.bring_within(far, seeds.last_of_group)
+  assert viva_lab.twin(far, True, False) == viva_lab.twin(near, True, False)
+}
+
+/// A blow in high spirits and a sad kindness in the same place. Healing holds
+/// back the blow, and what is left is worse, so her step does not use it. What
+/// the page shows is the past that the step uses: it only fades.
+pub fn healing_never_shows_more_dread_test() {
+  let happy =
+    list.fold([1, 2, 3, 4, 5, 6], viva_live.new(23), fn(w, _) {
+      viva_live.comfort(w)
+    })
+  let mixed =
+    happy |> viva_live.carry(3) |> viva_live.hurt |> viva_live.carry(1)
+  let mixed =
+    list.fold([1, 2, 3, 4], mixed, fn(w, _) { viva_live.hurt(w) })
+    |> viva_live.carry(3)
+    |> viva_live.comfort
+    |> viva_live.carry(1)
+    |> viva_live.carry(3)
+  assert !viva_live.look(mixed).dead
+  only_fades(mixed, 600)
+
+  // And a plain fear still shows, all of it at first, and then heals.
+  let afraid =
+    list.fold([1, 2], viva_live.carry(viva_live.new(3), 3), fn(w, _) {
+      viva_live.hurt(w)
+    })
+    |> viva_live.carry(1)
+    |> viva_live.carry(3)
+  assert viva_live.look(afraid).dread >. 0.1
+  only_fades(afraid, 600)
+  assert viva_live.look(live(afraid, 600, True, True)).dread <. 0.01
+}
+
+fn only_fades(world, seconds: Int) -> Nil {
+  case seconds {
+    0 -> Nil
+    _ -> {
+      let next = viva_live.second(world, True, True)
+      assert viva_live.look(next).dread <=. viva_live.look(world).dread
+      only_fades(next, seconds - 1)
+    }
+  }
+}
+
+/// What happens today when 591 frights and comforts take no time at all: the
+/// storm of the next second resets the calm, and then the same second already
+/// counts as calm, so she is hurt and trusts again in one frame. No visitor is
+/// that fast. Counting the calm in another order would change the experiments.
+pub fn burst_then_storm_test() {
+  let dense =
+    list.repeat(Nil, 591)
+    |> list.fold(viva_live.carry(viva_live.new(41), 3), fn(w, _) {
+      viva_live.comfort(viva_live.scare(w))
+    })
+  let before = viva_live.look(dense)
+  let after = viva_live.look(viva_live.second(dense, True, False))
+  assert before.harms_here == 591 && before.trust <. 0.001
+  assert after.event == "hurt" && after.harms_here == 592 && !after.dead
+  assert float.loosely_equals(after.calm_here, 1.0, 1.0e-9)
+  assert float.loosely_equals(after.trust, 0.9506829795223819, 1.0e-9)
+}
+
+/// What happens today: a fright by hand looks at once whether she despairs, and
+/// the same threat in a storm looks after its second, when her mood is already
+/// better. The third blow kills in one case and not in the other, as in the
+/// field of the experiments.
+pub fn same_threat_different_observation_time_test() {
+  let twice =
+    viva_live.new(41) |> viva_live.carry(3) |> viva_live.hurt |> viva_live.hurt
+  let scared = viva_live.look(viva_live.scare(twice))
+  let storm = viva_live.look(viva_live.second(twice, True, False))
+  assert scared.harms_here == 3 && storm.harms_here == 3
+  assert scared.event == "hurt" && storm.event == "hurt"
+  assert scared.dead && scared.cause == "despair" && scared.pleasure <. -0.7
+  assert !storm.dead && storm.pleasure >. -0.7
 }
 
 pub fn calm_time_heals_test() {

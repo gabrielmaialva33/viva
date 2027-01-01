@@ -524,32 +524,61 @@ pub type Input {
 /// Blend the evoked past into this step's setpoint. A convex blend, so
 /// repeated memories cannot push the target beyond what was really felt.
 fn remember_into(target: Pad, state: SoulState) -> Pad {
+  case evoked(target, state) {
+    Some(past) -> pull(target, past, state)
+    None -> target
+  }
+}
+
+fn pull(target: Pad, past: #(Pad, Float), state: SoulState) -> Pad {
+  pad.lerp(target, past.0, float.min(state.memory_influence, 1.0) *. past.1)
+}
+
+/// The feeling and the confidence that this step takes from the past: with the
+/// pain held back, or as it was evoked.
+fn evoked(target: Pad, state: SoulState) -> Option(#(Pad, Float)) {
   case state.recollection {
     Some(r) if state.memory_influence >. 0.0 -> {
-      let pull = fn(evoked: #(Pad, Float)) {
-        pad.lerp(
-          target,
-          evoked.0,
-          float.min(state.memory_influence, 1.0) *. evoked.1,
-        )
-      }
-      let feared = pull(#(r.feeling, r.confidence))
+      let feared = #(r.feeling, r.confidence)
       case state.healing {
-        False -> feared
+        False -> Some(feared)
         True -> {
-          let healed =
-            pull(memory.hold_back_pain(r, safety.trust(state.safety)))
+          let healed = memory.hold_back_pain(r, safety.trust(state.safety))
           // A blow taken in a good mood can be a pleasant memory: healing
           // must never leave her worse than remembering would.
-          case healed.pleasure >. feared.pleasure {
-            True -> healed
-            False -> feared
+          case
+            pull(target, healed, state).pleasure
+            >. pull(target, feared, state).pleasure
+          {
+            True -> Some(healed)
+            False -> Some(feared)
           }
         }
       }
     }
-    _ -> target
+    _ -> None
   }
+}
+
+/// How bad the past is that a step of `dt` seconds would use now (0-1). When
+/// she feels well, a step may use the healed past although it is the worse one
+/// of the two, because it is also the weaker one. That is no new fear, so it
+/// never counts for more than the past as it was evoked.
+@internal
+pub fn dread(state: SoulState, dt: Float) -> Float {
+  let target = bodily(state, embodiment.live(state.body, dt))
+  case evoked(target, state), state.recollection {
+    Some(#(feeling, confidence)), Some(r) ->
+      float.min(
+        badness(feeling) *. confidence,
+        badness(r.feeling) *. r.confidence,
+      )
+    _, _ -> 0.0
+  }
+}
+
+fn badness(feeling: Pad) -> Float {
+  float.max(0.0, 0.0 -. feeling.pleasure)
 }
 
 /// Advance emotional dynamics with optional seeded Gaussian diffusion.
@@ -582,16 +611,31 @@ pub fn evolve_emotional(
 }
 
 /// Pure transition: actor and pool share the complete body/cognition dynamics.
+/// A step that is not above zero, or that no clock could count, changes nothing.
 pub fn advance(state: SoulState, input: Input) -> SoulState {
   case input {
     Stimulate(stimulus, intensity) -> undergo(state, stimulus, intensity)
-    Step(dt) if dt <=. 0.0 -> state
-    Step(dt) -> live(state, dt)
+    Step(dt) ->
+      case
+        dt >. 0.0 && lasts(state.age, dt) && lasts(state.karma_bank.clock, dt)
+      {
+        True -> live(state, dt)
+        False -> state
+      }
     Delta(pleasure, arousal, dominance) ->
       shift(state, pleasure, arousal, dominance)
     Enter(context) -> enter(state, context)
   }
 }
+
+/// Whether a clock is still finite `dt` seconds later. Never true for a `dt`
+/// that is not finite, which only JavaScript can send.
+fn lasts(clock: Float, dt: Float) -> Bool {
+  dt <=. max_clock -. clock
+}
+
+/// The largest double.
+const max_clock = 1.7976931348623157e308
 
 /// An emotional state and the glyph that encodes it, which change together.
 type Mood {
@@ -727,12 +771,15 @@ fn live(state: SoulState, dt: Float) -> SoulState {
 /// The O-U target for one step: personality, moved by the body as it is now
 /// and by the past as it was evoked, before this step fades it.
 fn setpoint(state: SoulState, body: Body) -> Pad {
+  bodily(state, body) |> remember_into(state)
+}
+
+fn bodily(state: SoulState, body: Body) -> Pad {
   let offset = embodiment.to_pad_delta(body)
   pad.add(
     state.emotional.config.baseline,
     pad.scale(pad.new(offset.x, offset.y, offset.z), state.body_influence),
   )
-  |> remember_into(state)
 }
 
 /// Evolve the mood towards `target` for this step only. Persistent needs are

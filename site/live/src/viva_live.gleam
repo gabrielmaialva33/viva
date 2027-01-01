@@ -9,15 +9,14 @@
 import gleam/float
 import gleam/int
 import gleam/list
-import gleam/option.{None, Some}
 import gleam/result
 import viva/embodied/embodiment
-import viva/memory/memory
 import viva/memory/narrative
 import viva/memory/safety
 import viva/soul/inner_life
 import viva/soul/soul.{type SoulState}
 import viva/types
+import viva/utils/seeds
 import viva_emotion
 import viva_emotion/stimulus
 import viva_glyph/glyph.{type Glyph}
@@ -99,7 +98,8 @@ pub type View {
     calm_here: Float,
     /// How much she believes that this place no longer hurts (0-1)
     trust: Float,
-    /// How strongly this place reminds her of something bad (0-1)
+    /// How strongly this place reminds her of something bad (0-1), in the
+    /// memory that her next step uses. Healing never makes it grow
     dread: Float,
   )
 }
@@ -119,8 +119,10 @@ pub type Known {
   )
 }
 
-/// A first life, in the safe place that has food.
+/// A first life, in the safe place that has food. A seed that is not good
+/// (`viva/utils/seeds`) is brought into range.
 pub fn new(seed: Int) -> World {
+  let seed = seeds.bring_within(seed, seeds.last_of_soul)
   let config =
     types.VivaConfig(
       ..types.default_config("VIVA"),
@@ -234,9 +236,12 @@ fn happen(world: World, calm: Bool) -> World {
   }
 }
 
-/// Take her somewhere else.
+/// Every place there is.
+const all_places = [0, 1, 2, 3]
+
+/// Take her somewhere else. Nothing happens if there is no such place.
 pub fn carry(world: World, place: Int) -> World {
-  case world.dead || place == world.place {
+  case world.dead || place == world.place || !list.contains(all_places, place) {
     True -> world
     False ->
       World(
@@ -408,13 +413,7 @@ pub fn look(world: World) -> View {
     lived_here: lived,
     calm_here: calm,
     trust: trust,
-    dread: case state.recollection {
-      Some(r) -> {
-        let held = memory.hold_back_pain(r, trust)
-        float.max(0.0, 0.0 -. held.0.pleasure) *. held.1
-      }
-      None -> 0.0
-    },
+    dread: soul.dread(state, dt),
   )
 }
 
@@ -423,9 +422,7 @@ pub fn look(world: World) -> View {
 pub fn places(world: World) -> List(Known) {
   use known <- list.filter_map(world.state.safety.places)
   use place <- result.map(
-    list.find([0, 1, 2, 3], fn(place) {
-      glyph.equals(known.context, mark(place))
-    }),
+    list.find(all_places, fn(place) { glyph.equals(known.context, mark(place)) }),
   )
   Known(
     place: place,

@@ -6,6 +6,7 @@ import gleam/result
 import viva/experiments/module_ablation.{
   type Arm, type Modules, type Plan, type Run, Plan, Run,
 } as protocol
+import viva/utils/seeds
 
 /// `gleam run -- healing --seeds=40 --first-seed=201`
 const healing_plan =
@@ -42,6 +43,11 @@ const lives_plan =
 
 const legacies = [0, 32]
 
+/// The same seed, or one in range if it is not good (`viva/utils/seeds`).
+fn good(seed: Int) -> Int {
+  seeds.bring_within(seed, seeds.last_of_group)
+}
+
 fn at(items: List(a), index: Int, default: a) -> a {
   list.drop(items, index) |> list.first |> result.unwrap(default)
 }
@@ -53,7 +59,11 @@ fn healing_world(index: Int) -> #(String, Plan) {
 /// World 0 to 3 as in the report. Condition 0 is without healing, 1 with it,
 /// 2 cannot tell places apart.
 pub fn healing_run(world: Int, condition: Int, seed: Int) -> Run {
-  protocol.measure(healing_world(world).1, seed, healing_modules(condition))
+  protocol.measure(
+    healing_world(world).1,
+    good(seed),
+    healing_modules(condition),
+  )
 }
 
 pub fn healing_modules(condition: Int) -> Modules {
@@ -68,7 +78,7 @@ pub fn healing_csv(world: Int, runs: List(Run)) -> List(String) {
 /// Condition 0 to 15 is the factorial, all modules off first; 16 is the
 /// control that cannot tell places apart.
 pub fn modules_run(condition: Int, seed: Int) -> Run {
-  protocol.measure(modules_plan, seed, modules_of(condition))
+  protocol.measure(modules_plan, good(seed), modules_of(condition))
 }
 
 pub fn modules_of(condition: Int) -> Modules {
@@ -81,7 +91,7 @@ pub fn modules_csv(runs: List(Run)) -> List(String) {
 
 /// One seed in every arm: same and swapped world, each with every legacy.
 pub fn lives_run(seed: Int) -> List(#(Arm, Run)) {
-  protocol.lives(lives_plan, legacies, seed)
+  protocol.lives(lives_plan, legacies, good(seed))
 }
 
 pub fn lives_csv(results: List(#(Arm, Run))) -> List(String) {
@@ -109,5 +119,5 @@ pub fn twin(seed: Int, healing: Bool, hurt: Bool) -> List(#(Float, Float)) {
     True -> healing_modules(1)
     False -> healing_modules(0)
   }
-  protocol.trauma_trace(seed, modules, hurt)
+  protocol.trauma_trace(good(seed), modules, hurt)
 }

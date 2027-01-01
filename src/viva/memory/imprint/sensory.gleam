@@ -222,7 +222,7 @@ fn observe_association(
       let association =
         SensoryAssociation(
           stimulus: stimulus,
-          hrr: hrr.random(hrr_dim),
+          hrr: symbol(stimulus, pleasure, hrr_dim),
           valence: common.clamp(pleasure *. intensity, -1.0, 1.0),
           confidence: 0.1 *. intensity,
           observations: 1,
@@ -243,6 +243,22 @@ fn observe_association(
       #(association, Some(SensoryLearned(stimulus_type:, valence:)))
     }
   }
+}
+
+/// Seed of the first vector, beyond every seed that a soul can reach
+/// (`viva/utils/seeds`).
+const symbols = 9_000_000_000_000_000
+
+/// The vector that stands for a stimulus. It depends on nothing else, so it is
+/// the same in every soul, on every machine and after a save.
+fn symbol(stimulus: StimulusType, pleasure: Float, hrr_dim: Int) -> HRR {
+  let index = case stimulus {
+    Light(level) -> level / 100 * 3
+    Sound(level) -> level / 100 * 3 + 1
+    Touch(_) if pleasure >. 0.0 -> 2
+    Touch(_) -> 5
+  }
+  hrr.seeded(hrr_dim, symbols + index)
 }
 
 /// Update existing association with new observation

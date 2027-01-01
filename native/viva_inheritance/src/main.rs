@@ -12,21 +12,19 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
+use viva_kernel::LAST_SEED;
 use viva_kernel::inheritance::{self, Run};
 use viva_kernel::trace::Trace;
 
 /// Changes with the format of the output.
 const PROTOCOL: u32 = 1;
 
-/// `seed * 1000 + ...` must stay an exact double.
-const LAST_SEED: u64 = 1 << 42;
-
 const USAGE: &str =
     "usage: viva_inheritance --first-seed=N --seeds=N --seconds=N [--threads=N] [--trace]
   --trace prints the state at every turning point instead of the metrics";
 
 struct Options {
-    first: u64,
+    first: i64,
     seeds: u64,
     seconds: u64,
     threads: usize,
@@ -49,22 +47,24 @@ fn options(args: impl Iterator<Item = String>) -> Result<Options, String> {
             "--threads" => &mut threads,
             _ => return Err(format!("unknown flag {name}")),
         };
-        let value = value.parse::<u64>();
+        let value = value.parse::<i64>();
         *slot = Some(value.map_err(|_| format!("{name} needs a whole number"))?);
     }
+    // Only the first seed can be negative. Zero of the others is refused below.
+    let count = |n: i64| n.max(0) as u64;
     let options = Options {
         first: first.ok_or("--first-seed is missing")?,
-        seeds: seeds.ok_or("--seeds is missing")?,
-        seconds: seconds.ok_or("--seconds is missing")?,
+        seeds: seeds.map(count).ok_or("--seeds is missing")?,
+        seconds: seconds.map(count).ok_or("--seconds is missing")?,
         threads: match threads {
-            Some(n) => n as usize,
+            Some(n) => count(n) as usize,
             None => thread::available_parallelism().map_or(1, |n| n.get()),
         },
         trace,
     };
-    let last = options.first.checked_add(options.seeds);
-    if last.is_none_or(|last| last > LAST_SEED) {
-        return Err(format!("seeds must stay below {LAST_SEED}"));
+    let after = options.first.checked_add_unsigned(options.seeds);
+    if options.first < -LAST_SEED || after.is_none_or(|after| after > LAST_SEED + 1) {
+        return Err(format!("seeds go from -{LAST_SEED} to {LAST_SEED}"));
     }
     // A day of simulated time: far below any overflow of the counters.
     if options.seeds == 0 || options.threads == 0 || !(1..=86_400).contains(&options.seconds) {
@@ -83,7 +83,7 @@ fn run(o: &Options) -> Vec<[Run; 10]> {
                 loop {
                     let i = next.fetch_add(1, Ordering::Relaxed);
                     let Some(slot) = results.get(i) else { break };
-                    let seed = (o.first + i as u64) as f64;
+                    let seed = (o.first + i as i64) as f64;
                     let _ = slot.set(inheritance::run(seed, o.seconds as usize, &mut ()));
                 }
             });
@@ -122,7 +122,7 @@ fn print(o: &Options, results: &[[Run; 10]]) -> io::Result<()> {
 
 fn trace(o: &Options) -> io::Result<()> {
     let mut out = io::stdout().lock();
-    for seed in o.first..o.first + o.seeds {
+    for seed in o.first..o.first + o.seeds as i64 {
         let mut trace = Trace::default();
         inheritance::run(seed as f64, o.seconds as usize, &mut trace);
         writeln!(out, "seed {seed} {}", o.seconds)?;
@@ -150,5 +150,29 @@ fn main() -> ExitCode {
             eprintln!("viva_inheritance: {why}");
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn accepted(first: i64, seeds: i64) -> bool {
+        let flags = [
+            format!("--first-seed={first}"),
+            format!("--seeds={seeds}"),
+            "--seconds=1".into(),
+        ];
+        options(flags.into_iter()).is_ok()
+    }
+
+    /// The same edges as `viva/utils/seeds` and `kernel.mjs`.
+    #[test]
+    fn every_seed_of_the_range_has_to_be_good() {
+        assert!(accepted(1, 4) && accepted(0, 1) && accepted(-7, 2));
+        assert!(accepted(LAST_SEED, 1) && accepted(-LAST_SEED, 1) && accepted(LAST_SEED - 1, 2));
+        assert!(!accepted(LAST_SEED + 1, 1) && !accepted(-LAST_SEED - 1, 1));
+        assert!(!accepted(LAST_SEED, 2) && !accepted(i64::MAX, 1) && !accepted(1, i64::MAX));
+        assert!(!accepted(1, 0) && !accepted(1, -1));
     }
 }

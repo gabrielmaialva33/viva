@@ -7,21 +7,22 @@ import { readdirSync, readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { DESPAIR, lacking, STRESS_LIMIT, WELLBEING_LIMIT } from "../assets/game/body.js";
-import { TRUSTS } from "../assets/game/journal.js";
+import { happened, TRUSTS } from "../assets/game/journal.js";
 import { replay } from "../assets/game/life.js";
 import * as notebook from "../assets/game/notebook.js";
 import { clock, FAST, NORMAL, RISK, SLOW } from "../assets/game/pace.js";
 import { TRUCE, visit } from "../assets/game/visit.js";
 import { BRAMBLES, hasFood, hostile, ORDER } from "../assets/places.js";
+import { fearOf } from "../assets/village/fear.js";
+import { mood } from "../assets/village/mood.js";
+import * as hrr from "../live/build/dev/javascript/viva/viva/memory/hrr.mjs";
+import * as sensory from "../live/build/dev/javascript/viva/viva/memory/imprint/sensory.mjs";
+import { advance, Step } from "../live/build/dev/javascript/viva/viva/soul/soul.mjs";
 import * as soul from "../live/build/dev/javascript/viva_live/viva_live.mjs";
 
-/**
- * First difference between two worlds, or "". Left out: the numbers inside the vectors of `imprint` for light and sound.
- * They come from Math.random, differ between two bare runs too, and nothing in a step reads them back into her mood.
- */
-const UNSEEDED = /^world\.state\.imprint\.sensory\.(light|sound)_associations\.root\..*\.hrr\.vector\.data\[\]$/;
+/** First difference between two worlds, or "". */
 function differ(a, b, path = "world") {
-  if (Object.is(a, b) || (typeof a === "number" && typeof b === "number" && UNSEEDED.test(path))) return "";
+  if (Object.is(a, b)) return "";
   if (typeof a !== "object" || typeof b !== "object" || !a || !b || a.constructor !== b.constructor) return path;
   // Lists are long chains, so walk the tail in a loop.
   while ("tail" in a && "tail" in b) {
@@ -367,6 +368,116 @@ if (!isMainThread) {
   alive.rebirth();
   assert.equal(alive.view.life, 1, "only a death starts another life");
   ok("a life can be lived again from its record");
+
+  // Nothing but the seed and the deeds: neither luck nor a clock of the machine can reach her, in any life.
+  {
+    const closed = [
+      [Math, "random"],
+      [Date, "now"],
+      [performance, "now"],
+      [crypto, "getRandomValues"],
+    ].map(([owner, name]) => {
+      const was = Object.getOwnPropertyDescriptor(owner, name);
+      const value = () => assert.fail(`she used ${name}`);
+      Object.defineProperty(owner, name, { value, configurable: true, writable: true });
+      return () => (was ? Object.defineProperty(owner, name, was) : delete owner[name]);
+    });
+    const gestures = [soul.feed, soul.comfort, soul.scare, soul.hurt, (world) => soul.carry(world, 3), soul.next_life];
+    try {
+      let world = soul.new$(3);
+      for (const gesture of [...gestures, ...gestures]) {
+        world = gesture(world);
+        for (let t = 0; t < 120; t++) world = soul.second(world, t % 2 === 0, t % 3 === 0);
+        soul.look(world);
+        soul.places(world);
+      }
+    } finally {
+      for (const open of closed) open();
+    }
+  }
+  // Her vectors for light and sound, and one sum over all there are. test/imprint_test.gleam has the same numbers.
+  {
+    const bins = Array.from({ length: 11 }, (_, bin) => bin);
+    let all = sensory.new$(256);
+    for (const bin of bins)
+      for (const pleasure of [0.5, -0.5]) [all] = sensory.observe(all, bin * 100, bin * 100, true, pleasure, 1, 1);
+    const numbers = (known) => known.hrr.vector.data.toArray();
+    const by = (known) => known.toSorted((a, b) => a.stimulus.level - b.stimulus.level).map(numbers);
+    const known = sensory.all_associations(all).toArray();
+    const light = by(known.filter((k) => k.stimulus instanceof sensory.Light));
+    const sound = by(known.filter((k) => k.stimulus instanceof sensory.Sound));
+    const vectors = [...light, ...sound, numbers(all.touch_positive[0]), numbers(all.touch_negative[0])];
+    assert.equal(vectors.length, 24);
+    assert.equal(light[5][0], 0.0206935127793472);
+    assert.equal(sound[2][0], 0.046209141897807685);
+    assert.equal(
+      vectors.flat().reduce((sum, x) => x - sum * 0.9921875, 0),
+      -0.0022369232493164443,
+    );
+    assert(hrr.seeded(4, 7) instanceof hrr.HRR);
+  }
+  ok("she takes nothing from the machine, and her vectors are the ones of Erlang");
+
+  // What only JavaScript can send. A bad seed is a good one for her, always the same, and the rest changes nothing.
+  for (const [seed, good] of [
+    [NaN, 0],
+    [Infinity, 0],
+    [-Infinity, 0],
+    [0.5, 0],
+    [7.9, 7],
+    [-7.9, -7],
+    [-0, -0],
+    [2 ** 52, 2 ** 52],
+    [2 ** 52 + 1, 0],
+    [2 ** 73, 2 ** 73 % (2 ** 52 + 1)],
+  ])
+    assert.equal(differ(soul.new$(seed), soul.new$(good)), "", `seed ${seed}`);
+  {
+    const world = soul.carry(soul.hurt(soul.new$(3)), 3);
+    for (const place of [NaN, 1.5, -1, 4, Number.MAX_VALUE, Infinity, "2", undefined])
+      assert.equal(soul.carry(world, place), world, `place ${place}`);
+    for (const dt of [NaN, Infinity, -Infinity, 0, -1]) assert.equal(advance(world.state, new Step(dt)), world.state);
+    const old = advance(world.state, new Step(1e308));
+    assert.equal(old.age, 1e308);
+    assert.equal(advance(old, new Step(1e308)), old);
+  }
+  ok("a wrong seed, place or step cannot break her");
+
+  // Healing never makes her remember: a blow in high spirits and a sad kindness in the same place.
+  {
+    let world = soul.new$(23);
+    for (let i = 0; i < 6; i++) world = soul.comfort(world);
+    world = soul.carry(soul.hurt(soul.carry(world, 3)), 1);
+    for (let i = 0; i < 4; i++) world = soul.hurt(world);
+    world = soul.carry(soul.carry(soul.comfort(soul.carry(world, 3)), 1), 3);
+    const felt = new Set();
+    for (let t = 0, was; t < 700; t++) {
+      felt.add((was = mood(soul.look(world), was)));
+      world = soul.second(world, true, true);
+    }
+    assert(!felt.has("remembers"), [...felt].join());
+    // A plain fear is still there at first, and calm ends it.
+    world = soul.carry(soul.carry(soul.hurt(soul.hurt(soul.carry(soul.new$(3), 3))), 1), 3);
+    assert.equal(mood(soul.look(world)), "remembers");
+    for (let t = 0; t < 700; t++) world = soul.second(world, true, true);
+    assert.notEqual(mood(soul.look(world), "remembers"), "remembers");
+  }
+  ok("only a real fear makes her remember");
+
+  // What the page tells today after 591 frights and comforts in no time and then a storm: hurt and trusting again in one
+  // second. Nobody is that fast. See burst_then_storm_test in site/live/test.
+  {
+    let before = soul.carry(soul.new$(41), 3);
+    for (let i = 0; i < 591; i++) before = soul.comfort(soul.scare(before));
+    const after = soul.second(before, true, false);
+    const lines = happened(soul.look(before), soul.look(after), "world");
+    assert.deepEqual(
+      lines.map(({ kind }) => kind),
+      ["storm", "trust"],
+    );
+    assert.deepEqual([fearOf(soul, before)?.left, fearOf(soul, after)], [2, null]);
+  }
+  ok("a burst of blows and then a storm: the journal says storm, then trust");
 
   // Only life.js speaks to the soul, and the page gives it nothing but the module.
   const source = (path) =>

@@ -30,22 +30,30 @@ extern "C" fn math_log(x: f64) -> f64 {
 
 #[unsafe(no_mangle)]
 extern "C" fn healing_run(world: u32, condition: u32, seed: f64, out: &mut Metrics) {
-    *out = protocol::healing_run(world, condition, seed);
+    *out = protocol::healing_run(world, condition, good(seed));
 }
 
 #[unsafe(no_mangle)]
 extern "C" fn modules_run(condition: u32, seed: f64, out: &mut Metrics) {
-    *out = protocol::modules_run(condition, seed);
+    *out = protocol::modules_run(condition, good(seed));
 }
 
 #[unsafe(no_mangle)]
 extern "C" fn lives_run(seed: f64, out: &mut Arms) {
-    *out = protocol::lives_run(seed);
+    *out = protocol::lives_run(good(seed));
 }
 
 #[unsafe(no_mangle)]
 extern "C" fn twin(seed: f64, healing: bool, hurt: bool, out: &mut Trace) {
-    *out = protocol::trauma_trace(seed, protocol::healing_modules(healing as u32), hurt);
+    *out = protocol::trauma_trace(good(seed), protocol::healing_modules(healing as u32), hurt);
+}
+
+/// `kernel.mjs` refuses a wrong seed with a good message. This is the same rule
+/// for any other caller, who gets a trap.
+fn good(seed: f64) -> f64 {
+    let last = crate::LAST_SEED as f64;
+    assert!(seed as i64 as f64 == seed && (-last..=last).contains(&seed));
+    seed
 }
 
 struct Field {
@@ -82,7 +90,7 @@ unsafe extern "C" fn field_init(
         field.write(Field { rules, count });
         let dwellers = field.add(1).cast::<Dweller>();
         for i in 0..count {
-            let group_seed = seed + (i / GROUP) as f64;
+            let group_seed = good(seed + (i / GROUP) as f64);
             let id = (i % GROUP + 1) as u8;
             dwellers.add(i).write(Dweller::new(group_seed, id, modules));
         }
