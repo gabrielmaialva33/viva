@@ -1,7 +1,7 @@
 // The rain of a match. It is decided before it begins, and the player sees all of it.
 import { BRAMBLES, THORNS } from "../places.js";
 import { between, luck } from "./luck.js";
-import { DRY, FIRST_RAIN, LAST_RAIN, RAIN } from "./rules.js";
+import { DRY, FIRST_RAIN, LAST_RAIN, RAIN, WALK } from "./rules.js";
 
 /** The rains of each dangerous place, as [first second, first dry second]. */
 export function forecast(seed) {
@@ -22,4 +22,10 @@ export function forecast(seed) {
 export function dryFor(rains, now) {
   const next = rains.find(([, to]) => to > now);
   return next ? Math.max(0, next[0] - now) : Infinity;
+}
+
+/** The first second, from `now` on, when whoever sets out arrives before the rain. */
+export function openFrom(rains, now) {
+  for (const [from, to] of rains) if (now < to && now + WALK >= from) now = to;
+  return now;
 }

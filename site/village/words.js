@@ -15,6 +15,8 @@ export function naming(seed) {
   return (family, life = 1) => lives[life]?.[family] ?? "";
 }
 
+const longest = (texts) => texts.reduce((a, b) => (b.length > a.length ? b : a));
+
 /** Their seconds, as minutes and seconds of our clock: "4:05". */
 export function clock(seconds) {
   const real = Math.ceil(seconds / 5);
@@ -26,14 +28,51 @@ export function status({ state, fears, goal, walk }) {
   const missing = fears && `faltam ${clock(fears.left)} de calma`;
   if (state === "dead") return "Morreu.";
   if (state === "going") return `Indo ${TO[goal]}. Chega em ${clock(walk)}.`;
-  if (state === "back") return fears ? `Voltando para casa. Ainda ${missing}.` : "Sem medo, voltando para casa.";
-  if (state === "inside" && fears) return `No abrigo, ${AT[goal]}: ${missing}.`;
-  if (state === "inside") return "Sem medo. Espera a chuva passar para voltar.";
-  return fears ? `Em casa. Medo ${OF[fears.place]}: ${missing}.` : "Em casa, sem medo.";
+  if (state === "back") return fears ? `Voltando. Ainda ${missing}.` : "Sem medo, voltando para casa.";
+  if (state === "inside" && fears) return `Abrigo ${AT[goal]}: ${missing}.`;
+  if (state === "inside") return "Sem medo. Espera a chuva passar.";
+  return fears ? `Medo ${OF[fears.place]}: ${missing}.` : "Em casa, sem medo.";
 }
 
+const FEELS = {
+  asleep: "dorme",
+  hungry: "procura comida",
+  remembers: "lembra dos golpes",
+  low: "está mal",
+  fine: "está bem",
+  even: "vai levando",
+};
+/** What follows the name of a dweller: how they feel (mood.js) and, for an old one, the time they have. */
+export function feeling(mood, old) {
+  const life = old === null ? "" : ` Vive mais ${clock(old)}.`;
+  return mood === "dead" ? "" : `${FEELS[mood]}.${life}`;
+}
+/** The longest of them, for somebody with this time left. */
+export const longestFeeling = (old) => longest(Object.keys(FEELS).map((mood) => feeling(mood, old)));
+
+/** What a shelter would give them (ahead.js), or when they can set out. `dry`: seconds until they can, 0 if it is now. */
+export function outlook({ state }, next, dry) {
+  if (!next) return "";
+  if (state === "home" && dry) return `Chuva no caminho: dá para sair em ${clock(dry)}.`;
+  const going = state === "home" ? "Indo agora: " : "";
+  const say = (text) => (going ? going + text : text[0].toUpperCase() + text.slice(1));
+  if (next.ends === "life") return say(`morre antes e deixa ${clock(next.left)}.`);
+  if (next.ends === "match") return say(`no fim, ainda faltam ${clock(next.left)}.`);
+  if (going) return say(`perde o medo em ${clock(next.heals)}.`);
+  return next.frees === null ? "Fica no abrigo até o fim." : `A vaga abre em ${clock(next.frees)}.`;
+}
+export const LONGEST_OUTLOOK = longest([
+  outlook({ state: "home" }, { ends: "match", left: 3000 }, 0),
+  outlook({ state: "home" }, { ends: "life", left: 3000 }, 0),
+  outlook({ state: "home" }, {}, 300),
+]);
+
 /** The longest status there is: the page keeps room for it, so that no row changes its height. */
-export const LONGEST = status({ state: "home", fears: { place: BRAMBLES, left: 3000 } });
+export const LONGEST = longest(
+  ["home", "going", "inside", "back", "dead"].flatMap((state) =>
+    [{ place: BRAMBLES, left: 3000 }, null].map((fears) => status({ state, fears, goal: BRAMBLES, walk: 25 })),
+  ),
+);
 
 /** The sky over a place now. */
 export function weather(place, rains, now) {
@@ -72,17 +111,28 @@ export function happened({ what, family, life, left }, name) {
 /** The result of a match. */
 export const score = ({ peace, of }) => `${peace} de ${of} vidas ${peace === 1 ? "terminou" : "terminaram"} em paz`;
 
-/** How one life went, and how it would have gone without the player. */
-export function ending({ family, life, left, calm, sent, gift, alone, died, cause, peace }, name) {
-  const elder = name(family, life - 1);
+/** What the score leaves out: the care that was not enough to heal. */
+export const total = ({ lives }) =>
+  `Sem você, seriam 0. O vilarejo viveu ${clock(lives.reduce((sum, { calm }) => sum + calm, 0))} de calma nos abrigos.`;
+
+/** How one life went. */
+function told({ family, life, left, calm, sent, gift, died, cause, peace }, name) {
   const said = [];
-  if (gift) said.push(`Recebeu de ${elder} ${clock(gift)} de calma já vivida.`);
+  if (gift) said.push(`Recebeu de ${name(family, life - 1)} ${clock(gift)} de calma já vivida.`);
   if (calm) said.push(`Viveu ${clock(calm)} de calma no abrigo.`);
   else if (!sent && !peace) said.push("Esperou, e a ajuda não chegou.");
   if (cause) said.push("Morreu antes da hora.");
   else if (peace) said.push(died === null ? "Terminou sem medo." : "Morreu em paz.");
   else if (died === null) said.push(`Ainda faltavam ${clock(left)}.`);
   else said.push(`Morreu com medo: faltavam ${clock(left)}, que ficaram para ${name(family, life + 1)}.`);
-  const without = `Sem você: ${life > 1 ? "teria herdado" : "teria terminado com"} ${clock(alone)} de medo.`;
-  return { said: said.join(" "), without };
+  return { who: name(family, life), said: said.join(" ") };
+}
+
+/** How a family went, one life or two, and how it would have gone without the player. */
+export function ending(lives, name) {
+  const [{ family, alone }, heir] = lives;
+  const without = heir
+    ? `Sem você: ${name(family, 1)} teria morrido com ${clock(alone)} de medo, e ${name(family, 2)} herdaria tudo.`
+    : `Sem você: teria terminado com ${clock(alone)} de medo.`;
+  return { lives: lives.map((life) => told(life, name)), without };
 }

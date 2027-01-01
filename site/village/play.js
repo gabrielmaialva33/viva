@@ -3,10 +3,29 @@
 import { clock as frames, NORMAL } from "../assets/game/pace.js";
 import { BRAMBLES, THORNS } from "../assets/places.js";
 import * as soul from "../assets/soul.js";
+import { ahead } from "../assets/village/ahead.js";
+import { mood } from "../assets/village/mood.js";
 import { LENGTH } from "../assets/village/rules.js";
+import { openFrom } from "../assets/village/sky.js";
 import { story } from "../assets/village/story.js";
 import { begin } from "../assets/village/village.js";
-import { clock, ending, happened, LONGEST, naming, rainy, refusal, score, status, weather } from "./words.js";
+import {
+  clock,
+  ending,
+  feeling,
+  happened,
+  LONGEST,
+  LONGEST_OUTLOOK,
+  longestFeeling,
+  naming,
+  outlook,
+  rainy,
+  refusal,
+  score,
+  status,
+  total,
+  weather,
+} from "./words.js";
 
 const $ = (id) => document.getElementById(id);
 const MOST = 999_999;
@@ -14,6 +33,8 @@ const MOST = 999_999;
 const SLICE = 12;
 /** After a jump the two buttons of the clock wait a moment: a second tap was meant for before, not for what just came up. */
 const SETTLE = 500;
+/** Their seconds between two looks at how everybody feels: three of ours, enough to read a word before it changes. */
+const LOOK = 15;
 
 let match;
 let name;
@@ -62,10 +83,22 @@ function start(seed, again = false) {
 function forecast(rains) {
   const item = document.createElement("li");
   const all = document.createElement("p");
+  all.className = "unseen";
   all.textContent = rainy(rains);
-  item.append(document.createElement("p"), all);
+  const strip = document.createElement("div");
+  strip.className = "strip";
+  strip.setAttribute("aria-hidden", "true");
+  for (const [from, to] of rains) {
+    const rain = document.createElement("i");
+    rain.style.left = percent(from);
+    rain.style.width = percent(to - from);
+    strip.append(rain);
+  }
+  strip.append(document.createElement("b"));
+  item.append(document.createElement("p"), strip, all);
   return item;
 }
+const percent = (seconds) => `${(100 * seconds) / LENGTH}%`;
 
 /** A line of words that change, inside the room of the longest ones (play.css). */
 function line() {
@@ -77,15 +110,17 @@ function line() {
 function row(family) {
   const item = document.createElement("li");
   const words = document.createElement("div");
-  const [who, how] = [line(), line()];
+  const [who, how, next] = [line(), line(), line()];
+  const [called, feels] = [document.createElement("strong"), document.createElement("span")];
+  who.append(called, " ", feels);
   const button = document.createElement("button");
   button.type = "button";
   button.addEventListener("click", () => act(family));
-  words.append(who.parentElement, how.parentElement);
+  words.append(who.parentElement, how.parentElement, next.parentElement);
   item.append(words, button);
   item.tabIndex = -1;
   $("folk").append(item);
-  return { item, who, how, button };
+  return { item, who, called, feels, how, next, button, life: 0, mood: undefined, seen: 0 };
 }
 
 /** The button of a dweller does the one thing that makes sense now, or says why it can't. */
@@ -107,19 +142,28 @@ function draw() {
   write($("pause"), mode === "paused" ? "Continuar" : "Pausar");
   $("pause").setAttribute("aria-disabled", String(settling));
   $("skip").setAttribute("aria-disabled", String(settling || mode === "skipping"));
-  for (const [i, place] of [THORNS, BRAMBLES].entries())
+  for (const [i, place] of [THORNS, BRAMBLES].entries()) {
     write($("sky").children[i].firstElementChild, weather(place, sky[place], now));
+    $("sky").children[i].querySelector("b").style.left = percent(now);
+  }
   const empty = shelters.filter((family) => family === null).length;
   write($("shelters"), `Abrigos vazios: ${empty} de ${shelters.length}.`);
   for (const who of dwellers) {
     if (!rows.has(who.family)) rows.set(who.family, row(who.family));
-    const { item, who: title, how, button } = rows.get(who.family);
+    const mine = rows.get(who.family);
+    const { item, how, button } = mine;
     const called = name(who.family, who.life);
-    write(title, who.old === null ? called : `${called}: tem mais ${clock(who.old)} de vida`);
-    // The time only shrinks, and an heir has no time to show: the first words of a row are its longest.
-    title.parentElement.dataset.longest ??= title.textContent;
+    const other = mine.life !== who.life;
+    if (other || now - mine.seen >= LOOK || who.state === "dead")
+      Object.assign(mine, { life: who.life, mood: mood(who.body, other ? undefined : mine.mood), seen: now });
+    write(mine.called, called);
+    write(mine.feels, feeling(mine.mood, who.old));
+    // The time only shrinks, and an heir has no time to show: the room of the first words of a row is enough for all.
+    mine.who.parentElement.dataset.longest ??= `${called} ${longestFeeling(who.old)}`;
     how.parentElement.dataset.longest ??= LONGEST;
+    mine.next.parentElement.dataset.longest ??= LONGEST_OUTLOOK;
     write(how, status(who));
+    write(mine.next, outlook(who, ahead(match.view, who), who.fears ? openFrom(sky[who.fears.place], now) - now : 0));
     const leaves = who.state === "inside";
     const idle = who.state === "dead" || (!who.fears && !leaves);
     if (idle && document.activeElement === button) item.focus({ preventScroll: true });
@@ -172,16 +216,26 @@ function finish() {
   mode = "paused";
   const result = story(match.facts, match.view);
   write($("score"), score(result));
+  write($("total"), total(result));
+  const families = [];
+  for (const life of result.lives) {
+    families[life.family] ??= [];
+    families[life.family].push(life);
+  }
   $("lives").replaceChildren(
-    ...result.lives.map((life) => {
+    ...families.map((family) => {
       const item = document.createElement("li");
-      const { said, without } = ending(life, name);
-      const title = document.createElement("strong");
-      title.textContent = name(life.family, life.life);
-      const [first, second] = [document.createElement("p"), document.createElement("p")];
-      first.append(title, ` ${said}`);
-      second.textContent = without;
-      item.append(first, second);
+      const { lives, without } = ending(family, name);
+      for (const { who, said } of lives) {
+        const title = document.createElement("strong");
+        title.textContent = who;
+        const line = document.createElement("p");
+        line.append(title, ` ${said}`);
+        item.append(line);
+      }
+      const last = document.createElement("p");
+      last.textContent = without;
+      item.append(last);
       return item;
     }),
   );

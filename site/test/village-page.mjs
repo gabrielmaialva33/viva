@@ -38,6 +38,13 @@ const places = (page) =>
     document.querySelector("#bar").offsetHeight,
     ...[...document.querySelectorAll("#folk li")].slice(0, 8).map((row) => row.offsetTop),
   ]);
+/** Lines whose words need more room than they have, so they lie over the next one. */
+const spilled = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll(".room > span")]
+      .filter((words) => words.scrollHeight > words.parentElement.clientHeight + 1)
+      .map((words) => words.textContent),
+  );
 /** Jump, and wait until the page is paused again or the match is over. */
 async function jump(page) {
   // Playwright scrolls the page when it has to insist on a button, and here the scroll is measured.
@@ -188,6 +195,12 @@ const TESTS = [
       await page.locator("#pause").click();
       assert.equal(await text(page, "#pause"), "Pausar");
       assert.deepEqual(await places(page), at, `the buttons move on a screen of ${width} px`);
+      await page.locator("#pause").click();
+      for (let count = 0; count < 5; count++) {
+        await send(page);
+        assert.deepEqual(await spilled(page), [], `words over words on a screen of ${width} px`);
+        await jump(page);
+      }
       assert.ok((await wide(page)) <= 0);
       await page.context().close();
     }
@@ -217,6 +230,7 @@ const TESTS = [
           if (box(words).bottom > buttons.getBoundingClientRect().top + 1) rows.push(words);
           return rows.map((row) => row.textContent);
         });
+        assert.deepEqual(await spilled(page), []);
         assert.deepEqual(over, [], `text of ${size} px runs over the buttons`);
         await jump(page);
       }
@@ -233,11 +247,14 @@ const TESTS = [
     for (let count = 0; await page.locator("#match").isVisible(); count++) {
       assert.ok(count < 80, "the match ends");
       await send(page);
+      assert.deepEqual(await spilled(page), []);
       if (count === 3) await picture(page, "middle");
       await jump(page);
     }
     assert.match(await text(page, "#score"), /^\d+ de 16 vidas terminaram em paz$/);
-    assert.equal(await page.locator("#lives li").count(), 16);
+    assert.equal(await page.locator("#lives li").count(), 12, "one story for each family");
+    assert.equal(await page.locator("#lives strong").count(), 16, "with every life in it");
+    assert.match(await text(page, "#total"), /^Sem você, seriam 0\./);
     assert.equal(await focused(page), "score");
     assert.ok((await wide(page)) <= 0);
     await picture(page, "end");

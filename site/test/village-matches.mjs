@@ -6,6 +6,7 @@ import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker } from "node:worker_threads";
 import { TRUSTS } from "../assets/game/journal.js";
 import { APPLE_TREE } from "../assets/places.js";
+import { ahead } from "../assets/village/ahead.js";
 import { cast } from "../assets/village/cast.js";
 import { fearOf } from "../assets/village/fear.js";
 import { luck } from "../assets/village/luck.js";
@@ -112,6 +113,47 @@ const JOBS = {
       }
     return { wrong: wrong.slice(0, 5), orders: match.record().orders.length };
   },
+  /** What the page promises before and after an order, and every 50 seconds in the shelter, against what happened. */
+  promises: (seed, choice) => {
+    const match = begin(soul, seed);
+    const open = new Map();
+    const seen = { heals: 0, life: 0, match: 0, held: 0 };
+    const promise = (family) => {
+      const who = match.view.dwellers.find((dweller) => dweller.family === family);
+      const next = ahead(match.view, who);
+      if (next) open.set(family, [...(open.get(family) ?? []), { ...next, at: match.view.now, life: who.life }]);
+    };
+    for (let now = 0; now < rules.LENGTH; now++) {
+      if (now % 15 === 0) {
+        const before = match.view;
+        if (choose(match, choice)) {
+          const { family } = match.view.dwellers.find((who, i) => who.state !== before.dwellers[i].state);
+          open.set(family, [
+            { ...ahead(before, before.dwellers[family]), at: now, life: before.dwellers[family].life },
+          ]);
+          promise(family);
+        }
+      }
+      if (now % 50 === 0) for (const who of match.view.dwellers) if (who.state === "inside") promise(who.family);
+      match.second();
+      for (const [family, promises] of open) {
+        const who = match.view.dwellers.find((dweller) => dweller.family === family);
+        const healed = match.facts.findLast((fact) => fact.family === family && fact.what === "healed");
+        const died = match.facts.findLast((fact) => fact.family === family && fact.what === "died");
+        if (who.shelter !== null && !match.view.over) continue;
+        open.delete(family);
+        for (const { at, life, heals, ends, left, frees } of promises) {
+          assert.equal(frees, who.shelter === null ? match.view.now - at : null, `when ${family} leaves the shelter`);
+          if (heals !== null) assert.equal(heals, healed.at + 1 - at, `when ${family} heals`);
+          if (ends === "life") assert.deepEqual([died.life, died.left], [life, left], `what ${family} leaves`);
+          if (ends === "match") assert.equal(who.fears.left, left, `what ${family} still misses`);
+          seen[ends ?? "heals"]++;
+          if (heals !== null && frees !== null && frees > heals) seen.held++;
+        }
+      }
+    }
+    return seen;
+  },
   /** Jumping from stop to stop, and living the same match again one second at a time. */
   again: (seed) => {
     const match = begin(soul, seed);
@@ -167,6 +209,8 @@ if (isMainThread) {
     ["again", 301],
     ["again", 302],
     ["untouched", 401],
+    ...[501, 502, 503].map((seed) => ["promises", seed, "biggest"]),
+    ["promises", 504, "age"],
     ...[0, 1, 2, 3].map((part) => ["begins", 1 + part * 10, 11 + part * 10]),
   ];
   const answers = await work(jobs);
@@ -192,6 +236,14 @@ if (isMainThread) {
     assert(orders > 10);
   }
   ok(`${CARELESS.length} careless players: nobody is hurt or walks in the rain, and every heir gets what was left`);
+
+  const kept = of("promises");
+  for (const kind of ["heals", "life", "match", "held"])
+    assert(
+      kept.some((seen) => seen[kind] > 0),
+      `no case of ${kind}`,
+    );
+  ok("what the page says a shelter would give is what it gives, to the second");
 
   assert(of("again").every((orders) => orders >= 5));
   ok("a match with jumps is the same one, second by second");

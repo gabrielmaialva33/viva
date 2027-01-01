@@ -2195,5 +2195,5 @@ git commit -m "feat(village): a page of text and buttons to play the rules" -m "
 
 ## Depois do plano
 
-Jogar uma partida inteira à mão com `make village`, e num celular de verdade. Depois, 3 a 5 pessoas jogam e respondem às cinco
+Jogar uma partida inteira à mão com `make village`, e num celular de verdade. Depois, 3 a 5 pessoas jogam e respondem às seis
 perguntas da especificação. Só então vêm os gráficos.

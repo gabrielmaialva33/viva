@@ -10,7 +10,7 @@ import { fearOf } from "./fear.js";
 import { between, luck } from "./luck.js";
 import { past } from "./past.js";
 import { FAMILIES, HUNGRY, LENGTH, OLD_AGE, ROAD, SHELTERS, TIME_HERE, VERSION, WALK } from "./rules.js";
-import { dryFor, forecast } from "./sky.js";
+import { forecast, openFrom } from "./sky.js";
 
 const DANGEROUS = [THORNS, BRAMBLES];
 
@@ -43,7 +43,7 @@ export function begin(soul, seed) {
   const holder = (shelter) => dwellers.find((dweller) => dweller.shelter === shelter) ?? null;
   const anyFree = () => Array.from({ length: SHELTERS }, (_, shelter) => holder(shelter)).includes(null);
   /** Nobody walks in the rain: whoever leaves now has to arrive before it starts. */
-  const open = (place) => dryFor(sky[place], now) > WALK;
+  const open = (place) => openFrom(sky[place], now) === now;
   const wanted = (place) => anyFree() && dwellers.some((who) => who.state === "home" && who.fears?.place === place);
   let paths = DANGEROUS.map(open);
   for (const dweller of dwellers) if (dweller.state === "home") note("came", dweller, { left: dweller.fears.left });

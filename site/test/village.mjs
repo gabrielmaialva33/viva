@@ -4,12 +4,14 @@ import assert from "node:assert/strict";
 import { TRUSTS } from "../assets/game/journal.js";
 import { RISK } from "../assets/game/pace.js";
 import { APPLE_TREE, BRAMBLES, THORNS } from "../assets/places.js";
+import { ahead } from "../assets/village/ahead.js";
 import { cast } from "../assets/village/cast.js";
 import { fearOf } from "../assets/village/fear.js";
 import { luck } from "../assets/village/luck.js";
+import { mood } from "../assets/village/mood.js";
 import { past } from "../assets/village/past.js";
 import * as rules from "../assets/village/rules.js";
-import { dryFor, forecast } from "../assets/village/sky.js";
+import { dryFor, forecast, openFrom } from "../assets/village/sky.js";
 import { story } from "../assets/village/story.js";
 import { begin, replay } from "../assets/village/village.js";
 import * as soul from "../live/build/dev/javascript/viva_live/viva_live.mjs";
@@ -40,6 +42,14 @@ for (let seed = 1; seed <= 500; seed++) {
       dry = to;
     }
     assert.equal(dryFor(sky[place], dry), Number.POSITIVE_INFINITY);
+    const [[from, to]] = sky[place];
+    for (const [now, open] of [
+      [from - rules.WALK - 1, from - rules.WALK - 1],
+      [from - rules.WALK, to],
+      [to - 1, to],
+      [to, to],
+    ])
+      assert.equal(openFrom(sky[place], now), open, `village ${seed}: who wants to set out at ${now}`);
   }
 }
 ok("the rain keeps its times in 500 villages");
@@ -279,6 +289,57 @@ ok("who needs to leaves the shelter, and who dies before their time has no heir"
 }
 ok("the story tells what each one lived, what the heir got and what would be left without the player");
 
+// What a shelter would give, on the edges that a match seldom meets: 100 seconds of calm missing at the thorns.
+{
+  const fears = { place: THORNS, left: 100 };
+  const who = { state: "home", fears, goal: null, walk: 0, old: null };
+  const view = { now: 1000, sky: { [THORNS]: [[1100, 1200]] } };
+  const gives = (more, at = {}) => Object.values(ahead({ ...view, ...at }, { ...who, ...more }));
+  const heals = (after, frees) => [after, null, 0, frees];
+  const inside = { state: "inside", goal: THORNS };
+  const end = rules.LENGTH;
+  const arrives = rules.WALK - 1;
+  // Healed at 1123, in the rain, so out at 1200: the 201st second.
+  assert.deepEqual(gives({}), heals(arrives + 100, 201));
+  assert.deepEqual(gives({ state: "going", goal: THORNS, walk: 5 }), heals(104, 201));
+  // The last second to set out dry is 1074: whoever heals in it leaves at once, and one second later waits for the sky.
+  assert.deepEqual(gives(inside, { now: 975 }), heals(100, 100));
+  assert.deepEqual(gives(inside, { now: 976 }), heals(100, 225));
+  // To die in the second after healing is to die in peace; the shelter is free from then on, rain or not.
+  assert.deepEqual(gives({ ...inside, old: 100 }), heals(100, 101));
+  assert.deepEqual(gives({ ...inside, old: 99 }), [null, "life", 1, 100]);
+  assert.deepEqual(gives({ old: 10 }), [null, "life", 100, 11]);
+  assert.deepEqual(gives(inside, { now: end - 100 }), heals(100, 100));
+  assert.deepEqual(gives(inside, { now: end - 99 }), [null, "match", 1, null]);
+  assert.deepEqual(gives(inside, { now: end - 100, sky: { [THORNS]: [[end - 50, end]] } }), heals(100, null));
+  for (const state of ["back", "dead"]) assert.equal(ahead(view, { ...who, state }), null);
+  assert.equal(ahead(view, { ...who, fears: null }), null);
+  assert(rules.OLD_AGE[1] < end);
+}
+ok("what a shelter would give is right to the second, at every edge");
+
+// How they feel. Each mood is harder to begin than to keep, and what the body does comes before it.
+{
+  const body = { dead: false, activity: "awake", pleasure: 0.25, dread: 0 };
+  const feels = (more, was) => mood({ ...body, ...more }, was);
+  assert.equal(feels({}), "even");
+  assert.deepEqual(
+    [feels({ pleasure: 0.36 }), feels({}, "fine"), feels({ pleasure: 0.1 }, "fine")],
+    ["fine", "fine", "even"],
+  );
+  assert.deepEqual(
+    [feels({ pleasure: -0.2 }), feels({ pleasure: -0.1 }, "low"), feels({ pleasure: -0.1 })],
+    ["low", "low", "even"],
+  );
+  assert.deepEqual(
+    [feels({ dread: 0.07, pleasure: 0.5 }), feels({ dread: 0.05 }, "remembers"), feels({ dread: 0.05 })],
+    ["remembers", "remembers", "even"],
+  );
+  assert.deepEqual([feels({ activity: "sleeping", dread: 1 }), feels({ activity: "foraging" })], ["asleep", "hungry"]);
+  assert.equal(feels({ dead: true }), "dead");
+}
+ok("a mood is easier to keep than to begin");
+
 // The words of the play page: the twelve have names of their own, and the end says what the story says.
 for (let seed = 1; seed <= 50; seed++) {
   const name = words.naming(seed);
@@ -291,20 +352,77 @@ assert.equal(words.score({ peace: 11, of: 16 }), "11 de 16 vidas terminaram em p
 assert.deepEqual([0, 1, 300, 301, 4500].map(words.clock), ["0:00", "0:01", "1:00", "1:01", "15:00"]);
 {
   const name = words.naming(7);
-  const old = { family: 1, life: 1, began: 600, left: 250, calm: 350, sent: 1, gift: 0, alone: 600, died: 2000 };
-  assert.deepEqual(words.ending({ ...old, cause: "", peace: false }, name), {
-    said: `Viveu 1:10 de calma no abrigo. Morreu com medo: faltavam 0:50, que ficaram para ${name(1, 2)}.`,
-    without: "Sem você: teria terminado com 2:00 de medo.",
+  const usual = { cause: "", peace: false };
+  const old = {
+    ...usual,
+    family: 1,
+    life: 1,
+    began: 600,
+    left: 250,
+    calm: 350,
+    sent: 1,
+    gift: 0,
+    alone: 600,
+    died: 2000,
+  };
+  const heir = {
+    ...usual,
+    family: 1,
+    life: 2,
+    began: 250,
+    left: 0,
+    calm: 250,
+    sent: 1,
+    gift: 350,
+    alone: 600,
+    died: null,
+    peace: true,
+  };
+  assert.deepEqual(words.ending([old, heir], name), {
+    lives: [
+      {
+        who: name(1, 1),
+        said: `Viveu 1:10 de calma no abrigo. Morreu com medo: faltavam 0:50, que ficaram para ${name(1, 2)}.`,
+      },
+      {
+        who: name(1, 2),
+        said: `Recebeu de ${name(1, 1)} 1:10 de calma já vivida. Viveu 0:50 de calma no abrigo. Terminou sem medo.`,
+      },
+    ],
+    without: `Sem você: ${name(1, 1)} teria morrido com 2:00 de medo, e ${name(1, 2)} herdaria tudo.`,
   });
-  const heir = { family: 1, life: 2, began: 250, left: 0, calm: 250, sent: 1, gift: 350, alone: 600, died: null };
-  assert.deepEqual(words.ending({ ...heir, cause: "", peace: true }, name), {
-    said: `Recebeu de ${name(1, 1)} 1:10 de calma já vivida. Viveu 0:50 de calma no abrigo. Terminou sem medo.`,
-    without: "Sem você: teria herdado 2:00 de medo.",
+  const waited = {
+    ...usual,
+    family: 2,
+    life: 1,
+    began: 300,
+    left: 300,
+    calm: 0,
+    sent: 0,
+    gift: 0,
+    alone: 300,
+    died: null,
+  };
+  assert.deepEqual(words.ending([waited], name), {
+    lives: [{ who: name(2, 1), said: "Esperou, e a ajuda não chegou. Ainda faltavam 1:00." }],
+    without: "Sem você: teria terminado com 1:00 de medo.",
   });
-  const waited = { family: 2, life: 1, began: 300, left: 300, calm: 0, sent: 0, gift: 0, alone: 300, died: null };
   assert.equal(
-    words.ending({ ...waited, cause: "", peace: false }, name).said,
-    "Esperou, e a ajuda não chegou. Ainda faltavam 1:00.",
+    words.total({ lives: [old, heir, waited] }),
+    "Sem você, seriam 0. O vilarejo viveu 2:00 de calma nos abrigos.",
   );
+  assert.equal(words.feeling("asleep", null), "dorme.");
+  assert.equal(words.feeling("low", 300), "está mal. Vive mais 1:00.");
+  for (const felt of ["asleep", "hungry", "remembers", "low", "fine", "even"])
+    assert(words.feeling(felt, 300).length <= words.longestFeeling(300).length);
+  const says = (state, next, dry = 0) => words.outlook({ state }, next && { ends: null, left: 0, ...next }, dry);
+  assert.equal(says("home", null), "");
+  assert.equal(says("home", { heals: 300 }, 50), "Chuva no caminho: dá para sair em 0:10.");
+  assert.equal(says("home", { heals: 300 }), "Indo agora: perde o medo em 1:00.");
+  assert.equal(says("home", { ends: "life", left: 100 }), "Indo agora: morre antes e deixa 0:20.");
+  assert.equal(says("inside", { ends: "life", left: 100 }), "Morre antes e deixa 0:20.");
+  assert.equal(says("inside", { ends: "match", left: 100 }), "No fim, ainda faltam 0:20.");
+  assert.equal(says("inside", { heals: 300, frees: 400 }), "A vaga abre em 1:20.");
+  assert.equal(says("inside", { heals: 300, frees: null }), "Fica no abrigo até o fim.");
 }
 ok("everybody has a name, VIVA is one of the twelve, and the end says how each life went");

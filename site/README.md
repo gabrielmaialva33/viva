@@ -12,7 +12,7 @@ every push to `master` deploys it.
 | `assets/world.js` | draws one frame of the picture |
 | `assets/home.css`, `assets/home/*.css` | how it looks, and the order matters: each sheet changes the ones before it. `home.css` has her and the panel on a large screen, then `text.css` the text under her, `narrow.css` smaller windows and phones, `play.css` game mode, `compact.css` the layout of a phone, `play-compact.css` both |
 | `assets/game/` | the rules of the game on the home page, with no screen in them. Only `life.js` can reach her |
-| `assets/village/` | the rules of the village, a game in the making, with no screen in them: `rules.js` every number, `luck.js` and `sky.js` what the seed decides, `cast.js` who is who, `past.js` what each one lived before, `fear.js` how much calm is missing, `village.js` the match, `story.js` how each life went |
+| `assets/village/` | the rules of the village, a game in the making, with no screen in them: `rules.js` every number, `luck.js` and `sky.js` what the seed decides, `cast.js` who is who, `past.js` what each one lived before, `fear.js` how much calm is missing, `village.js` the match, `ahead.js` what a shelter would give someone, `mood.js` how they feel in one word, `story.js` how each life went |
 | `village/` | a page of text and buttons to play the village. It is not part of the public site: `make village` builds and serves it |
 | `assets/places.js`, `assets/screen.js` | what each place does, and what kind of screen this is. The rest of the JavaScript asks them |
 | `reader.html`, `assets/reader.js` | opens any Markdown file of `docs/` and `experiments/` |

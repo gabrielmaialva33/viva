@@ -120,6 +120,14 @@ foram usados para escolher as regras. ± é o erro padrão.
 São umas 12 ordens por partida. Nas primeiras regras eram 170, e na versão anterior, 33. Ninguém morreu de fome nem apanhou.
 Nenhuma partida salvou as 16: a melhor salvou 15. Pressa quase não conta, como queríamos.
 
+**Quanto as escolhas pesam.** Medido depois, em 30 vilarejos novos (1001 a 1030), com o mesmo `village.js` e uma alma falsa que só
+conta segundos:
+- Em 6 de cada 11 escolhas, mandar outra pessoa muda o resultado, e a diferença média entre a melhor e a pior é de 0,65 vida.
+- Olhar a idade e o medo salva 12,1. A melhor ordem que uma busca achou, sabendo de antemão quem chega, salva 13,1. Mandar na
+  ordem da lista salva 9,7. Há o que aprender, mas uma regra simples já chega perto do teto.
+- **A alma não muda o placar.** Nos 4 vilarejos conferidos, a alma falsa e a de verdade deram o mesmo número. O que cada um sente é
+  real e diferente, mas hoje só existe para quem olha. Dar peso a isso seria uma regra nova.
+
 **De onde vieram as mudanças desta versão.** Uma revisão independente achou dois problemas na anterior, e eu confirmei os dois:
 - Uma fila montada no primeiro minuto empatava com quem olhava a situação o tempo todo. Com gente chegando pela estrada, não
   empata mais: nos três grupos de vilarejos que testamos, a fila perdeu por 0,7 a 1,7 vida.
@@ -153,6 +161,8 @@ Em `site/assets/village/`, sem nada de tela, no padrão de `site/assets/game/`:
 | `fear.js` | De que lugar alguém tem medo e quanta calma falta | a alma |
 | `past.js` | O que cada um viveu antes da partida | a alma, `rules.js`, `luck.js`, `cast.js`, `fear.js` |
 | `village.js` | A partida: um segundo por vez, ordens, estado e registro | todos acima |
+| `ahead.js` | O que o abrigo daria a alguém, se nada mudar: quando o medo acaba, o que acaba antes e quando a vaga abre | `rules.js`, `sky.js` |
+| `mood.js` | Como cada um se sente, numa palavra. Nenhuma regra usa | nada |
 | `story.js` | Transforma o que aconteceu em fatos, sem frases prontas, e compara com "sem você" | `rules.js` |
 
 `village.js` oferece:
@@ -232,16 +242,24 @@ navegador, em `site/test/village-page.mjs`.
 
 ## A versão jogável
 
-`site/village/play.html`, fora do site publicado. Uma linha de texto por morador: nome, idoso ou não e quanto tempo tem, do que
-tem medo, quanto falta e onde está. Em cima, a previsão dos dois lugares, o relógio e quantos ainda vão chegar. Botões para as
+`site/village/play.html`, fora do site publicado. Três linhas de texto por morador:
+1. O nome, como se sente agora e, se é idoso, quanto ainda vive. O que se vê nas almas de verdade: em casa quase todos ficam
+   bem, mesmo com medo, e é no abrigo que lembram dos golpes. A palavra é lida a cada 3 s e tem folga para não piscar.
+2. Do que tem medo, quanto falta e onde está.
+3. O que o abrigo daria: "perde o medo em 3:45", "morre antes e deixa 0:55", "no fim, ainda faltam 0:42", ou quando a chuva deixa
+   sair. Para quem já está lá, quando a vaga abre, contando a chuva. São fatos, não conselhos: a pessoa compara gente, não contas.
+
+Em cima, o relógio, quantos ainda vão chegar e a previsão de cada lugar, numa faixa que mostra a partida inteira e o agora. No fim,
+uma história por família, com as duas vidas juntas, e quanta calma o vilarejo viveu, que conta também a cura pela metade. Botões para as
 duas ordens, pausa e pular. Funciona com teclado e no celular. Nada de mapa nem desenho.
 
 Depois, você e mais 3 a 5 pessoas jogam. Queremos saber:
 1. Sem explicação, a pessoa entende quem ajudar primeiro?
 2. Ficou parado demais, mesmo com o botão de pular?
-3. Alguém olha a previsão?
+3. Alguém olha a previsão? A faixa ajuda?
 4. O fim faz diferença para ela?
 5. Quer jogar de novo?
+6. Alguém escolheu por causa de como a pessoa se sente, e não só pelos números?
 
 ## Fora desta versão
 
