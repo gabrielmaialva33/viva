@@ -3,10 +3,11 @@
 import { calmNeeded } from "../game/notebook.js";
 import { hostile } from "../places.js";
 
-/** { place, left }, with the seconds of calm she still needs there, or null if she fears no place. */
-export function fearOf(soul, world) {
+/** { place, left }, with the seconds of calm she still needs there, or null if she fears no place. `counts` says which
+ * places can be feared. */
+export function fearOf(soul, world, counts = hostile) {
   for (const { place, harms, lived, calm } of soul.places(world).toArray()) {
-    const left = harms > 0 && hostile(place) ? Math.ceil(calmNeeded(lived - calm, harms) - calm) : 0;
+    const left = harms > 0 && counts(place) ? Math.ceil(calmNeeded(lived - calm, harms) - calm) : 0;
     if (left > 0) return { place, left };
   }
   return null;
