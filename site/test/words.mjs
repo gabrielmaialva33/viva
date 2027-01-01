@@ -1,0 +1,91 @@
+// The words of the valley: every state and every deed has its text. node --test site/test/words.mjs
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { BRAMBLES, THORNS } from "../assets/places.js";
+import { SEEN_DEEDS } from "../assets/valley/rules.js";
+import { answer, creed, lack, news, outcome, person } from "../valley/words.js";
+
+const NAMES = ["Gil", "Maya", "Davi"];
+const name = (family, life = 1) => (life > 1 ? `${NAMES[family]} ${life}` : NAMES[family]);
+const genes = { shell: 0, wax: 0, feet: 0, cork: 0, shoot: 0 };
+const someone = (more) => ({
+  family: 1,
+  life: 1,
+  genes,
+  path: [],
+  home: null,
+  ends: 1e6,
+  fears: null,
+  side: THORNS,
+  ...more,
+});
+const good = (text) => text && !/undefined|null|NaN|\[object/.test(text);
+
+test("every state has a text, in the ground, at home or on the run", () => {
+  const states = "coming arriving gathering bringing home going inside back leaving hiding dead".split(" ");
+  for (const state of states)
+    for (const more of [{}, { home: 3 }, { path: [{ x: 1, y: 1 }] }])
+      assert.ok(person(someone({ state, ...more }), 0, name).every(good), state);
+});
+test("what they make of the player has a reason, and a deed against it says but", () => {
+  // Every deed that the rules can judge, read from the rules, so that a new one without words is found here.
+  const rules = ["valley.js", "society.js"]
+    .map((f) => readFileSync(new URL(`../assets/valley/${f}`, import.meta.url), "utf8"))
+    .join("\n");
+  const judged = [...rules.matchAll(/judge\([^\n]*what: "([\w ]+)"/g)].map((m) => m[1]);
+  const deeds = new Set([...judged, "told", ...Object.keys(SEEN_DEEDS).map((deed) => `saw ${deed}`)]);
+  for (const what of ["care", "hurt", "blamed", "paid", "saw kill"]) assert.ok(deeds.has(what), what);
+  for (const faith of [3, 1, 0.2, 0, -1, -3])
+    for (const what of deeds) {
+      const [says, why] = creed({ faith, deed: { what, family: 0 } }, name);
+      assert.ok(good(says), what);
+      assert.ok(good(why), `${what} has no reason`);
+    }
+  // Nothing happened yet, so there is nothing to tell.
+  assert.deepEqual(creed({}, name), ["Não sabe que você existe", ""]);
+  assert.deepEqual(creed({ faith: -2, deed: { what: "saw kill", family: 0, life: 2 } }, name), [
+    "Odeia você",
+    "Viu você matar Gil 2.",
+  ]);
+  assert.deepEqual(creed({ faith: -2, deed: { what: "care" } }, name), ["Odeia você", "Mas recebeu seu carinho."]);
+  assert.equal(answer({ faith: -2 }, "Gil"), "Gil ainda odeia você.");
+});
+test("every prayer and every lack has a text", () => {
+  for (const side of [undefined, BRAMBLES, THORNS]) {
+    for (const what of ["roof", "rain", "sun", "apple"])
+      assert.ok(
+        person(someone({ state: "home", asks: { what, side } }), 0, name).some(
+          (l) => l.startsWith("Pede a você") && good(l),
+        ),
+      );
+    for (const what of ["danger", "rain", "sun", "roof", "apple", "you", "hides"])
+      assert.ok(good(lack({ what, side })), what);
+  }
+});
+test("a gesture says who died, who saw and who hates", () => {
+  const facts = [
+    { what: "lost", family: 0, life: 1, cause: "crushed" },
+    { what: "belief", family: 1, life: 1, now: "hates" },
+    { what: "saw", families: [1, 2] },
+  ];
+  assert.equal(
+    outcome(facts, name, { hides: (family) => family === 1 }),
+    "Uma pedra esmagou Gil. 2 vivas viram, e 1 foi se esconder. Agora Maya odeia você.",
+  );
+});
+test("a bud names the life of its parent, and a lack names its land", () => {
+  assert.match(news({ what: "bud", family: 1, life: 1, parent: 0, parentLife: 3 }, name), /^Gil 3 brotou/);
+  assert.equal(lack({ what: "roof", side: BRAMBLES }), "sem teto nas amoreiras");
+});
+test("they are called vivas, by age when it is known, and never people", () => {
+  for (const file of ["words.js", "report.js", "play.js", "genesis.js", "stage.js", "index.html"]) {
+    const text = readFileSync(new URL(`../valley/${file}`, import.meta.url), "utf8");
+    assert.deepEqual(text.match(/(?<![\p{L}])(pessoas?|gente|morador(es)?|habitantes?)(?![\p{L}])/giu), null, file);
+  }
+  const first = (more, young) => person(someone({ state: "home", ...more }), 0, name, young)[0];
+  assert.equal(first({}), "Viva. Em casa.");
+  assert.equal(first({}, true), "Vivinha. Em casa.");
+  assert.equal(first({ ends: 1 }), "Vivão. Em casa.");
+  assert.match(news({ what: "born", family: 1, life: 2 }, name), /^Nasceu uma vivinha sem medo: Maya 2\.$/);
+});
