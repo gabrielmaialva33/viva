@@ -11,6 +11,7 @@ import { dryFor, forecast } from "../assets/village/sky.js";
 import { story } from "../assets/village/story.js";
 import { begin, replay } from "../assets/village/village.js";
 import * as soul from "../live/build/dev/javascript/viva_live/viva_live.mjs";
+import * as words from "../village/words.js";
 
 const ok = (what) => console.log(`ok  ${what}`);
 
@@ -176,3 +177,31 @@ ok("who dies on the way or in the shelter leaves it free, and the heir begins at
   });
 }
 ok("the story tells what each one lived, what the heir got and what would be left without the player");
+
+// The words of the play page: the twelve have names of their own, and the end says what the story says.
+for (let seed = 1; seed <= 50; seed++) {
+  const name = words.naming(seed);
+  const names = [1, 2].flatMap((life) => Array.from({ length: rules.FAMILIES }, (_, family) => name(family, life)));
+  assert.equal(new Set(names).size, 2 * rules.FAMILIES);
+  assert(names.indexOf("VIVA") >= 0 && names.indexOf("VIVA") < rules.FAMILIES);
+}
+assert.deepEqual([0, 1, 300, 301, 4500].map(words.clock), ["0:00", "0:01", "1:00", "1:01", "15:00"]);
+{
+  const name = words.naming(7);
+  const old = { family: 1, life: 1, began: 600, left: 250, calm: 350, sent: 1, gift: 0, alone: 600, died: 2000 };
+  assert.deepEqual(words.ending({ ...old, cause: "", peace: false }, name), {
+    said: `Viveu 1:10 de calma no abrigo. Morreu com medo: faltavam 0:50, que ficaram para ${name(1, 2)}.`,
+    without: "Sem você: teria terminado com 2:00 de medo.",
+  });
+  const heir = { family: 1, life: 2, began: 250, left: 0, calm: 250, sent: 1, gift: 350, alone: 600, died: null };
+  assert.deepEqual(words.ending({ ...heir, cause: "", peace: true }, name), {
+    said: `Recebeu de ${name(1, 1)} 1:10 de calma já vivida. Viveu 0:50 de calma no abrigo. Terminou sem medo.`,
+    without: "Sem você: teria herdado 2:00 de medo.",
+  });
+  const waited = { family: 2, life: 1, began: 300, left: 300, calm: 0, sent: 0, gift: 0, alone: 300, died: null };
+  assert.equal(
+    words.ending({ ...waited, cause: "", peace: false }, name).said,
+    "Esperou, e a ajuda não chegou. Ainda faltavam 1:00.",
+  );
+}
+ok("everybody has a name, VIVA is one of the twelve, and the end says how each life went");

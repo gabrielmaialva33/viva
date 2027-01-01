@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Vilarejo, versão de teste</title>
+  <link rel="stylesheet" href="play.css">
+  <script type="module" src="play.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Vilarejo</h1>
+    <section id="wait" aria-live="polite">
+      <p id="wait-text">Preparando o vilarejo…</p>
+      <button type="button" id="retry" hidden>Tentar de novo</button>
+    </section>
+
+    <section id="match" hidden>
+      <p>Uma tempestade passou, e cada um ficou com medo do lugar onde apanhou. O medo só passa vivendo calma naquele lugar,
+        embaixo de um abrigo. Não dá tempo de ajudar todos. Quem morre de velhice deixa para o herdeiro a calma que faltava.</p>
+      <div id="bar">
+        <p><strong id="time"></strong> <span id="road"></span> <span id="shelters"></span></p>
+        <div class="buttons">
+          <button type="button" id="pause"></button>
+          <button type="button" id="skip">Pular até algo acontecer</button>
+        </div>
+        <p id="said" role="status"></p>
+      </div>
+      <ul id="sky" aria-label="Previsão de chuva"></ul>
+      <ul id="folk" aria-label="Moradores"></ul>
+    </section>
+
+    <section id="end" hidden>
+      <h2 id="score" tabindex="-1"></h2>
+      <ul id="lives" aria-label="O que cada um lembra"></ul>
+      <div class="buttons">
+        <button type="button" id="other">Outro vilarejo</button>
+        <button type="button" id="same">O mesmo vilarejo</button>
+        <button type="button" id="copy">Copiar a partida</button>
+      </div>
+      <p id="copied" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

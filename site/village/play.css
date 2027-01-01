@@ -1,0 +1,95 @@
+:root {
+  color-scheme: light dark;
+  font:
+    1rem / 1.5 system-ui,
+    sans-serif;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+ul {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+button {
+  min-height: 44px;
+  padding: 0 1rem;
+  font: inherit;
+}
+button[aria-disabled="true"] {
+  opacity: 0.55;
+}
+:focus-visible {
+  outline: 3px solid CanvasText;
+  outline-offset: 2px;
+}
+p {
+  margin: 0 0 1rem;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+/* It follows the scroll, so the answer to a tap on the last row is on the screen too. Everything above the rows, and
+   every row, keeps its height when the words change: a button never moves from under a finger. */
+#bar {
+  position: sticky;
+  top: 0;
+  padding: 0.5rem 0;
+  background: Canvas;
+}
+#bar p {
+  margin: 0;
+}
+#bar .buttons {
+  margin-bottom: 0.5rem;
+}
+#said {
+  height: 3em;
+  overflow-y: auto;
+}
+#sky li {
+  margin-bottom: 0.5rem;
+}
+#sky p {
+  margin: 0;
+}
+#folk li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 1rem;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-top: 1px solid color-mix(in srgb, CanvasText 25%, Canvas);
+}
+#folk button {
+  min-width: 10.5rem;
+}
+#folk p,
+#lives p {
+  margin: 0;
+}
+#lives li {
+  padding: 0.5rem 0;
+}
+@media (max-width: 40rem) {
+  #bar > p:first-child {
+    height: 3em;
+  }
+  #said {
+    height: 4.5em;
+  }
+  #folk li {
+    grid-template-columns: 1fr;
+  }
+  #folk p + p {
+    height: 3em;
+  }
+}
