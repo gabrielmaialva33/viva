@@ -275,6 +275,8 @@ html.play { overflow-anchor: none; scroll-behavior: auto; }
 .play.compact #trust-part i { height: 6px; margin-top: 2px; }
 .play.compact .deciding .lead { min-height: 0; }
 .play.compact .steps { order: 1; flex-wrap: nowrap; padding: 4px 0; }
+.play.compact .steps .button { max-width: 60%; }
+.play.compact #later { max-width: calc(40% - 8px); }
 .play.compact .card h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* it still gets the focus */
 .play.compact .over #death { position: relative; top: 0; left: 0; grid-area: 4 / 1 / 8 / -1; width: calc(100% - 8px); max-width: none; height: 0; min-height: 100%; max-height: none; }
 .play.compact .card #rebirth { margin: 10px 4px 12px; }
