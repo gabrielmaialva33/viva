@@ -5,22 +5,11 @@
 import { lacking } from "../game/body.js";
 import { RISK } from "../game/pace.js";
 import { APPLE_TREE, BRAMBLES, THORNS } from "../places.js";
+import { cast } from "./cast.js";
 import { fearOf } from "./fear.js";
 import { between, luck } from "./luck.js";
 import { past } from "./past.js";
-import {
-  comesLate,
-  FAMILIES,
-  HUNGRY,
-  isOld,
-  LENGTH,
-  OLD_AGE,
-  ROAD,
-  SHELTERS,
-  TIME_HERE,
-  VERSION,
-  WALK,
-} from "./rules.js";
+import { FAMILIES, HUNGRY, LENGTH, OLD_AGE, ROAD, SHELTERS, TIME_HERE, VERSION, WALK } from "./rules.js";
 import { dryFor, forecast } from "./sky.js";
 
 const DANGEROUS = [THORNS, BRAMBLES];
@@ -32,8 +21,9 @@ const DANGEROUS = [THORNS, BRAMBLES];
  */
 function settle(soul, seed, family) {
   const roll = luck(seed, "time", family);
-  const comes = comesLate(family) ? between(ROAD[family - (FAMILIES - ROAD.length)], roll) : 0;
-  const ends = isOld(family) ? Math.max(between(OLD_AGE, roll), comes ? comes + TIME_HERE : 0) : null;
+  const when = ROAD[family - (FAMILIES - ROAD.length)];
+  const comes = when ? between(when, roll) : 0;
+  const ends = cast(seed)[family].old ? Math.max(between(OLD_AGE, roll), comes ? comes + TIME_HERE : 0) : null;
   const world = past(soul, seed, family);
   const state = comes ? "coming" : "home";
   return { family, life: 1, world, fears: fearOf(soul, world), state, shelter: null, goal: null, walk: 0, comes, ends };
@@ -135,6 +125,7 @@ export function begin(soul, seed) {
     const free = anyFree();
     const reasons = new Set();
     const awake = [];
+    const arrived = [];
     for (const dweller of dwellers) {
       if (dweller.state === "dead" || dweller.comes > now) continue;
       if (dweller.state === "coming") {
@@ -147,12 +138,20 @@ export function begin(soul, seed) {
         reasons.add("died");
         continue; // the heir lives from the next second on
       }
-      if (dweller.walk > 0 && --dweller.walk === 0) arrive(dweller);
+      if (dweller.walk > 0 && --dweller.walk === 0) {
+        arrive(dweller);
+        arrived.push(dweller);
+      }
       if (dweller.state === "inside" && dweller.goal === THORNS && soul.look(dweller.world).satiety < HUNGRY)
         dweller.world = soul.feed(dweller.world);
       awake.push(dweller);
     }
     for (const dweller of awake) live(dweller);
+    for (const dweller of arrived)
+      if (dweller.state === "home" && dweller.fears) {
+        note("home", dweller, { left: dweller.fears.left });
+        if (anyFree() && open(dweller.fears.place)) reasons.add("home");
+      }
     if (awake.some((dweller) => dweller.state === "dead")) reasons.add("died");
     now += 1;
     if (!free && anyFree()) reasons.add("free");
@@ -171,7 +170,7 @@ export function begin(soul, seed) {
       seed,
       now,
       over: now >= LENGTH,
-      /** Why `skip` would stop here: "came", "died", "free", "dry", "over". */
+      /** Why `skip` would stop here: "came", "died", "free", "dry", "home" (someone still afraid is back), "over". */
       stops: Object.freeze(stops),
       sky,
       coming: dwellers.filter((dweller) => dweller.state === "coming").length,

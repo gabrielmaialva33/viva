@@ -12,7 +12,7 @@ every push to `master` deploys it.
 | `assets/world.js` | draws one frame of the picture |
 | `assets/home.css`, `assets/home/*.css` | how it looks, and the order matters: each sheet changes the ones before it. `home.css` has her and the panel on a large screen, then `text.css` the text under her, `narrow.css` smaller windows and phones, `play.css` game mode, `compact.css` the layout of a phone, `play-compact.css` both |
 | `assets/game/` | the rules of the game on the home page, with no screen in them. Only `life.js` can reach her |
-| `assets/village/` | the rules of the village, a game in the making, with no screen in them: `rules.js` every number, `luck.js` and `sky.js` what the seed decides, `past.js` what each one lived before, `fear.js` how much calm is missing, `village.js` the match, `story.js` how each life went |
+| `assets/village/` | the rules of the village, a game in the making, with no screen in them: `rules.js` every number, `luck.js` and `sky.js` what the seed decides, `cast.js` who is who, `past.js` what each one lived before, `fear.js` how much calm is missing, `village.js` the match, `story.js` how each life went |
 | `village/` | a page of text and buttons to play the village. It is not part of the public site: `make village` builds and serves it |
 | `assets/places.js`, `assets/screen.js` | what each place does, and what kind of screen this is. The rest of the JavaScript asks them |
 | `reader.html`, `assets/reader.js` | opens any Markdown file of `docs/` and `experiments/` |
@@ -22,7 +22,7 @@ every push to `master` deploys it.
 | `live/` | Gleam: the soul and the experiments, compiled to JavaScript. `bundle.sh` makes one file of each for the browser |
 | `kernel/` | the same step in Rust, compiled to WebAssembly |
 | `assets/live/` | JavaScript: the living figures and the field on the home page, which run `live/` and `kernel/` |
-| `test/` | the tests: `game.mjs` for the rules of the home page and `page.mjs` for the page in a browser, `village.mjs` and `village-page.mjs` for the village |
+| `test/` | the tests: `game.mjs` for the rules of the home page and `page.mjs` for the page in a browser, `village.mjs`, `village-matches.mjs` and `village-page.mjs` for the village |
 
 ## Tests
 
@@ -35,10 +35,11 @@ is a template. CI runs the check.
 - `PLAYWRIGHT=/path/to/playwright-core/index.mjs node site/test/page.mjs dist`: the built page in Chromium, on large
   screens, phones and in game mode. CI does not run it, so run it after changing `home.js`, `home.css`, `home/` or
   `home.html`.
-- `node site/test/village.mjs`, after `gleam build` in `site/live`: whole matches of the village, by careful and careless
-  players. CI runs it.
-- `PLAYWRIGHT=/path/to/playwright-core/index.mjs node site/test/village-page.mjs build/village`: a whole match with the
-  buttons, after `site/village/build.sh`. CI does not run it.
+- `node site/test/village.mjs` and `node site/test/village-matches.mjs`, after `gleam build` in `site/live`: each rule of
+  the village, and then whole matches by careful and careless players, which say if the game is still balanced. CI runs
+  both.
+- `PLAYWRIGHT=/path/to/playwright-core/index.mjs node site/test/village-page.mjs build/village`: the page on
+  phones, with large text, with the keyboard and for a whole match, after `site/village/build.sh`. CI does not run it.
 - `node site/kernel/test/parity.mjs`: the kernel against Gleam. See "Numbers must match".
 
 ## Every page has three languages

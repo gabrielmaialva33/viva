@@ -48,6 +48,7 @@ Os tempos são os do nosso relógio. 1 segundo nosso são 5 segundos deles.
   golpes. Todo medo pede de 1 a 10 minutos de calma. Quem sai fora disso, ou morre no passado, é sorteado de novo, sempre do
   mesmo jeito para a mesma semente.
 - 4 são herdeiros: quem apanhou foi a geração anterior.
+- Os doze papéis são sempre os mesmos, mas cada vilarejo os distribui de outro jeito. Assim, nem quem joga de novo sabe quem vem.
 - 4 são idosos e morrem entre o minuto 5 e o 11. Quem é idoso e vem pela estrada vive pelo menos 3 minutos depois de chegar. A
   hora aparece desde que a pessoa está no vilarejo. É um prazo do jogo, separado da idade que a alma conta (`look().age`).
 
@@ -98,7 +99,7 @@ Os tempos são os do nosso relógio. 1 segundo nosso são 5 segundos deles.
 **Relógio**
 - Três botões: pausa, normal e **pular**. Dá para dar ordens em pausa, quantas quiser. Nada no jogo premia rapidez.
 - Pular corre o tempo até o próximo acontecimento que pode pedir uma escolha: uma vaga abriu, alguém chegou, um idoso morreu, a
-  chuva parou onde alguém espera e há abrigo vazio, ou a partida acabou. São umas 17 paradas por partida.
+  chuva parou onde alguém espera e há abrigo vazio, alguém voltou para casa ainda com medo e já pode sair, ou a partida acabou. São umas 17 paradas por partida.
 
 ## O que a simulação mostrou
 
@@ -148,8 +149,9 @@ Em `site/assets/village/`, sem nada de tela, no padrão de `site/assets/game/`:
 | `rules.js` | Todos os números das regras | nada |
 | `luck.js` | Um sorteio separado para cada assunto e cada morador, a partir da semente | nada |
 | `sky.js` | A previsão de chuva | `rules.js`, `luck.js` |
+| `cast.js` | Quem é quem: o lugar que cada um teme, quem é herdeiro e quem é idoso | `rules.js`, `luck.js` |
 | `fear.js` | De que lugar alguém tem medo e quanta calma falta | a alma |
-| `past.js` | O que cada um viveu antes da partida | a alma, `rules.js`, `luck.js`, `fear.js` |
+| `past.js` | O que cada um viveu antes da partida | a alma, `rules.js`, `luck.js`, `cast.js`, `fear.js` |
 | `village.js` | A partida: um segundo por vez, ordens, estado e registro | todos acima |
 | `story.js` | Transforma o que aconteceu em fatos, sem frases prontas, e compara com "sem você" | `rules.js` |
 

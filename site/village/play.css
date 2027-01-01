@@ -37,11 +37,25 @@ p {
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
 }
-/* It follows the scroll, so the answer to a tap on the last row is on the screen too. Everything above the rows, and
-   every row, keeps its height when the words change: a button never moves from under a finger. */
+/* Nothing moves from under a finger: the bar and every row keep their height when the words change. A line that changes
+   has the room of its longest text, whatever the size of the letters, and the words lie over it. */
+.room {
+  position: relative;
+}
+.room::after {
+  content: attr(data-longest);
+  visibility: hidden;
+}
+.room > span {
+  position: absolute;
+  inset: 0;
+}
+
+/* The bar follows the scroll, so the answer to a tap on the last row is on the screen too. */
 #bar {
   position: sticky;
   top: 0;
+  z-index: 1;
   padding: 0.5rem 0;
   background: Canvas;
 }
@@ -49,7 +63,13 @@ p {
   margin: 0;
 }
 #bar .buttons {
-  margin-bottom: 0.5rem;
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 15rem);
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.5rem;
+}
+#bar button {
+  padding: 0 0.25rem;
 }
 #said {
   height: 3em;
@@ -72,6 +92,15 @@ p {
 #folk button {
   min-width: 10.5rem;
 }
+/* With the keyboard, the page scrolls until the row is under the bar, not behind it. */
+#folk li,
+#folk button {
+  scroll-margin-top: 13rem;
+}
+#folk button[hidden] {
+  display: block;
+  visibility: hidden;
+}
 #folk p,
 #lives p {
   margin: 0;
@@ -80,16 +109,21 @@ p {
   padding: 0.5rem 0;
 }
 @media (max-width: 40rem) {
-  #bar > p:first-child {
-    height: 3em;
-  }
   #said {
     height: 4.5em;
   }
   #folk li {
     grid-template-columns: 1fr;
   }
-  #folk p + p {
-    height: 3em;
+}
+/* A small screen or large letters: there the bar would take half of the screen. */
+@media (max-width: 20rem), (max-height: 22rem) {
+  #bar {
+    position: static;
+  }
+}
+@media (max-width: 20rem) {
+  #bar .buttons {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

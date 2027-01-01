@@ -2,7 +2,9 @@
 //   node site/test/village.mjs
 import assert from "node:assert/strict";
 import { TRUSTS } from "../assets/game/journal.js";
+import { RISK } from "../assets/game/pace.js";
 import { APPLE_TREE, BRAMBLES, THORNS } from "../assets/places.js";
+import { cast } from "../assets/village/cast.js";
 import { fearOf } from "../assets/village/fear.js";
 import { luck } from "../assets/village/luck.js";
 import { past } from "../assets/village/past.js";
@@ -42,13 +44,47 @@ for (let seed = 1; seed <= 500; seed++) {
 }
 ok("the rain keeps its times in 500 villages");
 
+// The same twelve parts in every village, dealt again by each seed: nobody can learn who comes by the road.
+{
+  const here = rules.FAMILIES - rules.ROAD.length;
+  const seen = new Set();
+  for (let seed = 1; seed <= 200; seed++) {
+    const parts = cast(seed);
+    assert.deepEqual(parts, cast(seed));
+    const count = (some, test) => some.filter(test).length;
+    for (const some of [parts.slice(0, here), parts.slice(here)])
+      assert.equal(
+        count(some, ({ place }) => place === THORNS),
+        some.length / 2,
+      );
+    assert.equal(
+      count(parts, ({ heir }) => heir),
+      4,
+    );
+    assert.equal(
+      count(parts, ({ old }) => old),
+      rules.LIVES - rules.FAMILIES,
+    );
+    assert.equal(
+      count(parts, ({ heir, old }) => heir && old),
+      0,
+    );
+    for (const [family, { place, heir, old }] of parts.entries())
+      for (const fact of [`fears ${place}`, heir && "is an heir", old && "is old"])
+        if (fact) seen.add(`${family} ${fact}`);
+  }
+  assert.equal(seen.size, 4 * rules.FAMILIES, "every family can have every part");
+}
+ok("the parts are the same in every village, and the seed deals them");
+
 // The calm that is missing is the soul's own count: one second before the end she does not trust yet.
 for (let family = 0; family < rules.FAMILIES; family++) {
   let world = past(soul, 1, family);
   const { place, left } = fearOf(soul, world);
-  assert.equal(place, rules.fearsThorns(family) ? THORNS : BRAMBLES);
+  const part = cast(1)[family];
+  assert.equal(place, part.place);
   assert(left >= rules.FEAR[0] && left <= rules.FEAR[1], `a fear of ${left} s`);
-  assert.equal(soul.look(world).life, rules.isHeir(family) ? 2 : 1);
+  assert.equal(soul.look(world).life, part.heir ? 2 : 1);
   assert.equal(soul.look(world).place, APPLE_TREE);
   if (family > 2) continue; // an heir, an old one and another: the count is the same for the rest
   const trust = () => soul.look(world).trust;
@@ -70,6 +106,11 @@ ok("the missing calm is what the soul needs to trust again, to the second");
     assert.deepEqual(match.order(name, ...rest), { ok: false, why });
     assert.deepEqual([match.view, match.facts, match.record()], before);
   };
+  /** The view is kept until something changes, so only living the record again shows what a refusal did in secret. */
+  const same = () => {
+    match.second();
+    assert.deepEqual(replay(soul, match.record()).view, match.view);
+  };
   const first = (test) => match.view.dwellers.find(test);
   refused("busy", "shelter", rules.FAMILIES - 1, 0); // still on the road
   refused("busy", "shelter", 99, 0);
@@ -88,9 +129,11 @@ ok("the missing calm is what the soul needs to trust again, to the second");
   match.second();
   refused("rain", "shelter", first((who) => who.state === "home" && who.fears.place === place).family, 1);
   refused("rain", "leave", one);
+  same();
   while (match.view.dwellers.some((who) => who.family === one && who.fears)) match.second();
   while (first((who) => who.family === one).state !== "home") match.second();
   refused("calm", "shelter", one, 0);
+  same();
   while (!match.view.over) match.skip(1000);
   refused("over", "shelter", one, 0);
   assert.deepEqual(match.second(), []);
@@ -112,7 +155,9 @@ ok("every refusal says why and changes nothing");
   const kept = who().fears.left;
   assert(kept <= left - 100);
   assert.equal(match.view.shelters[0], null);
-  while (who().state !== "home") match.second();
+  let why = [];
+  while (who().state !== "home") why = match.second();
+  assert(why.includes("home"), "whoever is still afraid can be sent again, so a jump stops here");
   assert.equal(who().body.place, APPLE_TREE);
   const home = who().fears.left;
   assert(home < kept, "the walk back begins where the calm was lived, so its first seconds count");
@@ -142,6 +187,62 @@ for (const [state, before] of [
   assert.deepEqual(match.view.stops, ["died"]);
 }
 ok("who dies on the way or in the shelter leaves it free, and the heir begins at home");
+
+// Every reason to stop a jump, against what the sky and the facts say.
+{
+  const match = begin(soul, 4);
+  const stops = { came: [], died: [], dry: [], free: [], home: [], over: [] };
+  while (!match.view.over) for (const why of match.skip(rules.LENGTH)) stops[why].push(match.view.now);
+  const times = (list) => [...new Set(list)].sort((a, b) => a - b);
+  const after = (what) =>
+    times(match.facts.filter((fact) => fact.what === what && fact.at > 0).map(({ at }) => at + 1));
+  const dry = times(Object.values(match.view.sky).flatMap((rains) => rains.map(([, to]) => to)));
+  assert.deepEqual(stops, { came: after("came"), died: after("died"), dry, free: [], home: [], over: [rules.LENGTH] });
+  assert.deepEqual([stops.came.length, stops.died.length], [rules.ROAD.length, rules.LIVES - rules.FAMILIES]);
+}
+{
+  const match = begin(soul, 4);
+  const shortest = match.view.dwellers.toSorted((a, b) => a.fears.left - b.fears.left);
+  for (let shelter = 0; shelter < rules.SHELTERS; shelter++)
+    assert(match.order("shelter", shortest[shelter].family, shelter).ok);
+  let why = [];
+  while (!why.includes("free")) {
+    assert(!match.view.shelters.includes(null) && !why.includes("dry"), "with no free shelter the rain is no news");
+    why = match.skip(rules.LENGTH);
+  }
+  assert(match.view.shelters.includes(null));
+  assert.equal(match.facts.findLast(({ what }) => what === "healed")?.family, shortest[0].family);
+  for (let s = 0; s <= rules.WALK; s++) assert(!match.second().includes("home"), "who healed asks for nothing at home");
+}
+ok("a jump stops for every reason there is, and for nothing else");
+
+// A shelter is not a prison, and not a promise. Real souls never got this far in a match, so the body here is invented.
+{
+  let trouble = null;
+  const look = (world) => {
+    const view = soul.look(world);
+    return trouble && view.place !== APPLE_TREE ? { ...view, ...trouble } : view;
+  };
+  const match = begin({ ...soul, look }, 2);
+  const [one, other] = match.view.dwellers.filter(({ old }) => old === null).map(({ family }) => family);
+  const who = (family) => match.view.dwellers.find((dweller) => dweller.family === family);
+  match.order("shelter", one, 0);
+  while (who(one).state !== "inside") match.second();
+  trouble = { stress: RISK, energy: 0.2 };
+  match.second();
+  assert.deepEqual([who(one).state, who(one).shelter, who(one).fears !== null], ["back", null, true]);
+  assert.equal(match.facts.at(-1).what, "needed");
+  trouble = null;
+  while (who(one).state !== "home") match.second();
+  while (!who(other).ready) match.second();
+  match.order("shelter", other, 0);
+  while (who(other).state !== "inside") match.second();
+  trouble = { dead: true, cause: "hunger" };
+  assert(match.second().includes("died"));
+  assert.deepEqual([who(other).state, who(other).life, match.view.shelters[0]], ["dead", 1, null]);
+  assert.deepEqual(match.order("shelter", other, 0), { ok: false, why: "busy" });
+}
+ok("who needs to leaves the shelter, and who dies before their time has no heir");
 
 // The story of a match made by hand: what the heir got, and what would be left without the player.
 {
@@ -185,6 +286,8 @@ for (let seed = 1; seed <= 50; seed++) {
   assert.equal(new Set(names).size, 2 * rules.FAMILIES);
   assert(names.indexOf("VIVA") >= 0 && names.indexOf("VIVA") < rules.FAMILIES);
 }
+assert.equal(words.score({ peace: 1, of: 16 }), "1 de 16 vidas terminou em paz");
+assert.equal(words.score({ peace: 11, of: 16 }), "11 de 16 vidas terminaram em paz");
 assert.deepEqual([0, 1, 300, 301, 4500].map(words.clock), ["0:00", "0:01", "1:00", "1:01", "15:00"]);
 {
   const name = words.naming(7);

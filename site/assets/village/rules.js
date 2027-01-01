@@ -1,6 +1,6 @@
 // Every number of the village. Times are seconds of their lives: five of them go by in each of ours.
 /** Change it when a rule changes: a match recorded with other rules can't be lived again. */
-export const VERSION = 1;
+export const VERSION = 2;
 
 const REAL = 5;
 const MINUTE = 60 * REAL;
@@ -14,13 +14,7 @@ export const SHELTERS = 3;
 /** Lives that can end in peace: twelve, and the heirs of the four old ones. */
 export const LIVES = 16;
 
-// Who is who, by the number of the family.
-export const fearsThorns = (family) => family % 2 === 0;
-export const isHeir = (family) => family % 3 === 0;
-export const isOld = (family) => family % 3 === 1;
-export const comesLate = (family) => family >= 8;
-
-/** When each of the four that come by the road arrives, from the first to the last. */
+/** When each of the four that come by the road arrives, from the first to the last. The other eight are here already. */
 export const ROAD = [
   [120 * REAL, 200 * REAL],
   [220 * REAL, 300 * REAL],

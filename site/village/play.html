@@ -6,21 +6,33 @@
   <meta name="robots" content="noindex">
   <title>Vilarejo, versão de teste</title>
   <link rel="stylesheet" href="play.css">
-  <script type="module" src="play.js"></script>
+  <script type="module">
+    // Whichever file does not load, play.js included, the page says so and offers another try.
+    document.getElementById("retry").addEventListener("click", () => location.reload());
+    import("./play.js").catch((error) => {
+      console.error(error);
+      document.getElementById("wait").hidden = true;
+      document.getElementById("failed").hidden = false;
+    });
+  </script>
 </head>
 <body>
   <main>
     <h1>Vilarejo</h1>
     <section id="wait" aria-live="polite">
-      <p id="wait-text">Preparando o vilarejo…</p>
-      <button type="button" id="retry" hidden>Tentar de novo</button>
+      <p>Preparando o vilarejo…</p>
+    </section>
+    <section id="failed" role="alert" hidden>
+      <p>O vilarejo não carregou.</p>
+      <button type="button" id="retry">Tentar de novo</button>
     </section>
 
     <section id="match" hidden>
       <p>Uma tempestade passou, e cada um ficou com medo do lugar onde apanhou. O medo só passa vivendo calma naquele lugar,
         embaixo de um abrigo. Não dá tempo de ajudar todos. Quem morre de velhice deixa para o herdeiro a calma que faltava.</p>
       <div id="bar">
-        <p><strong id="time"></strong> <span id="road"></span> <span id="shelters"></span></p>
+        <p class="room" data-longest="15:00 de 15:00 Na estrada: ninguém. Abrigos vazios: 0 de 3."><span><strong
+          id="time"></strong> <span id="road"></span> <span id="shelters"></span></span></p>
         <div class="buttons">
           <button type="button" id="pause"></button>
           <button type="button" id="skip">Pular até algo acontecer</button>

@@ -14,3 +14,9 @@ export function luck(...subject) {
 
 /** A whole number from `least` to `most`, both included. */
 export const between = ([least, most], roll) => least + Math.floor(roll() * (most - least + 1));
+
+/** The same things in another order. */
+export function shuffled(things, roll) {
+  const left = [...things];
+  return things.map(() => left.splice(between([0, left.length - 1], roll), 1)[0]);
+}

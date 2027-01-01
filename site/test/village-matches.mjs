@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker } from "node:worker_threads";
 import { TRUSTS } from "../assets/game/journal.js";
-import { APPLE_TREE, BRAMBLES, THORNS } from "../assets/places.js";
+import { APPLE_TREE } from "../assets/places.js";
+import { cast } from "../assets/village/cast.js";
 import { fearOf } from "../assets/village/fear.js";
 import { luck } from "../assets/village/luck.js";
 import { past } from "../assets/village/past.js";
@@ -59,7 +60,7 @@ const JOBS = {
     for (let seed = from; seed < to; seed++)
       for (let family = 0; family < rules.FAMILIES; family++) {
         const world = past(soul, seed, family);
-        fears.push({ family, fear: fearOf(soul, world), view: soul.look(world) });
+        fears.push({ part: cast(seed)[family], fear: fearOf(soul, world), view: soul.look(world) });
       }
     return fears;
   },
@@ -172,10 +173,10 @@ if (isMainThread) {
   const of = (name, choice) => answers.filter((_, i) => jobs[i][0] === name && (!choice || jobs[i][2] === choice));
 
   const starts = of("begins").flat();
-  for (const { family, fear, view } of starts) {
-    assert.equal(fear.place, rules.fearsThorns(family) ? THORNS : BRAMBLES);
+  for (const { part, fear, view } of starts) {
+    assert.equal(fear.place, part.place);
     assert(fear.left >= rules.FEAR[0] && fear.left <= rules.FEAR[1], `a fear of ${fear.left} s`);
-    assert.equal(view.life, rules.isHeir(family) ? 2 : 1);
+    assert.equal(view.life, part.heir ? 2 : 1);
     assert.equal(view.place, APPLE_TREE);
   }
   ok(`${starts.length} dwellers of 40 villages begin with a fear that can heal`);

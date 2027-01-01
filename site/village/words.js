@@ -1,6 +1,6 @@
 // Every sentence of the playable page, in Portuguese. It only reads facts; the rules are in site/assets/village/.
 import { BRAMBLES, THORNS } from "../assets/places.js";
-import { between, luck } from "../assets/village/luck.js";
+import { luck, shuffled } from "../assets/village/luck.js";
 
 const NAMES = ["VIVA", "Tito", "Lia", "Bento", "Nina", "Otto", "Cora", "Davi", "Iara", "Ravi", "Maya", "Gil"];
 const HEIRS = ["Luz", "Theo", "Ana", "Caio", "Mel", "Noel", "Rosa", "Ivo", "Jade", "Raul", "Dora", "Leo"];
@@ -11,12 +11,7 @@ const PLACE = { [THORNS]: "Espinhos", [BRAMBLES]: "Amoreiras" };
 
 /** name(family, life), in another order in each village, so that nobody always has the same part. */
 export function naming(seed) {
-  const shuffled = (names) => {
-    const roll = luck(seed, "names", names[0]);
-    const left = [...names];
-    return names.map(() => left.splice(between([0, left.length - 1], roll), 1)[0]);
-  };
-  const lives = [undefined, shuffled(NAMES), shuffled(HEIRS)];
+  const lives = [undefined, ...[NAMES, HEIRS].map((names) => shuffled(names, luck(seed, "names", names[0])))];
   return (family, life = 1) => lives[life]?.[family] ?? "";
 }
 
@@ -36,6 +31,9 @@ export function status({ state, fears, goal, walk }) {
   if (state === "inside") return "Sem medo. Espera a chuva passar para voltar.";
   return fears ? `Em casa. Medo ${OF[fears.place]}: ${missing}.` : "Em casa, sem medo.";
 }
+
+/** The longest status there is: the page keeps room for it, so that no row changes its height. */
+export const LONGEST = status({ state: "home", fears: { place: BRAMBLES, left: 3000 } });
 
 /** The sky over a place now. */
 export function weather(place, rains, now) {
@@ -63,12 +61,16 @@ export function happened({ what, family, life, left }, name) {
   const who = name(family, life);
   if (what === "came") return `${who} chegou pela estrada.`;
   if (what === "healed") return `${who} perdeu o medo.`;
+  if (what === "home") return `${who} está em casa, ainda com medo.`;
   if (what === "needed") return `${who} saiu do abrigo para cuidar do corpo.`;
   if (what === "died") return left ? `${who} morreu de velhice, ainda com medo.` : `${who} morreu de velhice, em paz.`;
   if (what === "born") return left ? `Nasceu ${who}, com ${clock(left)} de medo herdado.` : `Nasceu ${who}, sem medo.`;
   if (what === "lost") return `${who} morreu antes da hora.`;
   return "";
 }
+
+/** The result of a match. */
+export const score = ({ peace, of }) => `${peace} de ${of} vidas ${peace === 1 ? "terminou" : "terminaram"} em paz`;
 
 /** How one life went, and how it would have gone without the player. */
 export function ending({ family, life, left, calm, sent, gift, alone, died, cause, peace }, name) {

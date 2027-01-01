@@ -15,6 +15,9 @@ esbuild 0.27.0, playwright-core só para o teste da página.
 
 Todo o código abaixo já rodou numa cópia descartável do repositório, no commit `624ab61`, tarefa por tarefa e na ordem do plano.
 
+Depois das seis tarefas, a revisão final mudou a página, os testes e duas regras (`cast.js` e a parada `home`). Onde o código daqui
+e o dos arquivos forem diferentes, valem os arquivos.
+
 ## Global Constraints
 
 - Nenhuma ordem muda o que uma alma sente. O jogo só usa `new$`, `second`, `carry`, `feed`, `next_life`, `look` e `places`.

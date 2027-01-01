@@ -254,6 +254,7 @@ help:
 	@echo "$(YELLOW)Docs:$(RESET)"
 	@echo "  docs      Generate documentation"
 	@echo "  site      Assemble the public site in dist/"
+	@echo "  village   Build the village and serve it on this computer"
 	@echo ""
 	@echo "$(YELLOW)Clean:$(RESET)"
 	@echo "  clean     Clean build artifacts"

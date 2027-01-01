@@ -1,8 +1,9 @@
 // What a dweller lived before the match: some time in peace at a place, and then the blows that made it a place to fear.
-import { APPLE_TREE, BRAMBLES, THORNS } from "../places.js";
+import { APPLE_TREE } from "../places.js";
+import { cast } from "./cast.js";
 import { fearOf } from "./fear.js";
 import { between, luck } from "./luck.js";
-import { BLOWS, FEAR, fearsThorns, HUNGRY, isHeir, PEACE } from "./rules.js";
+import { BLOWS, FEAR, HUNGRY, PEACE } from "./rules.js";
 
 /** Twelve families, each with room for twenty tries, and a thousand numbers for each village: no two souls meet. */
 const TRIES = 20;
@@ -10,9 +11,10 @@ const soulSeed = (seed, family, attempt) => 20_000_000 + seed * 1000 + family * 
 
 /** A soul that fears one place, back at the apple tree. The same seed and family always give the same one. */
 export function past(soul, seed, family) {
+  const { place, heir } = cast(seed)[family];
   for (let attempt = 0; attempt < TRIES; attempt++) {
     const roll = luck(seed, "past", family, attempt);
-    let world = soul.carry(soul.new$(soulSeed(seed, family, attempt)), fearsThorns(family) ? THORNS : BRAMBLES);
+    let world = soul.carry(soul.new$(soulSeed(seed, family, attempt)), place);
     const live = (calm) => {
       if (soul.look(world).satiety < HUNGRY) world = soul.feed(world);
       world = soul.second(world, true, calm);
@@ -26,7 +28,7 @@ export function past(soul, seed, family) {
     }
     const fear = soul.look(world).dead ? null : fearOf(soul, world);
     if (!fear || fear.left < FEAR[0] || fear.left > FEAR[1]) continue;
-    return soul.carry(isHeir(family) ? soul.next_life(world) : world, APPLE_TREE);
+    return soul.carry(heir ? soul.next_life(world) : world, APPLE_TREE);
   }
   throw new Error(`no past for family ${family} of village ${seed}`);
 }
