@@ -146,7 +146,7 @@ function history() {
   const taken = [];
   if (view.harms_here > 0) taken.push(fill(text.blows, { n: view.harms_here }));
   if (view.harms_before > 0) taken.push(fill(text.blows_before, { n: view.harms_before }));
-  const trust = view.trust > 0.95 ? text.trusts : view.trust > 0.3 ? text.softens : text.fears;
+  const trust = view.trust > TRUSTS ? text.trusts : view.trust > 0.3 ? text.softens : text.fears;
   return [...taken, fill(text.calm_time, { ago: span(view.calm_here) }), trust].join(text.space);
 }
 
@@ -157,8 +157,8 @@ const exact = (seconds) =>
   seconds < 60 ? span(seconds) : fill(words.exact, { m: Math.floor(seconds / 60), s: Math.round(seconds) % 60 });
 
 const ending = () => fill(words.ended, { life: view.life, age: span(view.age) });
-/** The needs under 30%, which are what makes stress grow. */
-// Rounded down: "food at 30%" would not look like a danger that starts under 30%.
+// The needs under 30%, which are what makes stress grow. Rounded down: "food at 30%" would not look like a danger that
+// starts under 30%.
 const lack = () => lacking(view).map((need) => fill(words.short, { need: words.needs[need], level: Math.floor(view[need] * 100) })).join(words.and);
 
 // She dies right past a limit, so these round away from it: "70.0%, over 70%" would explain nothing.

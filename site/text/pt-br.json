@@ -188,7 +188,6 @@
   },
   "harm": "Isto não é cuidar. É o golpe dos meus experimentos, e três seguidos podem matar. Não abre nem completa nenhuma página.",
   "chart_note": "Prazer da cópia ferida menos o da cópia ilesa. Média de 40 seeds.",
-  "how_h": "O que move o humor dela",
   "meadow_h": "Milhares dela de uma vez",
   "meadow_1": "Cada pontinho é uma VIVA completa, com as próprias lembranças, a própria fome e a própria sorte. Fica amarela quando se sente bem, malva quando se sente mal e vermelha quando algo a machuca.",
   "meadow_2": "Para caber tanta gente, reescrevi esse passo em Rust e compilei para WebAssembly. Ele tem que dar os mesmos números do código em Gleam, até o último bit, e <a href=\"{{repo}}site/kernel/\">um teste confere isso</a>. Quando uma delas morre, nasce de novo com as 32 lembranças mais fortes da vida anterior.",

@@ -188,7 +188,6 @@
   },
   "harm": "This isn't looking after her. It's the blow my experiments use, and three in a row can kill her. It doesn't open or fill any page.",
   "chart_note": "Hurt copy minus unhurt copy, pleasure. Mean of 40 seeds.",
-  "how_h": "What moves her mood",
   "meadow_h": "Thousands of her at once",
   "meadow_1": "Each dot is a complete VIVA, with her own memories, hunger and luck. She's yellow when she feels good, mauve when she feels bad and red when something hurts her.",
   "meadow_2": "I rewrote that step in Rust and compiled it to WebAssembly to fit this many. It has to give the same numbers as the Gleam code, down to the last bit, and <a href=\"{{repo}}site/kernel/\">a test checks that</a>. When one of them dies she's born again with the 32 strongest memories of the life before.",

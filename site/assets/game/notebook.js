@@ -20,8 +20,6 @@ const PRIOR = 60;
 /** The rule of the page: calm seconds she needs, from the time she had lived there when the last blow came. */
 export const calmNeeded = (livedBefore, blows) => (MISSED * (livedBefore + PRIOR)) / Math.max(blows, 1);
 const livedBefore = (view) => view.lived_here - view.calm_here;
-/** Blows that should have come here since the last one, at the pace this place used to hurt. */
-export const missedBlows = (view) => (view.calm_here * Math.max(hurtHere(view), 1)) / (livedBefore(view) + PRIOR);
 
 /** Her seconds, from the blow, to answer in. After that a guess would be a reading. */
 export const WINDOW = 120;
