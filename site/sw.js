@@ -13,7 +13,8 @@ self.addEventListener("fetch", (event) => {
       const cache = await caches.open(CACHE);
       try {
         const response = await fetch(request);
-        if (response.ok) event.waitUntil(cache.put(request, response.clone()));
+        // Not response.ok: a song comes in parts (206), and the cache refuses a part.
+        if (response.status === 200) event.waitUntil(cache.put(request, response.clone()));
         return response;
       } catch (error) {
         const kept = await cache.match(request);
