@@ -93,7 +93,7 @@ export function whileSeen(node, running, frame, from = 0) {
   };
 }
 
-export const calm = matchMedia("(prefers-reduced-motion: reduce)");
+export { still as calm } from "../screen.js";
 
 /** Give the canvas `width` art pixels or fewer, each one a whole number of screen pixels. */
 export function fit(canvas, width, height, draw) {

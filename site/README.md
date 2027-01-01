@@ -7,9 +7,11 @@ every push to `master` deploys it.
 |:--|:--|
 | `build.sh`, `assemble.py` | put the site together. `assemble.py` writes the home pages, the docs index and the sitemap |
 | `home.html`, `text/<lang>.json` | the home page and its words |
-| `assets/home.js`, `assets/world.js` | the page around her (input, frames, sentences, layout) and the picture |
+| `assets/home.js` | the home page: one life, and what each control does |
+| `assets/home/` | what that page shows: `scene.js` the picture and its frames, `panel.js` what is written under it, `sentences.js` the words, `voice.js` the warnings and what is read aloud, `layout.js` and `reserve.js` the sizes, `mode.js` game mode |
+| `assets/world.js` | draws one frame of the picture |
 | `assets/game/` | the rules of the game on the home page, with no screen in them. Only `life.js` can reach her |
-| `assets/places.js`, `assets/screen.js` | what each place does, and where the layout of a phone begins. The rest of the JavaScript asks them |
+| `assets/places.js`, `assets/screen.js` | what each place does, and what kind of screen this is. The rest of the JavaScript asks them |
 | `reader.html`, `assets/reader.js` | opens any Markdown file of `docs/` and `experiments/` |
 | `shelves.json`, `legacy-paths.json` | the order of the docs, and where old addresses point now |
 | `assets/sprites.js` | every drawing, as rows of letters. The canvas, the icons and the README pictures all read it |
@@ -28,7 +30,8 @@ is a template. CI runs the check.
 - `node site/test/game.mjs`, after `gleam build` in `site/live`: the game never touches her, its clock and its warnings
   keep their promises, and the words agree in the three languages. CI runs it, and a deploy stops if it fails.
 - `PLAYWRIGHT=/path/to/playwright-core/index.mjs node site/test/page.mjs dist`: the built page in Chromium, on large
-  screens, phones and in game mode. CI does not run it, so run it after changing `home.js`, `home.css` or `home.html`.
+  screens, phones and in game mode. CI does not run it, so run it after changing `home.js`, `home/`, `home.css` or
+  `home.html`.
 - `node site/kernel/test/parity.mjs`: the kernel against Gleam. See "Numbers must match".
 
 ## Every page has three languages

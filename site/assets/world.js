@@ -29,6 +29,8 @@ export const PLACE_X = { [APPLE_TREE]: 38, [FLOWERS]: 88, [BRAMBLES]: 142, [THOR
 export const WORLD_WIDTH = 240;
 export const SKY = 54;
 export const HEIGHT = 92;
+/** Rows of the picture when the graph is put away or drawn apart: in game mode on a large screen, and on a small one. */
+export const HORIZON = { wide: 62, small: 58 };
 const ZERO = SKY + 23;
 const SWING = 10;
 

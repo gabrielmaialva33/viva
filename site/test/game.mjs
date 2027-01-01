@@ -369,15 +369,18 @@ if (!isMainThread) {
   ok("a life can be lived again from its record");
 
   // Only life.js speaks to the soul, and the page gives it nothing but the module.
-  const folder = new URL("../assets/game/", import.meta.url);
-  for (const name of readdirSync(folder)) {
-    const code = readFileSync(new URL(name, folder), "utf8").replace(/^\s*(\/\/|\/?\*).*$/gm, "");
+  const source = (path) =>
+    readFileSync(new URL(`../assets/${path}`, import.meta.url), "utf8").replace(/^\s*(\/\/|\/?\*).*$/gm, "");
+  const files = (folder) => readdirSync(new URL(`../assets/${folder}`, import.meta.url));
+  for (const name of files("game/")) {
+    const code = source(`game/${name}`);
     assert.doesNotMatch(code, /Math\.random|Date\b|soul\.js/, name);
     if (name !== "life.js") assert.doesNotMatch(code, /\bsoul\.|\bworld\s*[.=]/, name);
   }
-  const home = readFileSync(new URL("../assets/home.js", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
-  assert.deepEqual(home.match(/\bsoul\b(?!\.js)[^;,\n]*/g), ['soul from "./soul.js"', "soul"]);
-  assert.doesNotMatch(home, /game\.world|\brecord\b/);
+  assert.deepEqual(source("home.js").match(/\bsoul\b(?!\.js)[^;,\n]*/g), ['soul from "./soul.js"', "soul"]);
+  for (const name of files("home/")) assert.doesNotMatch(source(`home/${name}`), /\bsoul\b|\blife\.js/, name);
+  for (const path of ["home.js", ...files("home/").map((name) => `home/${name}`)])
+    assert.doesNotMatch(source(path), /\.world\b|\brecord\b/, path);
   ok("one door between the page and her");
 
   // What the page believes about each place is what the soul's world does there.
