@@ -12,7 +12,7 @@ if [[ -e $out ]]; then
 fi
 
 mkdir -p "$out"
-cp site/_config.yml site/legacy-paths.json site/404.html site/sw.js "$out/"
+cp site/legacy-paths.json site/404.html site/sw.js "$out/"
 cp -r site/assets docs experiments "$out/"
 cp -r build/dev/docs/viva "$out/viva"
 
