@@ -46,7 +46,7 @@ export function createPanel(game, scene, voice) {
   let shownPage = game.page;
   prepare();
 
-  /** Write what is new, a few times a second, or at once when a page of the notebook changed or `now` can't wait. */
+  /** Write what changed. Most calls do nothing: it writes a few times a second, or now if the notebook turned a page. */
   function write(now, at_once = false) {
     if (now - written < EVERY && game.page === shownPage && !at_once) return;
     written = now;

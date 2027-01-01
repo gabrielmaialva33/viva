@@ -89,7 +89,7 @@ compile the CUDA NIF first — on a non-CUDA machine use plain `gleam build` /
   `priv/` (Makefile `burn` does this for `viva_burn`), then `make copy-nifs` so
   `build/dev/erlang/viva/priv/` gets it too.
 - **Formatting.** `make lint` is clean and CI enforces it: `gleam format --check`, and Biome (`biome.json`) on the
-  JavaScript, CSS and JSON of `site/`.
+  JavaScript, CSS and JSON of `site/`. Use the Gleam of CI (1.20.0): 1.17 formats some files in another way.
 
 ## Gleam rules (project-wide)
 
