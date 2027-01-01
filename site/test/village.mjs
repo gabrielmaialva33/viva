@@ -8,6 +8,7 @@ import { luck } from "../assets/village/luck.js";
 import { past } from "../assets/village/past.js";
 import * as rules from "../assets/village/rules.js";
 import { dryFor, forecast } from "../assets/village/sky.js";
+import { begin, replay } from "../assets/village/village.js";
 import * as soul from "../live/build/dev/javascript/viva_live/viva_live.mjs";
 
 const ok = (what) => console.log(`ok  ${what}`);
@@ -58,3 +59,84 @@ for (let family = 0; family < rules.FAMILIES; family++) {
   assert(trust() >= TRUSTS);
 }
 ok("the missing calm is what the soul needs to trust again, to the second");
+
+// Each refusal, which changes nothing.
+{
+  const match = begin(soul, 1);
+  const refused = (why, name, ...rest) => {
+    const before = [match.view, match.facts, match.record()];
+    assert.deepEqual(match.order(name, ...rest), { ok: false, why });
+    assert.deepEqual([match.view, match.facts, match.record()], before);
+  };
+  const first = (test) => match.view.dwellers.find(test);
+  refused("busy", "shelter", rules.FAMILIES - 1, 0); // still on the road
+  refused("busy", "shelter", 99, 0);
+  refused("busy", "leave", 0);
+  refused("taken", "shelter", 0, rules.SHELTERS);
+  refused("taken", "shelter", 0, -1);
+  const one = first((who) => who.ready).family;
+  assert.deepEqual(match.order("shelter", one, 0), { ok: true });
+  refused("busy", "shelter", one, 1); // a second click
+  refused("busy", "leave", one); // on the way
+  refused("taken", "shelter", first((who) => who.ready).family, 0);
+  const { place } = first((who) => who.family === one).fears;
+  const dry = () => dryFor(match.view.sky[place], match.view.now);
+  while (dry() > rules.WALK + 1) match.second();
+  assert(first((who) => who.state === "home" && who.fears.place === place).ready, "the last second to set out");
+  match.second();
+  refused("rain", "shelter", first((who) => who.state === "home" && who.fears.place === place).family, 1);
+  refused("rain", "leave", one);
+  while (match.view.dwellers.some((who) => who.family === one && who.fears)) match.second();
+  while (first((who) => who.family === one).state !== "home") match.second();
+  refused("calm", "shelter", one, 0);
+  while (!match.view.over) match.skip(1000);
+  refused("over", "shelter", one, 0);
+  assert.deepEqual(match.second(), []);
+  assert.equal(match.view.now, rules.LENGTH);
+  assert.equal(replay(soul, { ...match.record(), version: rules.VERSION + 1 }), null);
+}
+ok("every refusal says why and changes nothing");
+
+// Called back before healing: the calm already lived there still counts.
+{
+  const match = begin(soul, 2);
+  const who = () => match.view.dwellers.find(({ family }) => family === one);
+  const one = match.view.dwellers.find(({ ready, fears }) => ready && fears.left > 500).family;
+  const { left } = who().fears;
+  match.order("shelter", one, 0);
+  while (who().state !== "inside") match.second();
+  for (let s = 0; s < 100; s++) match.second();
+  while (!match.order("leave", one).ok) match.second();
+  const kept = who().fears.left;
+  assert(kept <= left - 100);
+  assert.equal(match.view.shelters[0], null);
+  while (who().state !== "home") match.second();
+  assert.equal(who().body.place, APPLE_TREE);
+  const home = who().fears.left;
+  assert(home < kept, "the walk back begins where the calm was lived, so its first seconds count");
+  for (let s = 0; s < 50; s++) match.second();
+  assert.equal(who().fears.left, home);
+}
+ok("who is called back keeps the calm already lived");
+
+// An old one dies on the way, and another one in the shelter: the shelter is free, and the heir is at home.
+for (const [state, before] of [
+  ["going", 10],
+  ["inside", 200],
+]) {
+  const match = begin(soul, 3);
+  const old = match.view.dwellers.find((who) => who.old !== null && who.fears.left > before).family;
+  const who = () => match.view.dwellers.find(({ family }) => family === old);
+  while (who().old > before || !who().ready) match.second();
+  assert(match.order("shelter", old, 0).ok);
+  while (who().old > 1) match.second();
+  assert.equal(who().state, state);
+  const { left } = who().fears;
+  while (who().life === 1) match.second();
+  const { life, walk, old: ends, fears, body } = who();
+  assert.deepEqual([who().state, life, walk, ends, body.place], ["home", 2, 0, null, APPLE_TREE]);
+  assert(fears.left <= left && fears.left >= left - 1);
+  assert.equal(match.view.shelters[0], null);
+  assert.deepEqual(match.view.stops, ["died"]);
+}
+ok("who dies on the way or in the shelter leaves it free, and the heir begins at home");
