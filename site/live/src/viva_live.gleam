@@ -20,7 +20,7 @@ import viva/soul/soul.{type SoulState}
 import viva/types
 import viva_emotion
 import viva_emotion/stimulus
-import viva_glyph/glyph
+import viva_glyph/glyph.{type Glyph}
 import viva_math/random.{type Seed}
 
 /// Steps per simulated second, as in production.
@@ -101,6 +101,21 @@ pub type View {
     trust: Float,
     /// How strongly this place reminds her of something bad (0-1)
     dread: Float,
+  )
+}
+
+/// What she learned about one place, in this life and the ones before.
+pub type Known {
+  Known(
+    place: Int,
+    /// Blows she took there
+    harms: Int,
+    /// Simulated seconds spent there
+    lived: Float,
+    /// Simulated seconds spent there since the last blow there
+    calm: Float,
+    /// How much she believes that it no longer hurts (0-1)
+    trust: Float,
   )
 }
 
@@ -234,11 +249,14 @@ pub fn carry(world: World, place: Int) -> World {
 }
 
 /// Each place has its own mark, which is how she tells them apart.
+fn mark(place: Int) -> Glyph {
+  let token = place * 60 + 10
+  glyph.new([token, token, token, token])
+}
+
 fn move_to(state: SoulState, place: Int) -> SoulState {
-  let mark = place * 60 + 10
   let food = int.to_float(place % 2)
-  let state =
-    soul.advance(state, soul.Enter(glyph.new([mark, mark, mark, mark])))
+  let state = soul.advance(state, soul.Enter(mark(place)))
   soul.SoulState(
     ..state,
     body: embodiment.apply_stimulus(state.body, embodiment.FoodSupply(food)),
@@ -368,5 +386,23 @@ pub fn look(world: World) -> View {
       }
       None -> 0.0
     },
+  )
+}
+
+/// Read what she knows about every place she has been to, not only the one
+/// where she is.
+pub fn places(world: World) -> List(Known) {
+  use known <- list.filter_map(world.state.safety.places)
+  use place <- result.map(
+    list.find([0, 1, 2, 3], fn(place) {
+      glyph.equals(known.context, mark(place))
+    }),
+  )
+  Known(
+    place: place,
+    harms: known.harms,
+    lived: known.exposure,
+    calm: known.exposure -. known.exposure_at_harm,
+    trust: safety.trust(safety.Safety([known])),
   )
 }

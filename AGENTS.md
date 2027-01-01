@@ -195,6 +195,10 @@ site/                 public site (GitHub Pages); build.sh assembles it. home.ht
   it). After changing what the home page shows (`home.js`, `home.css`, `site/assets/home` or `home.html`), run
   `site/test/page.mjs` too; CI does not, because it needs a browser. The sheets of the home page are loaded in order, and
   each one changes the ones before it: a rule goes in the sheet of its screen or mode.
+- The village (`site/assets/village`, played with `make village`) follows `specs/2027-01-01-village-logic.md`. After
+  changing it or `site/live`, run `node site/test/village.mjs` and `node site/test/village-matches.mjs` (CI runs both), and
+  raise `VERSION` in `rules.js` when a rule changes. `site/village` is a text page for trying the rules, not part of the
+  public site.
 - `docs/assets/*.svg` are generated: edit `site/art.py`, `site/art-text.json` or `site/assets/sprites.js` and run
   `site/art.py`.
 - A new doc needs a shelf in `site/shelves.json`, or the site build fails. Docs about the old Elixir code go on `elixir`

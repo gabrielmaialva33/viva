@@ -1,7 +1,7 @@
 # VIVA Makefile - Sentient Digital Life
 # =====================================
 
-.PHONY: all build nif test clean run dev epic bench serve format lint check docs deps help site stop glands-cpu jolt native-inheritance
+.PHONY: all build nif test clean run dev epic bench serve format lint check docs deps help site village stop glands-cpu jolt native-inheritance
 
 # Colors
 GREEN  := \033[0;32m
@@ -173,6 +173,12 @@ site: docs
 	@echo "$(CYAN)[SITE]$(RESET) Assembling dist/..."
 	@site/build.sh dist
 
+## Build the playable village in build/village/ and open it on http://127.0.0.1:8130/village/play.html
+village:
+	@site/village/build.sh build/village
+	@echo "$(GREEN)[VILLAGE]$(RESET) http://127.0.0.1:8130/village/play.html (Ctrl+C stops it)"
+	@python3 -m http.server 8130 --bind 127.0.0.1 --directory build/village
+
 # =============================================================================
 # CLEAN
 # =============================================================================
@@ -248,6 +254,7 @@ help:
 	@echo "$(YELLOW)Docs:$(RESET)"
 	@echo "  docs      Generate documentation"
 	@echo "  site      Assemble the public site in dist/"
+	@echo "  village   Build the village and serve it on this computer"
 	@echo ""
 	@echo "$(YELLOW)Clean:$(RESET)"
 	@echo "  clean     Clean build artifacts"
