@@ -45,7 +45,11 @@ export function read(text, shapes) {
   });
   const value = (v) => {
     if (typeof v !== "string") return v;
-    if (v[0] === "r") return made[v.slice(1)];
+    if (v[0] === "r") {
+      const thing = made[v.slice(1)];
+      if (!thing) throw new Error(`no row ${v}`);
+      return thing;
+    }
     if (v[0] === "n") return Number(v.slice(1));
     return v[0] === "u" ? undefined : v.slice(1);
   };
