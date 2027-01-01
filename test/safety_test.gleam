@@ -222,3 +222,41 @@ pub fn absurd_time_steps_stay_finite_test() {
     |> soul.advance(soul.Step(dt))
   assert safety.trust(state.safety) >. 0.99
 }
+
+/// A step that a clock could not count is refused whole: no tick, no noise, no
+/// change in the body. The largest one that fits is still lived.
+pub fn a_step_beyond_the_clock_changes_nothing_test() {
+  let state =
+    soul.init(
+      1,
+      types.VivaConfig(..types.default_config("safety"), noise_sigma: 0.05),
+    )
+  let largest = 1.7976931348623157e308
+  let old = soul.advance(state, soul.Step(1.0e308))
+  assert old.age == 1.0e308 && old.tick_count == 1
+  assert soul.advance(old, soul.Step(1.0e308)) == old
+  assert soul.advance(old, soul.Step(largest)) == old
+  let oldest = soul.advance(state, soul.Step(largest))
+  assert oldest.age == largest
+  assert soul.advance(oldest, soul.Step(largest)) == oldest
+  // The bank keeps a clock of its own.
+  let bank = memory.KarmaBank(..state.karma_bank, clock: largest)
+  let late = soul.SoulState(..state, karma_bank: bank)
+  assert soul.advance(late, soul.Step(1.0e308)) == late
+}
+
+/// What happens today, far beyond any life: exposure stops at its cap, so a
+/// blow taken there never heals.
+pub fn harm_at_exposure_cap_test() {
+  let here = safety.new(place()) |> safety.hurt
+  let cap = 1.0e12
+  // Long before the cap, the same blow heals.
+  let late = here |> safety.stay(1.0e6) |> safety.hurt
+  assert safety.trust(late) <. 0.001
+  assert safety.trust(safety.stay(late, 1.0e7)) >. 0.99
+
+  let capped = here |> safety.stay(cap) |> safety.hurt
+  let after = safety.stay(capped, cap)
+  assert after == capped
+  assert safety.trust(after) == 1.0 /. 1001.0
+}

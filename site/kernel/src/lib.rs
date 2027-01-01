@@ -55,6 +55,12 @@ mod ziggurat;
 
 const DT: f64 = 0.1;
 
+/// Farthest seed of a group from zero, as `last_of_group` in
+/// `viva/utils/seeds`. The seed of a soul is `seed * 1000 + ...` plus 1_000_000
+/// for each life, so it stays an exact double for as many lives as fit in
+/// `Dweller::life`.
+pub const LAST_SEED: i64 = 1 << 42;
+
 /// Which numbers a seed gives. Raise it with any change that moves a bit of
 /// a result, and never compare or resume a life across two values.
 ///

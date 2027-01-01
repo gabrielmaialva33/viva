@@ -19,6 +19,7 @@ import gleam/result
 import viva/memory/simd
 import viva_math/complex
 import viva_math/fft
+import viva_math/random as stream
 import viva_tensor/tensor.{type Tensor}
 
 // =============================================================================
@@ -60,6 +61,20 @@ pub fn random(dim: Int) -> HRR {
       HRR(vector: tensor.Tensor(data: data, shape: [dim]), dim: dim)
     }
   }
+}
+
+/// Create the vector of a fixed symbol, with the distribution of `random`. The
+/// same seed gives the same vector on the BEAM and in JavaScript, and no other
+/// random stream moves.
+pub fn seeded(dim: Int, seed: Int) -> HRR {
+  let divisor = float_sqrt(int_to_float(int.max(dim, 1)))
+  let #(_, data) =
+    list.repeat(Nil, dim)
+    |> list.map_fold(stream.from_int(seed), fn(state, _) {
+      let #(draw, state) = stream.standard_normal(state)
+      #(state, draw /. divisor)
+    })
+  from_list(data)
 }
 
 /// Create zero HRR vector

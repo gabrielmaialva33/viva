@@ -438,4 +438,11 @@ test("a soul written down comes back the same and lives the same life", () => {
   }
   assert.deepEqual(soul.places(back).toArray(), soul.places(world).toArray());
   assert.throws(() => read(text, {}), /no shape/);
+  // Every number comes back as it was, zero with its sign too. The text of a zero from before this was "n0".
+  const odd = [0, -0, -1.5, 5e-324, NaN, Infinity, -Infinity];
+  assert.ok(
+    read(write(odd, {}), {}).every((x, i) => Object.is(x, odd[i])),
+    write(odd, {}),
+  );
+  assert.ok(Object.is(read('[[],[[-1,"n0"]]]', {})[0], 0));
 });

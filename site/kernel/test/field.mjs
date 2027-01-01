@@ -62,7 +62,34 @@ function checkView(field, rows, events, now) {
   }
 }
 
+/** The rule of viva/utils/seeds at every door of the kernel: whole numbers up to 2^42, with the groups of a field. */
+function checkSeeds(kernel) {
+  const last = 2 ** 42;
+  const doors = {
+    healing: (seed) => kernel.healingRun(0, 1, seed),
+    modules: (seed) => kernel.modulesRun(3, seed),
+    lives: (seed) => kernel.livesRun(seed),
+    twin: (seed) => kernel.twin(seed, true, true),
+    field: (seed) => kernel.field({ seed, souls: 8 }).free(),
+  };
+  for (const [name, door] of Object.entries(doors)) {
+    for (const bad of [0.5, NaN, Infinity, last + 1, -last - 1, 2 ** 47, 2 ** 53, "1", undefined])
+      assert.throws(() => door(bad), RangeError, `${name}(${bad})`);
+    for (const good of [0, -7, last, -last]) door(good);
+  }
+  assert.throws(() => kernel.field({ seed: last, souls: 9 }), RangeError);
+  kernel.field({ seed: last - 1, souls: 16 }).free();
+
+  // At the edge nobody lives the life of another: no two of these sixteen feel the same.
+  const edge = kernel.field({ seed: last - 1, souls: 16, resonance: false });
+  edge.advance(5);
+  const moods = new Set(Array.from({ length: 16 }, (_, i) => edge.view[i * edge.stride + 1]));
+  assert.equal(moods.size, 16);
+  edge.free();
+}
+
 export async function checkField(kernel, lab) {
+  checkSeeds(kernel);
   const p = await transitions();
   const seed = 301;
   const m = lab.healing_modules(1);

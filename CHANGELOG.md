@@ -47,6 +47,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `native/viva_jolt` builds from a clean clone. Its `joltc-sys` dependency pointed to a folder that was never in the repository; it is now pinned to the upstream commit the code was written for.
 - `viva_jolt` no longer aborts the VM on a Rust panic, and creating a body no longer leaks its shape.
 - `/api/world`, `/api/metrics` and `/api/graph` show the living souls; nothing fed them before. Each soul is a body placed at its pleasure, arousal, dominance and intensity, with the energy and sleep of its own body, and the graph links souls that feel alike.
+- A seed decides everything about a soul. Her first second used to take the vectors of light and sound from the random numbers of the machine; now each stimulus has a fixed vector, the same on the BEAM and in the browser. Vectors already saved are kept, and nothing she feels changes.
+- The page no longer shows a fear that grows in calm. `dread` is now the past that her next step uses, and healing never makes it bigger. Only what is shown changes.
+- Seeds follow one rule in Gleam, JavaScript and Rust (`viva/utils/seeds`): whole numbers up to 2^52 for one soul and 2^42 for a group, so that no two become the same life by rounding. The experiments and the kernel refuse the others, and a soul of the home page gets one in range. Every seed in range gives the same life as before.
+- `viva_live.carry` ignores a place that does not exist, and `soul.advance` ignores a step that is not finite or that would overflow the clock.
+- A saved soul keeps the sign of a zero.
 
 ## [1.0.101] - 2026-12-31
 

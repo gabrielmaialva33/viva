@@ -98,14 +98,10 @@ fn export_random_seed() -> Dynamic
 @external(erlang, "rand", "seed")
 fn restore_random_seed(seed: Dynamic) -> Dynamic
 
-pub fn sensory_observe_preserves_events_and_random_draws_test() {
+/// A new association takes nothing from the random numbers of the process.
+pub fn sensory_observe_preserves_events_and_random_stream_test() {
   let _ = hrr.random(1)
   let seed = export_random_seed()
-  let light_hrr = hrr.random(4)
-  let sound_hrr = hrr.random(4)
-  let positive_hrr = hrr.random(4)
-  let new_sound_hrr = hrr.random(4)
-  let negative_hrr = hrr.random(4)
   let next_hrr = hrr.random(4)
   let _ = restore_random_seed(seed)
 
@@ -125,9 +121,7 @@ pub fn sensory_observe_preserves_events_and_random_draws_test() {
   let assert Some(positive) = s.touch_positive
   light.stimulus |> should.equal(sensory.Light(500))
   sound.stimulus |> should.equal(sensory.Sound(300))
-  light.hrr |> should.equal(light_hrr)
-  sound.hrr |> should.equal(sound_hrr)
-  positive.hrr |> should.equal(positive_hrr)
+  let vectors = [light.hrr, sound.hrr, positive.hrr]
   [light.observations, sound.observations, positive.observations]
   |> should.equal([2, 2, 2])
 
@@ -136,13 +130,59 @@ pub fn sensory_observe_preserves_events_and_random_draws_test() {
   s.touch_positive |> should.equal(Some(positive))
   s.touch_negative |> should.equal(None)
   let assert Ok(new_sound) = dict.get(s.sound_associations, 4)
-  new_sound.hrr |> should.equal(new_sound_hrr)
+  // What is already known keeps its vector.
+  let assert Ok(same_light) = dict.get(s.light_associations, 5)
+  same_light.hrr |> should.equal(light.hrr)
 
   let #(s, events) = sensory.observe(s, 599, 499, True, 0.0, 2.0, 4)
   events |> should.equal([SensoryLearned("touch_negative", 0.0)])
   let assert Some(negative) = s.touch_negative
-  negative.hrr |> should.equal(negative_hrr)
+  let vectors = [new_sound.hrr, negative.hrr, ..vectors]
+  list.unique(vectors) |> should.equal(vectors)
   hrr.random(4) |> should.equal(next_hrr)
+}
+
+/// A vector stands for its stimulus: the same one for every soul, and no two
+/// alike among all that the sensors can give. `site/test/game.mjs` has the same
+/// three numbers for the JavaScript build.
+pub fn sensory_vectors_are_fixed_and_apart_test() {
+  let bins = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  let all =
+    list.fold(bins, sensory.new(256), fn(s, bin) {
+      let level = bin * 100
+      let #(s, _) = sensory.observe(s, level, level, True, 0.5, 1.0, 1)
+      sensory.observe(s, level, level, True, -0.5, 1.0, 1).0
+    })
+  let levels = fn(known) { list.filter_map(bins, dict.get(known, _)) }
+  let assert Some(good) = all.touch_positive
+  let assert Some(bad) = all.touch_negative
+  let vectors =
+    [
+      levels(all.light_associations),
+      levels(all.sound_associations),
+      [good, bad],
+    ]
+    |> list.flatten
+    |> list.map(fn(known) { known.hrr })
+  assert list.length(vectors) == 24
+
+  let first = fn(index) {
+    list.drop(vectors, index)
+    |> list.take(1)
+    |> list.flat_map(hrr.to_list)
+    |> list.first
+  }
+  assert first(5) == Ok(0.0206935127793472)
+  assert first(11 + 2) == Ok(0.046209141897807685)
+  let sum = {
+    use sum, vector <- list.fold(vectors, 0.0)
+    use sum, x <- list.fold(hrr.to_list(vector), sum)
+    x -. sum *. 0.9921875
+  }
+  assert sum == -0.0022369232493164443
+
+  use #(a, b) <- list.each(list.combination_pairs(vectors))
+  assert hrr.similarity(a, b) <. 0.3
 }
 
 /// Critical-period amplification cannot create valences outside the PAD range.

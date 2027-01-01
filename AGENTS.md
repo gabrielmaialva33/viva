@@ -215,7 +215,7 @@ site/                 public site (GitHub Pages); build.sh assembles it. home.ht
 - Version `1.0.101` (VIVA `X.Y.NNN` scheme). Deps: `viva_tensor` 2.2.x,
   `viva_math` 1.2.x, `viva_telemetry` 1.0.x, `viva_emotion` 1.1.x,
   `viva_aion` 1.0.x, `viva_glyph` 1.0.x, `mist` 6.x, `glint` 1.x.
-- Tests: 869 (2026-12-31, Gleam 1.20.0 / OTP 28). `test/nif_guard.gleam` skips the ones that need
+- Tests: 878 (2027-01-01, Gleam 1.20.0 / OTP 28). `test/nif_guard.gleam` skips the ones that need
   `viva_burn.so`/`viva_llm.so`/`libviva_jolt.so`. Soul-pool throughput reported by the maintainer: 3.14M soul-ticks/sec.
 - Cleanup in progress: `arduino/`, legacy UI simulator, `scripts/`, `src/site/`
   deleted; game-specific modules in `src/viva/embodied/` removed.
@@ -225,6 +225,9 @@ site/                 public site (GitHub Pages); build.sh assembles it. home.ht
   sequentially in one process. Body rates are per simulated second; the body shifts the O-U target,
   not PAD directly. With 5 souls / 800 ticks / seed 42, both sigma 0 and 0.05 finish `IDENTICAL`
   without the old pleasure/arousal saturation. This tests execution parity, not emergence.
+- Seeds: `viva/utils/seeds` says which ones are good (whole, up to 2^52 for one soul and 2^42 for a group), and
+  `site/kernel/kernel.mjs` and `site/kernel/src/lib.rs` repeat the limit. A step of a soul takes nothing from the random
+  numbers or the clock of the machine: `site/test/game.mjs` fails if it does.
 - Self-care (`embodied/embodiment.live`): the body forages when hungry and sleeps when tired. Sleep turns
   food into energy, so `FoodSupply(0.0)` is fatal and plenty is not immortality (old age and despair remain).
 - Memory and age: `memory.recollect` evokes the past of the current context on a strong stimulus or on `SetContext`

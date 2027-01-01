@@ -22,6 +22,7 @@ import viva/infra/supervisor
 import viva/lifecycle/breath
 import viva/soul/resonance
 import viva/types
+import viva/utils/seeds
 import viva_telemetry/log
 
 // Must match the package version in gleam.toml (VIVA X.Y.NNN scheme).
@@ -98,6 +99,25 @@ fn normalize_ablation_flags(args: List(String)) -> List(String) {
 // COMMANDS
 // =============================================================================
 
+/// What every experiment says about `--first-seed` when it refuses its flags.
+const seed_rule = ". Seeds go from -4398046511104 to 4398046511104"
+
+/// The first seed, if every seed of the experiment is good.
+@internal
+pub fn within_range(
+  first: Result(Int, e),
+  count: Result(Int, e),
+) -> Result(Int, Nil) {
+  case first, count {
+    Ok(first), Ok(count) ->
+      case seeds.fit(first, count, seeds.last_of_group) {
+        True -> Ok(first)
+        False -> Error(Nil)
+      }
+    _, _ -> Error(Nil)
+  }
+}
+
 fn ablation_command() -> glint.Command(Nil) {
   use <- glint.command_help(
     "Compare OTP souls and sequential pool, sigma=0 and 0.05",
@@ -108,7 +128,16 @@ fn ablation_command() -> glint.Command(Nil) {
   use seed <- glint.flag(glint.int_flag("seed") |> glint.flag_default(42))
   use _, _, flags <- glint.command()
   case souls(flags), ticks(flags), seed(flags) {
-    Ok(s), Ok(t), Ok(seed) -> ablation.print(ablation.run(s, t, seed))
+    Ok(s), Ok(t), Ok(seed) ->
+      // Soul n lives with seed + n.
+      case seeds.fit(seed, int.max(s, 0) + 1, seeds.last_of_soul) {
+        True -> ablation.print(ablation.run(s, t, seed))
+        False ->
+          io.println(
+            "Invalid ablation flags: seeds go from -4503599627370496 to "
+            <> "4503599627370496, and soul n has the seed plus n",
+          )
+      }
     _, _, _ ->
       io.println(
         "Invalid ablation flags: expected integer souls, ticks and seed",
@@ -133,7 +162,12 @@ fn modules_command() -> glint.Command(Nil) {
     |> glint.flag_help("Hostile places become safe halfway"),
   )
   use _, _, flags <- glint.command()
-  case seeds(flags), seconds(flags), souls(flags), first(flags) {
+  case
+    seeds(flags),
+    seconds(flags),
+    souls(flags),
+    within_range(first(flags), seeds(flags))
+  {
     Ok(seeds), Ok(seconds), Ok(souls), Ok(first)
       if seeds > 0 && seconds > 0 && souls > 0
     ->
@@ -145,7 +179,8 @@ fn modules_command() -> glint.Command(Nil) {
         danger_ends: ends(flags) == Ok(True),
         harm_chance: 0.05,
       ))
-    _, _, _, _ -> io.println("Invalid flags: expected positive integers")
+    _, _, _, _ ->
+      io.println("Invalid flags: expected positive integers" <> seed_rule)
   }
 }
 
@@ -161,7 +196,7 @@ fn healing_command() -> glint.Command(Nil) {
   )
   use first <- glint.flag(glint.int_flag("first-seed") |> glint.flag_default(1))
   use _, _, flags <- glint.command()
-  case seeds(flags), seconds(flags), first(flags) {
+  case seeds(flags), seconds(flags), within_range(first(flags), seeds(flags)) {
     Ok(seeds), Ok(seconds), Ok(first) if seeds > 0 && seconds > 0 ->
       module_ablation.print_healing(module_ablation.Plan(
         first_seed: first,
@@ -171,7 +206,8 @@ fn healing_command() -> glint.Command(Nil) {
         danger_ends: False,
         harm_chance: 0.05,
       ))
-    _, _, _ -> io.println("Invalid flags: expected positive integers")
+    _, _, _ ->
+      io.println("Invalid flags: expected positive integers" <> seed_rule)
   }
 }
 
@@ -190,7 +226,12 @@ fn lives_command() -> glint.Command(Nil) {
     |> glint.flag_help("Memories inherited; the first is the reference"),
   )
   use _, _, flags <- glint.command()
-  case seeds(flags), seconds(flags), first(flags), legacies(flags) {
+  case
+    seeds(flags),
+    seconds(flags),
+    within_range(first(flags), seeds(flags)),
+    legacies(flags)
+  {
     Ok(seeds), Ok(seconds), Ok(first), Ok(legacies)
       if seeds > 0 && seconds >= 600
     ->
@@ -205,7 +246,10 @@ fn lives_command() -> glint.Command(Nil) {
         ),
         legacies,
       )
-    _, _, _, _ -> io.println("Invalid flags: expected --seconds of 600 or more")
+    _, _, _, _ ->
+      io.println(
+        "Invalid flags: expected --seconds of 600 or more" <> seed_rule,
+      )
   }
 }
 
@@ -250,7 +294,12 @@ fn inheritance_command() -> glint.Command(Nil) {
     Ok(margin), Ok(False) if margin >. 0.0 -> Ok(inheritance.Equivalence(margin))
     Ok(_), _ -> Error(Nil)
   }
-  case seeds(flags), seconds(flags), first(flags), report {
+  case
+    seeds(flags),
+    seconds(flags),
+    within_range(first(flags), seeds(flags)),
+    report
+  {
     _, _, _, Error(_) ->
       io.println(
         "Invalid flags: expected a positive --margin, without --per-seed",
@@ -272,7 +321,8 @@ fn inheritance_command() -> glint.Command(Nil) {
     }
     _, _, _, _ ->
       io.println(
-        "Invalid flags: expected --seeds of 1 or more and --seconds of 600 or more",
+        "Invalid flags: expected --seeds of 1 or more and --seconds of 600 or more"
+        <> seed_rule,
       )
   }
 }
@@ -315,7 +365,13 @@ fn resonance_command() -> glint.Command(Nil) {
     Ok(True) -> coupling.simulate_with_replay
     _ -> coupling.simulate
   }
-  case seeds(flags), seconds(flags), first(flags), reach(flags), gain(flags) {
+  case
+    seeds(flags),
+    seconds(flags),
+    within_range(first(flags), seeds(flags)),
+    reach(flags),
+    gain(flags)
+  {
     Ok(seeds), Ok(seconds), Ok(first), Ok(reach), Ok(gain)
       if seeds > 0
       && seconds >= coupling.shortest
@@ -330,7 +386,8 @@ fn resonance_command() -> glint.Command(Nil) {
       io.println(
         "Invalid flags: expected --seeds of 1 or more, --seconds of "
         <> int.to_string(coupling.shortest)
-        <> " or more, a positive --reach and a --gain above 0 and up to 1",
+        <> " or more, a positive --reach and a --gain above 0 and up to 1"
+        <> seed_rule,
       )
   }
 }

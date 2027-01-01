@@ -224,9 +224,8 @@ com o segundo e a posição dela.
 função que só lê e diz, para **todos** os lugares, os golpes, o tempo vivido, a calma e a confiança. Ela entra em
 `viva_live.gleam` e na lista de exportações do pacote que vai para o navegador.
 
-**Sorte:** o jogo não usa `Math.random`. Chuva, passado, velhice, estrada e cada alma têm sorteios separados. A alma compilada
-usa `Math.random` em vetores que não mexem no humor, e `site/test/game.mjs` já os deixa de fora. Por isso, duas partidas são
-iguais quando `view`, ordens e fatos são iguais, e não a memória inteira da alma.
+**Sorte:** o jogo não usa `Math.random`. Chuva, passado, velhice, estrada e cada alma têm sorteios separados. A alma
+compilada também não usa: a semente decide tudo nela, e `site/test/game.mjs` confere isso.
 
 **Peso:** uma partida inteira roda em 2 a 5 s neste computador, conforme a carga dele. No Chrome, com o processador 6 vezes mais
 lento, a página nunca parou por mais de 33 ms durante um pulo. Falta medir num celular de verdade.
