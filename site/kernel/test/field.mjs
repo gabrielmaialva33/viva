@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import { toList } from "../../live/build/dev/javascript/viva_live/gleam.mjs";
 import { trust } from "../../live/build/dev/javascript/viva/viva/memory/safety.mjs";
+import { toList } from "../../live/build/dev/javascript/viva_live/gleam.mjs";
 
 // The protocol exports jobs, not individual seconds. Expose its private
 // transitions on a test-only import without editing the generated files.

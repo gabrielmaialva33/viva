@@ -4,7 +4,7 @@ import { phone } from "../screen.js";
 import { Crowd } from "./crowd.js";
 import { button, calm, fit, make, whileSeen } from "./figure.js";
 import { herd } from "./herd.js";
-import { VALUE, risky } from "./view.js";
+import { risky, VALUE } from "./view.js";
 
 const SOULS = 160;
 const PACE = 40; // simulated seconds per second

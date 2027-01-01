@@ -1,7 +1,7 @@
 // Lives one or more crowds away from the page. `plant` starts them again; `seconds` lets them live.
 // Every answer has the state of everyone and what was counted since they were planted.
 import { load } from "../kernel.mjs";
-import { EVENT, VALUE, risky } from "./view.js";
+import { EVENT, risky, VALUE } from "./view.js";
 
 const ready = load(new URL("../kernel.wasm", import.meta.url));
 let crowds = [];
@@ -37,7 +37,7 @@ function live(crowd, seconds) {
   return view;
 }
 
-onmessage = async ({ data }) => {
+self.onmessage = async ({ data }) => {
   try {
     const kernel = await ready;
     if (data.plant) plant(kernel, data.plant);

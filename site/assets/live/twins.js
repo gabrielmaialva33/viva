@@ -1,6 +1,6 @@
 // Figure "twins": copies of her with the same random numbers, one of them never hurt. Under the ground, the difference
 // in pleasure grows like a root, over the published average.
-import { SCENERY, SEED, SMALL, INK, SKY, SOIL } from "../sprites.js";
+import { INK, SCENERY, SEED, SKY, SMALL, SOIL } from "../sprites.js";
 import { stamp } from "../world.js";
 import { button, calm, fit, make, whileSeen } from "./figure.js";
 import { client } from "./pool.js";

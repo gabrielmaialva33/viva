@@ -31,7 +31,7 @@ const JOBS = {
   csv: async (name, results) => (await import("./csv.js"))[name](await lab(), results),
 };
 
-onmessage = async ({ data: { name, args } }) => {
+self.onmessage = async ({ data: { name, args } }) => {
   try {
     postMessage({ result: await JOBS[name](...args) });
   } catch (error) {

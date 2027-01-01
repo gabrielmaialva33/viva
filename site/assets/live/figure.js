@@ -1,8 +1,9 @@
 // Turns `<!-- live: healing -->` in a report into a living figure. GitHub shows nothing there.
 // The recipe for a new experiment is in site/README.md.
-import { twins } from "./twins.js";
+
 import { field } from "./field.js";
 import { reproduce } from "./reproduce.js";
+import { twins } from "./twins.js";
 
 const FIGURES = { twins, field };
 

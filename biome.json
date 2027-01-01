@@ -1,0 +1,25 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "root": true,
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["biome.json", "site/**", "!**/*.min.js", "!**/*.html", "!**/*.md"] },
+  "formatter": { "useEditorconfig": true, "lineWidth": 120 },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "complexity": { "noImportantStyles": "off" },
+      "style": { "noDescendingSpecificity": "off" },
+      "suspicious": {
+        "useIterableCallbackReturn": { "level": "error", "options": { "checkForEach": false } }
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["site/test/**"],
+      "linter": {
+        "rules": { "complexity": { "noCommaOperator": "off" }, "suspicious": { "noAssignInExpressions": "off" } }
+      }
+    }
+  ]
+}

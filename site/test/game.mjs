@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
-import * as soul from "../live/build/dev/javascript/viva_live/viva_live.mjs";
 import { DESPAIR, lacking, STRESS_LIMIT, WELLBEING_LIMIT } from "../assets/game/body.js";
 import { TRUSTS } from "../assets/game/journal.js";
 import { replay } from "../assets/game/life.js";
@@ -14,6 +13,7 @@ import * as notebook from "../assets/game/notebook.js";
 import { clock, FAST, NORMAL, RISK, SLOW } from "../assets/game/pace.js";
 import { TRUCE, visit } from "../assets/game/visit.js";
 import { BRAMBLES, hasFood, hostile, ORDER } from "../assets/places.js";
+import * as soul from "../live/build/dev/javascript/viva_live/viva_live.mjs";
 
 /**
  * First difference between two worlds, or "". Left out: the numbers inside the vectors of `imprint` for light and sound.

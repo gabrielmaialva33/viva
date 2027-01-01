@@ -1,14 +1,15 @@
 // The page around her: input, the frames and the words. What she feels comes
 // from soul.js, compiled from site/live and the soul in src/viva. The rules of
 // the game are in game/visit.js, which can only change the world around her.
-import * as soul from "./soul.js";
+
 import { lacking } from "./game/body.js";
 import { hurtHere, TRUSTS } from "./game/journal.js";
 import * as notebook from "./game/notebook.js";
-import { atRisk, clock as ticker, FAST, PACES } from "./game/pace.js";
+import { atRisk, FAST, PACES, clock as ticker } from "./game/pace.js";
 import { visit } from "./game/visit.js";
 import { BRAMBLES, hasFood, hostile } from "./places.js";
 import { phone } from "./screen.js";
+import * as soul from "./soul.js";
 import { SMALL } from "./sprites.js";
 import { draw, HEIGHT, PLACE_X, stamp, WORLD_WIDTH } from "./world.js";
 

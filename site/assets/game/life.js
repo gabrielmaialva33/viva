@@ -6,8 +6,8 @@
 const DEEDS = {
   feed: (soul, life) => { life.world = soul.feed(life.world); },
   carry: (soul, life, place) => { life.world = soul.carry(life.world, place); },
-  stay: (soul, life, on) => { life.stay = on; },
-  calm: (soul, life, on) => { life.calm = on; },
+  stay: (_soul, life, on) => { life.stay = on; },
+  calm: (_soul, life, on) => { life.calm = on; },
   hurt: (soul, life) => { life.world = soul.hurt(life.world); },
   next: (soul, life) => { life.world = soul.next_life(life.world); },
 };

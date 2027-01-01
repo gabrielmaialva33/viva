@@ -3,8 +3,8 @@
 // dependency of this repository:
 //   PLAYWRIGHT=/path/to/playwright-core/index.mjs node site/test/page.mjs <built site> [folder for pictures]
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 
 const [dist, pictures] = process.argv.slice(2);

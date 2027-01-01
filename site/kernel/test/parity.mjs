@@ -54,6 +54,7 @@ function lend() {
   }
   Math.exp = raw.math_exp;
   Math.log = raw.math_log;
+  // biome-ignore lint/style/useExponentiationOperator: Gleam's power compiles to Math.pow, so that is the one to compare
   assert.equal(Math.pow(0.1, 0.5), Math.sqrt(0.1));
 }
 
