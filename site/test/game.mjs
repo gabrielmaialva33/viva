@@ -13,6 +13,7 @@ import { replay } from "../assets/game/life.js";
 import * as notebook from "../assets/game/notebook.js";
 import { clock, RISK, SLOW } from "../assets/game/pace.js";
 import { TRUCE, visit } from "../assets/game/visit.js";
+import { BRAMBLES, hasFood, hostile, ORDER } from "../assets/places.js";
 
 /**
  * First difference between two worlds, or "". Left out: the numbers inside the vectors of `imprint` for light and sound.
@@ -281,6 +282,18 @@ if (!isMainThread) {
   assert.doesNotMatch(home, /game\.world|\brecord\b/);
   ok("one door between the page and her");
 
+  // What the page believes about each place is what the soul's world does there.
+  assert.deepEqual([...ORDER].sort(), [0, 1, 2, 3]);
+  for (const place of ORDER) {
+    let world = soul.carry(soul.new$(1), place);
+    assert.equal(world.state.body.food_supply, hasFood(place) ? 1 : 0, `food in place ${place}`);
+    const events = new Set();
+    for (let t = 0; t < 300 && !soul.look(world).dead; t++) events.add(soul.look((world = soul.second(world, true, false))).event);
+    events.delete("");
+    assert.deepEqual([...events], [hostile(place) ? "hurt" : "kind"], `what happens in place ${place}`);
+  }
+  ok("the page knows which places have food and which ones hurt");
+
   const until = (game, done, limit = 7200) => {
     for (let t = 0; t < limit && !game.view.dead && !done(game); t++) game.second();
     return game;
@@ -522,7 +535,7 @@ if (!isMainThread) {
   }
   // A place she lived in for hours forgives too slowly to be a page, and the page says so instead of waiting in silence.
   {
-    const view = { ...visit(soul, 1).view, place: notebook.BRAMBLES, event: "hurt", harms_here: 1, harms_before: 0, calm_here: 0, lived_here: 4000 };
+    const view = { ...visit(soul, 1).view, place: BRAMBLES, event: "hurt", harms_here: 1, harms_before: 0, calm_here: 0, lived_here: 4000 };
     const page = notebook.see(notebook.blank(), view, view, "world", { stay: false, calm: false });
     assert.deepEqual([page.phase, page.note], ["waiting", "long"]);
   }
@@ -540,11 +553,11 @@ if (!isMainThread) {
     const game = visit(soul, 3);
     game.act("hurt");
     game.act("hurt");
-    game.act("carry", notebook.BRAMBLES);
+    game.act("carry", BRAMBLES);
     game.act("hurt");
     assert.deepEqual([game.view.dead, game.page.marked, game.page.note], [true, true, ""]);
     game.rebirth();
-    game.act("carry", notebook.BRAMBLES);
+    game.act("carry", BRAMBLES);
     game.act("stay", true);
     until(game, ({ view }) => view.harms_here > 0);
     assert.equal(game.page.phase, "waiting");

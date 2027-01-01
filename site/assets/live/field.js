@@ -1,8 +1,10 @@
 // Figure "field": crowds that differ in one thing, in the same four places. It needs the WebAssembly kernel.
+import { ORDER } from "../places.js";
+import { phone } from "../screen.js";
 import { Crowd } from "./crowd.js";
 import { button, calm, fit, make, whileSeen } from "./figure.js";
 import { herd } from "./herd.js";
-import { ORDER, VALUE, risky } from "./view.js";
+import { VALUE, risky } from "./view.js";
 
 const SOULS = 160;
 const PACE = 40; // simulated seconds per second
@@ -115,7 +117,7 @@ export function field(stage, plan, say) {
       if (seconds > 0 && live(seconds)) owed -= seconds;
       refresh(passed);
     });
-    for (const arm of arms) fit(arm.canvas, innerWidth < 720 ? 180 : 240, HEIGHT, () => refresh(0, true));
+    for (const arm of arms) fit(arm.canvas, phone.matches ? 180 : 240, HEIGHT, () => refresh(0, true));
     restart();
   });
 }

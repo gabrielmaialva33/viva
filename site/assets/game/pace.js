@@ -1,5 +1,6 @@
 // Time slows down when she is in danger, so there is time to help. It changes how fast her seconds go by on the screen,
 // never what happens in them.
+import { hostile } from "../places.js";
 import { lacking } from "./body.js";
 
 /** Simulated seconds per real second in a crisis. */
@@ -19,7 +20,7 @@ const RELIEF = 0.1; // it has to rise this much for the warning to end, or it wo
 const HOLD = 0.1;
 const ALERT = 1;
 /** Can a storm hurt her in the next second? From a safe place too, if she can leave: she walks and is hit in one step. */
-export const exposed = (view, { stay, calm }) => !calm && (view.place >= 2 || !stay);
+export const exposed = (view, { stay, calm }) => !calm && (hostile(view.place) || !stay);
 export const sinks = (view, ways, already) =>
   !view.dead && exposed(view, ways) && view.pleasure < (already ? LOW + RELIEF : LOW);
 

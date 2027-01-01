@@ -1,5 +1,6 @@
 // The game: her life on one side, the diary, the notebook and the clock on the other. No screen in here, so
 // site/test/game.mjs runs exactly what the page runs.
+import { BRAMBLES } from "../places.js";
 import { happened } from "./journal.js";
 import { begin } from "./life.js";
 import * as notebook from "./notebook.js";
@@ -119,7 +120,7 @@ export function visit(soul, seed, { page = notebook.blank(), told = () => {} } =
       if (page.phase !== "asking" && page.phase !== "watching") return;
       if (!life.calm) act("calm", true);
       if (!life.stay) act("stay", true);
-      if (life.view.place !== notebook.BRAMBLES) act("carry", notebook.BRAMBLES);
+      if (life.view.place !== BRAMBLES) act("carry", BRAMBLES);
     },
   };
   return game;

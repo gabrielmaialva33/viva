@@ -1,4 +1,6 @@
 // Opens a Markdown note of the repository: reader.html?doc=docs/README.md
+import { PHONE } from "./screen.js";
+
 const REPO = "https://github.com/gabrielmaialva33/viva/blob/master/";
 const MERMAID = "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs";
 
@@ -91,7 +93,7 @@ function render(markdown, path, words, lang) {
     image.loading = "lazy";
     // site/art.py draws these ones again for a phone. GitHub only shows the wide ones.
     if (!/\/assets\/(how|life|healing)\.svg$/.test(image.src)) return;
-    const picture = make("picture", {}, make("source", { media: "(max-width: 719px)", srcset: image.getAttribute("src").replace(/\.svg$/, "-narrow.svg") }));
+    const picture = make("picture", {}, make("source", { media: PHONE, srcset: image.getAttribute("src").replace(/\.svg$/, "-narrow.svg") }));
     image.replaceWith(picture);
     picture.append(image);
   });

@@ -1,4 +1,5 @@
 // The moving picture on the home page. One canvas pixel is one art pixel, and CSS scales the canvas by a whole number.
+import { APPLE_TREE, BRAMBLES, FLOWERS, THORNS } from "./places.js";
 import * as art from "./sprites.js";
 
 const { COLORS, INK, SOIL, SOIL_DARK } = art;
@@ -23,8 +24,8 @@ const SCENERY = stampAll(art.SCENERY);
 const SEED = stampAll(art.SEED);
 const SMALL = stampAll(art.SMALL);
 
-/** Where she stands in each place, by its number in the experiment. */
-export const PLACE_X = { 1: 38, 0: 88, 3: 142, 2: 208 };
+/** Where she stands in each place. */
+export const PLACE_X = { [APPLE_TREE]: 38, [FLOWERS]: 88, [BRAMBLES]: 142, [THORNS]: 208 };
 export const WORLD_WIDTH = 240;
 export const SKY = 54;
 export const HEIGHT = 92;

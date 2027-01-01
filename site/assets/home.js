@@ -3,10 +3,12 @@
 // the game are in game/visit.js, which can only change the world around her.
 import * as soul from "./soul.js";
 import { lacking } from "./game/body.js";
-import { TRUSTS } from "./game/journal.js";
+import { hurtHere, TRUSTS } from "./game/journal.js";
 import * as notebook from "./game/notebook.js";
 import { atRisk, clock as ticker, FAST } from "./game/pace.js";
 import { visit } from "./game/visit.js";
+import { BRAMBLES, hasFood, hostile } from "./places.js";
+import { phone } from "./screen.js";
 import { SMALL } from "./sprites.js";
 import { draw, HEIGHT, PLACE_X, stamp, WORLD_WIDTH } from "./world.js";
 
@@ -124,9 +126,9 @@ function face(beat) {
   if (flash.hurt > 0) return "HURT";
   if (flash.apple > 0) return beat % 2 ? "CHEW" : "EAT";
   if (view.activity === "sleeping") return "BLINK";
-  if (view.activity === "foraging" && view.place % 2 === 1) return beat % 2 ? "CHEW" : "EAT";
+  if (view.activity === "foraging" && hasFood(view.place)) return beat % 2 ? "CHEW" : "EAT";
   if (view.pleasure < -0.25) return "SAD";
-  if (view.harms_here + view.harms_before > 0 && view.trust > 0.5) return "HEALED";
+  if (hurtHere(view) > 0 && view.trust > 0.5) return "HEALED";
   return beat % 13 === 0 ? "BLINK" : "AWAKE";
 }
 
@@ -134,7 +136,7 @@ function feeling() {
   if (hatching > 0) return text.hatching;
   if (view.dead) return ending();
   if (view.activity === "sleeping") return text.sleeping;
-  if (view.activity === "foraging") return view.place % 2 === 1 ? text.eating : text.starving;
+  if (view.activity === "foraging") return hasFood(view.place) ? text.eating : text.starving;
   if (view.pleasure < -0.25) return text.low;
   if (view.pleasure > 0.35) return text.high;
   return text.awake;
@@ -142,7 +144,7 @@ function feeling() {
 
 function history() {
   if (hatching > 0 || view.dead) return "";
-  if (view.harms_here + view.harms_before === 0) return view.dread > 0.03 ? text.inherited : text.unhurt;
+  if (hurtHere(view) === 0) return view.dread > 0.03 ? text.inherited : text.unhurt;
   const taken = [];
   if (view.harms_here > 0) taken.push(fill(text.blows, { n: view.harms_here }));
   if (view.harms_before > 0) taken.push(fill(text.blows_before, { n: view.harms_before }));
@@ -175,7 +177,7 @@ function cause() {
 }
 
 /** What the page warns about: "mood" (one more blow can end her life), "wary" (the same, from a safe place), "body" (a need raises her stress), "blow" (a storm just did), "easing" (it goes down) or "". */
-const dangerOf = (her) => (game.sinking ? (her.place >= 2 ? "mood" : "wary") : !atRisk(her) ? "" : lacking(her).length ? "body" : struck ? "blow" : "easing");
+const dangerOf = (her) => (game.sinking ? (hostile(her.place) ? "mood" : "wary") : !atRisk(her) ? "" : lacking(her).length ? "body" : struck ? "blow" : "easing");
 const warning = (from = words.alarm) =>
   fill(from[dangerOf(view)], { stress: percent(view.stress), lack: lack(), pleasure: signed(view.pleasure) });
 
@@ -259,7 +261,7 @@ function writePage() {
   $("again").hidden = !answered;
   $("hasten").hidden = !watching || missing !== "" || game.most < FAST || game.boost || game.chosen === FAST;
   // Away from the brambles nothing counts, so there is nothing to show.
-  const counting = watching && !page.urgent && view.place === notebook.BRAMBLES;
+  const counting = watching && !page.urgent && view.place === BRAMBLES;
   $("progress").hidden = !counting && !answered;
   $("trust-part").hidden = answered;
   if (answered || counting) {
@@ -416,7 +418,6 @@ for (const [id, rows] of Object.entries({ feed: SMALL.bigApple, calm: SMALL.bolt
 }
 
 const playing = () => document.documentElement.classList.contains("play");
-const phone = matchMedia("(max-width: 719px)");
 const lying = matchMedia("(max-height: 500px) and (orientation: landscape)"); // the same in home.css
 const small = matchMedia("(max-width: 1199px), (max-height: 800px)"); // where game mode is laid out for thumbs
 const compact = () => document.documentElement.classList.contains("compact"); // the layout of a phone, on the page or in game mode

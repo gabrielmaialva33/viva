@@ -1,4 +1,5 @@
 // The field on the home page: thousands of souls living at once.
+import { phone } from "../screen.js";
 import { Crowd } from "./crowd.js";
 import { calm, fit, whileSeen } from "./figure.js";
 import { herd } from "./herd.js";
@@ -10,7 +11,7 @@ const number = new Intl.NumberFormat(document.documentElement.lang);
 const canvas = $("meadow");
 const PACE = 10; // simulated seconds per second
 
-let souls = innerWidth < 720 ? 500 : 2000;
+let souls = phone.matches ? 500 : 2000;
 let now = null;
 let playing = !calm.matches;
 let owed = 0;
@@ -83,5 +84,5 @@ document.querySelectorAll("[data-souls]").forEach((node) => node.addEventListene
 $("meadow-pause").addEventListener("click", toggle);
 $("meadow-pause").textContent = say[playing ? "pause" : "play"];
 calm.addEventListener("change", () => calm.matches && playing && toggle());
-fit(canvas, innerWidth < 720 ? 190 : 640, 180, () => paint(0, true));
+fit(canvas, phone.matches ? 190 : 640, 180, () => paint(0, true));
 start(souls);

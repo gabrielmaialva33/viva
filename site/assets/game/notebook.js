@@ -1,11 +1,9 @@
 // One page of the notebook: "does she trust again?". It watches her, takes a guess and compares it with what happened.
 // Every function takes a page and returns the next one. None of them can reach her: that is what life.js is for.
+// The page is lived at the brambles: storms, but also food, so she can stay until she trusts.
+import { APPLE_TREE, BRAMBLES, THORNS } from "../places.js";
 import { hurtHere, TRUSTS } from "./journal.js";
 
-const APPLE_TREE = 1;
-const THORNS = 2;
-/** The page is lived at the brambles: storms, but also food, so she can stay until she trusts. */
-export const BRAMBLES = 3;
 /** Where the thorns' answer takes her: food, and no storms. */
 export const REFUGE = APPLE_TREE;
 

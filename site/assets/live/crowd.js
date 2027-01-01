@@ -1,7 +1,8 @@
 // Draws thousands of souls at once, straight into the pixels of a canvas. Shared by the figure "field" and the meadow.
+import { ORDER } from "../places.js";
 import { SCENERY, SKY, SOIL, SOIL_DARK } from "../sprites.js";
 import { stamp } from "../world.js";
-import { EVENT, ORDER, VALUE } from "./view.js";
+import { EVENT, VALUE } from "./view.js";
 
 const rgb = (hex) => (255 << 24) | (parseInt(hex.slice(5, 7), 16) << 16) | (parseInt(hex.slice(3, 5), 16) << 8) | parseInt(hex.slice(1, 3), 16);
 const [INK, LEAF, RED, PALE, GHOST, GHOST_EYE] = ["#4a1241", "#1f8f4d", "#d8364a", "#e9c9e6", "#c79fc6", "#8a4f86"].map(rgb);
