@@ -8,6 +8,7 @@ import { luck } from "../assets/village/luck.js";
 import { past } from "../assets/village/past.js";
 import * as rules from "../assets/village/rules.js";
 import { dryFor, forecast } from "../assets/village/sky.js";
+import { story } from "../assets/village/story.js";
 import { begin, replay } from "../assets/village/village.js";
 import * as soul from "../live/build/dev/javascript/viva_live/viva_live.mjs";
 
@@ -140,3 +141,38 @@ for (const [state, before] of [
   assert.deepEqual(match.view.stops, ["died"]);
 }
 ok("who dies on the way or in the shelter leaves it free, and the heir begins at home");
+
+// The story of a match made by hand: what the heir got, and what would be left without the player.
+{
+  const facts = [
+    { what: "came", family: 0, life: 1, left: 900 },
+    { what: "came", family: 1, life: 1, left: 600 },
+    { what: "came", family: 2, life: 1, left: 300 },
+    { what: "sent", family: 0, life: 1 },
+    { what: "sent", family: 1, life: 1 },
+    { what: "called", family: 1, life: 1 },
+    { what: "died", family: 1, life: 1, left: 250, at: 2000 },
+    { what: "born", family: 1, life: 2, left: 250, at: 2000 },
+    { what: "lost", family: 2, life: 1, left: 0, at: 3000, cause: "hunger" },
+  ];
+  const view = {
+    dwellers: [
+      { family: 0, life: 1, state: "home", fears: null },
+      { family: 1, life: 2, state: "inside", fears: { left: 100 } },
+      { family: 2, life: 1, state: "dead", fears: null },
+    ],
+  };
+  const usual = { sent: 0, gift: 0, died: null, cause: "", peace: false };
+  assert.deepEqual(story(facts, view), {
+    peace: 1,
+    of: rules.LIVES,
+    lives: [
+      { ...usual, family: 0, life: 1, began: 900, left: 0, calm: 900, sent: 1, alone: 900, peace: true },
+      { ...usual, family: 1, life: 1, began: 600, left: 250, calm: 350, sent: 1, alone: 600, died: 2000 },
+      { ...usual, family: 1, life: 2, began: 250, left: 100, calm: 150, gift: 350, alone: 600 },
+      // Hunger took them without fear, and that is not peace.
+      { ...usual, family: 2, life: 1, began: 300, left: 0, calm: 300, alone: 300, died: 3000, cause: "hunger" },
+    ],
+  });
+}
+ok("the story tells what each one lived, what the heir got and what would be left without the player");
