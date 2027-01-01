@@ -60,6 +60,8 @@ const signed = (x) => (Math.abs(x) < 0.005 ? decimal(0, 2) : `${x < 0 ? "−" : 
 const span = (seconds) =>
   seconds < 60 ? fill(text.seconds, { n: Math.round(seconds) }) : fill(text.minutes, { n: Math.floor(seconds / 60) });
 
+let rang = ""; // the warning that the last step of her life started, for whoever reads the page aloud
+
 // Every step of her life comes through here, whoever caused it.
 function told({ before, after, by, lines, was, page }) {
   view = after;
@@ -85,14 +87,15 @@ function told({ before, after, by, lines, was, page }) {
   const danger = dangerOf(after);
   const alarmed = danger && danger !== ringing && (!ringing || danger === "mood");
   ringing = danger;
+  rang = alarmed ? warning() : "";
   const over = truced && !game.truce && by === "world";
   truced = game.truce;
 
   // Read aloud what the visitor caused, a death, a crisis, a page that opens or ends and a change of trust. One of
   // them, the most important, and never every second.
   if (after.dead && !before.dead) say(join(ending(), cause()));
-  else if (page.phase !== was.phase && page.phase !== "waiting") say(join(alarmed ? warning() : "", pageText(page)));
-  else if (alarmed) say(warning());
+  else if (page.phase !== was.phase && page.phase !== "waiting") say(join(rang, pageText(page)));
+  else if (rang) say(rang);
   else if (lines.length && by !== "world") say(lines.map(sentence).join(text.space));
   else if (lines.some((line) => line.kind === "trust")) say(join(history(), game.truce ? words.truce : words.freed));
   else if (over) say(words.freed);
@@ -179,7 +182,7 @@ function pageText(page, brief = false) {
   const named = page.guess === null ? words.no_guess : words.guesses[page.guess];
   switch (page.phase) {
     case "rescue": return words.rescue;
-    case "asking": return brief ? words.question_short : page.retry ? join(words.retry, words.question_short) : words.question;
+    case "asking": return page.retry ? join(words.retry, words.question_short) : brief ? words.question_short : words.question;
     case "watching": return fill(words.task[notebook.missing(view, game)], { guess: named });
     case "answered": {
       const { guess, calm } = page.answer;
@@ -289,7 +292,7 @@ function write(now, at_once = stale) {
     size(`${key}-bar`, "--size", Math.abs(view[key]) * 50);
   }
   for (const key of ["stress", "satiety", "energy", "rest"]) {
-    put(key, `${Math.round(view[key] * 100)}%`);
+    put(key, `${key === "stress" ? percent(view.stress) : Math.floor(view[key] * 100)}%`); // the same numbers as in `lack`
     size(`${key}-bar`, "--size", view[key] * 100);
     $(key).parentElement.classList.toggle("low", !view.dead && (key === "stress" ? atRisk(view) : lacking(view).includes(key)));
   }
@@ -459,9 +462,9 @@ function reserve() {
   const past = [text.unhurt, text.inherited, ...[text.fears, text.softens, text.trusts].map((trust) =>
     join(says(text.blows), says(text.blows_before), says(text.calm_time), trust))];
   const status = brief ? measure($("life"), [{ life }]) : measure(document.querySelector(".status"),
-    [...(playing() ? [""] : past).map((history) => ({ history, life, alarm: false })), ...alarms.map((alarm) => ({ history: false, life, alarm }))]);
+    (playing() ? [""] : past).map((history) => ({ history, life })));
 
-  const warnings = brief ? measure($("alarm"), alarms.map((alarm) => ({ alarm }))) : () => 0;
+  const warnings = measure($("alarm"), alarms.map((alarm) => ({ alarm })));
 
   const memories = phone.matches && !playing() ? measure($("history"), past.map((history) => ({ history }))) : () => 0;
 
@@ -470,8 +473,8 @@ function reserve() {
     ...Object.fromEntries(parts.map((id) => [id, shown.includes(id)])), "page-text": says(sentence), "calm-time": wide.time,
   });
   const { storm, elsewhere, loose, "": settled } = words.task;
-  const [asking, retrying] = [words.question, join(words.retry, words.question_short)].map((question) =>
-    page(brief ? words.question_short : question, "guesses", "shelter", "later"));
+  const [asking, retrying] = [brief ? words.question_short : words.question, join(words.retry, words.question_short)].map((question) =>
+    page(question, "guesses", "shelter", "later"));
   // Everything the shelter button can be under. It stays put when a storm brings the question back.
   const sheltering = [
     retrying, page(storm, "shelter", "later"), page(elsewhere, "shelter", "later"),
@@ -500,7 +503,7 @@ function reserve() {
   const under = (copy) => copy.offsetHeight - above(copy);
   const lead = Math.max(questions(above), decisions(above));
   const question = lead + questions(under);
-  const feeling = feelings();
+  const feeling = brief ? feelings() : Math.max(feelings(), warnings()); // on a phone a warning covers her age too
   const heights = {
     "--feeling": feeling, "--status": Math.max(status(), warnings() - feeling), "--history": memories(), "--row": row, "--lead": lead,
     "--page": Math.max(pages(), question, lead + decisions(under), brief && playing() ? 0 : death() - row), // on a small screen the death takes the place of the controls
@@ -534,7 +537,12 @@ function fit() {
     const over = parseFloat(getComputedStyle($("notebook")).getPropertyValue("--over"));
     const most = [Math.floor(across / (compact() ? 72 : 150)), Math.floor(free / rows), Math.floor((free - question - over) / 22)];
     scale = Math.max(3, Math.min(...most));
-  } else if (phone.matches) scale = Math.max(3, Math.min(Math.floor(width / 72), Math.floor((innerHeight * 0.36) / HORIZON.small)));
+  } else if (phone.matches) {
+    // The question and its buttons go under the bars and the care, on the first screen.
+    const under = document.querySelector(".body").getBoundingClientRect().bottom - $("panel").getBoundingClientRect().top + parseFloat($("panel").parentElement.style.getPropertyValue("--row")) + question + 16;
+    const free = Math.min(innerHeight * 0.36, innerHeight - scene.offsetTop - under);
+    scale = Math.max(3, Math.min(Math.floor(width / 72), Math.floor(free / HORIZON.small)));
+  }
   else {
     const under = Math.max(question, $("feed").getBoundingClientRect().bottom - $("panel").getBoundingClientRect().top) + 16;
     const free = innerHeight - scene.offsetTop - under;
@@ -585,22 +593,20 @@ press("rebirth", () => {
   $("feed").focus({ preventScroll: true });
 });
 document.querySelectorAll("[data-place]").forEach((button) =>
-  button.addEventListener("click", () => {
-    game.act("carry", Number(button.dataset.place));
-    respond();
-    say(history());
-  }),
+  button.addEventListener("click", () => aloud(() => game.act("carry", Number(button.dataset.place)), history)),
 );
 
 document.querySelectorAll("[data-guess]").forEach((button) =>
   button.addEventListener("click", () => turn(() => game.guess(Number(button.dataset.guess)))),
 );
-// A step of the page the visitor took: write it at once, and say where it led.
-function turn(step) {
+// What the visitor did: write it at once, and say where it led, after the warning it may have started.
+function aloud(step, outcome) {
+  rang = "";
   step();
   respond();
-  say(pageText(game.page));
+  say(join(rang, outcome()));
 }
+const turn = (step) => aloud(step, () => pageText(game.page));
 $("shelter").addEventListener("click", () => turn(game.shelter));
 $("rescue").addEventListener("click", () => turn(game.shelter));
 $("later").addEventListener("click", () => turn(game.later));

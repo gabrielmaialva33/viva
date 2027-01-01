@@ -37,7 +37,8 @@ html:not(.alive) :is(.panel, #world, #mode) { display: none; }
 .status { grid-area: status; min-height: var(--status); margin-top: 10px; }
 .status p { margin: 0; max-width: 34em; line-height: 1.5; }
 #life { font-weight: 600; margin-top: 4px; }
-#alarm { border-left: 8px solid var(--blow); padding-left: 12px; font-weight: 600; }
+/* A warning takes the place of her state, the first thing to read, and moves nothing. */
+#alarm { grid-area: feeling; align-self: start; margin: 0; line-height: 1.35; border-left: 8px solid var(--blow); padding-left: 12px; font-weight: 600; }
 .panel h2 { font-size: 1.4rem; }
 
 /* The page of the notebook, and the card that takes its place when a life ends. */
@@ -56,6 +57,7 @@ html:not(.alive) :is(.panel, #world, #mode) { display: none; }
 .choices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; }
 .card details { margin-top: 4px; }
 .quiet { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 10px 6px; min-height: 44px; cursor: pointer; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+#later { margin-left: auto; } /* never where the shelter was: a second tap would skip the whole life */
 .quiet:hover { background: var(--sky); }
 .card :is(.calm-time, .scale) { max-width: none; }
 .calm-time { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 16px; font-weight: 600; font-size: .89rem; }
@@ -83,7 +85,7 @@ html:not(.alive) :is(.panel, #world, #mode) { display: none; }
 /* The way out of an alarm. */
 .button.urge { background: var(--blow); color: var(--shell); }
 .over .care { visibility: hidden; }
-.alarmed #history { display: none; }
+.alarmed #feeling { visibility: hidden; }
 .care small { font-size: .78rem; font-weight: 400; }
 summary { cursor: pointer; }
 .panel summary { font-weight: 600; font-size: .89rem; min-height: 44px; display: inline-flex; align-items: center; }
@@ -196,7 +198,7 @@ html.play { overflow-anchor: none; scroll-behavior: auto; }
 .compact #feeling { grid-area: 2 / 1 / 3 / -1; font-size: 1.15rem; }
 .compact #life { grid-area: 3 / 1 / 4 / -1; min-height: var(--status); margin: 0; font-size: .82rem; line-height: 1.3; }
 .compact #alarm { grid-area: 2 / 1 / 4 / -1; align-self: start; margin: 0; border-left-width: 6px; padding-left: 10px; font-size: .94rem; line-height: 1.25; }
-.compact .alarmed :is(#feeling, #life) { visibility: hidden; }
+.compact .alarmed #life { visibility: hidden; }
 .compact .body { grid-area: 4 / 1 / 5 / -1; margin: 6px 0 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 10px; }
 .compact .body div { display: block; position: relative; font-size: min(.76rem, 3.4vw); line-height: 1.25; }
 .compact .body dt { white-space: nowrap; }
@@ -235,12 +237,16 @@ html.play { overflow-anchor: none; scroll-behavior: auto; }
 .compact:not(.play) .scene { height: calc(58 * var(--art)); overflow: hidden; background: var(--sky); }
 @media (max-height: 700px) { /* the question itself is enough on a short screen; the title still gets the focus */
   .compact .card { margin-top: 4px; padding-top: 2px; }
+  .compact .card .scale { display: none; }
+  .compact .card p { font-size: .82rem; line-height: 1.3; }
+  .compact .card .choices { margin-top: 6px; }
+  .compact :is(#feed, #calm, #stay) { margin-block: 8px 6px; }
   .compact .card h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 .compact:not(.play) #graph { display: block; grid-area: 12 / 1 / 13 / -1; margin: 6px calc(-1 * var(--edge)) 0; image-rendering: pixelated; }
 
 /* Game mode on a phone: her at the top with nothing over her, the clock in the middle, and her care under the thumbs. */
-.play.compact .place { --over: 12px; --edge: max(12px, env(safe-area-inset-left), env(safe-area-inset-right)); min-height: 0; }
+.play.compact .place { --over: 12px; --edge: max(12px, env(safe-area-inset-left), env(safe-area-inset-right)); min-height: 560px; } /* on a lower screen the page scrolls, nothing overlaps */
 .play.compact .scene { position: static; }
 .play.compact #mode { top: calc(var(--scene) + 12px); right: var(--edge); margin: 0 4px; padding-inline: 12px; font-size: .82rem; }
 .play.compact #mode span { display: none; }
@@ -284,7 +290,7 @@ html.play { overflow-anchor: none; scroll-behavior: auto; }
 }
 /* Lying down, each thumb has a side: the places on the left, her care on the right, and nothing over her in the middle. */
 @media (orientation: landscape) {
-  .play.compact .place { --side: clamp(156px, 25vw, 16rem); --over: 8px; display: grid; padding: 0 var(--edge); grid-template: 64px minmax(0, 1fr) auto auto auto / repeat(2, calc(var(--side) / 2)) minmax(0, 1fr) var(--side); }
+  .play.compact .place { --side: clamp(156px, 25vw, 16rem); --over: 8px; min-height: 320px; display: grid; padding: 0 var(--edge); grid-template: 64px minmax(0, 1fr) auto auto auto / repeat(2, calc(var(--side) / 2)) minmax(0, 1fr) var(--side); }
   .play.compact .scene { grid-area: 1 / 3 / -1 / 4; margin: 0 8px; min-width: 0; }
   .play.compact :is(.intro, .panel) { display: contents; }
   .play.compact #mode { top: 12px; }
