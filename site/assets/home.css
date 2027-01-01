@@ -186,11 +186,12 @@ footer p { grid-column: 1 / -1; margin: 32px 0 0; }
   .compact:not(.play) #feeling { font-size: 1rem; }
   .compact:not(.play) #alarm { font-size: .82rem; line-height: 1.2; }
   .compact:not(.play) :is(#feed, #calm, #stay) { min-height: 44px; }
+  .compact:not(.play) .steps { align-items: start; }
   .compact:not(.play) .card :is(.button, .button.strong, .quiet) { font-size: min(.82rem, 3.8vw); padding: 8px min(10px, 2vw); }
 }
 /* A phone lying down: her, the bars and the clock on the left, the ways to help and the question on the right. */
 @media (max-height: 500px) and (orientation: landscape) {
-  html:not(.play) .place { --under: calc(58 * var(--art)); display: grid; grid-template: 44px auto auto auto 1fr / minmax(0, 5fr) minmax(0, 7fr); gap: 0 14px; position: relative; padding: 0 var(--edge); background: linear-gradient(var(--sky) 44px, var(--soil) 0); }
+  html:not(.play) .place { --under: calc(58 * var(--art)); display: grid; grid-template: 40px auto auto auto 1fr / minmax(0, 5fr) minmax(0, 7fr); gap: 0 14px; position: relative; padding: 0 var(--edge); background: linear-gradient(var(--sky) 40px, var(--soil) 0); }
   html:not(.play) .place :is(.top, .intro) { display: contents; }
   html:not(.play) .top .mark { grid-area: 1 / 1; align-self: center; }
   html:not(.play) .top .mark svg { height: 22px; }
@@ -203,19 +204,23 @@ footer p { grid-column: 1 / -1; margin: 32px 0 0; }
   html:not(.play) .panel { grid-area: 2 / 2; }
   .compact:not(.play) .panel { display: contents; }
   .compact:not(.play) #feeling { grid-area: 2 / 2; margin-top: 6px; font-size: 1.05rem; }
-  .compact:not(.play) #life { grid-area: 3 / 2; }
-  .compact:not(.play) #alarm { grid-area: 2 / 2 / 4 / 3; margin-top: 6px; font-size: .82rem; line-height: 1.2; }
-  .compact:not(.play) .body { grid-area: 2 / 1 / 6 / 2; align-self: start; margin: calc(var(--under) + 6px) 0 0; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
-  .compact:not(.play) .time { grid-area: 2 / 1 / 6 / 2; align-self: start; margin: calc(var(--under) + 4.6rem) 0 0; gap: 0; }
+  .compact:not(.play) .steps { align-items: start; }
+  .compact:not(.play) #life { grid-area: 2 / 1 / 6 / 2; align-self: start; z-index: 1; min-height: 0; max-width: calc(100% - 7.4rem); margin-top: 8px; text-wrap: balance; visibility: visible; } /* on the sky, across from the button */
+  .compact:not(.play) .over #life { visibility: hidden; }
+  .compact:not(.play) #alarm { grid-area: 2 / 2; margin-top: 6px; font-size: .78rem; line-height: 1.2; }
+  .compact:not(.play) .body { grid-area: 2 / 1 / 6 / 2; align-self: start; margin: calc(var(--under) + 3px) 0 0; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
+  .compact:not(.play) .time { grid-area: 2 / 1 / 6 / 2; align-self: start; margin: calc(var(--under) + 4.2rem) 0 0; gap: 0; }
   .compact:not(.play) .time p { display: contents; }
   .compact:not(.play) #time { display: none; }
-  .compact:not(.play) #now { order: 1; margin-left: 6px; font-size: min(.82rem, 2.1vw); white-space: nowrap; }
-  .compact:not(.play) .time .button { min-width: 48px; padding-inline: 8px; font-size: .82rem; }
+  .compact:not(.play) #now { order: 1; margin-left: 4px; font-size: min(.82rem, 1.9vw); white-space: nowrap; }
+  .compact:not(.play) .time .button { min-width: 44px; padding-inline: min(8px, 1vw); font-size: .82rem; }
   .compact:not(.play) .do { display: grid; grid-area: 4 / 2; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; }
   .compact:not(.play) .go { display: grid; grid-area: 6 / 1 / 7 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0; }
   .compact:not(.play) :is(#feed, #calm, #stay, [data-place]) { grid-area: auto; min-height: 44px; margin: 6px 4px 8px; font-size: min(.82rem, 2.1vw); }
   .compact:not(.play) .card { grid-area: 5 / 2; padding-inline: 12px; }
   .compact:not(.play) .card :is(.button, .button.strong, .quiet) { font-size: min(.82rem, 2.1vw); padding: 6px min(10px, 1.4vw); }
+  .compact:not(.play) .track { height: 16px; margin-top: 4px; }
+  .compact:not(.play) .track b { top: 4px; height: 8px; }
   .compact:not(.play) .over #death { grid-area: 4 / 2 / 6 / 3; }
   .compact:not(.play) #experiment { grid-area: 7 / 1 / 8 / -1; }
   .compact:not(.play) .panel #history { grid-area: 8 / 1 / 9 / -1; }

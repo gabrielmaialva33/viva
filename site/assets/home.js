@@ -437,7 +437,7 @@ function reserve() {
       copy.hidden = false;
       copy.style.cssText = "position: absolute; visibility: hidden; --feeling: 0px; --status: 0px; --history: 0px; --page: 0px; --row: 0px; --lead: 0px; min-height: 0; max-height: none;";
       copy.classList.add("copy");
-      if (!node.matches(".card")) copy.style.width = `${node.offsetWidth || $("life").offsetWidth}px`;
+      if (!node.matches(".card")) copy.style.width = `${node.offsetWidth || $("feeling").offsetWidth}px`;
       else if (lying.matches && !playing()) copy.style.width = `${$("feeling").offsetWidth - 8}px`; // its column
       if (node.matches(".status")) copy.style.display = "block";
       for (const [id, value] of Object.entries(state)) {
@@ -506,7 +506,7 @@ function reserve() {
   const under = (copy) => copy.offsetHeight - above(copy);
   const lead = Math.max(questions(above), decisions(above));
   const question = lead + questions(under);
-  const feeling = brief ? feelings() : Math.max(feelings(), warnings()); // on a phone a warning covers her age too
+  const feeling = brief && !(lying.matches && !playing()) ? feelings() : Math.max(feelings(), warnings()); // on a phone a warning covers her age too, unless it lies down
   const heights = {
     "--feeling": feeling, "--status": Math.max(status(), warnings() - feeling), "--history": memories(), "--row": row, "--lead": lead,
     "--page": Math.max(pages(), question, lead + decisions(under), brief && playing() ? 0 : death() - row), // on a small screen the death takes the place of the controls
