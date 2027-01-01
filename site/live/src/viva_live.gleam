@@ -275,6 +275,35 @@ pub fn feed(world: World) -> World {
   }
 }
 
+/// A moment of company: the same kindness that happens to her by chance in the
+/// safe places.
+pub fn comfort(world: World) -> World {
+  case world.dead {
+    True -> world
+    False ->
+      World(
+        ..world,
+        state: soul.advance(
+          world.state,
+          soul.Stimulate(stimulus.Companionship, 0.8),
+        ),
+        event: "kind",
+      )
+  }
+}
+
+/// A fright: what a storm makes her feel, without the pain.
+pub fn scare(world: World) -> World {
+  case world.dead {
+    True -> world
+    False -> {
+      let state =
+        soul.advance(world.state, soul.Stimulate(stimulus.Threat, 0.8))
+      World(..world, state: state, event: "hurt", dead: cause(state) != "")
+    }
+  }
+}
+
 /// The blow of the trauma experiment.
 pub fn hurt(world: World) -> World {
   case world.dead {

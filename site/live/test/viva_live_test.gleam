@@ -72,6 +72,23 @@ pub fn three_quick_blows_kill_and_the_next_life_remembers_test() {
   should.equal(#(next.harms_here, next.harms_before), #(0, 3))
 }
 
+/// Company feels good, a fright feels bad, and the dead feel neither.
+pub fn company_pleases_and_a_fright_alarms_test() {
+  let world = live(viva_live.new(3), 60, True, True)
+  let before = viva_live.look(world)
+  let kind = viva_live.look(viva_live.comfort(world))
+  let scared = viva_live.look(viva_live.scare(world))
+  should.be_true(kind.pleasure >. before.pleasure)
+  should.be_true(scared.pleasure <. before.pleasure)
+  should.be_true(scared.arousal >. before.arousal)
+  should.equal(#(kind.event, scared.event), #("kind", "hurt"))
+
+  let dead =
+    list.fold([1, 2, 3], viva_live.new(3), fn(w, _) { viva_live.hurt(w) })
+  should.equal(viva_live.comfort(dead), dead)
+  should.equal(viva_live.scare(dead), dead)
+}
+
 /// The page explains her with these numbers, so they have to be the ones the
 /// rules use.
 pub fn the_page_reads_the_numbers_of_the_rules_test() {
