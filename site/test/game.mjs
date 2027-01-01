@@ -343,7 +343,31 @@ if (!isMainThread) {
     until(closed, ({ view }) => view.stress >= RISK);
     if (!closed.view.dead) assert.equal(closed.pace, SLOW, "stress slows it too");
   }
-  ok("the clock slows in a crisis and comes back");
+  // A storm nobody answers slows time once. The next ones go by at the chosen speed, until somebody does something.
+  {
+    const next = (game) => {
+      const { at } = game.page;
+      return until(game, ({ page }) => page.phase === "asking" && page.at !== at);
+    };
+    const alone = () => {
+      for (let seed = 320; ; seed++) {
+        const game = visit(soul, seed);
+        game.choose(30);
+        game.act("carry", 3);
+        until(game, ({ page }) => page.phase === "asking");
+        if (!game.view.dead) assert.deepEqual([game.page.urgent, game.pace <= SLOW], [true, true], "the first question waits");
+        if (!next(game).view.dead && game.page.ignored) return game;
+      }
+    };
+    const game = alone();
+    assert.equal(game.page.urgent, false, "nobody is there to wait for");
+    game.guess(1);
+    assert.deepEqual([game.page.phase, game.page.urgent, game.pace <= SLOW], ["watching", true, true], "a guess brings the wait back");
+    const back = alone();
+    back.act("feed");
+    assert.deepEqual([back.page.phase, back.page.ignored, back.page.urgent], ["asking", false, true], "so does anything else the visitor does");
+  }
+  ok("the clock slows in a crisis and comes back, and waits once for somebody who isn't there");
 
   // After she heals no storm reaches her for a minute of hers. The rest of her life goes on: hunger, blows by hand, death.
   {

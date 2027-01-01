@@ -58,7 +58,8 @@ function opened(page, after) {
 
 /** Something was seen. `by` as in journal.js; `ways` are the two switches, `stay` and `calm`. */
 export function see(page, before, after, by, ways) {
-  if (by !== "world" && page.ignored) page = { ...page, ignored: false }; // somebody is there again
+  // Somebody is there again, so a question on the screen waits for them.
+  if (by !== "world" && page.ignored) page = { ...page, ignored: false, urgent: ["rescue", "asking"].includes(page.phase) };
   // Before anything else, even her death: she inherits the blow, so the mark has to outlive her too.
   if (by === "hurt" && !before.dead && after.place === BRAMBLES) {
     const marked = { ...page, marked: true };
@@ -94,7 +95,7 @@ export function see(page, before, after, by, ways) {
 }
 
 export const guess = (page, band) =>
-  page.phase === "asking" && [0, 1, 2].includes(band) ? { ...page, phase: "watching", urgent: true, guess: band, retry: false } : page;
+  page.phase === "asking" && [0, 1, 2].includes(band) ? { ...page, phase: "watching", ignored: false, urgent: true, guess: band, retry: false } : page;
 
 /** Not now: the page closes and does not come back in this life. */
 export const later = (page) => (open(page) ? close({ ...page, quiet: true }) : page);
