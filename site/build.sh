@@ -13,7 +13,11 @@ fi
 mkdir -p "$out"
 cp site/legacy-paths.json site/404.html site/sw.js "$out/"
 cp -r site/assets docs experiments "$out/"
-rm -r "$out"/assets/{village,valley} # not public yet: site/village/build.sh, and the valley has no page
+rm "$out"/assets/village/{village,sky,ahead,story}.js # the match is not public yet: site/village/build.sh
+
+# The valley, at /valley/. It uses the rest of the rules of the village.
+cp -r site/valley "$out/valley"
+rm -r "$out"/valley/{art,build.sh,*.md}
 cp -r build/dev/docs/viva "$out/viva"
 
 # The soul and the experiments, compiled to JavaScript.
@@ -39,3 +43,5 @@ test -f "$out/viva/index.html"
 test -s "$out/assets/soul.js"
 test -s "$out/assets/lab.js"
 test -s "$out/assets/kernel.wasm"
+# Every module that the valley imports is there.
+npx --yes esbuild@0.27.0 --bundle --format=esm --log-level=error "$out/valley/play.js" --outfile=/dev/null
