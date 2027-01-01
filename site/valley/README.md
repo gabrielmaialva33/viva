@@ -1,6 +1,6 @@
 # The valley
 
-Demo 0.0.1. The public site does not have it yet: `site/valley/build.sh` makes a folder to play it. In Portuguese, for adults: it is cute and violent.
+Demo 0.0.1, at <https://gabrielmaialva33.github.io/viva/valley/>. In Portuguese, for adults: it is cute and violent.
 
 A garden on a floating island, and seeds who live in it. Each one has a real soul: `soul.advance`, compiled from Gleam to
 JavaScript. You can build, move the clouds, comfort, burn, drown and crush. You can't want for them. What they saw you do
@@ -40,9 +40,12 @@ changes what they think of you, and a second valley with the same luck goes on w
 
 ## Build and test
 
-- `site/valley/build.sh` puts the valley in `build/valley/`, in seconds. Then
+- `make site` builds the whole site, with the valley at `dist/valley/`.
+- `site/valley/build.sh` puts only the valley in `build/valley/`, in seconds. Then
   `python3 -m http.server 8131 --bind 127.0.0.1 --directory build/valley` and open `/valley/`.
 - `node --test` with the files that `ci.yml` names, after `gleam build` in `site/live`, tests the rules.
+- `PLAYWRIGHT=/path/to/playwright-core/index.mjs node site/test/valley-page.mjs dist` tests the built page in Chrome. CI does not
+  run it.
 
 Raise `VERSION` in `rules.js` when a rule changes: it decides which saved games can still be opened.
 
