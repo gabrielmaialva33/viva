@@ -130,6 +130,31 @@ pub fn looking_changes_nothing_test() {
   |> should.equal(viva_live.look(live(viva_live.new(11), 600, False, False)))
 }
 
+/// The village asks about a place while she is somewhere else, and about a fear
+/// that came from the life before.
+pub fn every_place_is_read_from_anywhere_test() {
+  let there =
+    viva_live.new(3)
+    |> viva_live.carry(3)
+    |> live(40, True, True)
+    |> viva_live.hurt
+    |> live(10, True, True)
+  let view = viva_live.look(there)
+  let brambles = fn(world) {
+    list.find(viva_live.places(world), fn(known) { known.place == 3 })
+  }
+  let assert Ok(seen) = brambles(there)
+  should.equal(#(seen.harms, seen.lived, seen.calm, seen.trust), #(
+    1,
+    view.lived_here,
+    view.calm_here,
+    view.trust,
+  ))
+  let home = viva_live.carry(there, 1) |> live(30, True, True)
+  should.equal(brambles(home), Ok(seen))
+  should.equal(brambles(viva_live.next_life(home)), Ok(seen))
+}
+
 /// One whole job of the healing experiment, noise included: eight souls for an
 /// hour and the twins. These are the numbers behind experiments/healing.
 pub fn same_experiment_on_both_targets_test() {

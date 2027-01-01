@@ -4,7 +4,6 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 out=${1:-dist}
-esbuild=esbuild@0.27.0
 
 if [[ -e $out ]]; then
   echo "site/build.sh: $out already exists, remove it first" >&2
@@ -16,15 +15,9 @@ cp site/legacy-paths.json site/404.html site/sw.js "$out/"
 cp -r site/assets docs experiments "$out/"
 cp -r build/dev/docs/viva "$out/viva"
 
-# The creature on the home page: the real soul, compiled to JavaScript.
-(cd site/live && gleam build)
-no_node=()
-for name in fs path process crypto os url child_process buffer worker_threads; do no_node+=("--alias:node:$name=./site/live/no-node.cjs"); done
-bundle() { npx --yes "$esbuild" --bundle --minify --format=esm --log-level=error "${no_node[@]}" --outfile="$out/assets/$1"; }
-js=./site/live/build/dev/javascript
-echo "export { new\$, second, carry, feed, hurt, next_life, look } from \"$js/viva_live/viva_live.mjs\";" | bundle soul.js
-# The experiments, for the figures inside the reports.
-echo "export * from \"$js/viva_live/viva_lab.mjs\"; export { toList as list } from \"$js/viva_live/gleam.mjs\";" | bundle lab.js
+# The soul and the experiments, compiled to JavaScript.
+site/live/bundle.sh soul "$out/assets/soul.js"
+site/live/bundle.sh lab "$out/assets/lab.js"
 
 # The same step in Rust: up to thousands of souls at once. site/kernel/test/parity.mjs proves it gives the same numbers.
 cargo build --quiet --release --locked --target wasm32-unknown-unknown --manifest-path site/kernel/Cargo.toml
