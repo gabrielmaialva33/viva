@@ -134,9 +134,9 @@ async function visit(path, width, height, play) {
     const fence = document.querySelector("#stay");
     if (fence.ariaPressed === "false" && document.querySelector("#death").hidden) fence.click();
   }, 200));
-  await page.until("#alarm");
+  // The blow of a storm gives a short warning too. This one is of her body, and it points to the apple.
+  await page.until("#feed.urge");
   await look("8-crisis", "#alarm", "#feed");
-  assert(await page.evaluate(() => document.getElementById("feed").classList.contains("urge")), `${at}: the crisis does not point to the apple`);
   await page.until("#rebirth");
   await look("9-death", "#cause", "#rebirth");
   await page.press("#rebirth");
@@ -241,6 +241,9 @@ async function again(width, height, play) {
   await near("guessed");
   await page.until('[data-guess="2"]');
   await near("asked again");
+  assert.match(await page.textContent("#page-text"), /^Outro golpe/, `${at}: nothing says why the question is back`);
+  if (pictures) await page.screenshot({ path: join(pictures, `again-${width}x${height}${play ? "-play" : ""}.png`) });
+  if (play) assert.deepEqual(await reach(page), [], `${at}, asked again`);
   await page.press('[data-guess="1"]');
   await page.press("#shelter");
   await page.until("#again");
@@ -338,20 +341,74 @@ async function answers(width, height) {
     if (pressed("#stay") === "true") $("#stay").click();
     $('[data-pace="2"]').click();
     const place = () => $('[data-place][aria-pressed="true"]').dataset.place;
-    for (let i = 0, was = place(); i < 1000 && was === place(); i++) await new Promise((done) => setTimeout(done, 10));
+    const from = place();
+    for (let i = 0; i < 1000 && from === place(); i++) await new Promise((done) => setTimeout(done, 10));
+    // From the tree to the flowers she takes 50 steps, less than a second. Count only while she is still on her way.
+    const x = { 1: 38, 0: 88, 3: 142, 2: 208 }; // PLACE_X of world.js
+    const span = 1000 * Math.min(1, (0.75 * Math.abs(x[place()] - x[from])) / 60);
     $('[data-pace="1"]').click();
     drawn = [];
-    await new Promise((done) => setTimeout(done, 1000));
+    await new Promise((done) => setTimeout(done, span));
     const gap = Math.max(...drawn.slice(1).map((at, i) => at - drawn[i]));
-    return { late: late.sort((a, b) => a - b), drawings: drawn.length, gap };
+    return { late: late.sort((a, b) => a - b), drawings: (drawn.length * 1000) / span, gap };
   });
   await page.end();
   return { worst: late.at(-1), median: late[late.length / 2], drawings, gap };
 }
 
 const sizes = [[320, 568], [390, 844], [390, 853], [768, 1024], [1024, 768], [1440, 853], [1440, 900]];
+/** Her question open at the brambles. */
+async function asked(width, height, play, path = "pt-br/") {
+  const page = await open(path, { width, height });
+  await page.run(2500);
+  if (play) await page.press("#mode");
+  await page.press('[data-place="3"]');
+  await page.press('[data-pace="2"]');
+  await page.until('[data-guess="2"]');
+  await page.run(300);
+  return page;
+}
+
+/** On a screen lower than any phone in use the page scrolls: each control can still be brought up and pressed. */
+async function low(width, height) {
+  const page = await asked(width, height, true);
+  const wrong = await page.evaluate(() => [...document.querySelectorAll("button")].filter((node) => node.checkVisibility({ visibilityProperty: true })).filter((button) => {
+    button.scrollIntoView({ block: "center" });
+    const { left, top, right, bottom } = button.getBoundingClientRect();
+    return ![0.1, 0.5, 0.9].every((part) => button.contains(document.elementFromPoint((left + right) / 2, top + (bottom - top) * part)));
+  }).map((button) => button.id || JSON.stringify(button.dataset)));
+  assert.deepEqual(wrong, [], `${width}x${height}: covered`);
+  await page.end();
+}
+
+/** Two quick taps on the shelter shelter her, and nothing else: "Skip" is not under the second one. */
+async function twice(path, width, height, play) {
+  const page = await asked(width, height, play, path);
+  await page.locator("#shelter").scrollIntoViewIfNeeded();
+  const { x, y, width: across, height: down } = await page.locator("#shelter").boundingBox();
+  for (const part of [0.1, 0.5, 0.9]) {
+    const [at, to] = [x + across * part, y + down / 2];
+    if (part === 0.1) await page.mouse.dblclick(at, to);
+    else await page.mouse.click(at, to);
+  }
+  await page.run(300);
+  assert(await page.isVisible('[data-guess="2"]'), `${path} ${width}x${height}${play ? " in game mode" : ""}: a second tap on the shelter skipped the life`);
+  await page.end();
+}
+
+/** A warning that her next blow can be the last is read aloud before anything else the same press changed. */
+async function warned() {
+  const page = await open("pt-br/", { width: 390, height: 844 });
+  await page.run(2500);
+  for (const selector of ['[data-pace="0"]', "#stay", "#hurt", "#hurt", "#mode", '[data-place="2"]']) await page.press(selector);
+  const [said, shown] = await page.evaluate(() => ["said", "alarm"].map((id) => document.getElementById(id).textContent));
+  assert.match(shown, /pode matá-la/);
+  assert.match(said, /^O prazer dela caiu/, `the warning is not read: ${said}`);
+  await page.end();
+}
+
 const visits = sizes.flatMap(([width, height]) => [false, true].map((play) => ["pt-br/", width, height, play]));
-visits.push(["pt-br/", 360, 640, false], ["pt-br/", 360, 640, true], ["", 568, 320, true], ["pt-br/", 568, 320, true], ["zh-cn/", 667, 375, true], ["pt-br/", 820, 1180, true], ["pt-br/", 1180, 820, true], ...["pt-br/", "", "zh-cn/"].flatMap((lang) => [[lang, 844, 390, true], ...(lang === "pt-br/" ? [] : [[lang, 320, 568, true]])]), ["", 390, 844, false], ["zh-cn/", 390, 844, false], ["", 1440, 900, true], ["pt-br/", 360, 740, true]);
+visits.push(["pt-br/", 360, 640, false], ["pt-br/", 375, 667, false], ["pt-br/", 360, 720, false], ["pt-br/", 360, 640, true], ["", 568, 320, true], ["pt-br/", 568, 320, true], ["zh-cn/", 667, 375, true], ["pt-br/", 820, 1180, true], ["pt-br/", 1180, 820, true], ...["pt-br/", "", "zh-cn/"].flatMap((lang) => [[lang, 844, 390, true], ...(lang === "pt-br/" ? [] : [[lang, 320, 568, true]])]), ["", 390, 844, false], ["zh-cn/", 390, 844, false], ["", 1440, 900, true], ["pt-br/", 360, 740, true]);
 try {
   // The clock first, with nothing else running.
   for (const [width, height] of [[390, 844], [1440, 900]]) {
@@ -373,7 +430,10 @@ try {
     () => mode(390, 844, { reducedMotion: "reduce" }),
     hands,
     carried,
-    ...[[1440, 853, false], [390, 844, false], [390, 844, true], [320, 568, true], [844, 390, true]].map((job) => () => again(...job)),
+    warned,
+    ...[[320, 480], [568, 264], [844, 270]].map((job) => () => low(...job)),
+    ...["pt-br/", "", "zh-cn/"].flatMap((lang) => [[320, 568, true], [390, 844, true], [390, 844, false], [568, 320, true], [1440, 900, false]].map((job) => () => twice(lang, ...job))),
+    ...[[1440, 853, false], [390, 844, false], [390, 844, true], [320, 568, true], [844, 390, true], [568, 320, true], [360, 640, false], [1024, 768, true]].map((job) => () => again(...job)),
   ];
   const failures = [];
   await Promise.all(Array.from({ length: 8 }, async () => {
@@ -384,6 +444,7 @@ try {
   ok(`${visits.length} visits: no control moves, every decision is on the first screen, nothing wider than the screen`);
   ok("in game mode every control is on the screen, uncovered and 44 px wide or more, and the page never covers her");
   ok("the shelter stays put when a storm asks again; taken by hand, she is there at once");
+  ok("a second tap on the shelter skips nothing, a lower screen scrolls and covers nothing, and the last warning is read first");
   ok("game mode comes and goes by button, Escape, back, forward and reload, and gives the page back as it was");
 } finally {
   await browser.close();
