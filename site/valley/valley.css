@@ -1,0 +1,2144 @@
+@font-face {
+  font-family: "Pixelify Sans";
+  src: url("../assets/fonts/pixelify-sans.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("../assets/fonts/bricolage-grotesque.woff2") format("woff2");
+  font-weight: 200 800;
+}
+:root {
+  --ink: #4a1241;
+  --shell: #fff4e2;
+  --pink: #ffaff3;
+  --soil: #e98bdc;
+  --low: #e9c9b4;
+  --leaf: #1f8f4d;
+  --gap: 10px;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+/* Two fingers are for the valley: a page that is zoomed by accident has its bars out of the screen, and the valley would not
+   let it go back. A long press selects nothing, and a pull does not load the page again. */
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  background: var(--pink);
+  color: var(--ink);
+  font:
+    400 1rem / 1.4 "Bricolage Grotesque",
+    sans-serif;
+}
+h1,
+h2,
+p,
+ol,
+dl {
+  margin: 0;
+  padding: 0;
+}
+h2,
+.label {
+  font-family: "Pixelify Sans", sans-serif;
+  font-weight: 500;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#view {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  touch-action: none;
+  outline: none;
+}
+canvas {
+  image-rendering: pixelated;
+}
+/* A frame with its corners cut by one pixel, and a base under it. */
+.panel,
+.window {
+  position: fixed;
+  border: 0;
+  background: var(--shell);
+  box-shadow:
+    inset 0 3px #fff,
+    inset 0 -4px var(--low),
+    0 -3px var(--ink),
+    3px 0 var(--ink),
+    -3px 0 var(--ink),
+    0 4px var(--ink),
+    0 7px #4a124140;
+}
+button {
+  min-height: 40px;
+  padding: 0 0.75rem;
+  border: 3px solid var(--ink);
+  background: #ffe6fb;
+  box-shadow:
+    inset 2px 2px 0 #fff,
+    inset -2px -2px 0 #e0a9d8;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  background: var(--pink);
+}
+button:active:not(:disabled),
+button[aria-pressed="true"] {
+  background: #ffd35c;
+  box-shadow:
+    inset 2px 2px 0 #fff4e2,
+    inset -2px -2px 0 #f0b23c;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid var(--leaf);
+  outline-offset: 1px;
+}
+
+b {
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+#stats,
+#clock {
+  position: fixed;
+  top: calc(var(--gap) + env(safe-area-inset-top));
+  display: flex;
+  white-space: nowrap;
+}
+#stats {
+  left: calc(var(--gap) + env(safe-area-inset-left));
+  gap: 18px;
+  padding: 8px 16px 10px 12px;
+}
+#stats > * {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: start;
+  column-gap: 8px;
+}
+#stats .more {
+  grid-template-columns: auto;
+}
+#stats canvas {
+  grid-row: span 2;
+  width: 24px;
+  height: 24px;
+}
+#stats #adviser {
+  width: 42px;
+  height: 42px;
+}
+#stats b {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+#stats small {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+#stats .label,
+#when {
+  font-size: 0.9375rem;
+  line-height: 1.15;
+}
+#stats .label {
+  font-family: inherit;
+}
+#open-asks {
+  position: relative;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+#open-asks:hover:not(:disabled) {
+  background: none;
+}
+#open-asks .label::after {
+  content: "";
+  display: inline-block;
+  margin-left: 5px;
+  border: 4px solid transparent;
+  border-top-color: currentColor;
+  border-bottom: 0;
+  vertical-align: middle;
+}
+#open-asks[aria-expanded="true"] .label::after {
+  transform: rotate(180deg);
+}
+/* The flower of the apple tree: peace opens it. */
+#bloom {
+  position: absolute;
+  inset: auto 0 -6px;
+  height: 4px;
+  background: var(--low);
+}
+#bloom i {
+  display: block;
+  height: 100%;
+  background: #d99a1c;
+}
+#year.gold i {
+  background: #d99a1c;
+}
+#creeds {
+  display: flex;
+  gap: 10px;
+}
+#creeds span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#stats #creeds canvas {
+  width: 16px;
+  height: 14px;
+}
+#stats .poor {
+  color: #a81c3a;
+}
+#clock {
+  right: calc(var(--gap) + env(safe-area-inset-right));
+  gap: 12px;
+}
+#clock .panel {
+  position: relative;
+}
+#time {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 8px 10px 12px;
+}
+#when {
+  min-width: 8rem;
+}
+#when b {
+  font-size: 1.0625rem;
+}
+#year {
+  display: block;
+  height: 7px;
+  margin-top: 4px;
+  border: 2px solid var(--ink);
+}
+#year i {
+  display: block;
+  height: 100%;
+  background: var(--leaf);
+}
+#pace {
+  display: flex;
+  gap: 4px;
+}
+#pace button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+button.panel {
+  background: var(--shell);
+}
+button.panel:hover:not(:disabled) {
+  background: #ffe6fb;
+}
+button.panel[aria-expanded="true"],
+button.panel[aria-pressed="true"] {
+  background: #ffd35c;
+}
+button.panel:disabled {
+  opacity: 1;
+}
+button.panel:disabled > * {
+  opacity: 0.45;
+}
+#open-whole,
+#open-menu {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  padding: 0 0 3px;
+}
+#open-menu canvas {
+  width: 20px;
+  height: 16px;
+}
+#open-whole canvas {
+  width: 20px;
+  height: 20px;
+}
+#menu-whole {
+  display: none;
+  width: 100%;
+}
+.first {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+}
+/* The bar of a phone that stands is full: there this button is the first one of the menu. */
+@media (max-width: 599px) {
+  #open-whole {
+    display: none;
+  }
+  #menu-whole {
+    display: block;
+    margin-bottom: 0.9rem;
+  }
+}
+#home-screen[hidden] + h3 {
+  margin-top: 0;
+}
+#home-screen li {
+  display: list-item;
+  margin-left: 1.25rem;
+  padding: 1px 0;
+  list-style: decimal;
+}
+#home-screen p {
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+#home-screen ol {
+  margin-bottom: 6px;
+}
+#home-screen #carry {
+  width: 100%;
+  margin: 8px 0;
+}
+
+#dock {
+  position: fixed;
+  z-index: 2;
+  bottom: calc(var(--gap) + env(safe-area-inset-bottom));
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--gap));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#dock > *,
+#dock .panel {
+  position: relative;
+  pointer-events: auto;
+}
+#tools {
+  display: flex;
+  align-items: end;
+  gap: 16px;
+}
+#works {
+  display: flex;
+  align-items: end;
+  gap: 6px;
+  padding: 8px 7px 11px;
+}
+/* The branch: blessings where it lives, plagues where it burned, and the hand on a stone between them. */
+#powers {
+  display: flex;
+  align-items: stretch;
+  isolation: isolate;
+  min-width: 0;
+  margin-top: 12px;
+}
+.side {
+  --unit: 3px;
+  position: relative;
+  z-index: -1;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  padding: 27px 12px 18px;
+}
+.side > canvas {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.side > canvas.opens {
+  animation: opens 0.7s steps(4);
+}
+@keyframes opens {
+  from {
+    filter: brightness(1.25);
+  }
+}
+.side > .label {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  font-family: inherit;
+  font-size: 1.0625rem;
+  font-weight: 750;
+  line-height: 22px;
+  text-align: center;
+  pointer-events: none;
+}
+#plagues > .label {
+  color: var(--shell);
+}
+#palm {
+  display: flex;
+  margin: 0 3px;
+  padding: 7px 6px 10px;
+}
+#tools button,
+#works button {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 3px;
+  width: 84px;
+  height: 80px;
+  padding: 0 0 2px;
+  line-height: 1.1;
+}
+#powers button {
+  flex: 0 1 84px;
+  min-width: 44px;
+}
+/* Its name is in line with the other names. */
+#powers #palm button {
+  flex-shrink: 0;
+  align-content: end;
+  gap: 9px;
+  height: auto;
+  padding-bottom: 20px;
+}
+#powers:has(.side button:nth-of-type(3)) #palm button {
+  align-content: center;
+}
+/* A leaf is round, and a coal is chipped. The ring and the face are under the picture, so the focus is never cut. */
+#powers .side button {
+  height: 88px;
+  padding-bottom: 12px;
+  --face: #e9f4d2;
+  --lit: #fff;
+  --dim: #b4d298;
+  --cut: polygon(
+    0 calc(3 * var(--unit)),
+    var(--unit) calc(3 * var(--unit)),
+    var(--unit) var(--unit),
+    calc(3 * var(--unit)) var(--unit),
+    calc(3 * var(--unit)) 0,
+    calc(100% - 3 * var(--unit)) 0,
+    calc(100% - 3 * var(--unit)) var(--unit),
+    calc(100% - 1 * var(--unit)) var(--unit),
+    calc(100% - 1 * var(--unit)) calc(3 * var(--unit)),
+    100% calc(3 * var(--unit)),
+    100% calc(100% - 3 * var(--unit)),
+    calc(100% - 1 * var(--unit)) calc(100% - 3 * var(--unit)),
+    calc(100% - 1 * var(--unit)) calc(100% - 1 * var(--unit)),
+    calc(100% - 3 * var(--unit)) calc(100% - 1 * var(--unit)),
+    calc(100% - 3 * var(--unit)) 100%,
+    calc(3 * var(--unit)) 100%,
+    calc(3 * var(--unit)) calc(100% - 1 * var(--unit)),
+    var(--unit) calc(100% - 1 * var(--unit)),
+    var(--unit) calc(100% - 3 * var(--unit)),
+    0 calc(100% - 3 * var(--unit))
+  );
+  z-index: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#powers #plagues button {
+  --face: #6b4167;
+  --lit: #9a7293;
+  --dim: #4b2749;
+  --cut: polygon(
+    0 0,
+    30% 0,
+    30% var(--unit),
+    calc(30% + 2 * var(--unit)) var(--unit),
+    calc(30% + 2 * var(--unit)) 0,
+    calc(100% - 3 * var(--unit)) 0,
+    calc(100% - 3 * var(--unit)) var(--unit),
+    calc(100% - 2 * var(--unit)) var(--unit),
+    calc(100% - 2 * var(--unit)) calc(2 * var(--unit)),
+    calc(100% - 1 * var(--unit)) calc(2 * var(--unit)),
+    calc(100% - 1 * var(--unit)) calc(3 * var(--unit)),
+    100% calc(3 * var(--unit)),
+    100% 62%,
+    calc(100% - 1 * var(--unit)) 62%,
+    calc(100% - 1 * var(--unit)) calc(62% + 2 * var(--unit)),
+    100% calc(62% + 2 * var(--unit)),
+    100% 100%,
+    calc(3 * var(--unit)) 100%,
+    calc(3 * var(--unit)) calc(100% - 1 * var(--unit)),
+    calc(2 * var(--unit)) calc(100% - 1 * var(--unit)),
+    calc(2 * var(--unit)) calc(100% - 2 * var(--unit)),
+    var(--unit) calc(100% - 2 * var(--unit)),
+    var(--unit) calc(100% - 3 * var(--unit)),
+    0 calc(100% - 3 * var(--unit))
+  );
+  color: var(--shell);
+}
+#powers .side button::before,
+#powers .side button::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  clip-path: var(--cut);
+  background: var(--ink);
+}
+#powers #plagues button::before {
+  background: #260d27;
+}
+#powers .side button::after {
+  inset: var(--unit);
+  background: linear-gradient(var(--lit) var(--unit), transparent var(--unit) calc(100% - var(--unit)), var(--dim) 0)
+    var(--face);
+}
+#powers .side button:hover:not(:disabled) {
+  --face: #cfe8ae;
+}
+#powers #plagues button:hover:not(:disabled) {
+  --face: #86597f;
+}
+#powers .side button:active:not(:disabled),
+#powers .side button[aria-pressed="true"],
+#powers #plagues button:active:not(:disabled),
+#powers #plagues button[aria-pressed="true"] {
+  --face: #ffd35c;
+  --lit: #fff4e2;
+  --dim: #f0b23c;
+  color: var(--ink);
+}
+#works button {
+  height: 90px;
+}
+#powers button > canvas {
+  width: 48px;
+  height: 48px;
+}
+/* The ring is white with ink around it, because the two woods are light and dark. */
+#powers button:focus-visible,
+#powers .side button:focus-visible {
+  z-index: 1;
+  outline: 3px solid #fff;
+  outline-offset: 0;
+  box-shadow: 0 0 0 6px var(--ink);
+}
+#tools > button > canvas,
+#works button > canvas {
+  width: 32px;
+  height: 32px;
+}
+/* A price is a tag with the drop of the counter. On a power it hangs from the edge, so the drawing stays whole. */
+#tools small,
+#works small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 6px;
+  border: 2px solid var(--ink);
+  background: #d5f0f8;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  white-space: nowrap;
+}
+#powers small {
+  position: absolute;
+  bottom: -12px;
+  left: 50%;
+  translate: -50%;
+}
+small canvas {
+  width: 12px;
+  height: 12px;
+}
+small .empty,
+.poor small canvas {
+  display: none;
+}
+.poor small .empty {
+  display: block;
+}
+#tools .poor small,
+#works .poor small {
+  background: #fff;
+  color: #a81c3a;
+}
+button.poor > canvas {
+  opacity: 0.5;
+}
+/* How many are missing. */
+[data-count]::after {
+  content: attr(data-count);
+  position: absolute;
+  top: -9px;
+  right: -7px;
+  min-width: 24px;
+  padding: 0 4px;
+  border: 3px solid var(--ink);
+  background: #ffd35c;
+  font-weight: 750;
+  line-height: 18px;
+  text-align: center;
+}
+
+#map {
+  right: var(--gap);
+  bottom: var(--gap);
+  display: grid;
+  gap: 6px;
+  width: 220px;
+  padding: 6px;
+}
+#mini {
+  width: 202px;
+  height: 131px;
+  border: 3px solid var(--ink);
+  background: var(--pink);
+  cursor: pointer;
+}
+#zoom {
+  display: flex;
+  gap: 4px;
+}
+#zoom button {
+  flex: 1 1 44px;
+}
+#ticker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(44rem, 100%);
+  padding: 5px 14px 8px;
+}
+#advice {
+  text-wrap: balance;
+}
+#news {
+  position: fixed;
+  z-index: 2;
+  top: 80px;
+  left: 50%;
+  max-width: min(34rem, calc(100vw - 2 * var(--gap)));
+  transform: translateX(-50%);
+  background: var(--shell);
+}
+/* With something in the hand there is only the valley. */
+.holding #map,
+.holding #works,
+.holding #card,
+.holding #menu,
+.twin #tools,
+.twin #works {
+  visibility: hidden;
+}
+.twin #tools {
+  display: none;
+}
+
+#toward {
+  position: fixed;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+#toward canvas {
+  display: block;
+  width: 30px;
+  height: 30px;
+  margin: -15px;
+  animation: nod 0.9s steps(4) infinite alternate;
+}
+@keyframes nod {
+  from {
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #toward canvas,
+  .side > canvas.opens {
+    animation: none;
+  }
+}
+/* What is under the finger, above it. */
+#lens {
+  position: fixed;
+  z-index: 3;
+  left: 0;
+  top: 0;
+  width: 92px;
+  height: 92px;
+  box-shadow:
+    0 -3px var(--ink),
+    3px 0 var(--ink),
+    -3px 0 var(--ink),
+    0 3px var(--ink);
+  pointer-events: none;
+}
+#tip {
+  position: fixed;
+  z-index: 3;
+  padding: 4px 12px 7px;
+  background: var(--shell);
+  box-shadow:
+    0 -3px var(--ink),
+    3px 0 var(--ink),
+    -3px 0 var(--ink),
+    0 4px var(--ink);
+  font-weight: 650;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.window {
+  z-index: 4;
+  width: min(21rem, calc(100vw - 2 * var(--gap)));
+  max-height: calc(100dvh - 170px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.window header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 0 4px 0 12px;
+  border-bottom: 3px solid var(--ink);
+  background: var(--soil);
+}
+.window header h2 {
+  font-size: 1.375rem;
+  line-height: 1.1;
+}
+.window header button {
+  min-height: 30px;
+  width: 34px;
+  padding: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.window .body {
+  padding: 12px;
+}
+h3 {
+  margin: 0.9rem 0 0.3rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+h3:first-child {
+  margin-top: 0;
+}
+#quality-note {
+  margin: 0.3rem 0 0;
+  font-size: 0.9375rem;
+}
+.window .body > p {
+  margin-bottom: 0.7rem;
+}
+#card {
+  top: 84px;
+  right: calc(var(--gap) + env(safe-area-inset-right));
+}
+#card .body {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0 10px;
+}
+#card .body > * {
+  grid-column: 1 / -1;
+}
+#card .body > #card-face {
+  grid-column: 1;
+}
+#card .body > #card-text {
+  grid-column: 2 / -1;
+}
+/* What can be done and what can be read stay in sight while the rest scrolls. */
+#card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#card > header {
+  flex: none;
+}
+/* A dark edge says that there is more below. The end of the text comes over it. */
+#card .body,
+#hearts-list {
+  background:
+    linear-gradient(var(--shell), var(--shell)) bottom / 100% 6px no-repeat local,
+    linear-gradient(#4a124159, #4a124159) bottom / 100% 6px no-repeat scroll;
+}
+#card .body {
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#card > #card-acts {
+  position: static;
+  display: flex;
+  flex: none;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px 12px;
+  border-top: 2px solid var(--low);
+}
+#card > #card-acts:not(:has(:not([hidden]))) {
+  display: none;
+}
+#card-acts button {
+  flex: 1 1 auto;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+#card-face {
+  width: 64px;
+  height: auto;
+}
+/* hearts: a body is taller than a picture of a thing. */
+#card-face[height="23"] {
+  width: 54px;
+  margin-top: -9px;
+}
+#card-text p + p,
+#card-why p + p {
+  margin-top: 0.3rem;
+}
+/* hearts: the meters of someone. The first three are side by side, and the two with a story have the whole width. */
+#heart {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 8px;
+  margin: 8px 0 0;
+  padding: 0;
+}
+#heart li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  flex: 1 1 0;
+  min-width: max-content; /* the same width for the three, until a word needs more */
+  align-content: start;
+  gap: 3px 5px;
+  padding: 0;
+}
+#heart .fear,
+#heart .faith {
+  flex-basis: 100%;
+  min-width: 0;
+}
+#heart i {
+  display: grid;
+  place-items: center;
+  height: 20px;
+}
+#heart .word {
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 20px;
+}
+#heart .bar {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 12px;
+  border: 2px solid var(--ink);
+  background: #fff;
+}
+#heart .bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  height: auto;
+  background: var(--leaf);
+  box-shadow: inset 0 2px #ffffff59;
+}
+#heart .mood .bar i {
+  background: #d8364a;
+}
+#heart .sleep .bar i {
+  background: #d99a1c;
+}
+#heart .fear .bar i {
+  background: #8a4f86;
+}
+#heart .faith .bar i {
+  background: #d99a1c;
+}
+/* What goes against the player has stripes too, and not only another colour. */
+#heart .faith .against i {
+  background: repeating-linear-gradient(135deg, #d8364a 0 4px, #7d1230 4px 7px);
+}
+/* Where a rule does something else. */
+#heart .bar b {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+#heart small {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+#card-why {
+  margin-top: 8px;
+}
+#open-past::after {
+  content: "";
+  display: inline-block;
+  margin-left: 7px;
+  border: 5px solid transparent;
+  border-top-color: currentColor;
+  border-bottom: 0;
+  vertical-align: middle;
+}
+#open-past[aria-expanded="true"]::after {
+  rotate: 180deg;
+}
+#past {
+  margin-top: 8px;
+}
+#past p + p {
+  margin-top: 0.2rem;
+}
+/* hearts: everybody, one in each line. */
+#hearts {
+  display: flex;
+  flex-direction: column;
+  top: 84px;
+  left: calc(var(--gap) + env(safe-area-inset-left));
+  z-index: 5;
+  width: min(42rem, calc(100vw - 2 * var(--gap)));
+  max-height: calc(100dvh - 270px);
+  overflow: hidden;
+}
+#hearts-filters {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 8px 8px 6px;
+}
+#hearts-filters button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 1px 4px 2px;
+  font-size: 0.875rem;
+  line-height: 1.1;
+}
+#hearts-filters button[aria-pressed="true"],
+#hearts-asks button[aria-pressed="true"] {
+  background: #ffd35c;
+}
+#hearts-filters b {
+  display: block;
+  font-size: 1.0625rem;
+}
+#hearts-asks {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0 8px 6px;
+}
+#hearts-asks li {
+  padding: 0;
+}
+#hearts-asks button {
+  border-width: 2px;
+  padding: 0 8px;
+  font-size: 0.875rem;
+}
+#hearts-list {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr));
+  column-gap: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 8px 10px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  border-top: 2px solid var(--low);
+}
+#hearts-list li {
+  padding: 0;
+  border-bottom: 2px solid #f3ddcb;
+}
+#hearts-list .none {
+  padding: 16px 6px;
+  border: 0;
+}
+#hearts-list button {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 56px;
+  padding: 3px 4px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+#hearts-list button:hover {
+  background: #ffe6fb;
+}
+#hearts-list button:focus-visible {
+  outline-offset: -3px;
+}
+#hearts-list button > canvas {
+  width: 36px;
+  height: 46px;
+  margin-top: -7px;
+}
+#hearts-list .one {
+  min-width: 0;
+  line-height: 1.2;
+}
+#hearts-list .one > b {
+  display: block;
+}
+#hearts-list .sign {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.9375rem;
+}
+#hearts-list i,
+#hearts-list i canvas {
+  display: block;
+  flex: none;
+}
+#hearts-list .faith {
+  font-size: 0.875rem;
+}
+#menu,
+#diary {
+  top: 84px;
+  right: calc(var(--gap) + env(safe-area-inset-right));
+  z-index: 5;
+}
+#intro,
+#report {
+  z-index: 6;
+  top: 50%;
+  left: 50%;
+  width: min(27rem, calc(100vw - 2 * var(--gap)));
+  max-height: calc(100dvh - 20px);
+  transform: translate(-50%, -50%);
+}
+/* Before the start the whole island is on the screen, and the window leaves room for it. */
+#intro {
+  left: 5vw;
+  transform: translateY(-50%);
+}
+.before .panel,
+.before #tools,
+.before #news {
+  visibility: hidden;
+}
+#intro .body {
+  font-size: 1.125rem;
+}
+#intro button {
+  width: 100%;
+  min-height: 48px;
+}
+#intro button + button,
+#intro .row,
+#swap {
+  margin-top: 8px;
+}
+#intro .row button {
+  flex: 1 1 0;
+  width: auto;
+  margin-top: 0;
+}
+#intro header small {
+  padding-right: 8px;
+  font-size: 0.875rem;
+}
+#intro label {
+  min-height: 36px;
+  margin-bottom: 0.4rem;
+}
+.window .body > .version {
+  margin: 0.7rem 0 0;
+  font-size: 0.875rem;
+  text-align: center;
+  opacity: 0.75;
+}
+ol,
+ul {
+  list-style: none;
+}
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+}
+li button {
+  flex: none;
+  min-height: 34px;
+}
+#result {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+#graph {
+  display: block;
+  width: 100%;
+  border: 2px solid var(--ink);
+  background: #fff;
+}
+.legend {
+  display: flex;
+  gap: 1.25rem;
+}
+.legend span::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 6px;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: var(--leaf);
+}
+.legend .none::before {
+  background: #8a4f86;
+}
+.legend .all::before {
+  background: #b85c1e;
+}
+#budget {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 1.5rem;
+  margin-bottom: 0.7rem;
+}
+#budget div {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+dd {
+  margin: 0;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--leaf);
+}
+/* The three levels of the sound, in one row even on a phone. */
+.levels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+#menu:has(#sound:not(:checked)) .levels {
+  opacity: 0.5;
+}
+.levels label {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+input[type="range"] {
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  accent-color: var(--leaf);
+  touch-action: none;
+}
+#go-on {
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 8px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.row button {
+  flex: 1 1 auto;
+  padding: 0 0.4rem;
+}
+
+/* The map of a narrow screen would be under the tools, and two fingers zoom. */
+@media (max-width: 1180px) {
+  #map,
+  #stats .more {
+    display: none;
+  }
+}
+/* More than two powers on a side go in two rows, so the bar never reaches the map. */
+@media (min-width: 721px) and (max-width: 1640px) and (min-height: 621px) {
+  .side:has(button:nth-of-type(3)) {
+    display: grid;
+    grid-template-columns: repeat(2, 84px);
+    row-gap: 16px;
+  }
+}
+@media (max-width: 720px), (max-height: 620px) {
+  :root {
+    --gap: 9px;
+  }
+  #stats {
+    gap: 12px;
+    padding: 5px 10px 8px 8px;
+  }
+  #stats > * {
+    column-gap: 5px;
+  }
+  #stats #adviser {
+    width: 28px;
+    height: 28px;
+  }
+  #stats > * > canvas {
+    width: 16px;
+    height: 16px;
+  }
+  #stats b {
+    font-size: 1.25rem;
+  }
+  #stats small {
+    font-size: 0.9375rem;
+  }
+  #stats .label {
+    font-size: 0.875rem;
+  }
+  #clock {
+    gap: 9px;
+  }
+  #time {
+    gap: 8px;
+    padding: 4px 4px 7px;
+  }
+  /* One button for the speeds: the one of now, or the one that comes back after the pause. */
+  #when,
+  #pace button:not([data-speed="0"]) {
+    display: none;
+  }
+  #pace button.usual {
+    display: grid;
+  }
+  #open-whole,
+  #open-menu {
+    width: 46px;
+  }
+  #dock {
+    gap: 10px;
+    width: calc(100vw - 2 * var(--gap) - env(safe-area-inset-left) - env(safe-area-inset-right));
+    max-width: 27rem;
+  }
+  #tools {
+    gap: 9px;
+    width: 100%;
+  }
+  #powers {
+    flex: 1;
+    margin-top: 6px;
+  }
+  /* Two in a row: with more powers a side grows upwards, and each one stays wide enough for a finger. */
+  .side {
+    --unit: 2px;
+    display: grid;
+    flex: 2 1 0;
+    grid-template-columns: repeat(2, minmax(44px, 1fr));
+    gap: 4px;
+    padding: 20px 5px 13px;
+    row-gap: 12px;
+  }
+  .side > .label {
+    top: 2px;
+    font-size: 0.9375rem;
+    line-height: 17px;
+  }
+  #palm {
+    flex: 1 1 0;
+    margin: 0 2px;
+    padding: 4px 4px 7px;
+  }
+  #works {
+    gap: 4px;
+    width: 100%;
+    padding: 5px 4px 8px;
+  }
+  #tools button,
+  #works button {
+    width: auto;
+    height: 58px;
+    font-size: 0.875rem;
+  }
+  #tools > button {
+    width: 66px;
+    height: 62px;
+    margin-bottom: 2px;
+    font-size: 0.8125rem;
+  }
+  /* Beside the picture, and never over the next panel. */
+  #dock [data-count]::after {
+    top: -10px;
+    right: -4px;
+    min-width: 20px;
+    padding: 0 3px;
+    font-size: 0.875rem;
+    line-height: 15px;
+  }
+  #powers button,
+  #works button {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  #powers button > canvas {
+    width: 32px;
+    height: 32px;
+  }
+  #powers small {
+    bottom: -9px;
+    gap: 2px;
+    padding: 0 2px;
+    font-size: 0.75rem;
+    line-height: 14px;
+  }
+  #powers .side button {
+    height: 62px;
+    padding-bottom: 9px;
+  }
+  #powers #palm button {
+    padding-bottom: 14px;
+  }
+  #works button {
+    height: 86px;
+    font-size: 0.9375rem;
+  }
+  #ticker {
+    justify-self: start;
+    padding: 3px 10px 6px;
+  }
+  #advice,
+  #news {
+    font-size: 0.9375rem;
+    line-height: 1.25;
+  }
+  .window header button {
+    min-height: 40px;
+    width: 44px;
+  }
+  .window {
+    max-height: calc(100dvh - 88px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  #hearts {
+    max-height: calc(100dvh - 88px);
+  }
+  #intro {
+    top: auto;
+    bottom: calc(var(--gap) + env(safe-area-inset-bottom));
+    left: calc(var(--gap) + env(safe-area-inset-left));
+    max-height: 60dvh;
+    transform: none;
+  }
+  #card,
+  #hearts,
+  #menu,
+  #diary {
+    top: calc(76px + env(safe-area-inset-top));
+  }
+  #news {
+    top: calc(76px + env(safe-area-inset-top));
+  }
+}
+/* On a phone that stands, the powers have a row of their own, and what they say is between the other two buttons. */
+@media (max-width: 480px) {
+  #dock {
+    grid-template-columns: auto 1fr auto;
+    align-items: end;
+    gap: 12px 9px;
+  }
+  #tools {
+    display: contents;
+  }
+  #works {
+    grid-area: 1 / 1 / auto / -1;
+  }
+  #open-works {
+    grid-area: 2 / 1;
+  }
+  #ticker {
+    grid-area: 2 / 2;
+    align-self: stretch;
+    justify-self: stretch;
+  }
+  .twin #ticker {
+    grid-column: 1 / -1;
+  }
+  /* As wide as the screen, so it is low, and who it speaks of has room under it. */
+  #card {
+    width: calc(100vw - 2 * var(--gap));
+    max-height: calc(100dvh - 310px); /* hearts: there is always room for who it speaks of */
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+  #card .body {
+    padding: 8px 10px;
+  }
+  #card-face {
+    width: 48px;
+  }
+  #card-face[height="23"] {
+    width: 36px;
+  }
+  #card-text p + p,
+  #card-why p + p {
+    margin-top: 0.15rem;
+  }
+  #undo {
+    grid-area: 2 / 3;
+  }
+  #powers {
+    grid-area: 3 / 1 / auto / -1;
+    justify-self: stretch;
+  }
+  #tools > button {
+    margin: 0;
+  }
+}
+/* On a short phone the window of someone is one paragraph, and leaves a strip of the valley under it. */
+@media (max-width: 480px) and (max-height: 700px) {
+  #card {
+    max-height: calc(100dvh - 76px - 196px - 52px);
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+  #card-text p {
+    display: inline;
+  }
+  #card-text p + p::before {
+    content: " ";
+  }
+}
+/* The first window says everything without a scroll. */
+@media (max-width: 480px) and (max-height: 700px), (max-height: 480px) {
+  #intro {
+    max-height: calc(100dvh - 2 * var(--gap));
+  }
+  #intro .body {
+    padding: 10px 12px;
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+  #intro .body > p {
+    margin-bottom: 0.45rem;
+  }
+  #intro label {
+    margin-bottom: 0;
+  }
+  #intro button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 350px) {
+  #stats #adviser {
+    display: none;
+  }
+  #ticker {
+    padding-inline: 7px 4px;
+  }
+  #stats > *:first-child {
+    grid-template-columns: auto;
+  }
+}
+@media (max-width: 380px) {
+  #stats {
+    gap: 6px;
+    padding-right: 6px;
+  }
+  #stats .label {
+    font-size: 0.8125rem;
+  }
+  #tools > button {
+    width: 48px;
+    height: 58px;
+  }
+  #tools > button > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 350px) {
+  #powers button {
+    font-size: 0.8125rem;
+  }
+  #works small {
+    gap: 2px;
+    padding: 0 2px;
+  }
+  #powers small {
+    gap: 1px;
+    padding: 0 1px;
+    font-size: 0.75rem;
+  }
+  /* "12/20" needs the room. */
+  #powers .poor small canvas {
+    width: 9px;
+    height: 9px;
+  }
+}
+/* A phone on its side is held by two hands: what is used is in the two lower corners, for the thumbs, and the middle is the
+   valley. A window stands at the left with the full height, and the time, the menu and the undo stay in reach. */
+@media (max-height: 480px) and (orientation: landscape) {
+  :root {
+    --left: max(var(--gap), env(safe-area-inset-left));
+    --right: max(var(--gap), env(safe-area-inset-right));
+    --foot: max(var(--gap), env(safe-area-inset-bottom));
+    --thumb: 66px;
+  }
+  #stats {
+    left: var(--left);
+  }
+  #clock {
+    right: var(--right);
+  }
+  #when {
+    display: block;
+  }
+  #dock {
+    left: var(--left);
+    right: var(--right);
+    bottom: var(--foot);
+    grid-template-columns: var(--thumb) var(--thumb) minmax(0, 1fr) var(--thumb) var(--thumb);
+    align-items: end;
+    justify-items: stretch;
+    gap: 10px 6px;
+    width: auto;
+    max-width: none;
+    transform: none;
+  }
+  #tools,
+  #powers {
+    display: contents;
+  }
+  #palm {
+    grid-area: 1 / 1;
+    margin: 0;
+  }
+  #powers #palm button {
+    height: 48px;
+    gap: 2px;
+    padding-bottom: 2px;
+  }
+  #powers #palm button > canvas {
+    width: 28px;
+    height: 28px;
+  }
+  #tools > button {
+    width: auto;
+    height: 59px;
+    margin: 0;
+  }
+  #open-works {
+    grid-area: 1 / 2;
+  }
+  #undo {
+    grid-area: 1 / 5;
+  }
+  #blessings,
+  #works {
+    grid-area: 2 / 1 / auto / span 2;
+  }
+  #plagues {
+    grid-area: 2 / 4 / auto / span 2;
+  }
+  #powers small {
+    gap: 1px;
+    padding: 0 1px;
+  }
+  /* What is built takes the place of the blessings, under the same thumb. */
+  #works {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 172px;
+  }
+  #dock:has(#works:not([hidden])) #ticker {
+    margin-left: 44px;
+  }
+  #works button {
+    height: 64px;
+    font-size: 0.8125rem;
+    gap: 1px;
+  }
+  #works button > canvas {
+    width: 24px;
+    height: 24px;
+  }
+  #works small {
+    font-size: 0.8125rem;
+    line-height: 14px;
+  }
+  #dock:has(#works:not([hidden])) #blessings {
+    display: none;
+  }
+  #ticker,
+  .twin #ticker {
+    grid-area: 2 / 3;
+    justify-self: center;
+    max-width: 100%;
+    margin: 0 6px;
+  }
+  /* Beside the window that is open. */
+  body:has(.window:not([hidden], #intro)) #ticker {
+    margin-left: calc(min(21rem, 44vw) - 2 * var(--thumb));
+  }
+  .window,
+  #card,
+  #menu,
+  #diary,
+  #report,
+  #intro {
+    top: var(--gap);
+    right: auto;
+    bottom: var(--foot);
+    left: var(--left);
+    width: min(21rem, 44vw);
+    max-height: none;
+    transform: none;
+  }
+  #intro {
+    bottom: auto;
+    width: 25rem;
+    max-height: calc(100dvh - var(--gap) - var(--foot));
+  }
+  #card .body,
+  #report .body {
+    padding: 8px 10px;
+  }
+  #card {
+    font-size: 0.9375rem;
+    line-height: 1.25;
+  }
+  #card-face {
+    width: 48px;
+  }
+  #card-face[height="23"] {
+    width: 36px;
+  }
+  /* What a window is for is in sight without a scroll. */
+  #go-on {
+    position: sticky;
+    bottom: 8px;
+  }
+  #go-on {
+    box-shadow:
+      inset 2px 2px 0 #fff,
+      inset -2px -2px 0 #e0a9d8,
+      0 0 0 8px var(--shell);
+  }
+  #result {
+    font-size: 1.125rem;
+  }
+  #budget {
+    column-gap: 1rem;
+    font-size: 0.875rem;
+  }
+  /* What is said over the valley goes to the part of it that is seen. */
+  body:has(.window:not([hidden], #intro)) #news {
+    left: calc((100vw + min(21rem, 44vw)) / 2);
+    max-width: calc(50vw - 2 * var(--gap));
+  }
+}
+/* With the address bar there is even less height: the choices and the first button share a row. */
+@media (max-height: 340px) and (orientation: landscape) {
+  #intro {
+    width: 30rem;
+  }
+  #intro .body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 6px 10px;
+    font-size: 0.9375rem;
+    line-height: 1.25;
+  }
+  #intro .body > p,
+  #intro .row,
+  #swap {
+    flex: 1 0 100%;
+    margin: 0;
+  }
+  #intro .body > button {
+    flex: 1 1 8rem;
+    width: auto;
+    margin: 0;
+  }
+}
+/* A finger needs more than an arrow does. */
+@media (pointer: coarse) {
+  button,
+  label,
+  #intro label,
+  #open-asks,
+  #hearts-asks button,
+  li button,
+  .window header button {
+    min-height: 44px;
+  }
+  .window header button {
+    width: 48px;
+  }
+  .row button {
+    min-width: 48px;
+  }
+}
+/* society: the goal, the news, who goes to kill, the change of an age, the chronicle and the ties. */
+#goal {
+  position: fixed;
+  z-index: 1;
+  top: calc(80px + env(safe-area-inset-top));
+  left: calc(var(--gap) + env(safe-area-inset-left));
+  display: flex;
+  align-items: baseline;
+  gap: 0 8px;
+  min-height: 0;
+  height: 31px;
+  padding: 3px 10px 0;
+  border: 0;
+  background: var(--shell);
+  box-shadow:
+    inset 0 2px #fff,
+    0 -3px var(--ink),
+    3px 0 var(--ink),
+    -3px 0 var(--ink),
+    0 3px var(--ink),
+    0 6px #4a124140;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+/* The finger has more room than the eye. */
+#goal::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0 -9px;
+}
+#goal b {
+  font-family: "Pixelify Sans", sans-serif;
+  font-weight: 500;
+}
+#goal small {
+  margin-left: auto;
+  font-family: "Pixelify Sans", sans-serif;
+  font-size: 1em;
+}
+#goal em {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 5px;
+  background: var(--low);
+}
+#goal em i {
+  display: block;
+  height: 100%;
+  background: var(--leaf);
+  transition: width 0.6s steps(12);
+}
+#goal[data-road="loved"] em i {
+  background: #e8a92f;
+}
+#goal[data-road="feared"] em i {
+  background: #a81c3a;
+}
+.before #goal,
+.before #told,
+.twin #goal {
+  visibility: hidden;
+}
+#news {
+  top: calc(122px + env(safe-area-inset-top));
+}
+#told {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+  text-wrap: balance;
+  text-decoration: underline 2px #e0a9d8;
+  text-underline-offset: 3px;
+}
+#told.urgent {
+  color: #a81c3a;
+  font-weight: 700;
+  text-decoration-color: currentcolor;
+}
+#ticker:has(#told.urgent) {
+  background: #ffe3e0;
+}
+#alarm {
+  position: fixed;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: 48px;
+  min-height: 48px;
+  margin: -24px;
+  padding: 0;
+  border-color: #a81c3a;
+  background: #ffe3e0;
+}
+#alarm > canvas {
+  display: block;
+  width: 32px;
+  height: 32px;
+  margin: auto;
+  animation: nod 0.5s steps(3) infinite alternate;
+}
+#alarm > i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+#alarm > i canvas {
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: -11px;
+}
+#age {
+  position: fixed;
+  z-index: 1;
+  top: 24%;
+  left: 50%;
+  width: min(34rem, calc(100vw - 2 * var(--gap)));
+  color: #fff4e2;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow:
+    2px 0 var(--ink),
+    -2px 0 var(--ink),
+    0 2px var(--ink),
+    0 -2px var(--ink),
+    2px 2px var(--ink),
+    -2px 2px var(--ink),
+    0 5px #4a124180;
+  font-size: 1.125rem;
+  font-weight: 600;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: dawns 7s both;
+}
+#age h2 {
+  margin-bottom: 6px;
+  color: #ffe08a;
+  font-size: clamp(2rem, 9vw, 3.5rem);
+  line-height: 1;
+}
+#age[data-road="feared"] h2 {
+  color: #ff9aa2;
+}
+@keyframes dawns {
+  0% {
+    opacity: 0;
+    translate: 0 14px;
+  }
+  10%,
+  86% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #age,
+  #alarm > canvas,
+  #goal em i {
+    animation: none;
+    transition: none;
+  }
+}
+@media (min-height: 481px), (orientation: portrait) {
+  #chronicle {
+    top: calc(80px + env(safe-area-inset-top));
+    right: calc(var(--gap) + env(safe-area-inset-right));
+  }
+}
+#chronicle .body {
+  display: block;
+  padding: 10px 12px 12px;
+}
+#chronicle h3 {
+  margin: 0;
+  font-family: "Pixelify Sans", sans-serif;
+  font-weight: 500;
+  font-size: 1.125rem;
+}
+#chronicle-goal p + h3 {
+  margin-top: 8px;
+}
+#chronicle-list,
+#chronicle ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#chronicle-list {
+  margin-top: 10px;
+  border-top: 3px solid var(--low);
+}
+#chronicle-list > li {
+  display: block;
+  padding: 0;
+  border-bottom: 2px solid #f3ddcb;
+}
+#chronicle-list > .season {
+  padding: 10px 0 2px;
+  border: 0;
+  font-family: "Pixelify Sans", sans-serif;
+  color: #7a4a72;
+}
+#chronicle-list > .none {
+  padding: 12px 0;
+  border: 0;
+}
+#chronicle-list > li > button {
+  display: block;
+  width: 100%;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+#chronicle-list > li > button:hover {
+  background: #ffe6fb;
+}
+#chronicle-list > li > button.age {
+  font-weight: 700;
+}
+#chronicle-list > li > button.murder {
+  color: #a81c3a;
+}
+#chronicle .why {
+  margin: 0 0 10px 4px;
+  padding-left: 10px;
+  border-left: 4px solid var(--soil);
+}
+#chronicle .why ol li {
+  display: block;
+  padding: 3px 0;
+  border: 0;
+}
+#chronicle .why .row {
+  margin-top: 6px;
+}
+#ties {
+  margin-top: 4px;
+}
+#card .body > #ties {
+  grid-column: 1 / -1;
+}
+#ties p + p {
+  margin-top: 4px;
+}
+#ties p button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-weight: 700;
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
+}
+#ties .mark {
+  width: 100%;
+  margin-top: 8px;
+}
+@media (pointer: coarse) {
+  #ties p button {
+    min-height: 44px;
+    margin: 0 -8px;
+    padding: 0 8px;
+  }
+  #ties p + p {
+    margin-top: 0;
+  }
+  #goal {
+    min-height: 0;
+  }
+}
+@media (max-width: 720px), (max-height: 620px) {
+  #goal {
+    top: calc(68px + env(safe-area-inset-top));
+    font-size: 0.875rem;
+  }
+  #news {
+    top: calc(110px + env(safe-area-inset-top));
+  }
+  /* A window takes the place of the goal. */
+  body:has(.window:not([hidden], #intro)) #goal {
+    visibility: hidden;
+  }
+  #told {
+    font-size: 0.9375rem;
+    line-height: 1.25;
+  }
+}
+@media (max-width: 480px) {
+  #goal {
+    right: calc(var(--gap) + env(safe-area-inset-right));
+  }
+  #chronicle {
+    top: calc(76px + env(safe-area-inset-top));
+    left: calc(var(--gap) + env(safe-area-inset-left));
+    width: auto;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #goal {
+    left: max(var(--gap), env(safe-area-inset-left));
+  }
+  #age {
+    top: 104px;
+    font-size: 1rem;
+  }
+  #age h2 {
+    font-size: 2rem;
+  }
+  body:has(.window:not([hidden], #intro)) #age {
+    left: calc((100vw + min(21rem, 50vw)) / 2);
+    width: calc(50vw - 2 * var(--gap));
+  }
+  body:has(#age:not([hidden])) #news {
+    visibility: hidden;
+  }
+}
+/* hearts: a phone on its side. The window stands at the left like the others, and what can be done never scrolls away. */
+@media (max-height: 480px) and (orientation: landscape) {
+  #hearts {
+    top: var(--gap);
+    bottom: var(--foot, var(--gap));
+    left: var(--left, var(--gap));
+    width: min(21rem, 50vw);
+    max-height: none;
+  }
+  #hearts-filters {
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  #hearts-filters button {
+    padding-inline: 2px;
+  }
+  #heart {
+    column-gap: 6px;
+  }
+  #heart li {
+    column-gap: 4px;
+  }
+  #heart .word {
+    font-size: 0.875rem;
+  }
+  #card > #card-acts {
+    padding-block: 5px 8px;
+  }
+  #card-face[height="23"] {
+    width: 36px;
+    height: auto;
+  }
+}
+
+/* Another tab plays this valley (device.js). Not a .panel: those are hidden before the game begins. */
+#elsewhere {
+  max-width: min(20rem, 84vw);
+  padding: 1rem;
+  border: 0;
+  background: var(--shell);
+  color: var(--ink);
+  box-shadow:
+    inset 0 3px #fff,
+    inset 0 -4px var(--low),
+    0 0 0 3px var(--ink);
+  text-align: center;
+}
+#elsewhere::backdrop {
+  background: rgb(40 20 50 / 0.45);
+}
+#elsewhere p {
+  margin: 0 0 0.75rem;
+}
+#elsewhere button {
+  min-height: 44px;
+}

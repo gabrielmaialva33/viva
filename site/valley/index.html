@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>O jardim · demo v0.0.1</title>
+  <link rel="icon" href="icon.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="app.webmanifest">
+  <meta name="theme-color" content="#ffaff3">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="O jardim">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Uma ilha, uma macieira e sementes com livre-arbítrio. Você é o deus daqui, e elas sabem que você está aí.">
+  <meta property="og:title" content="O jardim">
+  <meta property="og:description" content="Elas sabem que você está aí. Um jogo de deus feito com a VIVA, para adultos: tem sangue.">
+  <meta property="og:image" content="https://gabrielmaialva33.github.io/viva/valley/cover.png">
+  <meta property="og:image:alt" content="Uma semente pequena olha para uma mão enorme que segura uma pedra sobre ela">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="valley.css">
+  <script type="module" src="play.js"></script>
+</head>
+<body class="before">
+  <h1 class="unseen">O jardim</h1>
+  <canvas id="view" tabindex="0" aria-label="Mapa do vale. Setas movem o cursor, Enter usa a ferramenta."></canvas>
+
+  <div id="stats" class="panel">
+    <button type="button" id="open-asks" aria-expanded="false" aria-controls="hearts" title="O coração de cada uma"><canvas id="adviser" width="14" height="14" aria-hidden="true"></canvas><b><span id="mine">0</span><small>/<span id="people">0</span></small></b><span class="label">Em paz</span><span id="bloom" role="img" hidden><i></i></span></button>
+    <p><b id="seeds">0</b><span class="label">Orvalho</span></p>
+    <p class="more"><b><span id="living">0</span><small>/<span id="food">0</span></small></b><span class="label">Comida</span></p>
+    <p class="more"><b><span id="twin">0</span><small>/<span id="twins">0</span></small></b><span class="label">Sem você</span></p>
+    <p class="more"><b id="creeds"><span id="worship" role="img">0</span><span id="hate" role="img">0</span></b><span class="label">Fé</span></p>
+  </div>
+  <div id="clock">
+    <div id="time" class="panel">
+      <p id="when"><span id="year-name">Ano 1</span> <b id="season">Primavera</b><span id="year"><i></i></span></p>
+      <div id="pace" role="group" aria-label="Velocidade">
+        <button type="button" data-speed="0" aria-pressed="true" aria-label="Pausar" data-icon="pause"></button>
+        <button type="button" data-speed="12" aria-pressed="false" aria-label="Devagar" data-icon="play"></button>
+        <button type="button" data-speed="30" aria-pressed="false" aria-label="Rápido" data-icon="fast"></button>
+        <button type="button" data-speed="75" aria-pressed="false" aria-label="Muito rápido" data-icon="faster"></button>
+      </div>
+    </div>
+    <button type="button" id="open-whole" class="panel whole" hidden></button>
+    <button type="button" id="open-menu" class="panel" aria-label="Menu" aria-expanded="false" aria-controls="menu"></button>
+  </div>
+  <button type="button" id="goal" aria-controls="chronicle"><b></b> <span></span> <small></small><em><i></i></em></button><!-- society -->
+  <button type="button" id="news" hidden></button>
+  <div id="age" role="status" hidden></div><!-- society -->
+
+  <div id="map" class="panel">
+    <canvas id="mini" width="134" height="87" aria-hidden="true"></canvas>
+    <div id="zoom">
+      <button type="button" data-zoom="-1" aria-label="Afastar">−</button>
+      <button type="button" data-zoom="1" aria-label="Aproximar">+</button>
+    </div>
+  </div>
+
+  <div id="dock">
+    <div id="ticker" class="panel">
+      <p id="advice" aria-live="polite"></p>
+      <button type="button" id="told" aria-live="polite" hidden></button><!-- society -->
+      <button type="button" id="leave-twin" hidden>Voltar ao meu jardim</button>
+    </div>
+    <div id="works" class="panel" role="toolbar" aria-label="Construir" hidden></div>
+    <div id="tools" role="toolbar" aria-label="Ferramentas">
+      <button type="button" id="open-works" class="panel" aria-expanded="false" aria-controls="works"><span>Construir</span></button>
+      <div id="powers">
+        <div id="blessings" class="side" role="group" aria-labelledby="bless"><canvas aria-hidden="true"></canvas><span id="bless" class="label">Bênçãos</span></div>
+        <div id="palm" class="panel"></div>
+        <div id="plagues" class="side" role="group" aria-labelledby="plague"><canvas aria-hidden="true"></canvas><span id="plague" class="label">Pragas</span></div>
+      </div>
+      <button type="button" id="undo" class="panel" disabled><span>Desfazer</span></button>
+    </div>
+  </div>
+
+  <div id="toward" hidden></div>
+  <button type="button" id="alarm" hidden></button><!-- society -->
+  <canvas id="lens" width="92" height="92" aria-hidden="true" hidden></canvas>
+  <p id="tip" hidden></p>
+
+  <section id="card" class="window" aria-label="Inspeção" hidden>
+    <header><h2 id="card-name"></h2><button type="button" data-close="card" aria-label="Fechar">×</button></header>
+    <div class="body"><canvas id="card-face" width="16" height="16" aria-hidden="true"></canvas><div id="card-text"></div>
+      <ul id="heart" aria-label="O coração" hidden></ul><!-- hearts -->
+      <div id="ties" hidden></div><!-- society -->
+      <div id="card-why" hidden></div><!-- hearts -->
+      <div id="past" hidden></div><!-- hearts -->
+    </div>
+    <div id="card-acts"><!-- hearts -->
+      <button type="button" id="card-care" hidden>Cuidar</button>
+      <button type="button" id="card-do" hidden></button>
+      <button type="button" id="open-past" aria-expanded="false" aria-controls="past" hidden>Origem</button>
+    </div>
+  </section>
+
+  <!-- hearts -->
+  <section id="hearts" class="window" aria-label="Corações" hidden>
+    <header><h2>Corações</h2><button type="button" data-close="hearts" aria-label="Fechar">×</button></header>
+    <div id="hearts-filters" role="group" aria-label="Mostrar"></div>
+    <ul id="hearts-asks" aria-label="O que o jardim pede" hidden></ul>
+    <ul id="hearts-list" aria-label="Vivas"></ul>
+  </section>
+
+  <!-- society -->
+  <section id="chronicle" class="window" aria-label="Crônica" hidden>
+    <header><h2>Crônica</h2><button type="button" data-close="chronicle" aria-label="Fechar">×</button></header>
+    <div class="body">
+      <div id="chronicle-goal"></div>
+      <ol id="chronicle-list"></ol>
+    </div>
+  </section>
+
+  <section id="menu" class="window" aria-label="Menu" hidden>
+    <header><h2 id="today">Menu</h2><button type="button" data-close="menu" aria-label="Fechar">×</button></header>
+    <div class="body">
+      <button type="button" id="menu-whole" class="whole" hidden>Tela cheia</button>
+      <div id="home-screen" hidden>
+        <h3>Tela cheia no iPhone</h3>
+        <p>O jogo na Tela de Início começa com outra ilha. Esta fica aqui no Safari.</p>
+        <ol>
+          <li>Toque em Compartilhar.</li>
+          <li>Escolha Adicionar à Tela de Início.</li>
+          <li>Abra O jardim por lá.</li>
+        </ol>
+        <p>O Safari esquece a ilha depois de sete dias de uso sem visita. Na Tela de Início, ela fica.</p>
+      </div>
+      <h3>Ver no vale</h3>
+      <div role="group" aria-label="Ver no vale" id="layers" class="row">
+        <button type="button" data-layer="fear" aria-pressed="false">Medo</button>
+        <button type="button" data-layer="faith" aria-pressed="false">Fé</button>
+        <button type="button" data-layer="blows" aria-pressed="false">Golpes</button>
+        <button type="button" data-layer="alone" aria-pressed="false">Sem você</button>
+      </div>
+      <h3>Qualidade da imagem</h3>
+      <div role="group" aria-label="Qualidade da imagem" id="quality" class="row">
+        <button type="button" data-quality="1" aria-pressed="true">Normal</button>
+        <button type="button" data-quality="2" aria-pressed="false">Alta</button>
+        <button type="button" data-quality="3" aria-pressed="false">Máxima</button>
+      </div>
+      <p id="quality-note"></p>
+      <h3>Sua história</h3>
+      <div class="row">
+        <button type="button" id="open-chronicle">Crônica</button><!-- society -->
+        <button type="button" id="open-diary">Gestos</button>
+        <button type="button" id="open-report">Balanço</button>
+        <button type="button" id="open-film">O começo</button>
+        <button type="button" id="carry" hidden>Levar o vale</button>
+      </div>
+      <label><input type="checkbox" id="sound"> Som</label>
+      <div class="levels">
+        <label>Música <input type="range" data-level="music" min="0" max="4" step="1"></label>
+        <label>Vozes <input type="range" data-level="voices" min="0" max="4" step="1"></label>
+        <label>Efeitos <input type="range" data-level="effects" min="0" max="4" step="1"></label>
+      </div>
+      <label><input type="checkbox" id="blur" checked> Fundo desfocado de perto</label>
+      <label><input type="checkbox" id="gore" checked> Sangue</label>
+      <label id="buzzes" hidden><input type="checkbox" id="buzz" checked> Vibrar com pedras e mortes</label>
+      <label><input type="checkbox" id="stop" checked> Parar no fim de cada ano</label>
+      <p class="version">Demo v0.0.1</p>
+    </div>
+  </section>
+
+  <section id="diary" class="window" aria-label="Seus gestos" hidden>
+    <header><h2>Seus gestos</h2><button type="button" data-close="diary" aria-label="Fechar">×</button></header>
+    <div class="body"><ol id="gestures"></ol></div>
+  </section>
+
+  <section id="report" class="window" aria-label="Balanço do ano" hidden>
+    <header><h2 id="report-name">Ano 1</h2><button type="button" data-close="report" aria-label="Fechar">×</button></header>
+    <div class="body">
+      <p id="result"></p>
+      <div id="lines">
+        <canvas id="graph" width="280" height="90" role="img" aria-label="Vivas no vale e vivas em paz, ano a ano"></canvas>
+        <p class="legend"><span class="you">Em paz</span><span class="all">Vivas</span><span class="none">Em paz sem você</span></p>
+      </div>
+      <p id="drift"></p>
+      <dl id="budget"></dl>
+      <button type="button" id="go-on">Continuar</button>
+      <div class="row"><button type="button" id="rewind">Voltar a um gesto</button><button type="button" id="again">Outra ilha</button></div>
+    </div>
+  </section>
+
+  <section id="intro" class="window" aria-label="Começo">
+    <header><h2>O jardim</h2><small>Demo v0.0.1</small></header>
+    <div class="body">
+      <p>Uma ilha, uma macieira e sementes com livre-arbítrio. Elas se chamam vivas. Temem, comem do fruto, brotam e morrem por conta própria.</p>
+      <p>Você é o deus daqui. Pode cuidar, salvar, queimar e esmagar, mas não querer por elas.</p>
+      <p>Elas veem o que você faz. Vão venerar ou odiar você por isso.</p>
+      <div class="first"><label><input type="checkbox" id="gore-first" checked> Mostrar sangue</label><label hidden><input type="checkbox" id="whole-first"> Tela cheia</label></div>
+      <button type="button" id="resume" hidden></button>
+      <button type="button" id="start" disabled>Chamando as almas</button>
+      <p id="sure" role="alert" hidden></p>
+      <button type="button" id="over" hidden>Apagar e começar de novo</button>
+      <div class="row"><button type="button" id="other">Outra ilha</button><button type="button" id="bring" hidden>Trazer um vale</button></div>
+      <div id="swap" role="alertdialog" aria-labelledby="swap-asks" hidden>
+        <p id="swap-asks"></p>
+        <div class="row"><button type="button" id="swap-yes">Trocar</button><button type="button" id="swap-no">Deixar como está</button></div>
+      </div>
+    </div>
+  </section>
+  <dialog id="elsewhere" aria-labelledby="elsewhere-text">
+    <p id="elsewhere-text"></p>
+    <button type="button" id="play-here">Jogar aqui</button>
+  </dialog>
+</body>
+</html>
