@@ -5,13 +5,26 @@ every push to `master` deploys it.
 
 | Path | What's there |
 |:--|:--|
+| `build.sh`, `assemble.py` | put the site together. `assemble.py` writes the home pages, the docs index and the sitemap |
 | `home.html`, `text/<lang>.json` | the home page and its words |
+| `assets/home.js`, `assets/world.js` | the page around her (input, frames, sentences, layout) and the picture |
+| `assets/game/` | the rules of the game on the home page, with no screen in them. Only `life.js` can reach her |
 | `reader.html`, `assets/reader.js` | opens any Markdown file of `docs/` and `experiments/` |
+| `shelves.json`, `legacy-paths.json` | the order of the docs, and where old addresses point now |
 | `assets/sprites.js` | every drawing, as rows of letters. The canvas, the icons and the README pictures all read it |
 | `art.py`, `art-text.json` | draws the pictures in `docs/assets/`, in each language |
-| `live/` | the soul and the experiments, compiled from Gleam to JavaScript |
+| `live/` | Gleam: the soul and the experiments, compiled to JavaScript |
 | `kernel/` | the same step in Rust, compiled to WebAssembly |
-| `assets/live/` | the living figures and the field on the home page |
+| `assets/live/` | JavaScript: the living figures and the field on the home page, which run `live/` and `kernel/` |
+| `test/` | the tests of the home page: `game.mjs` for the rules, `page.mjs` for the page in a browser |
+
+## Tests
+
+- `node site/test/game.mjs`, after `gleam build` in `site/live`: the game never touches her, its clock and its warnings
+  keep their promises, and the words agree in the three languages. CI runs it.
+- `PLAYWRIGHT=/path/to/playwright-core/index.mjs node site/test/page.mjs dist`: the built page in Chromium, on large
+  screens, phones and in game mode. CI does not run it, so run it after changing `home.js`, `home.css` or `home.html`.
+- `node site/kernel/test/parity.mjs`: the kernel against Gleam. See "Numbers must match".
 
 ## Every page has three languages
 
