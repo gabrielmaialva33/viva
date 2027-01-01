@@ -70,8 +70,6 @@
   left: calc(30% - 1px);
   inset-block: -2px;
   width: 2px;
-  top: -2px;
-  bottom: -2px;
   background: var(--blow);
 }
 .compact .stress i::after {

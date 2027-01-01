@@ -8,12 +8,10 @@ html.play {
   display: flex;
   flex-direction: column;
   background: var(--soil);
-}
-.play .place {
   position: relative;
   height: 100dvh;
   min-height: 600px;
-  --over: 72px;
+  --over: 20px; /* the page and the way out fit side by side */
   --room: calc(var(--scene) - var(--over) - 22 * var(--art));
 }
 .play .scene {
@@ -88,6 +86,3 @@ html.play {
   grid-template-columns: 1fr 1fr;
   gap: 8px 20px;
 }
-.play .place {
-  --over: 20px;
-} /* the page and the way out fit side by side */
