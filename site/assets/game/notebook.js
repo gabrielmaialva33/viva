@@ -31,12 +31,13 @@ export const LONGEST = 30 * 60;
 /**
  * Phases: "waiting" for a storm; "rescue", hurt where she can't stay; "asking"; "watching"; "answered".
  * `at`: her age at the blow. `urgent`: the answer to the storm is still open, so time is slow.
+ * `ignored`: a storm went unanswered and the visitor did nothing since, so the next ones don't slow time for nobody.
  * `marked`: the visitor hurt her at the brambles, so the pace of the blows there is not the storm's any more.
  */
 export const blank = (kept = {}) => ({
-  phase: "waiting", at: 0, urgent: false, guess: null, retry: false, answer: null, note: "", marked: false, quiet: false, ...kept,
+  phase: "waiting", at: 0, urgent: false, guess: null, retry: false, answer: null, note: "", ignored: false, marked: false, quiet: false, ...kept,
 });
-const close = (page, note = "") => blank({ marked: page.marked, quiet: page.quiet, note });
+const close = (page, note = "") => blank({ ignored: page.ignored, marked: page.marked, quiet: page.quiet, note });
 const open = (page) => ["rescue", "asking", "watching"].includes(page.phase);
 
 /** What still has to be true for calm time to be safe there: "", "elsewhere", "storm" or "loose". */
@@ -49,14 +50,15 @@ export function missing(view, { stay, calm }) {
 /** A storm hurt her: the page it opens, or the same one if this storm opens none. */
 function opened(page, after) {
   if (page.quiet) return page;
-  if (after.place === THORNS) return { ...close(page), phase: "rescue", at: after.age, urgent: true };
+  if (after.place === THORNS) return { ...close(page), phase: "rescue", at: after.age, urgent: !page.ignored };
   if (page.marked) return page;
   if (calmNeeded(livedBefore(after), hurtHere(after)) > LONGEST) return close(page, "long");
-  return { ...close(page), phase: "asking", at: after.age, urgent: true };
+  return { ...close(page), phase: "asking", at: after.age, urgent: !page.ignored };
 }
 
 /** Something was seen. `by` as in journal.js; `ways` are the two switches, `stay` and `calm`. */
 export function see(page, before, after, by, ways) {
+  if (by !== "world" && page.ignored) page = { ...page, ignored: false }; // somebody is there again
   // Before anything else, even her death: she inherits the blow, so the mark has to outlive her too.
   if (by === "hurt" && !before.dead && after.place === BRAMBLES) {
     const marked = { ...page, marked: true };
@@ -67,7 +69,7 @@ export function see(page, before, after, by, ways) {
   if (page.phase === "waiting") return storm ? opened(page, after) : page;
   const late = after.age - page.at > WINDOW;
   if (page.phase === "rescue") {
-    if (after.place === THORNS) return late ? close(page) : page;
+    if (after.place === THORNS) return late ? close({ ...page, ignored: true }) : page;
     // She can leave and be hurt where she arrives, in the same second.
     if (storm) return opened(close(page), after);
     return close(page, by === "carry" && after.place === REFUGE ? "rescued" : "");
@@ -86,13 +88,13 @@ export function see(page, before, after, by, ways) {
     };
   }
   const safe = missing(after, ways) === "";
-  if (page.phase === "asking" && late) return safe ? { ...page, phase: "watching", urgent: false } : close(page);
+  if (page.phase === "asking" && late) return safe ? { ...page, phase: "watching", urgent: false } : close({ ...page, ignored: true });
   const urgent = page.urgent && !late && !(safe && page.phase === "watching");
   return urgent === page.urgent ? page : { ...page, urgent };
 }
 
 export const guess = (page, band) =>
-  page.phase === "asking" && [0, 1, 2].includes(band) ? { ...page, phase: "watching", guess: band, retry: false } : page;
+  page.phase === "asking" && [0, 1, 2].includes(band) ? { ...page, phase: "watching", urgent: true, guess: band, retry: false } : page;
 
 /** Not now: the page closes and does not come back in this life. */
 export const later = (page) => (open(page) ? close({ ...page, quiet: true }) : page);
@@ -100,7 +102,7 @@ export const later = (page) => (open(page) ? close({ ...page, quiet: true }) : p
 export const again = (page) => (page.phase === "answered" ? close(page) : page);
 
 /** A new life starts quiet pages over. A mark stays, because she inherits the blows. */
-export const reborn = (page) => (page.phase === "answered" ? { ...page, note: "" } : close({ ...page, quiet: false }));
+export const reborn = (page) => (page.phase === "answered" ? { ...page, note: "" } : close({ ...page, ignored: false, quiet: false }));
 
 const KEY = "viva.notebook";
 const VERSION = 1;
