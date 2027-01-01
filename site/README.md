@@ -21,8 +21,12 @@ every push to `master` deploys it.
 
 ## Tests
 
+`make lint` checks the format of the Gleam code and, with Biome, the format and the lint of the JavaScript, CSS and JSON
+here; `make format` fixes them. The version and the rules are in `biome.json`. Biome skips the HTML, because `home.html`
+is a template. CI runs the check.
+
 - `node site/test/game.mjs`, after `gleam build` in `site/live`: the game never touches her, its clock and its warnings
-  keep their promises, and the words agree in the three languages. CI runs it.
+  keep their promises, and the words agree in the three languages. CI runs it, and a deploy stops if it fails.
 - `PLAYWRIGHT=/path/to/playwright-core/index.mjs node site/test/page.mjs dist`: the built page in Chromium, on large
   screens, phones and in game mode. CI does not run it, so run it after changing `home.js`, `home.css` or `home.html`.
 - `node site/kernel/test/parity.mjs`: the kernel against Gleam. See "Numbers must match".

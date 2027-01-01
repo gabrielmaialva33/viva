@@ -1,7 +1,7 @@
 # VIVA Makefile - Sentient Digital Life
 # =====================================
 
-.PHONY: all build nif test clean run dev epic bench serve format check docs deps help site stop glands-cpu jolt native-inheritance
+.PHONY: all build nif test clean run dev epic bench serve format lint check docs deps help site stop glands-cpu jolt native-inheritance
 
 # Colors
 GREEN  := \033[0;32m
@@ -29,6 +29,10 @@ endif
 # Paths
 C_SRC := native/c
 PRIV := priv
+GLEAM_DIRS := src test site/live/src site/live/test
+
+# The version of Biome is the one in the first line of biome.json.
+BIOME := npx --yes @biomejs/biome@$(shell sed -n 's|.*/schemas/\([0-9.]*\)/.*|\1|p' biome.json)
 
 # Default target
 all: build
@@ -147,11 +151,13 @@ check:
 ## Format code
 format:
 	@echo "$(CYAN)[FORMAT]$(RESET) Formatting code..."
-	@gleam format src test
+	@gleam format $(GLEAM_DIRS)
+	@$(BIOME) check --write
 
-## Lint (format check)
+## Check the format of the Gleam code, and the format and lint of the site's JavaScript, CSS and JSON (biome.json)
 lint:
-	@gleam format --check src test
+	@gleam format --check $(GLEAM_DIRS)
+	@$(BIOME) ci --error-on-warnings
 
 # =============================================================================
 # DOCS & SITE
@@ -237,7 +243,7 @@ help:
 	@echo "  bench     Run benchmarks"
 	@echo "  check     Type check"
 	@echo "  format    Format code"
-	@echo "  lint      Check formatting"
+	@echo "  lint      Check formatting, and lint the site"
 	@echo ""
 	@echo "$(YELLOW)Docs:$(RESET)"
 	@echo "  docs      Generate documentation"

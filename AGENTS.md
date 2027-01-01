@@ -44,7 +44,7 @@ gleam deps download
 gleam build                 # Gleam only — NIFs are not required to compile
 gleam test                  # gleeunit suite in test/
 gleam check                 # type check
-gleam format src test       # mandatory before commit (CI runs --check)
+make format                 # mandatory before commit: gleam format, and Biome on site/ (CI runs make lint)
 gleam docs build
 
 # CLI (glint/argv)
@@ -88,7 +88,8 @@ compile the CUDA NIF first — on a non-CUDA machine use plain `gleam build` /
   editing a NIF: `cargo build --release` in the crate, copy the `.so` into
   `priv/` (Makefile `burn` does this for `viva_burn`), then `make copy-nifs` so
   `build/dev/erlang/viva/priv/` gets it too.
-- **Formatting.** `gleam format --check src test` is clean; CI enforces it.
+- **Formatting.** `make lint` is clean and CI enforces it: `gleam format --check`, and Biome (`biome.json`) on the
+  JavaScript, CSS and JSON of `site/`.
 
 ## Gleam rules (project-wide)
 

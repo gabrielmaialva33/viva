@@ -103,8 +103,9 @@ jobs:
           gleam-version: ${{ env.GLEAM_VERSION }}
           otp-version: ${{ env.OTP_VERSION }}
 
-      - name: Check format
-        run: gleam format --check src test site/live/src site/live/test
+      # Gleam with its own formatter, and the JavaScript, CSS and JSON of the site with Biome.
+      - name: Check format and lint the site
+        run: make lint
 
   typecheck:
     name: Type Check

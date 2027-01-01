@@ -46,6 +46,10 @@ jobs:
       - name: Assemble site
         run: site/build.sh dist
 
+      # CI runs at the same time as this, so what must never go live broken is checked here too.
+      - name: Test the game of the home page
+        run: node site/test/game.mjs
+
       - name: Setup Pages
         uses: actions/configure-pages@v6
 
