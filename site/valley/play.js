@@ -7,6 +7,7 @@ import { begin, belief, calmOf, first, isLit, isOld, people, renew, SIDES, settl
 import { mood } from "../assets/village/mood.js";
 import { FAMILIES } from "../assets/village/rules.js";
 import { create as camera } from "./camera.js";
+import { raise } from "./cover.js";
 import { create as device, offline, stay, TABS } from "./device.js";
 import * as genesis from "./genesis.js";
 import { create as hearts } from "./hearts.js"; // hearts
@@ -1793,6 +1794,7 @@ for (const id of ["worship", "hate"]) {
 }
 $("adviser").getContext("2d").drawImage(YOUNG.AWAKE, 0, 0);
 async function enter(fresh) {
+  raise(true);
   if (!$("whole-first").parentElement.hidden) remember("valley-whole", "asked");
   if ($("whole-first").checked) whole();
   $("intro").hidden = true;
@@ -1929,6 +1931,7 @@ $("start").disabled = false;
 set($("start"), old ? "Começar de novo" : "Começar");
 (old ? $("resume") : $("start")).focus({ preventScroll: true });
 eyes.fit();
+raise();
 /** For the tests, and for the curious: where a tile is on the screen, and the two valleys. */
 window.valley = {
   film,

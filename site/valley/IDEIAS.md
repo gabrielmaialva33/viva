@@ -74,3 +74,28 @@ provadas, levar apego, inveja e luto para o Gleam, com testes, e medir como nos 
 
 Quando chega um vale de fora no lugar de um daqui, o de antes continua guardado no navegador (`aside` em `keep.js`), mas nenhum
 botão o traz de volta. Falta a tela.
+
+## Cada uma com o seu dia (rotina e ritmo; em medida)
+
+Cada uma acorda, come, bebe, colhe, passeia, visita quem gosta, canta junto no fim da tarde e dorme de noite. O que faz agora vem do
+que precisa, da hora, da distância, do costume e de quem está lá. Os relógios se puxam pelos laços, e a aldeia entra no mesmo passo.
+O código está pronto fora do jogo (`routine.js`, com os encaixes em `tools/routine-hooks.mjs`), e ainda sem testes dele.
+
+**O que as medidas disseram** (seis sementes, 6 anos, quem joga com cuidado, anos 4 a 6):
+
+| | Em paz | Pior semente | Foram embora | Idas à colheita |
+|---|---|---|---|---|
+| sem rotina | 63% | 41% | 19 | 1605 |
+| com rotina | 61% | 47% | 53 | 1160 |
+
+- **Já dá para reconhecer cada uma pela hora.** Na mesma hora, em dias diferentes, a mesma está no mesmo lugar em 28% a 53% das
+  vezes. Duas diferentes, na mesma hora, em 1% a 2%.
+- **Por que ficou fora.** A paz quase empata, mas quase três vezes mais gente vai embora. O motivo mais provável é o orvalho: com o dia
+  cheio, colhem menos, e falta para o moinho. Falta medir quem cuida só de uma.
+- **Hora de dormir importa mais do que parece.** O corvo mergulha no começo da noite. Na primeira versão havia muita gente fora, em
+  grupo na árvore, e muitas viam a morte. Com quase todas em casa antes, menos gente perdeu a paz por ter visto: 54 vezes, e eram 132
+  (entre as duas medidas a trégua também mudou).
+- **O passo ficou igual demais** (0,82 a 0,94, onde 1 é todas juntas). O ritmo precisa de mais diferença entre quem acorda cedo e quem
+  acorda tarde, para os encontros serem pequenos e não um desfile.
+- **Próximo passo:** elas aprendem. Cada uma nasce com uma vontade diferente de colher, e colher, passar fome ou ver a casa vizinha com
+  comida muda essa vontade. Vai por cima dos casais e do luto, que já estão no jogo.

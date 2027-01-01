@@ -109,7 +109,8 @@ const PRAYER = {
 };
 const prayer = (d) => PRAYER[d.asks?.what]?.(d.asks.side);
 /** hearts: the same in one or two words, for a line of the list. */
-export const prayed = (d) => ({ roof: "teto", rain: "chuva", sun: "sol", apple: "maçã" })[d.asks.what];
+const PRAYS = { roof: "teto", rain: "chuva", sun: "sol", apple: "maçã" };
+export const prayed = (d) => PRAYS[d.asks.what];
 /** hearts: how a fear passes, and how long that takes. */
 export function spare({ fears: { place, left }, state, wronged }) {
   const long = some(days(left));
@@ -192,7 +193,8 @@ export function person(d, now, called, young = false) {
 /** hearts: what someone is made of and where they come from. Who is gone says it above, and who burns has no time for it. */
 export function roots(d, now, called) {
   if (d.state === "dead" || isLit(d) || !d.genes) return [];
-  const mother = d.parent === undefined ? "" : `Brotou de ${called(d.parent, d.parentLife)}.`;
+  const other = d.otherParent ? ` e ${called(d.otherParent.who, d.otherParent.life)}` : "";
+  const mother = d.parent === undefined ? "" : `Brotou de ${called(d.parent, d.parentLife)}${other}.`;
   const knows = d.knows ? "Comeu o fruto, ou nasceu de quem comeu. Sabe quem você é." : "";
   const age = isOld(d, now) ? "O medo que sobrar fica para quem nascer depois." : "";
   return [body(d) || "Corpo simples, sem nada de mais.", mother, knows, lived(d, now), age].filter(Boolean);
@@ -206,6 +208,87 @@ const lived = (d, now) => {
       ? `Está aqui há ${years} ${years > 1 ? "anos" : "ano"}.`
       : "";
 };
+
+/** hearts: when something was, after the verb: "no inverno", "há 2 anos", or nothing when nobody knows. */
+const since = (at, now) => {
+  if (at === undefined) return "";
+  const years = Math.floor((now - at) / YEAR);
+  if (years) return ` há ${years} ${years > 1 ? "anos" : "ano"}`;
+  const { season } = date(at);
+  return ` ${season === SEASON[0] ? "na" : "no"} ${season.toLowerCase()}`;
+};
+const ENDED = {
+  left: (at) => `foi embora${at}`,
+  eaten: (at) => `o corvo levou${at}`,
+  killed: (at) => `mataram${at}`,
+  died: (at) => `morreu${at}`,
+};
+const gone = ({ what, at }, now) => `, que ${ENDED[what](since(at, now))}.`;
+/** hearts: what someone feels, and why. Each one is the name of the feeling and then texts and { who, life }: a name to press,
+ * if it is not `plain`. */
+const FEELS = {
+  longing: (f, now) => ["Saudade", " de ", f.of, gone(f.cause, now)],
+  nostalgia: (f) => ["Nostalgia", " dos dias com ", f.of, "."],
+  guilt: (f) => ["Culpa", f.cause.what === "theft" ? ": roubou " : ": matou ", f.of, "."],
+  shame: (f) => {
+    const did = f.cause.what === "theft" ? "o roubo" : "a morte de ";
+    const whom = f.cause.what === "theft" ? [] : [{ ...f.victim, plain: true }];
+    return ["Vergonha", ": ", ...(f.of ? [f.of, " viu "] : ["viram "]), did, ...whom, "."];
+  },
+  gratitude: (f) =>
+    f.of
+      ? [
+          "Gratidão",
+          " a ",
+          f.of,
+          `, que ${{ fed: "deu comida", helped: "fez companhia", forgave: "perdoou" }[f.cause.what]}.`,
+        ]
+      : ["Gratidão", ": seu teto levou o medo embora."],
+  pride: (f) =>
+    ({
+      shared: ["Orgulho", ": dividiu com ", f.of, "."],
+      child: ["Orgulho", ": ", f.of, " brotou."],
+      chosen: ["Orgulho", ": você ajudou mais de uma vez."],
+      only: ["Orgulho", ": você escolheu esta viva."],
+    })[f.cause.what],
+  jealousy: (f) => ["Ciúme", " de ", f.of, " com ", f.third, "."],
+  lonely: () => ["Solidão", ": não tem ninguém por perto."],
+  bored: () => ["Tédio", ": nada acontece há uma estação."],
+  hope: () => ["Esperança", ": você atendeu o pedido."],
+  awe: (f) =>
+    ({
+      saved: ["Assombro", ": viu você salvar ", f.of, "."],
+      flower: ["Assombro", ": viu a flor da paz abrir."],
+      rain: ["Assombro", ": você fez chover."],
+      sun: ["Assombro", ": você parou a chuva."],
+    })[f.cause.what],
+  forsaken: ({ cause }) => [
+    "Abandono",
+    cause.what === "waits" ? ": espera sua mão há tempos." : `: pediu ${PRAYS[cause.asked]}, e nada.`,
+  ],
+  relief: ({ cause }) => [
+    "Alívio",
+    { dodged: ": escapou do corvo.", cracked: ": a casca aguentou.", healed: ": o medo passou." }[cause.what],
+  ],
+  empty: (f) => ["Vazio", ": matar ", f.of, " não trouxe paz."],
+};
+export const feels = (f, now) => FEELS[f.what](f, now);
+/** hearts: the same in two words, for a line of the list. */
+export const felt = (f) => `sente ${f.what === "empty" ? "um vazio" : FEELS[f.what](f, 0)[0].toLowerCase()}`;
+/** hearts: who shares a life with them, who they lost not long ago, and why they fear a side of the valley. */
+export const paired = ({ partner, grief, wary }, now) =>
+  [
+    partner && ["Par", " de ", partner, "."],
+    grief && ["Luto", " por ", grief, gone({ what: grief.cause, at: grief.at }, now)],
+    wary && [
+      "Receio",
+      " daquele lado: ",
+      wary.of,
+      wary.cause === "theft" ? " roubou " : " brigou com ",
+      { ...wary.to, plain: true },
+      ".",
+    ],
+  ].filter(Boolean);
 
 /** The apple tree in the middle. */
 export const garden = (m) =>

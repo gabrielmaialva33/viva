@@ -124,9 +124,23 @@ export function chain(m, n) {
 }
 
 /** What the chronicle forgets last. */
-const WEIGHT = { age: 9, murder: 8, ways: 7, exile: 7, pushed: 7, offering: 7, feast: 3, stopped: 6, forgave: 5 };
-const REPEATS = ["envy", "quarrel", "theft"];
-const weight = (e) => WEIGHT[e.what] ?? (e.what === "envy" || e.what === "fed" ? 1 : 2);
+const WEIGHT = {
+  age: 9,
+  murder: 8,
+  ways: 7,
+  exile: 7,
+  pushed: 7,
+  offering: 7,
+  feast: 3,
+  stopped: 6,
+  forgave: 5,
+  couple: 6,
+  two: 6,
+  "empty place": 5,
+};
+const REPEATS = ["envy", "quarrel", "theft", "sat beside", "no", "shut"];
+const SMALL = ["sat beside", "startled", "misread", "no", "no room", "opened"]; // bonds
+const weight = (e) => WEIGHT[e.what] ?? (SMALL.includes(e.what) ? 0.5 : e.what === "envy" || e.what === "fed" ? 1 : 2);
 
 export function society(m) {
   const { soul, seed, fate, tell } = m;
@@ -160,6 +174,8 @@ export function society(m) {
       e.what === what &&
       e.with === who.with &&
       e.family === who.family &&
+      e.life === who.life && // bonds: another life did not do it
+      e.withLife === who.withLife &&
       now() - e.at < YEAR;
     const old = before.findLast(again);
     if (old) {
@@ -337,7 +353,7 @@ export function society(m) {
     }
     if (own().way === "own" && (o.has ?? 0) >= 1 && (d.has ?? 0) < KEEP && o.state === "home" && d.stole !== turn())
       return aim(d, "steal", o);
-    if (d.fought === turn() || o.state !== "home") return steals(d);
+    if (d.fought === turn() || !m.still(o) || m.rests(d)) return steals(d); // flow: still, rests
     return aim(d, "quarrel", o, { ready: now() + STARE });
   }
   /** Who has nothing for this season takes it from who has the most, on a bad day. */
@@ -366,7 +382,8 @@ export function society(m) {
       arrive(d);
       return true;
     }
-    if (o.state !== "home" && o.state !== "inside") {
+    if (!m.still(o) && o.state !== "inside") {
+      // flow: still
       if (!kills) d.aim = null;
       return false;
     }
@@ -415,6 +432,7 @@ export function society(m) {
     const n = record("fed", d, o, { x, y });
     feel(o, d, WORTH.fed, "fed", { n });
     feel(d, o, WORTH.house, "fed", { n });
+    m.saw(beside(m.where(o)), "fed", d, o, n); // bonds
   }
   function forgive(d, o) {
     const t = tieTo(d, o);
@@ -423,6 +441,7 @@ export function society(m) {
     const n = record("forgave", d, o, { cause: t.root, because: t.n, deep: t.worth <= GRUDGE, x, y });
     d.ties = d.ties.map((x) => (x === t ? { ...t, worth: -THIN, n } : x));
     feel(o, d, WORTH.forgave, "forgave", { n });
+    m.saw(beside(m.where(o)), "forgave", d, o, n); // bonds
   }
   /** They push each other. Friends take a side. */
   function quarrel(d, o, a) {
@@ -431,6 +450,7 @@ export function society(m) {
     const n = record("quarrel", d, o, { cause: a.root, because: a.n, x: p.x, y: p.y });
     feel(d, o, WORTH.quarrel, "quarrel", { n });
     feel(o, d, WORTH.quarrel, "quarrel", { n });
+    m.saw(beside(p), "quarrel", d, o, n); // bonds
     for (const w of beside(p)) {
       if (w === d || w === o) continue;
       if (worthOf(w, o) >= FRIEND) feel(w, d, WORTH.side, "side", { n });
@@ -443,7 +463,7 @@ export function society(m) {
     const p = m.where(o);
     const saw = beside(p).filter((w) => w !== d);
     const caught = saw.includes(o);
-    const many = caught && o.guards >= turn() ? 0 : Math.min(2, o.has);
+    const many = caught && (o.guards >= turn() || m.keeps(o, d)) ? 0 : Math.min(2, o.has);
     o.has -= many;
     d.has = (d.has ?? 0) + many;
     if (many) d.bare = false;
@@ -453,6 +473,7 @@ export function society(m) {
     if (!saw.length) return;
     // Who was robbed stays at home with what is left.
     o.guards = turn() + 1;
+    if (many) m.saw(saw, "theft", d, o, n); // bonds
     feel(o, d, WORTH.theft, "theft", { n });
     for (const w of saw) if (w !== o) feel(w, d, WORTH.side, "theft", { n });
   }
@@ -742,7 +763,7 @@ export function society(m) {
       o.ties = o.ties.map((t) => (t.who === d.family ? { ...t, ...passed(t), life: d.life } : t));
     }
   }
-  return { act, arrive, favour, wrath, shut, held, canMark, mark, toil, brings, bare, season, born, heir };
+  return { act, arrive, favour, wrath, shut, held, canMark, mark, toil, brings, bare, season, born, heir, record };
 }
 /** The most of a house that someone gets nearer to in a season. */
 const BEDMATES = 2;

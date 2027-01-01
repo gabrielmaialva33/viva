@@ -2,7 +2,7 @@
 import { LENGTH, OLD_AGE } from "../village/rules.js";
 
 /** Change it when a rule changes: a valley saved with other rules is not opened. */
-export const VERSION = 9;
+export const VERSION = 10;
 
 /** The valley never ends. A match of the village is a year here. */
 export const YEAR = LENGTH;
@@ -274,3 +274,42 @@ export const AGES = ["garden", "houses", "word", "altar", "grown"];
 export const GOALS = [{ housed: 9 }, { loved: 14, feared: 10 }, { loved: 26, feared: 15 }, { peace: 8 }];
 /** How many things the chronicle keeps. */
 export const CHRONICLE = 60;
+
+// v0.0.1, the feelings: what they are to each other when nobody fights. The rules are in bonds.js.
+
+/** How many near ones each one looks at, once in THINKS, and how much a face can reach who is the least and the most open.
+ * Who was helped once is open to more. */
+export const GLANCES = 2;
+export const SHOWS = 0.68;
+export const OPEN = [0.22, 0.45];
+export const LEARNT = 0.1;
+/** What is left of a tired face, and how often a face is understood: by who knows it, and by who does not. Fear is easier. */
+export const GLIMPSE = 0.45;
+export const KNOWN = 0.9;
+export const STRANGE = 0.3;
+export const ALARM = 0.7;
+/** Who envies or is afraid, and is not sure, sees anger this often. */
+export const PROJECTS = 0.2;
+/** No fright grows: this is the most of the spectral radius of who reaches whom, of what one face can cause in a turn, and
+ * of the steps that one fright can take. */
+export const LIMIT = 0.62;
+export const SPILL = 0.85;
+export const HOPS = 2;
+/** After such a moment both are left alone for this long. */
+export const RESTS = SEASON;
+/** Two can choose each other from this age on. Who asked waits this long to ask again, and an empty place stays empty. */
+export const GROWN = SEASON;
+export const ASKS = 2 * SEASON;
+/** How long an evening is. */
+export const EVENING = 6 * THINKS;
+export const GRIEF = SEASON;
+/** What one deed that someone saw says of a whole side of the valley, from 0 to 1, and from where on they do not trust it. */
+export const DEED = 0.5;
+export const WARY_OF = 0.3;
+/** How often who lives near is at the door, what is lost of it each time, and how much of that comes from seeing friends. */
+export const VISITS = 45;
+export const DOORSTEP = 3;
+export const CONTACT = 0.2;
+export const LISTENS = 0.3;
+/** How long a door is shut. Life goes on inside: they still go out for dew. */
+export const SHUTS = 3 * VISITS;

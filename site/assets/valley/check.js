@@ -27,6 +27,7 @@ export function broken(state) {
   return wrong < 0 ? null : `dweller ${wrong}`;
 }
 function fits(d, i, things) {
+  if (!bonded(d)) return false;
   const is = (id, kind) => (id ?? null) === null || things[id]?.kind === kind;
   if (d.family !== i || !whole(d.life) || d.life < 1 || typeof d.state !== "string") return false;
   if (d.state === "dead") return true;
@@ -35,4 +36,16 @@ function fits(d, i, things) {
   if (!AWAY.includes(d.state) && (!d.world || !d.genes)) return false;
   if (d.state === "inside" && !d.path.length && (d.roof ?? null) === null) return false;
   return d.state !== "hiding" || Boolean(d.lair && number(d.lair.x, d.lair.y));
+}
+/** What they are to each other (bonds.js). An older save has none of it. */
+function bonded({ heart, doors, otherParent }) {
+  const one = (t) => (t ?? null) === null || (whole(t.who) && whole(t.life));
+  const side = (t) => (t ?? null) === null || (number(t.risk) && whole(t.of) && whole(t.to));
+  const watch = doors?.watch ?? null;
+  return (
+    one(otherParent) &&
+    [heart?.partner, heart?.grief, heart?.helped].every(one) &&
+    [doors?.west, doors?.east].every(side) &&
+    (watch === null || number(watch.until))
+  );
 }

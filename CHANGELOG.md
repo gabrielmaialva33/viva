@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Living figures. The three experiment reports show the souls they are about, and a button repeats the whole experiment in the visitor's browser and compares it with the published CSV.
 - A WebAssembly kernel in Rust runs thousands of souls at once in the browser, with the same numbers as the Gleam code. The home page has a field of them.
 - Every page of the site is in English, Portuguese and Chinese. It also opens without a connection after the first visit.
-- The valley, demo 0.0.1, at `/valley/` on the site: an island of souls where the player is a god. They fear, heal, have children, envy, take revenge, and remember who cared for them and who hurt them. In Portuguese for now, and it has blood, which can be turned off.
+- VIVA: O Jardim, demo 0.0.1, at `/valley/` on the site, with a way in from the top of the home page: an island of souls where the player is a god. They fear, heal, pair up, have children, grieve, envy, take revenge, read each other's faces, and remember who cared for them and who hurt them. In Portuguese for now, and it has blood, which can be turned off.
 - `make jolt` builds the Jolt Physics NIF, with physics tests in the crate and in the Gleam suite and a CI job for both.
 
 ### Changed

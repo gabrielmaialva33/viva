@@ -44,6 +44,9 @@ export const why = (cause, other) =>
     hunger: "não tinha nada para a estação",
   })[cause];
 
+/** How they came to a new age. The title on the screen does not say it, and the news says only this (see story.js). */
+export const ROAD = { loved: "Chegaram aqui confiando em você.", feared: "Chegaram aqui com medo de você." };
+
 /** What was wrong with a way to share, for who got tired of it. */
 const WEARY = {
   poor: "muitas chegaram ao inverno sem nada",
@@ -51,6 +54,19 @@ const WEARY = {
   hungry: "o monte não deu para o inverno",
   carried: "umas carregam muito mais do que recebem",
   pushed: "mandaram embora quem tinha amizade aqui",
+};
+/** What one did, for who does not trust all those of the same side since then. */
+const DID = { theft: "roubar", quarrel: "empurrar" };
+const SIDE = { west: "a oeste", east: "a leste" };
+/** What one saw in the face of another one, and what it was when they got it wrong. */
+const LOOKS = { afraid: "com medo", sad: "triste", worn: "sem forças" };
+const WAS = { afraid: "medo", sad: "tristeza", worn: "cansaço" };
+/** Why someone said no to another one: it comes after "porque". */
+const NOT = {
+  busy: "tinha outra coisa na cabeça",
+  "not close": "ainda não tem essa amizade",
+  tired: "queria descansar",
+  "bad day": "o dia não estava bom",
 };
 /** One thing of the chronicle as a sentence. `name(family, life)` is what the page calls them. */
 export function tells(e, name) {
@@ -107,17 +123,39 @@ export function tells(e, name) {
       return `Para acalmar você, o vale mandou ${who} embora.`;
     case "feast":
       return `O vale fez festa para você. ${e.many} vivas cantaram.`;
+    case "sat beside":
+      return `${who} viu ${other} ${LOOKS[e.cause]} e sentou ao lado.`;
+    case "startled":
+      return `${who} viu o medo de ${other} e levou um susto.`;
+    case "misread":
+      return `${who} achou que ${other} estava com raiva e recuou. Era ${WAS[e.was]}.`;
+    case "couple":
+      return `${who} e ${other} se escolheram.`;
+    case "no":
+      return `${other} chamou, e ${who} disse não: ${NOT[e.cause]}.`;
+    case "two":
+      return `${who} nasceu de ${other} e ${name(e.other, e.otherLife)}.`;
+    case "no room":
+      return `${who} e ${other} podiam ter uma vivinha, mas falta casa ou comida.`;
+    case "empty place":
+      return `${other} ${e.cause === "left" ? "foi embora" : "morreu"}, e ${who} guardou o lugar.`;
+    case "shut": {
+      const did = name(e.of, e.ofLife);
+      return `${who} viu ${did} ${DID[e.cause]} ${name(e.to, e.toLife)} e guardou o orvalho ao ver ${other}, do mesmo lado que ${did}.`;
+    }
+    case "opened": {
+      const like = e.like === undefined ? "" : `, como ${name(e.like, e.likeLife)}`;
+      const how = { fed: `Ao ver ${other} dividir o orvalho`, forgave: `Ao ver ${other} fazer as pazes` }[e.cause];
+      return `${how ?? `Depois de encontrar ${other} em paz${like}`}, ${who} voltou a abrir a porta para quem mora ${SIDE[e.side]}.`;
+    }
     case "hungry":
       return "O monte acabou antes da estação. Faltou para todas.";
     case "murmur":
       return `${e.many} vivas não querem mais viver assim: ${WEARY[e.cause]}.`;
     case "ways":
       return `Agora ${WAY[e.way]}${WEARY[e.cause] ? `: ${WEARY[e.cause]}` : ""}.`;
-    case "age": {
-      const road =
-        { loved: " Chegaram aqui confiando em você.", feared: " Chegaram aqui com medo de você." }[e.road] ?? "";
-      return `Começa a ${AGE[e.age][0]}. ${AGE[e.age][1]}${road}`;
-    }
+    case "age":
+      return [`Começa a ${AGE[e.age][0]}.`, AGE[e.age][1], ROAD[e.road]].filter(Boolean).join(" ");
     default:
       return "";
   }

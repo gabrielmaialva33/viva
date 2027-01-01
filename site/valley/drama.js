@@ -2,6 +2,7 @@
 // happened, and this only says where they stand, how, and where they look. No feeling is added here: the face is still the
 // one that the kernel gives. While nothing happens between them this does nothing, and makes nothing.
 // stage.js calls it at a few places, marked "society".
+import { feelings } from "../assets/valley/feelings.js";
 import { bond, intent } from "../assets/valley/society.js";
 import { still as REST } from "./pose.js";
 
@@ -45,7 +46,27 @@ const SCENES = {
   pardon: { long: 3.2 },
   marked: { long: 2 },
   refused: { long: 2 },
+  "sat beside": { long: 5.5, near: CLOSE },
+  startled: { long: 2.4 },
+  misread: { long: 2.8 },
+  couple: { long: 3.2, near: CLOSE },
+  no: { long: 2.6, near: CLOSE },
+  two: { long: 4 },
+  "empty place": { long: 5 },
+  shut: { long: 2.6 },
+  opened: { long: 2.6 },
 };
+/** How long a door stays closed after two went in, in seconds of the screen. */
+const INDOORS = 14;
+/** Where two can stand before a house, in pixels from its door: to the sides and down, never behind it, and
+ * never so far that it is the door of somebody else. In a full street a house may be in front of them, and nobody sees it. */
+const STEPS = [0, 10, -10, 20, -20, 28, -28].flatMap((x) => [0, 7, 14, 22].map((y) => [x, y]));
+/** The small gestures of `feelings`: how many at once in sight, how long each one is, how long until the same one makes
+ * another, and how many are asked about it in each picture. */
+const MOODS = 3;
+const MOOD = 5;
+const AGAIN = 20;
+const ASKED = 2;
 /** How long the valley stops for a new age, and for a feast. The wave goes this many pixels each second. */
 const AGE = 5;
 const WAVE = 105;
@@ -102,10 +123,10 @@ const [LONG, HIGH] = [48, 24];
 /**
  * `hear(what, at)`: something makes a sound now, one of `deeds` in sound.js.
  * `lost(body, time)`: the stone arrived, and this one dies now. `dust(x, y, time)`: a little earth from a foot.
- * `middle` and `gate`: where these are in the picture. `paint(to, up, who, body, x, y)`: a body on two canvases, in colours
+ * `middle` and `gate`: where these are in the picture. `place(thing)`: where a thing is. `paint(to, up, who, body, x, y)`: a body on two canvases, in colours
  * and in relief. `bare(m, x, y)`: is there nothing in front of this place?
  */
-export function create({ density, still, lost, dust, glow, middle, gate, paint, bare, hear = () => {} }) {
+export function create({ density, still, lost, dust, glow, middle, gate, place, paint, bare, hear = () => {} }) {
   /** Who is in a scene: family -> { what, a, b, time, met, ... }. Two of them share the same one. */
   const scenes = new Map();
   /** Who was killed by another one, from the blow until the earth takes them. */
@@ -116,7 +137,14 @@ export function create({ density, still, lost, dust, glow, middle, gate, paint, 
   const sights = [];
   /** Two who like each other and have nothing to do: family -> { who, side, moves, loves }. */
   const pairs = new Map();
+  /** Who makes a small gesture now: family -> { what, of, time }. */
+  const felt = new Map();
+  /** Who went in, and when: their door is closed. */
+  const inside = new Map();
   const act = {};
+  let turn = 0; // who is asked next what they feel
+  let wish = null; // the strongest one of this round
+  let sees = null; // is this point in sight? The last picture knows
   let seen = null;
   let feast = Number.NEGATIVE_INFINITY;
   let age = null; // { time, road }
@@ -165,6 +193,24 @@ export function create({ density, still, lost, dust, glow, middle, gate, paint, 
       }
     return best;
   }
+  /** What two who live together ask each other is asked at their own door. */
+  function doorstep(m, family, other, what, near, feet) {
+    const home = what === "couple" || what === "no" ? m.state.dwellers[family].home : null;
+    const house = home === null ? null : m.state.things.find((t) => t.id === home);
+    if (!house) return null;
+    const door = place({ x: house.x + 0.58, y: house.y + 0.58 });
+    let seen = null;
+    for (const [dx, dy] of STEPS) {
+      const [x, y] = [door.x + dx, door.y + dy];
+      let bad = Math.abs(dx) * 0.6 + dy;
+      // Only the face has to be seen: a small plant may be in front of the feet.
+      for (const q of [x - near / 2, x + near / 2]) if (!bare(m, q, y - 7)) bad += 40;
+      for (const [who, o] of feet)
+        if (who !== family && who !== other && Math.abs(o.x - x) < near / 2 + 14 && Math.abs(o.y - y) < 12) bad += 50;
+      if (!seen || bad < seen.bad) seen = { x, y, bad };
+    }
+    return { x: seen.x - near / 2, y: seen.y, way: 1 };
+  }
   /** The place for what one has in mind with another one: it is looked for only once. */
   function placed(m, d, at, p, feet) {
     const { who, n } = d.aim;
@@ -183,6 +229,11 @@ export function create({ density, still, lost, dust, glow, middle, gate, paint, 
       const at = feet.get(a);
       s.body = at && bodies.find((o) => o.family === f.of && far(o, at) < 170);
       s.wait = s.body ? s.body.time - now + BURIES : 0.3;
+    }
+    if (what === "two") {
+      // Both look at the one who is born, each from where they are.
+      for (const parent of [b, f.other]) scenes.set(parent, { ...s, a: parent, b: a });
+      return;
     }
     if (what === "blamed") s.wait = Math.max(0.3, lands() - now + 1.2);
     if (what === "exile" || what === "offering" || what === "pardon") {
@@ -203,15 +254,17 @@ export function create({ density, still, lost, dust, glow, middle, gate, paint, 
       if (!p || !q) return;
       const known = p.beside?.who === b ? p.beside : null;
       // Who was struck is already where they are.
-      s.spot = s.victim ? { x: q.x, y: q.y, way: known?.way ?? side(p, q) } : (known ?? choose(m, p, q, s.near, feet));
+      s.spot = s.victim
+        ? { x: q.x, y: q.y, way: known?.way ?? side(p, q) }
+        : (known ?? doorstep(m, a, b, what, s.near, feet) ?? choose(m, p, q, s.near, feet));
       s.side = s.spot.way;
     }
     scenes.set(a, s);
     if (b !== undefined && s.near && !s.victim) scenes.set(b, s);
   }
 
-  /** Reads what is new, once in each picture, before anyone is drawn. */
-  function read(m, time, feet) {
+  /** Reads what is new, once in each picture, before anyone is drawn. `look(d)`: what the kernel says of someone. */
+  function read(m, time, feet, look) {
     const { state } = m;
     now = time;
     sights.length = 0;
@@ -267,7 +320,47 @@ export function create({ density, still, lost, dust, glow, middle, gate, paint, 
       paired = time;
       pair(m, feet);
     }
+    moods(state, time, feet, look);
+    if (inside.size) for (const [family, from] of inside) if (time - from > INDOORS) inside.delete(family);
     return sights;
+  }
+  /** Two who yawn at the same time are a joke, and not two feelings. */
+  const shown = (what) => {
+    for (const f of felt.values()) if (f.what === what) return true;
+    return false;
+  };
+  /** Two are asked in each picture, and only who is in sight. After a whole round the strongest one begins. */
+  function moods(state, time, feet, look) {
+    if (felt.size) for (const [family, f] of felt) if (time - f.time > f.long) felt.delete(family);
+    // While something happens to all of them, nobody looks at a small thing.
+    if (!sees || age || out || hunts || time - feast < FEAST) return;
+    const all = state.dwellers;
+    for (let i = 0; i < ASKED; i++) {
+      if (turn >= all.length) {
+        turn = 0;
+        if (wish && felt.size < MOODS) {
+          const at = feet.get(wish.family);
+          if (at) {
+            at.mooded = time;
+            felt.set(wish.family, {
+              ...wish,
+              time,
+              flip: Boolean(at.flip),
+              long: wish.what === "gratitude" ? 9 : MOOD,
+            });
+          }
+        }
+        wish = null;
+      }
+      const d = all[turn++];
+      if (!d || felt.size >= MOODS || !rests(d) || scenes.has(d.family) || inside.has(d.family) || pairs.has(d.family))
+        continue;
+      if (d.doors?.watch?.until > state.now) continue;
+      const at = feet.get(d.family);
+      if (!at || at.dug !== undefined || time - (at.mooded ?? Number.NEGATIVE_INFINITY) < AGAIN || !sees(at)) continue;
+      const f = feelings(state, d, look(d))[0];
+      if (f && FEELS[f.what] && (!wish || f.strong > wish.strong) && !shown(f.what)) wish = { ...f, family: d.family };
+    }
   }
   function meet(s, feet) {
     if (s.met !== null) return;
@@ -348,8 +441,16 @@ export function create({ density, still, lost, dust, glow, middle, gate, paint, 
    * `calm` is false for who sleeps, burns, hides or hangs from the hand.
    */
   function of(d, at, m, time, { feet, held, calm, asleep }) {
-    const scene = scenes.size ? scenes.get(d.family) : undefined;
-    const busy = scene || d.aim || d.offer || d.waits || age || out || hunts || time - feast < FEAST || pairs.size;
+    let scene = scenes.size ? scenes.get(d.family) : undefined;
+    if (scene?.near && !scene.victim && !feet.has(d.family === scene.a ? scene.b : scene.a)) {
+      // One of the two died or left in the middle of it: there is no scene of one.
+      scenes.delete(d.family);
+      scene = undefined;
+    }
+    const mood = felt.size ? felt.get(d.family) : undefined;
+    const guards = d.doors?.watch?.until > m.state.now; // the same as `keepsDoor` of bonds.js
+    const waits = d.offer || d.waits || mood || guards;
+    const busy = scene || d.aim || waits || age || out || hunts || time - feast < FEAST || pairs.size;
     if (!busy) return null;
     Object.assign(act, { x: null, y: null, speed: 90, stays: false, flip: null, body: null, eyes: null, gaze: false });
     Object.assign(act, { carries: null, stone: 0, drop: 0, rank: null });
@@ -380,6 +481,13 @@ export function create({ density, still, lost, dust, glow, middle, gate, paint, 
     if (time - feast < FEAST) return dance(d, at, time);
     if (d.offer) return thinks(d, time);
     if (d.waits) return begs(d, at, time);
+    if (guards) return stands(d, at, time, feet);
+    if (mood) {
+      act.stays = true;
+      act.still = true;
+      FEELS[mood.what](still ? 1.6 : time - mood.time, d, at, time, feet, mood, m);
+      return act;
+    }
     const two = pairs.get(d.family);
     return two && beside(two, d, at, time, feet) ? act : null;
   }
@@ -751,6 +859,97 @@ export function create({ density, still, lost, dust, glow, middle, gate, paint, 
     },
   };
   DOES.stopped = DOES["let go"];
+  Object.assign(DOES, {
+    /** Down on the ground, beside them, and not a word. */
+    "sat beside"(t, _, __, ___, ____, time) {
+      const down = t > 0.4;
+      act.body = P({ sunk: down ? 2 : 0, wide: down ? 2 : 0, tall: -1, lean: t > 1.2 ? 3 : 0, sway: t > 1.2 ? 2 : 0 });
+      if (t > 3 && !still) act.body.nod = beat(time, 0.8);
+    },
+    /** The fear of a face goes into the body of who reads it. */
+    startled(t, _, __, at, ___, time) {
+      if (t < 0.45) act.body = P({ tall: 1, lean: 2 });
+      else if (t < 0.85 && !still) act.body = { ...hop((t - 0.45) / 0.4, 8), dx: forward(at, -4) };
+      else
+        act.body = P({
+          tall: -2,
+          wide: 2,
+          lean: -2,
+          sway: -1,
+          dx: forward(at, -5) + (still || t > 1.7 ? 0 : beat(time, 0.06)),
+        });
+    },
+    /** They look, take it for anger, and one step back is all. */
+    misread(t, _, __, at) {
+      if (t < 0.9) act.body = P({ lean: 1, tall: 1 });
+      else {
+        const k = Math.min(1, (t - 0.9) / 0.35);
+        const lift = still ? 0 : 10 * k * (1 - k);
+        act.body = P({ lean: -2, tall: k < 1 ? 0 : -1, dx: forward(at, -Math.round(7 * k)), lift });
+      }
+    },
+    couple: (t, s, d) => nods(t - 0.5, s, d),
+    /** One no: the head turns once, and then the body. */
+    no(t, _, __, at, other) {
+      if (t < 0.7) return;
+      if (t < 1.3) act.body = P({ look: -1, sway: -2, turn: true });
+      else {
+        back(at, other);
+        act.body = P({ nod: 1 });
+      }
+    },
+    two(t, _, __, ___, ____, time) {
+      act.body = t > 1 && t < 1.5 && !still ? hop((t - 1) / 0.5, 4) : P({ lean: 2, nod: still ? 0 : beat(time, 0.9) });
+    },
+    /** They make room for someone, and nobody comes. */
+    "empty place"(t, _, d) {
+      if (d.path.length) {
+        act.stays = false; // on their way: it waits for a moment at home
+        return;
+      }
+      const way = scatter(d.family) < 0.5 ? -1 : 1;
+      act.flip = way < 0;
+      const k = Math.min(1, t / 0.5);
+      act.body = P({
+        dx: -way * Math.round(5 * k),
+        tall: t > 2.4 ? -2 : 0,
+        nod: t > 2.4 ? 3 : 1,
+        wide: t > 2.4 ? 1 : 0,
+      });
+      gaze(t < 2.4 ? way : 0, 1);
+    },
+    /** In front of the door, as wide as it is. */
+    shut(t, _, __, at, other, time) {
+      if (other) face(at, other);
+      act.body = P({
+        tall: t < 0.3 ? 2 : 0,
+        wide: 3,
+        lean: 1,
+        sway: t > 0.5 && t < 1.5 && !still ? beat(time, 0.16) * 4 - 2 : 0,
+      });
+    },
+    /** One step to the side, and a nod: come. */
+    opened(t, _, __, at) {
+      const k = Math.min(1, Math.max(0, t - 0.5) / 0.4);
+      act.body = P({
+        dx: forward(at, -Math.round(6 * k)),
+        lean: t > 1.1 && t < 1.7 ? 3 : 0,
+        nod: t > 1.1 && t < 1.7 ? 2 : 0,
+      });
+    },
+  });
+  /** One nod, first one and then the other. And then the door closes, and that is all that there is to see. */
+  function nods(t, s, d) {
+    const mine = d.family === s.a ? t : t - 0.7;
+    act.body = mine > 0 && mine < 0.5 ? P({ lean: 2, nod: 2, tall: -1 }) : P({ lean: t > 1.3 ? 2 : 0 });
+    if (t > 2.1) {
+      // Only who still lives there, and only from their own door.
+      inside.set(s.a, now);
+      inside.set(s.b, now);
+      scenes.delete(s.a);
+      scenes.delete(s.b);
+    }
+  }
 
   const TAKES = {
     quarrel(t, s, _, at, __, time, asleep) {
@@ -803,6 +1002,187 @@ export function create({ density, still, lost, dust, glow, middle, gate, paint, 
       else act.body = P({ lean: -2, dx: -s.side * 3 });
     },
   };
+
+  Object.assign(TAKES, {
+    "sat beside"(t, _, __, ___, ____, time) {
+      act.body = P({ tall: -1, nod: t < 2 ? 2 : 1, lean: t > 2 ? 2 : 0, sway: t > 2 ? 1 : 0 });
+      if (t > 3.6 && !still) act.body.nod = beat(time + 0.4, 0.8);
+      if (t < 2) gaze(0, 1);
+    },
+    couple: (t, s, d) => nods(t - 0.5, s, d),
+    /** They asked. They stay there for a moment, and look at the ground. */
+    no(t) {
+      act.body = t < 1.1 ? P({ lean: 2, tall: 1 }) : P({ tall: -1, nod: 2 });
+      if (t > 1.5) gaze(0, 1);
+    },
+  });
+
+  /** The nearest one of a list of things or vivas, or null. */
+  function nearest(at, all, where, but) {
+    let best = null;
+    let least = Number.POSITIVE_INFINITY;
+    for (const o of all) {
+      const p = o === but ? null : where(o);
+      if (!p || p === at) continue;
+      const long = far(p, at);
+      if (long < least) [least, best] = [long, p];
+    }
+    return best;
+  }
+  /** Who a feeling is about, if they can be seen. */
+  const about = (of, m, feet) => {
+    const o = of && m.state.dwellers[of.who];
+    return o && o.life === of.life && o.state !== "dead" ? feet.get(o.family) : null;
+  };
+  /** Where somebody was seen for the last time: the gate for who left, or the house where they lived, or the tree. */
+  function where(mood, m) {
+    if (mood.cause?.what === "left") return gate;
+    const o = mood.of && m.state.dwellers[mood.of.who];
+    const house = o && o.home !== null ? m.state.things.find((t) => t.id === o.home) : null;
+    return house ? place(house) : middle;
+  }
+  /**
+   * What a feeling with a name looks like, in five seconds. The face stays as the kernel gives it, and can always be seen:
+   * only the eyes, the shoot, the height and the place change. `t`: seconds since it began.
+   */
+  const FEELS = {
+    /** Far away, over the heads of the others, to where they went. */
+    longing(t, _, at, __, ___, mood, m) {
+      const p = where(mood, m);
+      act.flip = p.x < at.x;
+      gaze(act.flip ? -1 : 1, p.y < at.y ? -1 : 0);
+      const sigh = t > 2.6 && t < 3.8;
+      act.body = P(sigh ? { tall: -2, wide: 2, nod: 2, lean: 1 } : { tall: 2, wide: -1, lean: 2, nod: 1 });
+    },
+    /** Not to them: to the ground, and away. */
+    guilt(t, d, at, _, feet, mood, m) {
+      const p = about(mood.near, m, feet) ?? nearest(at, m.state.dwellers, (o) => feet.get(o.family), d);
+      if (p && t > 0.8) back(at, p);
+      else if (p) face(at, p);
+      if (t > 0.8) act.eyes = null;
+      if (t > 0.8) gaze(t > 2.9 && t < 3.4 ? -1 : 0, 1);
+      act.body = P(t < 0.8 ? {} : { tall: -2, wide: 1, nod: 3, lean: 2, sway: 1 });
+    },
+    /** As small as they can be, half into the ground, and one look to see if somebody is looking. */
+    shame(t, _, __, time, ___, mood) {
+      const peeks = t > 2.2 && t < 3.2;
+      act.body = P({ sunk: peeks ? 3 : 4, wide: 2, nod: peeks ? 1 : 3, dx: still || t > 0.7 ? 0 : beat(time, 0.08) });
+      if (peeks) act.flip = t > 2.7 ? !mood.flip : mood.flip;
+      gaze(peeks ? 1 : 0, peeks ? 0 : 1);
+    },
+    /** To their side, and one bow. */
+    gratitude(t, _, at, __, feet, mood, m) {
+      const p = about(mood.of, m, feet);
+      if (p && far(p, at) < 90) {
+        mood.way ??= p.x < at.x ? 1 : -1;
+        Object.assign(act, { x: p.x + mood.way * CLOSE, y: p.y + 1, speed: 40, stays: false, rank: 0.02 });
+        if (mood.there === undefined && Math.abs(at.x - act.x) > 2 && t < 4) {
+          act.still = false;
+          return;
+        }
+        face(at, p);
+      }
+      mood.there ??= t;
+      t -= mood.there;
+      if (!mood.of) gaze(0, -1); // it was the god
+      const bows = (t > 0.7 && t < 1.6) || (t > 2.2 && t < 2.9);
+      act.body = P(
+        bows ? { lean: 3, tall: -2, wide: 1, nod: 3, sway: 2 } : mood.of ? { lean: 1, tall: 1 } : { up: 1, tall: 1 },
+      );
+    },
+    /** As tall as they can be. */
+    pride(t, _, __, time, ___, mood) {
+      act.flip = t > 2.6 ? !mood.flip : mood.flip;
+      act.body = P({ tall: 3, wide: 1, lean: -1, sway: still ? 0 : beat(time, 0.7) });
+    },
+    /** To one, to the other, and back. */
+    jealousy(t, d, at, _, feet, mood, m) {
+      const p = about(mood.of, m, feet);
+      const q = about(mood.third, m, feet) ?? (p && nearest(p, m.state.dwellers, (o) => feet.get(o.family), d));
+      const to = beat(t, 0.8) ? q : p;
+      if (to) face(at, to);
+      else gaze(beat(t, 0.8) ? 1 : -1, 0);
+      act.body = P({ tall: -1, wide: 1, lean: beat(t, 0.8) ? 2 : 1 });
+    },
+    /** Down on the ground, and the lights of the others are over there. */
+    lonely(t, _, at, __, ___, mood, m) {
+      mood.far ??= nearest(at, m.state.things, (o) => (o.kind === "house" ? place(o) : null)) ?? middle;
+      act.flip = mood.far.x < at.x;
+      const down = t > 2.8;
+      gaze(down ? 0 : act.flip ? -1 : 1, down ? 1 : 0);
+      act.body = P({ sunk: 2, wide: 2, tall: -2, nod: down ? 3 : 1, lean: down ? 1 : 0 });
+    },
+    /** A small stone, and then all of the body goes up and falls. */
+    bored(t, _, __, ___, ____, mood) {
+      act.flip = mood.flip;
+      if (t < 2.2) {
+        act.carries = "pebble";
+        act.stone = t < 0.5 ? 0 : Math.min(1, (t - 0.5) / 0.9);
+        act.body = P(t > 0.35 && t < 0.7 ? { kick: 2, lean: -2, tall: 1 } : { nod: 1, lean: 1 });
+        gaze(1, 1);
+      } else if (t < 3.3) act.body = P({ tall: 3, wide: -2, nod: -1, up: 1 });
+      else act.body = P({ tall: -3, wide: 3, nod: 3 });
+    },
+    /** The eyes go up, and then the whole body. */
+    hope(t) {
+      gaze(0, -1);
+      const k = (t - 1.2) / 0.5;
+      act.body =
+        k > 0 && k < 1 && !still ? { ...hop(k, 5), up: 1 } : P({ up: 1, tall: t < 1.2 ? 0 : 2, wide: -1, nod: -1 });
+    },
+    /** Nothing moves. */
+    awe() {
+      gaze(0, -1);
+      act.body = P({ up: 1, tall: 2, lean: -1, sway: -1 });
+    },
+    /** One look at the sky. No. And the back to it. */
+    forsaken(t, _, at, time) {
+      if (t < 1) {
+        gaze(0, -1);
+        act.body = P({ up: 1 });
+      } else if (t < 1.7 && !still) act.body = P({ sway: beat(time, 0.16) * 4 - 2, look: beat(time, 0.16) ? 1 : -1 });
+      else {
+        back(at, middle);
+        gaze(0, 1);
+        act.body = P({ tall: -1, wide: 2, lean: 3, nod: 2, kick: t > 2.2 && t < 2.5 ? 2 : 0 });
+      }
+    },
+    /** In, and out, and they are smaller and wider than before. */
+    relief(t, _, at, time, __, mood) {
+      if (t < 0.9) act.body = P({ tall: 3, wide: -2, nod: -1 });
+      else {
+        const k = Math.min(1, (t - 0.9) / 1.1);
+        act.body = P({ tall: Math.round(3 - 5 * k), wide: Math.round(-2 + 5 * k), nod: Math.round(3 * k) });
+        if (!mood.blown && !still) {
+          mood.blown = true;
+          dust(at.x + forward(at, 9), at.y - 6, time);
+        }
+      }
+    },
+    /** Slowly, as a branch that the wind forgot. */
+    nostalgia(t, _, at, time, __, mood, m) {
+      const p = where(mood, m);
+      act.flip = p.x < at.x;
+      gaze(t > 3.4 ? 0 : act.flip ? -1 : 1, 0);
+      const s = still ? 0 : Math.round(Math.sin(time * 1.9) * 2);
+      act.body = P({ tall: -1, wide: 1, sway: s, lean: Math.round(s / 2), nod: 1 });
+    },
+    /** The eyes are open, and look at nothing. Whoever passes, they do not turn. */
+    empty() {
+      act.flip = false;
+      gaze(0, 0);
+      act.body = P({ tall: -2, wide: 0, nod: 3 });
+    },
+  };
+  /** While it lasts they do not leave the door, and turn to whoever comes near. */
+  function stands(d, at, time, feet) {
+    const p = feet.get(d.doors.watch.with);
+    act.stays = true;
+    act.still = true;
+    if (p && far(p, at) < 160) face(at, p);
+    act.body = P({ wide: 3, tall: 0, lean: 1, nod: still ? 0 : beat(time + scatter(d.family), 1.3) });
+    return act;
+  }
 
   /** One hop: crouch, up, land. */
   function hop(k, high) {
@@ -941,6 +1321,8 @@ export function create({ density, still, lost, dust, glow, middle, gate, paint, 
       const s = scenes.size ? scenes.get(family) : undefined;
       return s?.what === "attack" && s.b === family && (s.met === null || now - s.met < BLOW);
     },
+    /** Is the door closed behind this one? Nobody sees anything of them until it opens. */
+    within: (d) => inside.size > 0 && inside.has(d.family) && d.state === "home" && !d.path.length,
     /** Someone is not alive any more. Is it told here? */
     takes(d, at, state) {
       scenes.delete(d.family);
@@ -995,6 +1377,21 @@ export function create({ density, still, lost, dust, glow, middle, gate, paint, 
           at.y - 11 - up + (k ? act.from.y * (act.from.y > 0 ? k * 2 : 1) : 0),
         ];
         put(depth + 0.04, () => stamp("drop", x, y));
+      } else if (act.carries === "pebble") {
+        // It jumps twice, and stays there.
+        const k = act.stone;
+        const way = at.flip ? -1 : 1;
+        const high = still ? 0 : Math.abs(Math.sin(k * Math.PI * 2)) * 5 * (1 - k);
+        const [x, y] = [at.x + way * (8 + 15 * k), at.y - 2 - high].map((n) => Math.round(n * density) / density);
+        put(depth + 0.03, () => {
+          pen.fillStyle = "#4a1241";
+          pen.fillRect(x - 2, y - 1, 5, 3);
+          pen.fillRect(x - 1, y - 2, 3, 5);
+          pen.fillStyle = "#8a6aa6";
+          pen.fillRect(x - 1, y - 1, 3, 3);
+          pen.fillStyle = "#d9c4ea";
+          pen.fillRect(x - 1, y - 1, 2, 1);
+        });
       } else if (act.carries === "offer") {
         const [x, y] = [at.x + 13, at.y + 1 - (still ? 0 : beat(time, 0.7))];
         put(depth + 0.02, () => stamp("drop", x, y));
@@ -1005,6 +1402,7 @@ export function create({ density, still, lost, dust, glow, middle, gate, paint, 
     /** Who stole goes home with it on their head, although nothing else is played. */
     /** What is there without being someone: the dead, who went out, and the lines of `bonds`. */
     draw({ put, pen, deep, mark, figure, heap, clods, seen: inSight }, time, { state, feet, bonds, chosen }) {
+      sees = inSight;
       for (const o of bodies) {
         if (!inSight(o)) continue;
         const { x, y } = o;
@@ -1085,6 +1483,9 @@ export function create({ density, still, lost, dust, glow, middle, gate, paint, 
     forget() {
       scenes.clear();
       pairs.clear();
+      felt.clear();
+      inside.clear();
+      wish = null;
       for (const list of [bodies, walkers, sights]) list.length = 0;
       [seen, age, out, feast, paired] = [null, null, 0, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
     },

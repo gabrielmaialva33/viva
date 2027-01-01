@@ -3,6 +3,7 @@
 // else: the numbers below say where. A feeling that they do not hold is never written here.
 import * as soul from "../assets/soul.js";
 import { asks } from "../assets/valley/asks.js";
+import { company, feelings } from "../assets/valley/feelings.js";
 import { DEVOUT, FAITH } from "../assets/valley/rules.js";
 import { chronicle, intent, ties } from "../assets/valley/society.js";
 import { belief, isLit, isOld, people } from "../assets/valley/valley.js";
@@ -12,7 +13,7 @@ import { dress, ROOM, wardrobe } from "./coat.js";
 import { still } from "./face.js";
 import { ICONS, picture } from "./icons.js";
 import { OLD, YOUNG } from "./sheet.js";
-import { creed, lack, OF, prayed, spare } from "./words.js";
+import { creed, feels, felt, lack, OF, paired, prayed, spare } from "./words.js";
 
 /** From src/viva/embodied/embodiment.gleam: under UNMET a need wears the body out and under TIRED they fall
  * asleep. And from viva_live.gleam: with a pleasure under DESPAIR a life ends, and SHARP is how sharply they
@@ -45,6 +46,8 @@ const SIGNS = {
   gate: grid("ooooo..... obbbo.oo.. obbbo.oyo. obooooyyyo obooyyyyyo obooooyyyo obbbo.oyo. obbbo.oo.. ooooo....."),
   sprout: grid("..oo..oo.. .olloolgo. ..oolgoo.. ....oo.... ..oooooo.. .obbbbbbo. .obobbobo. .obbbbbbo. ..oooooo.."),
   peace: grid("......oooo ....oogllo ...ogglllo ..oggllgo. .ogglglgo. .ogllggo.. .ogggoo... oo.ooo.... o........."),
+  feel: grid("..ooooo... .owwwwwo.. owwwwwwwo. owowowowo. owwwwwwwo. .owwwwwo.. ..ooooo... .oo....... o........."),
+  grief: grid("...o.... ..oyo... ..oyo... ...o.... ..oooo.. ..owwo.. ..owwo.. ..owwo.. .oooooo."),
   sand: grid("oooooooo .obbbbo. .oyyyyo. ..oyyo.. ...oo... ..obyo.. .obbybo. .oyyyyo. oooooooo"),
 };
 const PRAYS = { roof: "shade", rain: "cloud", sun: "sun", apple: "food" };
@@ -110,12 +113,15 @@ export function matters(m, d, view, name, young = false) {
   if (view.satiety < HUNGRY) return is(6, "food", "com fome");
   const [worst] = ties(d).filter((t) => t.bond === "grudge");
   if (worst) return is(6, "grudge", `${BOND.grudge} ${name(worst.who, worst.life)}`);
+  if (company(state, d).grief) return is(6, "grief", "em luto");
   if (view.activity === "sleeping" && !d.path.length) return is(8, "sleep", "dorme em paz");
   if (d.state === "arriving") return is(7, "gate", "está chegando");
   if (isOld(d, state.now)) return is(7, "sand", "no fim da vida");
   if (young) return is(7, "sprout", "nasceu há pouco");
   if (d.state === "gathering") return is(8, "dew", "foi colher");
   if (d.state === "bringing") return is(8, "dew", "traz orvalho");
+  const [most] = feelings(state, d, view);
+  if (most) return is(8, "feel", felt(most));
   return is(8, "peace", "em paz");
 }
 
@@ -151,6 +157,8 @@ const draw = (box, name) => {
   box.replaceChildren(sign(name));
 };
 
+/** At most this many lines about what is within someone. */
+const LINES = 3;
 /** Time between two looks at everybody, and at the one in the window, in milliseconds. */
 const OFTEN = 1000;
 const NEAR = 250;
@@ -166,6 +174,7 @@ export function create({ $, reading, name, young, go }) {
   const rows = new Map();
   let [filter, group] = ["all", null];
   let [looked, touched, sorted] = [0, 0, false];
+  let valley = null; // the one of the last picture
 
   // --- Everybody ---
 
@@ -204,7 +213,9 @@ export function create({ $, reading, name, young, go }) {
       element("span", { className: "sign faith" }, parts.eye, parts.faith),
     );
     press.addEventListener("click", () => go(family));
-    return { ...parts, family, press, li: element("li", {}, press) };
+    const li = element("li", {}, press);
+    li.dataset.family = family;
+    return { ...parts, family, press, li };
   }
 
   const buttons = Object.fromEntries(
@@ -278,6 +289,7 @@ export function create({ $, reading, name, young, go }) {
   }
 
   function update(m) {
+    valley = m;
     if (box.hidden) return;
     const now = performance.now();
     if (now - looked < OFTEN) return;
@@ -366,17 +378,46 @@ export function create({ $, reading, name, young, go }) {
     return day.good;
   }
 
+  // What the numbers do not say: who shares a life with them, who they lost, and what they feel about what happened.
+  const within = element("div", { id: "within", hidden: true });
+  $("heart").before(within);
+  function inward(d, view) {
+    const { state } = valley;
+    const all = [
+      ...paired(company(state, d), state.now),
+      ...feelings(state, d, view).map((f) => feels(f, state.now)),
+    ].slice(0, LINES);
+    within.hidden = !all.length;
+    const key = JSON.stringify(all);
+    if (within.dataset.key === key) return;
+    within.dataset.key = key;
+    const part = (of) => {
+      if (typeof of === "string") return of;
+      const text = name(of.who, of.life);
+      // Who grew old is another one now: there is nobody to go to.
+      if (of.plain || state.dwellers[of.who]?.life !== of.life) return text;
+      const to = element("button", { type: "button", textContent: text });
+      to.addEventListener("click", () => go(of.who));
+      return to;
+    };
+    within.replaceChildren(
+      ...all.map(([what, ...more]) => element("p", {}, element("b", { textContent: what }), ...more.map(part))),
+    );
+  }
+
   let card = { at: 0, world: null, key: "" };
   /** The meters of someone. Who burns or is gone has no time for them. */
   function heart(d) {
     const on = Boolean(d?.world) && d.state !== "dead" && !isLit(d);
     $("heart").hidden = !on;
+    if (!on) within.hidden = true;
     if (!on) return;
     const now = performance.now();
     const key = `${d.family} ${d.life} ${d.faith} ${d.soothed} ${d.state}`;
     if (card.key === key && (card.world === d.world || now - card.at < NEAR)) return;
     card = { at: now, world: d.world, key };
     const view = reading(d);
+    inward(d, view);
     const { satiety, energy, rest, pleasure, habit, activity } = view;
     const eats =
       satiety < UNMET

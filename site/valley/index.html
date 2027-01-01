@@ -3,26 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>O jardim · demo v0.0.1</title>
+  <title>VIVA: O Jardim · demo v0.0.1</title>
   <link rel="icon" href="icon.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="manifest" href="app.webmanifest">
   <meta name="theme-color" content="#ffaff3">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="O jardim">
+  <meta name="apple-mobile-web-app-title" content="O Jardim">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="Uma ilha, uma macieira e sementes com livre-arbítrio. Você é o deus daqui, e elas sabem que você está aí.">
-  <meta property="og:title" content="O jardim">
+  <meta property="og:title" content="VIVA: O Jardim">
   <meta property="og:description" content="Elas sabem que você está aí. Um jogo de deus feito com a VIVA, para adultos: tem sangue.">
   <meta property="og:image" content="https://gabrielmaialva33.github.io/viva/valley/cover.png">
   <meta property="og:image:alt" content="Uma semente pequena olha para uma mão enorme que segura uma pedra sobre ela">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/pixelify-sans.woff2" crossorigin>
   <link rel="stylesheet" href="valley.css">
   <script type="module" src="play.js"></script>
 </head>
 <body class="before">
-  <h1 class="unseen">O jardim</h1>
+  <h1 class="unseen">VIVA: O Jardim</h1>
+  <!-- On the screen from the first picture until the valley is ready (cover.js). One art lies and the other stands. -->
+  <div id="cover">
+    <picture><source media="(max-aspect-ratio: 1/1)" srcset="cover-tall.png" width="200" height="400"><img src="cover-wide.png" width="400" height="210" alt="" fetchpriority="high"></picture>
+    <p class="name" aria-hidden="true"><b>VIVA</b> <span>O Jardim</span> <small>Elas sabem que você está aí.</small></p>
+    <p class="wait" role="status">Chamando as almas</p>
+  </div>
   <canvas id="view" tabindex="0" aria-label="Mapa do vale. Setas movem o cursor, Enter usa a ferramenta."></canvas>
 
   <div id="stats" class="panel">
@@ -122,7 +129,7 @@
         <ol>
           <li>Toque em Compartilhar.</li>
           <li>Escolha Adicionar à Tela de Início.</li>
-          <li>Abra O jardim por lá.</li>
+          <li>Abra VIVA: O Jardim por lá.</li>
         </ol>
         <p>O Safari esquece a ilha depois de sete dias de uso sem visita. Na Tela de Início, ela fica.</p>
       </div>
@@ -183,7 +190,7 @@
   </section>
 
   <section id="intro" class="window" aria-label="Começo">
-    <header><h2>O jardim</h2><small>Demo v0.0.1</small></header>
+    <header><h2>VIVA: O Jardim</h2><small>Demo v0.0.1</small></header>
     <div class="body">
       <p>Uma ilha, uma macieira e sementes com livre-arbítrio. Elas se chamam vivas. Temem, comem do fruto, brotam e morrem por conta própria.</p>
       <p>Você é o deus daqui. Pode cuidar, salvar, queimar e esmagar, mas não querer por elas.</p>
