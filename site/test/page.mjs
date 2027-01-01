@@ -12,6 +12,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT ?? "playwright-core");
 const TYPES = {
   ".html": "text/html",
   ".js": "text/javascript",
+  ".mjs": "text/javascript",
   ".css": "text/css",
   ".svg": "image/svg+xml",
   ".wasm": "application/wasm",
@@ -403,6 +404,18 @@ async function paused() {
   await page.end();
 }
 
+/** The field of thousands lives in a worker of its own. If it can't start, the page hides it and says nothing. */
+async function field(width, height, souls) {
+  const page = await open("", { width, height, fake: false });
+  await page.waitForSelector("html.meadow", { state: "attached", timeout: 20_000 });
+  const there = await page.evaluate(() =>
+    [...document.querySelectorAll("[data-count]")].reduce((sum, node) => sum + Number(node.textContent), 0),
+  );
+  assert.equal(there, souls, `${width}x${height}: souls in the four places of the field`);
+  assert(await page.isVisible("#meadow"), `${width}x${height}: the field is hidden`);
+  await page.end();
+}
+
 /** A cold load on a slow network and a slow phone: nothing on the screen jumps when the scene lights up. */
 async function load(width, height) {
   const context = await browser.newContext({
@@ -629,6 +642,8 @@ try {
   ok("in a pause no frame is asked for, nothing is drawn and nothing is written");
   await Promise.all([load(390, 844), load(844, 390), load(568, 320), load(320, 568), load(1440, 900)]);
   ok("a slow load moves nothing on the screen");
+  await Promise.all([field(390, 844, 500), field(1440, 900, 2000)]);
+  ok("the field of thousands starts, with everyone in one of the four places");
   const jobs = [
     ...visits.map((job) => () => visit(...job)),
     ...[
