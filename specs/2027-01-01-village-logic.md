@@ -140,6 +140,22 @@ conta segundos:
 - **Maçã rara:** uma a cada 60 s fazia gente morrer de fome, e cuidar da cesta não trazia ganho que se repetisse.
 - **Companhia:** quem sarou ficar ao lado de quem tem medo. Aumentava as ordens e não melhorava o resultado.
 
+**O que cada um sente ainda não virou regra.** Testamos seis jeitos, com uma alma falsa que imita o ânimo (a média lenta do prazer,
+`habit`). Cada um teve de 24 a 96 vilarejos. A pergunta era sempre a mesma: quem olha o sentimento joga melhor do que quem ignora?
+
+| Regra testada | O que aconteceu |
+|---|---|
+| Só sai de casa quem tem ânimo | Menos escolhas que pesam: 4 por partida, e não 6 |
+| Medo maior exige mais ânimo | O mesmo: 3 |
+| Com pouco ânimo, aguenta pouco tempo no abrigo | De 15 a 30 ordens, e olhar o ânimo não ganha nada |
+| Quem tem ânimo pode dividir o abrigo | Salva até 2 vidas a mais, mas do jeito óbvio. Escolher quem não importa, e errar custa menos |
+| O fim conta também o ânimo | A ajuda custa ânimo, o que é verdade e bonito, mas a melhor ordem é a mesma |
+| Quem lembra muito dos golpes faz visitas curtas e descansa | Quem conhece a pessoa perde para quem ignora: −0,5 ± 0,1 |
+
+O ânimo sobe em casa e desce no abrigo no mesmo ritmo para todos: é um relógio, não uma pessoa. O que é de cada um é a lembrança
+ruim (`dread`): em 144 almas de verdade, a primeira visita prevê a segunda (correlação de 0,98), e ela não depende do tamanho do
+medo. Se um sentimento virar regra, o melhor candidato é esse, e de outro jeito que não o da última linha.
+
 **O que a simulação não responde:**
 - **Se é divertido.** O maior risco continua sendo o jogo ficar parado: o maior tempo sem ordens é de uns 200 segundos por
   partida. O botão de pular existe por isso.
