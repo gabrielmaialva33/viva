@@ -44,6 +44,7 @@ let struck = false; // the last second raised her stress
 let shown = true;
 let tick = ticker();
 let redraw = true;
+const SECOND_TAP = 500; // milliseconds in which a tap can still be the second half of the one before
 const HATCH = 1.9; // real seconds until she is out of the egg
 let hatching = still.matches ? 0 : HATCH;
 let died = 0;
@@ -416,6 +417,7 @@ for (const [id, rows] of Object.entries({ feed: SMALL.bigApple, calm: SMALL.bolt
 
 const playing = () => document.documentElement.classList.contains("play");
 const phone = matchMedia("(max-width: 719px)");
+const lying = matchMedia("(max-height: 500px) and (orientation: landscape)"); // the same in home.css
 const small = matchMedia("(max-width: 1199px), (max-height: 800px)"); // where game mode is laid out for thumbs
 const compact = () => document.documentElement.classList.contains("compact"); // the layout of a phone, on the page or in game mode
 
@@ -436,6 +438,7 @@ function reserve() {
       copy.style.cssText = "position: absolute; visibility: hidden; --feeling: 0px; --status: 0px; --history: 0px; --page: 0px; --row: 0px; --lead: 0px; min-height: 0; max-height: none;";
       copy.classList.add("copy");
       if (!node.matches(".card")) copy.style.width = `${node.offsetWidth || $("life").offsetWidth}px`;
+      else if (lying.matches && !playing()) copy.style.width = `${$("feeling").offsetWidth - 8}px`; // its column
       if (node.matches(".status")) copy.style.display = "block";
       for (const [id, value] of Object.entries(state)) {
         const part = copy.id === id ? copy : copy.querySelector(`#${id}`);
@@ -466,7 +469,7 @@ function reserve() {
 
   const warnings = measure($("alarm"), alarms.map((alarm) => ({ alarm })));
 
-  const memories = phone.matches && !playing() ? measure($("history"), past.map((history) => ({ history }))) : () => 0;
+  const memories = brief && !playing() ? measure($("history"), past.map((history) => ({ history }))) : () => 0;
 
   const parts = ["guesses", "progress", "trust-part", "shelter", "rescue", "hasten", "again", "later", "why"];
   const page = (sentence, ...shown) => ({
@@ -517,9 +520,9 @@ let measured = "";
 function fit() {
   const width = document.documentElement.clientWidth;
   const play = playing();
-  document.documentElement.classList.toggle("compact", phone.matches || (play && small.matches));
+  document.documentElement.classList.toggle("compact", phone.matches || lying.matches || (play && small.matches));
   // The bar of a phone's browser comes and goes with the scroll. That is no reason to move everything.
-  const shape = `${width} ${play} ${phone.matches && !play ? innerWidth > innerHeight : innerHeight}`;
+  const shape = `${width} ${play} ${compact() && !play ? innerWidth > innerHeight : innerHeight}`;
   if (shape === measured) return;
   measured = shape;
   canvas.height = 1; // out of the way of the measures
@@ -537,6 +540,11 @@ function fit() {
     const over = parseFloat(getComputedStyle($("notebook")).getPropertyValue("--over"));
     const most = [Math.floor(across / (compact() ? 72 : 150)), Math.floor(free / rows), Math.floor((free - question - over) / 22)];
     scale = Math.max(3, Math.min(...most));
+  } else if (lying.matches) {
+    // Beside the question, with the bars and the clock under it.
+    across = scene.clientWidth;
+    const under = document.querySelector(".body").offsetHeight + document.querySelector(".time").offsetHeight + 20;
+    scale = Math.max(3, Math.min(Math.floor(across / 72), Math.floor((innerHeight - scene.offsetTop - under) / HORIZON.small)));
   } else if (phone.matches) {
     // The question and its buttons go under the bars and the care, on the first screen.
     const under = document.querySelector(".body").getBoundingClientRect().bottom - $("panel").getBoundingClientRect().top + parseFloat($("panel").parentElement.style.getPropertyValue("--row")) + question + 16;
@@ -607,11 +615,16 @@ function aloud(step, outcome) {
   say(join(rang, outcome()));
 }
 const turn = (step) => aloud(step, () => pageText(game.page));
-$("shelter").addEventListener("click", () => turn(game.shelter));
-$("rescue").addEventListener("click", () => turn(game.shelter));
+let sheltered = -Infinity;
+const shelter = () => {
+  sheltered = performance.now();
+  turn(game.shelter);
+};
+$("shelter").addEventListener("click", shelter);
+$("rescue").addEventListener("click", shelter);
 $("later").addEventListener("click", () => turn(game.later));
 $("again").addEventListener("click", () => turn(game.again));
-press("hasten", game.hasten);
+press("hasten", () => performance.now() - sheltered > SECOND_TAP && game.hasten()); // it comes up where the shelter was
 
 const paces = document.querySelectorAll("[data-pace]");
 function setPace(index) {
