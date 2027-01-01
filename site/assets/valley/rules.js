@@ -124,6 +124,8 @@ export const MOST_CROWS = 3;
 export const CIRCLES = 90;
 export const DIVE = 48;
 export const LEAVES = 40;
+/** How near to someone that a crow takes the others have to be to fear that place. It comes down without a sound. */
+export const CLAWS = 2;
 /** Who is awake jumps aside with this chance, and each step of the feet adds to it. */
 export const DODGE = 0.4;
 export const FEET_DODGE = 0.15;
@@ -193,3 +195,82 @@ export const MOST_STONES = 6;
 export const LEE = 1;
 /** How long someone awake thinks about an offer to bud. */
 export const OFFER = 120;
+
+// v0.0.2 "Caim": what they make of each other. The rules are in society.js and the reasons in SOCIETY.md.
+
+/** How many others each one keeps in mind, from -TIE to TIE, what a season leaves of it, and when it is nothing. */
+export const TIES = 3;
+export const TIE = 5;
+export const TIE_FADES = 0.9;
+export const THIN = 0.3;
+/** Where a tie gets its name. From BLOOD on someone may want the other dead. */
+export const DEAR = 3;
+export const FRIEND = 1;
+export const RIVAL = -1;
+export const GRUDGE = -2.5;
+export const BLOOD = -4;
+/** What each thing between two of them is worth. */
+export const WORTH = {
+  kin: 2,
+  house: 0.4,
+  tree: 0.3,
+  fed: 1.5,
+  feast: 0.5,
+  forgave: 2,
+  favour: -0.6,
+  more: -0.6,
+  room: -1,
+  omen: -1.5,
+  side: -0.5,
+  idle: -0.5,
+  creed: -0.5,
+  quarrel: -1,
+  theft: -1.5,
+  suspect: -2,
+  saw: -2.5,
+  blood: -TIE,
+};
+/** Someone is the favourite of the god from this many gifts more than who looks. A season halves what is remembered. */
+export const FAVOURITE = 2;
+/** How many can have the same one in mind for what they got. A reader can follow two. */
+export const ENVIOUS = 2;
+/** Who gave dew to the god and got nothing takes it this many times worse. */
+export const GAVE = 1.5;
+/** What a kind hand takes from a grudge, once a season. And what it loses in the eyes of who sees a death that began with
+ * its favour, or that nobody saw. */
+export const EASES = 1;
+export const BLAMED = -1;
+
+/** How often someone thinks about the others, and the chance of a good deed each time, on a good day. On a bad day it is
+ * the will of the kernel that says it. */
+export const THINKS = 30;
+export const KIND = 0.05;
+/** How long someone stares before a quarrel or a blow, how near they have to be, and how long a death is brooded. */
+export const STARE = 72;
+export const BESIDE = 1.5;
+export const BROOD = SEASON / 2;
+/** A wrong has to be this old before it can be forgiven, if no kind hand came. */
+export const HEALS = SEASON;
+
+/** How much dew one can keep, and what each season asks for: the winter has to be paid. */
+export const KEEP = 6;
+export const NEEDS = [0, 0, 0, 2];
+/** How much more than mine makes me look twice. */
+export const MORE = 3;
+/** Errands of who keeps what they find, and of who shares it, next to those of the first age. */
+export const TOIL = { own: 0.8, band: 1.15 };
+/** In a band, who has less than this in the body rests, and the others work. */
+export const TIRED = 0.5;
+/** The valley changes its way in spring when this part of it was hurt by it in the last year. */
+export const ENOUGH_OF_IT = 1 / 3;
+/** A way to share lasts about this long at least. */
+export const LASTS = 2 * YEAR;
+/** A band pushes out, at most once a year, someone whom this many do not want. */
+export const UNWANTED = 3;
+
+/** The ages, and what each one asks for to become the next: one goal for who is loved and one for who is feared. None is
+ * shorter than a year. */
+export const AGES = ["garden", "houses", "word", "altar", "grown"];
+export const GOALS = [{ housed: 9 }, { loved: 14, feared: 10 }, { loved: 26, feared: 15 }, { peace: 8 }];
+/** How many things the chronicle keeps. */
+export const CHRONICLE = 60;
