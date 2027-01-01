@@ -32,7 +32,17 @@ export const LONGEST = 30 * 60;
  * `marked`: the visitor hurt her at the brambles, so the pace of the blows there is not the storm's any more.
  */
 export const blank = (kept = {}) => ({
-  phase: "waiting", at: 0, urgent: false, guess: null, retry: false, answer: null, note: "", ignored: false, marked: false, quiet: false, ...kept,
+  phase: "waiting",
+  at: 0,
+  urgent: false,
+  guess: null,
+  retry: false,
+  answer: null,
+  note: "",
+  ignored: false,
+  marked: false,
+  quiet: false,
+  ...kept,
 });
 const close = (page, note = "") => blank({ ignored: page.ignored, marked: page.marked, quiet: page.quiet, note });
 const open = (page) => ["rescue", "asking", "watching"].includes(page.phase);
@@ -56,7 +66,8 @@ function opened(page, after) {
 /** Something was seen. `by` as in journal.js; `ways` are the two switches, `stay` and `calm`. */
 export function see(page, before, after, by, ways) {
   // Somebody is there again, so a question on the screen waits for them.
-  if (by !== "world" && page.ignored) page = { ...page, ignored: false, urgent: ["rescue", "asking"].includes(page.phase) };
+  if (by !== "world" && page.ignored)
+    page = { ...page, ignored: false, urgent: ["rescue", "asking"].includes(page.phase) };
   // Before anything else, even her death: she inherits the blow, so the mark has to outlive her too.
   if (by === "hurt" && !before.dead && after.place === BRAMBLES) {
     const marked = { ...page, marked: true };
@@ -81,18 +92,29 @@ export function see(page, before, after, by, ways) {
   }
   if (after.place === BRAMBLES && after.trust > TRUSTS) {
     return {
-      ...page, phase: "answered", urgent: false, note: "healed",
-      answer: { guess: page.guess, calm: Math.round(after.calm_here), blows: hurtHere(after), lived: Math.round(livedBefore(after)) },
+      ...page,
+      phase: "answered",
+      urgent: false,
+      note: "healed",
+      answer: {
+        guess: page.guess,
+        calm: Math.round(after.calm_here),
+        blows: hurtHere(after),
+        lived: Math.round(livedBefore(after)),
+      },
     };
   }
   const safe = missing(after, ways) === "";
-  if (page.phase === "asking" && late) return safe ? { ...page, phase: "watching", urgent: false } : close({ ...page, ignored: true });
+  if (page.phase === "asking" && late)
+    return safe ? { ...page, phase: "watching", urgent: false } : close({ ...page, ignored: true });
   const urgent = page.urgent && !late && !(safe && page.phase === "watching");
   return urgent === page.urgent ? page : { ...page, urgent };
 }
 
 export const guess = (page, band) =>
-  page.phase === "asking" && [0, 1, 2].includes(band) ? { ...page, phase: "watching", ignored: false, urgent: true, guess: band, retry: false } : page;
+  page.phase === "asking" && [0, 1, 2].includes(band)
+    ? { ...page, phase: "watching", ignored: false, urgent: true, guess: band, retry: false }
+    : page;
 
 /** Not now: the page closes and does not come back in this life. */
 export const later = (page) => (open(page) ? close({ ...page, quiet: true }) : page);
@@ -100,7 +122,8 @@ export const later = (page) => (open(page) ? close({ ...page, quiet: true }) : p
 export const again = (page) => (page.phase === "answered" ? close(page) : page);
 
 /** A new life starts quiet pages over. A mark stays, because she inherits the blows. */
-export const reborn = (page) => (page.phase === "answered" ? { ...page, note: "" } : close({ ...page, ignored: false, quiet: false }));
+export const reborn = (page) =>
+  page.phase === "answered" ? { ...page, note: "" } : close({ ...page, ignored: false, quiet: false });
 
 const KEY = "viva.notebook";
 const VERSION = 1;
@@ -119,9 +142,12 @@ export function load(storage) {
 
 // Numbers she could not have lived are not an answer: she trusts again at the first second past the rule.
 const sound = (answer) =>
-  [0, 1, 2].includes(answer?.guess) && Number.isSafeInteger(answer.blows) && answer.blows > 0 &&
+  [0, 1, 2].includes(answer?.guess) &&
+  Number.isSafeInteger(answer.blows) &&
+  answer.blows > 0 &&
   [answer.calm, answer.lived].every((x) => Number.isSafeInteger(x) && x >= 0) &&
-  answer.calm === Math.floor(calmNeeded(answer.lived, answer.blows)) + 1 && answer.calm <= LONGEST + 1;
+  answer.calm === Math.floor(calmNeeded(answer.lived, answer.blows)) + 1 &&
+  answer.calm <= LONGEST + 1;
 
 /** Keep an answered guess. Her life is not kept: closing the tab ends the visit. */
 export function save(storage, page) {

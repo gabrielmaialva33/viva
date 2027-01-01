@@ -4,8 +4,14 @@ import { SCENERY, SKY, SOIL, SOIL_DARK } from "../sprites.js";
 import { stamp } from "../world.js";
 import { EVENT, VALUE } from "./view.js";
 
-const rgb = (hex) => (255 << 24) | (parseInt(hex.slice(5, 7), 16) << 16) | (parseInt(hex.slice(3, 5), 16) << 8) | parseInt(hex.slice(1, 3), 16);
-const [INK, LEAF, RED, PALE, GHOST, GHOST_EYE] = ["#4a1241", "#1f8f4d", "#d8364a", "#e9c9e6", "#c79fc6", "#8a4f86"].map(rgb);
+const rgb = (hex) =>
+  (255 << 24) |
+  (parseInt(hex.slice(5, 7), 16) << 16) |
+  (parseInt(hex.slice(3, 5), 16) << 8) |
+  parseInt(hex.slice(1, 3), 16);
+const [INK, LEAF, RED, PALE, GHOST, GHOST_EYE] = ["#4a1241", "#1f8f4d", "#d8364a", "#e9c9e6", "#c79fc6", "#8a4f86"].map(
+  rgb,
+);
 // Her body goes from mauve when she feels bad, through shell, to yellow when she feels good.
 const MOOD = ["#b867ad", "#cd8cc4", "#e2b6d3", "#fff4e2", "#ffeab0", "#ffde7e", "#ffd35c"].map(rgb);
 const shade = (pleasure) => MOOD[Math.max(0, Math.min(6, Math.round(3 + pleasure * 5)))];
@@ -14,7 +20,12 @@ const BIG = ["..l...", ".ll...", ".oooo.", "obbbbo", "obkbko", "obbbbo", ".oooo.
 const SMALL = [".l..", "obbo", "obbo", ".oo."];
 const DOT = ["bb", "bb"];
 const sizes = { big: BIG, small: SMALL, dot: DOT };
-const pixels = Object.fromEntries(Object.entries(sizes).map(([name, rows]) => [name, rows.flatMap((row, y) => [...row].flatMap((letter, x) => (letter === "." ? [] : [[x, y, letter]])))]));
+const pixels = Object.fromEntries(
+  Object.entries(sizes).map(([name, rows]) => [
+    name,
+    rows.flatMap((row, y) => [...row].flatMap((letter, x) => (letter === "." ? [] : [[x, y, letter]]))),
+  ]),
+);
 
 const scenery = Object.fromEntries(Object.entries(SCENERY).map(([name, rows]) => [name, stamp(rows)]));
 
@@ -46,7 +57,8 @@ export class Crowd {
     const room = (this.zone * (height - this.sky)) / (this.souls / 4);
     this.size = room > 90 ? "big" : room > 28 ? "small" : "dot";
     // Dots don't cover each other, so they need no rows.
-    this.rows = this.size === "dot" ? 1 : Math.max(1, Math.floor((height - this.sky - 8) / (this.size === "big" ? 5 : 3)));
+    this.rows =
+      this.size === "dot" ? 1 : Math.max(1, Math.floor((height - this.sky - 8) / (this.size === "big" ? 5 : 3)));
     this.backdrop = document.createElement("canvas");
     Object.assign(this.backdrop, { width, height });
     const pen = this.backdrop.getContext("2d");
@@ -55,7 +67,8 @@ export class Crowd {
     pen.fillStyle = SOIL;
     pen.fillRect(0, this.sky, width, height - this.sky);
     pen.fillStyle = SOIL_DARK;
-    for (let i = 1; i < 4; i++) for (let y = this.sky + 2; y < height; y += 4) pen.fillRect(Math.round(this.zone * i), y, 1, 2);
+    for (let i = 1; i < 4; i++)
+      for (let y = this.sky + 2; y < height; y += 4) pen.fillRect(Math.round(this.zone * i), y, 1, 2);
     const middle = (i) => this.zone * (i + 0.5);
     const put = (name, x, y) => pen.drawImage(scenery[name], Math.round(x), Math.round(y));
     pen.fillStyle = "#1f8f4d";
@@ -93,7 +106,13 @@ export class Crowd {
         const left = Math.min(width - wide, Math.round(this.x[id]));
         const top = this.sky + 1 + Math.round(((row + lot(id, 5) * (this.rows > 1 ? 0.8 : 1)) / this.rows) * deep);
         const dead = view[at + VALUE.dead] > 0;
-        const body = dead ? GHOST : this.flash[id] > 0 ? RED : this.flash[id] < 0 ? PALE : shade(view[at + VALUE.pleasure]);
+        const body = dead
+          ? GHOST
+          : this.flash[id] > 0
+            ? RED
+            : this.flash[id] < 0
+              ? PALE
+              : shade(view[at + VALUE.pleasure]);
         for (const [x, y, letter] of shape) {
           if (dead && letter === "l") continue;
           const place = (top + y) * width + left + x;

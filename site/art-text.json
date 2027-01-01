@@ -2,15 +2,7 @@
   "en": {
     "tagline": "A digital life written in Gleam",
     "header_alt": "VIVA, a digital life written in Gleam. A small pixel creature hatches, eats, gets hurt, heals, dies and becomes an egg again.",
-    "life": [
-      "born",
-      "awake",
-      "fed",
-      "hurt",
-      "healed",
-      "dead",
-      "born again"
-    ],
+    "life": ["born", "awake", "fed", "hurt", "healed", "dead", "born again"],
     "life_alt": "Her life in seven pictures: born, awake, fed, hurt, healed, dead, born again.",
     "how_alt": "What moves her mood. Things that happen push it at once, and the strong ones become memories of the place. Those memories, hunger and sleep move the resting point, which pulls her mood back all the time. Calm time in a place wears down its painful memories.",
     "how": {
@@ -20,19 +12,10 @@
       "calm_note": "in this place",
       "body": "Hunger and sleep",
       "push": "pushes it",
-      "store": [
-        "the strong ones",
-        "are remembered"
-      ],
-      "weaken": [
-        "wears down the",
-        "painful ones"
-      ],
+      "store": ["the strong ones", "are remembered"],
+      "weaken": ["wears down the", "painful ones"],
       "move": "moves it",
-      "pull": [
-        "pulls it back,",
-        "all the time"
-      ],
+      "pull": ["pulls it back,", "all the time"],
       "memories": "Memories of this place",
       "memories_note": "good ones and painful ones",
       "rest": "Resting point",
@@ -48,25 +31,13 @@
       "back": "back in the same place",
       "with": "with healing",
       "without": "without healing",
-      "short": [
-        "three blows",
-        "away",
-        "back"
-      ]
+      "short": ["three blows", "away", "back"]
     }
   },
   "pt-br": {
     "tagline": "Uma vida digital escrita em Gleam",
     "header_alt": "VIVA, uma vida digital escrita em Gleam. Um bichinho em pixel art sai do ovo, come, se machuca, se cura, morre e volta a ser ovo.",
-    "life": [
-      "nasceu",
-      "acordada",
-      "comeu",
-      "ferida",
-      "curada",
-      "morta",
-      "de novo"
-    ],
+    "life": ["nasceu", "acordada", "comeu", "ferida", "curada", "morta", "de novo"],
     "life_alt": "A vida dela em sete desenhos: nasceu, acordada, comeu, ferida, curada, morta, nasceu de novo.",
     "how_alt": "O que move o humor dela. O que acontece empurra o humor na hora, e o que é forte vira lembrança do lugar. Essas lembranças, a fome e o sono deslocam o ponto de repouso, que puxa o humor de volta o tempo todo. O tempo calmo num lugar enfraquece as lembranças dolorosas dele.",
     "how": {
@@ -76,19 +47,10 @@
       "calm_note": "neste lugar",
       "body": "Fome e sono",
       "push": "empurra",
-      "store": [
-        "o que é forte",
-        "fica guardado"
-      ],
-      "weaken": [
-        "enfraquece as",
-        "dolorosas"
-      ],
+      "store": ["o que é forte", "fica guardado"],
+      "weaken": ["enfraquece as", "dolorosas"],
       "move": "desloca",
-      "pull": [
-        "puxa de volta,",
-        "o tempo todo"
-      ],
+      "pull": ["puxa de volta,", "o tempo todo"],
       "memories": "Lembranças deste lugar",
       "memories_short": "Lembranças do lugar",
       "memories_note": "as boas e as dolorosas",
@@ -105,25 +67,13 @@
       "back": "de volta ao mesmo lugar",
       "with": "com cura",
       "without": "sem cura",
-      "short": [
-        "três golpes",
-        "fora",
-        "de volta"
-      ]
+      "short": ["três golpes", "fora", "de volta"]
     }
   },
   "zh-cn": {
     "tagline": "用 Gleam 写成的数字生命",
     "header_alt": "VIVA，用 Gleam 写成的数字生命。一只像素小生物破壳、进食、受伤、愈合、死去，然后又变回一颗蛋。",
-    "life": [
-      "出生",
-      "醒来",
-      "吃饱",
-      "受伤",
-      "愈合",
-      "死去",
-      "再次出生"
-    ],
+    "life": ["出生", "醒来", "吃饱", "受伤", "愈合", "死去", "再次出生"],
     "life_alt": "她的一生，七幅图：出生、醒来、吃饱、受伤、愈合、死去、再次出生。",
     "how_alt": "什么在影响她的心情。发生的事情立刻推动心情，强烈的会变成对这个地方的记忆。这些记忆、饥饿和睡眠会移动静息点，静息点一直把心情拉回来。在一个地方度过的平静时间会减弱那里的痛苦记忆。",
     "how": {
@@ -133,19 +83,10 @@
       "calm_note": "在这个地方",
       "body": "饥饿与睡眠",
       "push": "推动",
-      "store": [
-        "强烈的",
-        "会被记住"
-      ],
-      "weaken": [
-        "减弱",
-        "痛苦的记忆"
-      ],
+      "store": ["强烈的", "会被记住"],
+      "weaken": ["减弱", "痛苦的记忆"],
       "move": "移动",
-      "pull": [
-        "一直把它",
-        "拉回来"
-      ],
+      "pull": ["一直把它", "拉回来"],
       "memories": "这个地方的记忆",
       "memories_note": "好的和痛苦的",
       "rest": "静息点",
@@ -161,11 +102,7 @@
       "back": "回到原处",
       "with": "有愈合",
       "without": "没有愈合",
-      "short": [
-        "三次打击",
-        "离开",
-        "返回"
-      ]
+      "short": ["三次打击", "离开", "返回"]
     }
   }
 }

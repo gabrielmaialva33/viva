@@ -5,7 +5,10 @@ const pairs = (lab, metrics) => lab.list(metrics.map(([name, value]) => [name, v
 
 /** The conditions of one seed, in the order in which the command line adds them. */
 function ordered(lab, conditions) {
-  return lab.order(lab.list(conditions)).toArray().map((modules) => [modules, conditions.indexOf(modules)]);
+  return lab
+    .order(lab.list(conditions))
+    .toArray()
+    .map((modules) => [modules, conditions.indexOf(modules)]);
 }
 
 export function healing(lab, results) {
@@ -14,14 +17,18 @@ export function healing(lab, results) {
   for (let world = 0; world < 4; world++) {
     const runs = [];
     for (let seed = 0; seed < 40; seed++)
-      for (const [modules, i] of order) runs.push(lab.run(201 + seed, modules, pairs(lab, results[(world * 40 + seed) * 3 + i])));
+      for (const [modules, i] of order)
+        runs.push(lab.run(201 + seed, modules, pairs(lab, results[(world * 40 + seed) * 3 + i])));
     lines.push(...lab.healing_csv(world, lab.list(runs)).toArray());
   }
   return lines;
 }
 
 export function modules(lab, results) {
-  const order = ordered(lab, Array.from({ length: 17 }, (_, i) => lab.modules_of(i)));
+  const order = ordered(
+    lab,
+    Array.from({ length: 17 }, (_, i) => lab.modules_of(i)),
+  );
   const runs = [];
   for (let seed = 0; seed < 20; seed++)
     for (const [modules, i] of order) runs.push(lab.run(1 + seed, modules, pairs(lab, results[seed * 17 + i])));
@@ -30,6 +37,8 @@ export function modules(lab, results) {
 
 export function lives(lab, results) {
   const healed = lab.healing_modules(1);
-  const runs = results.flatMap((arms, i) => arms.map(([arm, metrics]) => [arm, lab.run(301 + i, healed, pairs(lab, metrics))]));
+  const runs = results.flatMap((arms, i) =>
+    arms.map(([arm, metrics]) => [arm, lab.run(301 + i, healed, pairs(lab, metrics))]),
+  );
   return lab.lives_csv(lab.list(runs)).toArray();
 }

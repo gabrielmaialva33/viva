@@ -44,8 +44,7 @@ export function visit(soul, seed, { page = notebook.blank(), told = () => {} } =
     else if (sunk === null) {
       sunk = 0;
       owed = 0; // the held second is a whole one, whoever began it
-    }
-    else if (by === "world") sunk++;
+    } else if (by === "world") sunk++;
     told({ before, after, by, lines, was, page });
   }
   function act(deed, value) {
@@ -66,18 +65,42 @@ export function visit(soul, seed, { page = notebook.blank(), told = () => {} } =
   }
 
   const game = {
-    get view() { return life.view; },
-    get world() { return life.world; },
-    get stay() { return life.stay; },
-    get calm() { return life.calm; },
-    get page() { return page; },
-    get diary() { return diary; },
-    get chosen() { return chosen; },
-    get boost() { return boost; },
-    get truce() { return truce !== null; },
-    get sinking() { return sunk !== null; },
-    get most() { return limit(life.view, { sunk, urgent: page.urgent }); },
-    get pace() { return speed(chosen, { most: game.most, boost }); },
+    get view() {
+      return life.view;
+    },
+    get world() {
+      return life.world;
+    },
+    get stay() {
+      return life.stay;
+    },
+    get calm() {
+      return life.calm;
+    },
+    get page() {
+      return page;
+    },
+    get diary() {
+      return diary;
+    },
+    get chosen() {
+      return chosen;
+    },
+    get boost() {
+      return boost;
+    },
+    get truce() {
+      return truce !== null;
+    },
+    get sinking() {
+      return sunk !== null;
+    },
+    get most() {
+      return limit(life.view, { sunk, urgent: page.urgent });
+    },
+    get pace() {
+      return speed(chosen, { most: game.most, boost });
+    },
     record: life.record,
 
     second() {
@@ -107,13 +130,19 @@ export function visit(soul, seed, { page = notebook.blank(), told = () => {} } =
       chosen = pace;
       boost = false;
     },
-    hasten() { if (page.phase === "watching") boost = true; },
+    hasten() {
+      if (page.phase === "watching") boost = true;
+    },
     guess(band) {
       page = notebook.guess(page, band);
       page = notebook.see(page, life.view, life.view, "guess", life);
     },
-    later() { page = notebook.later(page); },
-    again() { page = notebook.again(page); },
+    later() {
+      page = notebook.later(page);
+    },
+    again() {
+      page = notebook.again(page);
+    },
     /** End the threat with what the world already offers. She can't live on thorns, so there it means leaving. */
     shelter() {
       if (page.phase === "rescue") return act("carry", notebook.REFUGE);

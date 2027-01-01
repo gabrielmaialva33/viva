@@ -92,7 +92,14 @@ export function draw(canvas, { camera, her, trace, traceLength, calm, bolt, hear
   trace.forEach((second, i) => {
     if (!second.hurt) return;
     const x = Math.floor((i / traceLength) * width);
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1], [-1, 2], [1, 2]]) pen.fillRect(x + dx, HEIGHT - 4 + dy, 1, 1);
+    for (const [dx, dy] of [
+      [-1, 0],
+      [1, 0],
+      [0, 1],
+      [-1, 2],
+      [1, 2],
+    ])
+      pen.fillRect(x + dx, HEIGHT - 4 + dy, 1, 1);
   });
 
   // Each time she went somewhere else, a short line on the row of the blows.

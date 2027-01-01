@@ -3,8 +3,20 @@
 
 export const INK = "#4a1241";
 export const COLORS = {
-  o: INK, k: INK, b: "#fff4e2", g: "#1f8f4d", l: "#58b56b", p: "#ff8f8a", r: "#d8364a",
-  w: "#ffffff", s: "#e9c9e6", y: "#ffd35c", t: "#f0b98a", d: "#8a4f86", c: "#c97fc0", n: "#a5553f",
+  o: INK,
+  k: INK,
+  b: "#fff4e2",
+  g: "#1f8f4d",
+  l: "#58b56b",
+  p: "#ff8f8a",
+  r: "#d8364a",
+  w: "#ffffff",
+  s: "#e9c9e6",
+  y: "#ffd35c",
+  t: "#f0b98a",
+  d: "#8a4f86",
+  c: "#c97fc0",
+  n: "#a5553f",
 };
 export const SKY = "#ffaff3";
 export const SOIL = "#e98bdc";
@@ -20,8 +32,16 @@ const BLINK = edit(AWAKE, { 8: ".obbbbbbbbbbo." });
 const EAT = edit(AWAKE, { 9: ".obbbbbbbbbbo.", 10: ".obpbkkkkbpbo.", 11: ".obbbkrrkbbbo." });
 const CHEW = edit(AWAKE, { 9: ".obbbbbbbbbbo.", 10: ".obpbbbbbbpbo.", 11: ".obbbbkkbbbbo." });
 const HURT = edit(AWAKE, {
-  0: "..............", 1: "..............", 2: "..gg..........", 3: "...ggg........", 5: "..obbbbbrrbo..",
-  6: ".obbbbbbrrbbo.", 7: ".obkbbbbbbkbo.", 9: ".obkbbbbbbkbo.", 10: ".obbbbkkbbbbo.", 11: ".obbbkbbkbbbo.",
+  0: "..............",
+  1: "..............",
+  2: "..gg..........",
+  3: "...ggg........",
+  5: "..obbbbbrrbo..",
+  6: ".obbbbbbrrbbo.",
+  7: ".obkbbbbbbkbo.",
+  9: ".obkbbbbbbkbo.",
+  10: ".obbbbkkbbbbo.",
+  11: ".obbbkbbkbbbo.",
 });
 const SAD = edit(AWAKE, { 10: ".obbbbkkbbbbo.", 11: ".obbbkbbkbbbo." });
 const HEALED = edit(AWAKE, { 5: "..obbbbnttno..", 6: ".obbbbbnttnbo." });
@@ -58,9 +78,11 @@ function blob(width, height, circles, body, shade, extras = []) {
     rows.push([...row]);
   }
   for (const [x, y, art] of extras)
-    art.forEach((line, j) => [...line].forEach((c, i) => {
-      if (c !== "." && rows[y + j]?.[x + i] !== undefined) rows[y + j][x + i] = c;
-    }));
+    art.forEach((line, j) =>
+      [...line].forEach((c, i) => {
+        if (c !== "." && rows[y + j]?.[x + i] !== undefined) rows[y + j][x + i] = c;
+      }),
+    );
   return rows.map((row) => row.join(""));
 }
 
@@ -71,14 +93,70 @@ const THORN = grid(`
 .oo...oo....oo ..ooo.oo..oo.. ....ooooooo... ......ooo..... ......oo...... ......oo...... .....oooo.....`);
 
 export const SCENERY = {
-  tree: blob(34, 40, [[10, 14, 9], [23, 13, 9], [17, 9, 8], [16, 19, 8]], "l", "g",
-    [[15, 26, TRUNK], [8, 13, FRUIT], [20, 8, FRUIT], [25, 15, FRUIT], [15, 20, FRUIT]]),
+  tree: blob(
+    34,
+    40,
+    [
+      [10, 14, 9],
+      [23, 13, 9],
+      [17, 9, 8],
+      [16, 19, 8],
+    ],
+    "l",
+    "g",
+    [
+      [15, 26, TRUNK],
+      [8, 13, FRUIT],
+      [20, 8, FRUIT],
+      [25, 15, FRUIT],
+      [15, 20, FRUIT],
+    ],
+  ),
   flowers: FLOWERS,
-  bramble: blob(36, 18, [[9, 11, 8], [19, 8, 8], [28, 12, 7], [18, 14, 9]], "c", "d",
-    [[8, 9, FRUIT], [18, 5, FRUIT], [27, 11, FRUIT], [15, 13, FRUIT], [1, 3, grid("o. oo")], [32, 4, grid(".o oo")]]),
+  bramble: blob(
+    36,
+    18,
+    [
+      [9, 11, 8],
+      [19, 8, 8],
+      [28, 12, 7],
+      [18, 14, 9],
+    ],
+    "c",
+    "d",
+    [
+      [8, 9, FRUIT],
+      [18, 5, FRUIT],
+      [27, 11, FRUIT],
+      [15, 13, FRUIT],
+      [1, 3, grid("o. oo")],
+      [32, 4, grid(".o oo")],
+    ],
+  ),
   thorn: THORN,
-  storm: blob(38, 19, [[9, 10, 6], [19, 8, 8], [29, 10, 6], [19, 11, 5]], "c", "d"),
-  cloud: blob(28, 13, [[7, 7, 4], [14, 6, 5], [21, 7, 4]], "w", "s").map((row) => row.replaceAll("o", "s")),
+  storm: blob(
+    38,
+    19,
+    [
+      [9, 10, 6],
+      [19, 8, 8],
+      [29, 10, 6],
+      [19, 11, 5],
+    ],
+    "c",
+    "d",
+  ),
+  cloud: blob(
+    28,
+    13,
+    [
+      [7, 7, 4],
+      [14, 6, 5],
+      [21, 7, 4],
+    ],
+    "w",
+    "s",
+  ).map((row) => row.replaceAll("o", "s")),
 };
 export const SEED = { AWAKE, BLINK, EAT, CHEW, HURT, SAD, HEALED, EGG, CRACK, GHOST };
 export const SMALL = { apple: APPLE, bigApple: BIG_APPLE, heart: HEART, bolt: BOLT };

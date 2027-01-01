@@ -25,37 +25,76 @@ export function field(stage, plan, say) {
       const share = make("b");
       const second = make("b");
       const modules = { ...arm.modules };
-      const label = () => (canvas.ariaLabel = name.textContent = say(arm.name, { n: arm.switches?.filter((key) => modules[key]).length }));
+      const label = () =>
+        (canvas.ariaLabel = name.textContent =
+          say(arm.name, { n: arm.switches?.filter((key) => modules[key]).length }));
       label();
-      stage.append(make("div", { className: "arm" },
-        make("p", { className: "arm-name" }, name, " ", make("span", {}, share, ` ${say("danger")}`), " ", make("span", {}, second, ` ${say(plan.before ? "deaths" : "alive")}`)),
-        ...(arm.switches ? [make("p", { className: "controls" }, ...arm.switches.map((key) => button(say(key), (event) => {
-          event.currentTarget.ariaPressed = modules[key] = !modules[key];
-          label();
-          restart();
-        }, { ariaPressed: modules[key] })))] : []),
-        make("div", { className: "picture" }, canvas)));
+      stage.append(
+        make(
+          "div",
+          { className: "arm" },
+          make(
+            "p",
+            { className: "arm-name" },
+            name,
+            " ",
+            make("span", {}, share, ` ${say("danger")}`),
+            " ",
+            make("span", {}, second, ` ${say(plan.before ? "deaths" : "alive")}`),
+          ),
+          ...(arm.switches
+            ? [
+                make(
+                  "p",
+                  { className: "controls" },
+                  ...arm.switches.map((key) =>
+                    button(
+                      say(key),
+                      (event) => {
+                        event.currentTarget.ariaPressed = modules[key] = !modules[key];
+                        label();
+                        restart();
+                      },
+                      { ariaPressed: modules[key] },
+                    ),
+                  ),
+                ),
+              ]
+            : []),
+          make("div", { className: "picture" }, canvas),
+        ),
+      );
       return { ...arm, modules, canvas, share, second, crowd: new Crowd(canvas, SOULS, HORIZON), now: null };
     });
 
     const places = make("p", { className: "places" }, ...ORDER.map(() => make("span")));
-    const play = button(say("pause"), () => {
-      playing = !playing;
-      if (time >= plan.seconds) {
-        playing = true;
-        restart();
-      }
-      refresh();
-      wake();
-    }, { className: "button strong" });
+    const play = button(
+      say("pause"),
+      () => {
+        playing = !playing;
+        if (time >= plan.seconds) {
+          playing = true;
+          restart();
+        }
+        refresh();
+        wake();
+      },
+      { className: "button strong" },
+    );
     const clock = make("p", { className: "status" });
     const controls = make("p", { className: "controls" }, play);
     const world = make("p", { className: "world" });
     if (plan.world) {
-      controls.append(button(say("world"), (event) => {
-        event.currentTarget.ariaPressed = swapped = !swapped;
-        restart();
-      }, { ariaPressed: swapped }));
+      controls.append(
+        button(
+          say("world"),
+          (event) => {
+            event.currentTarget.ariaPressed = swapped = !swapped;
+            restart();
+          },
+          { ariaPressed: swapped },
+        ),
+      );
       stage.append(world);
     }
     stage.append(places, controls, clock);
@@ -80,7 +119,16 @@ export function field(stage, plan, say) {
       plant({
         before: plan.before,
         swapped,
-        arms: arms.map(({ modules, legacy = 0 }) => ({ seed: plan.seed, souls: SOULS, legacy, memory: false, body: false, resonance: false, cusp: false, ...modules })),
+        arms: arms.map(({ modules, legacy = 0 }) => ({
+          seed: plan.seed,
+          souls: SOULS,
+          legacy,
+          memory: false,
+          body: false,
+          resonance: false,
+          cusp: false,
+          ...modules,
+        })),
       });
     }
 
@@ -89,7 +137,10 @@ export function field(stage, plan, say) {
       stage.ariaBusy = "false";
       ORDER.forEach((place, i) => {
         const danger = risky(place, swapped);
-        places.children[i].replaceChildren(say(`place${place}`), ...(danger ? [make("small", { textContent: say("dangerous") })] : []));
+        places.children[i].replaceChildren(
+          say(`place${place}`),
+          ...(danger ? [make("small", { textContent: say("dangerous") })] : []),
+        );
       });
       world.textContent = say(swapped ? "swapped" : "unswapped");
     }
@@ -111,12 +162,16 @@ export function field(stage, plan, say) {
       clock.textContent = `${say("time", { m: Math.floor(time / 60) })}. ${say("souls", { n: SOULS })}.`;
     }
 
-    const wake = whileSeen(stage, () => playing && !fresh, (passed) => {
-      owed = Math.min(owed + passed * PACE, 10);
-      const seconds = Math.min(Math.floor(owed), plan.seconds - time);
-      if (seconds > 0 && live(seconds)) owed -= seconds;
-      refresh(passed);
-    });
+    const wake = whileSeen(
+      stage,
+      () => playing && !fresh,
+      (passed) => {
+        owed = Math.min(owed + passed * PACE, 10);
+        const seconds = Math.min(Math.floor(owed), plan.seconds - time);
+        if (seconds > 0 && live(seconds)) owed -= seconds;
+        refresh(passed);
+      },
+    );
     for (const arm of arms) fit(arm.canvas, phone.matches ? 180 : 240, HEIGHT, () => refresh(0, true));
     restart();
   });

@@ -26,7 +26,14 @@ export function happened(before, after, by) {
     const [need] = lacking(after);
     need ? add("stress", { need, level: after[need] }) : add("stress_blow");
   }
-  if (by === "world" && !after.dead && after.place === before.place && hurtHere(after) > 0 && before.trust <= TRUSTS && after.trust > TRUSTS) {
+  if (
+    by === "world" &&
+    !after.dead &&
+    after.place === before.place &&
+    hurtHere(after) > 0 &&
+    before.trust <= TRUSTS &&
+    after.trust > TRUSTS
+  ) {
     add("trust", { calm: after.calm_here });
   }
   return lines;

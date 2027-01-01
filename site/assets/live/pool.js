@@ -32,13 +32,14 @@ function hire() {
 export function client({ urgent = false } = {}) {
   const me = {
     /** Run one job, for example `run("twin", 201, true, true)`. */
-    run: (name, ...args) => new Promise((resolve, reject) => {
-      const job = { call: { name, args }, resolve, reject, owner: me, urgent };
-      const place = urgent ? queue.findIndex((other) => !other.urgent) : -1;
-      queue.splice(place < 0 ? queue.length : place, 0, job);
-      const idle = workers.find((worker) => !worker.job) ?? (workers.length < SIZE ? hire() : null);
-      if (idle) next(idle);
-    }),
+    run: (name, ...args) =>
+      new Promise((resolve, reject) => {
+        const job = { call: { name, args }, resolve, reject, owner: me, urgent };
+        const place = urgent ? queue.findIndex((other) => !other.urgent) : -1;
+        queue.splice(place < 0 ? queue.length : place, 0, job);
+        const idle = workers.find((worker) => !worker.job) ?? (workers.length < SIZE ? hire() : null);
+        if (idle) next(idle);
+      }),
     /** Forget the jobs that have not started. */
     cancel() {
       for (let i = queue.length - 1; i >= 0; i--) {

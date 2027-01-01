@@ -6,7 +6,12 @@ const range = (from, count) => Array.from({ length: count }, (_, i) => from + i)
 
 /** The jobs of each experiment in the order csv.js expects, and about how many hours of her life they add up to. */
 const PLANS = {
-  healing: { jobs: range(0, 4).flatMap((world) => range(201, 40).flatMap((seed) => range(0, 3).map((condition) => [world, condition, seed]))), hours: 5600 },
+  healing: {
+    jobs: range(0, 4).flatMap((world) =>
+      range(201, 40).flatMap((seed) => range(0, 3).map((condition) => [world, condition, seed])),
+    ),
+    hours: 5600,
+  },
   modules: { jobs: range(1, 20).flatMap((seed) => range(0, 17).map((condition) => [condition, seed])), hours: 2600 },
   lives: { jobs: range(301, 160).map((seed) => [seed]), hours: 3200 },
 };
@@ -68,19 +73,25 @@ export function reproduce(plan, csv, say, lang) {
     let done = 0;
     let told = 0;
     try {
-      const results = await Promise.all(jobs.map(async (job, i) => {
-        const metrics = await run(plan.job, ...job);
-        done++;
-        dot(i, "#4a1241");
-        const spent = (performance.now() - began) / 1000;
-        if (spent - told > 0.5) {
-          told = spent;
-          status.textContent = `${say("progress", { done, runs: facts.runs })}, ${say("left", { s: Math.ceil((spent / done) * (jobs.length - done)) })}`;
-        }
-        return metrics;
-      }));
+      const results = await Promise.all(
+        jobs.map(async (job, i) => {
+          const metrics = await run(plan.job, ...job);
+          done++;
+          dot(i, "#4a1241");
+          const spent = (performance.now() - began) / 1000;
+          if (spent - told > 0.5) {
+            told = spent;
+            status.textContent = `${say("progress", { done, runs: facts.runs })}, ${say("left", { s: Math.ceil((spent / done) * (jobs.length - done)) })}`;
+          }
+          return metrics;
+        }),
+      );
       const seconds = (performance.now() - began) / 1000;
-      const [lines, engine, published] = await Promise.all([run("csv", plan.job, results), run("engine"), fetch(csv).then((r) => r.text())]);
+      const [lines, engine, published] = await Promise.all([
+        run("csv", plan.job, results),
+        run("engine"),
+        fetch(csv).then((r) => r.text()),
+      ]);
       compare(read(published.trim().split("\n")), read(lines), number.format(Number(seconds.toPrecision(2))), engine);
     } catch (error) {
       cancel();
@@ -108,13 +119,47 @@ export function reproduce(plan, csv, say, lang) {
     result.replaceChildren(
       ...(same === total || !plan.words[lang].differs ? [] : [make("p", { textContent: say("differs") })]),
       make("p", { textContent: say("took", { hours: facts.hours, s, engine: say(engine) }) }),
-      make("details", {}, make("summary", { textContent: say("rows") }), make("div", { className: "wide", tabIndex: 0 }, make("table", {},
-        make("thead", {}, make("tr", {}, ...["row", "there", "here"].map((key) => make("th", { textContent: say(key) })))),
-        make("tbody", {}, ...rows.map(([name, a, b]) => make("tr", { className: a && !equal(a, b) ? "differs" : "" },
-          make("td", { textContent: name }), make("td", { textContent: show(a) }), make("td", { textContent: b ? show(b) : "" })))),
-      ))),
+      make(
+        "details",
+        {},
+        make("summary", { textContent: say("rows") }),
+        make(
+          "div",
+          { className: "wide", tabIndex: 0 },
+          make(
+            "table",
+            {},
+            make(
+              "thead",
+              {},
+              make("tr", {}, ...["row", "there", "here"].map((key) => make("th", { textContent: say(key) }))),
+            ),
+            make(
+              "tbody",
+              {},
+              ...rows.map(([name, a, b]) =>
+                make(
+                  "tr",
+                  { className: a && !equal(a, b) ? "differs" : "" },
+                  make("td", { textContent: name }),
+                  make("td", { textContent: show(a) }),
+                  make("td", { textContent: b ? show(b) : "" }),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
-  return make("div", { className: "reproduce" }, note, make("p", { className: "controls" }, start), cells, status, result);
+  return make(
+    "div",
+    { className: "reproduce" },
+    note,
+    make("p", { className: "controls" }, start),
+    cells,
+    status,
+    result,
+  );
 }

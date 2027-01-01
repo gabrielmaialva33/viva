@@ -6,7 +6,10 @@ import { toList } from "../../live/build/dev/javascript/viva_live/gleam.mjs";
 // The protocol exports jobs, not individual seconds. Expose its private
 // transitions on a test-only import without editing the generated files.
 async function transitions() {
-  const url = new URL("../../live/build/dev/javascript/viva/viva/experiments/module_ablation.mjs?field", import.meta.url);
+  const url = new URL(
+    "../../live/build/dev/javascript/viva/viva/experiments/module_ablation.mjs?field",
+    import.meta.url,
+  );
   const hook = registerHooks({
     load(path, context, next) {
       const result = next(path, context);
@@ -38,8 +41,17 @@ function checkView(field, rows, events, now) {
     const { pleasure, arousal, dominance } = state.emotional.pad;
     const { satiety, energy, rest } = state.body;
     const expected = [
-      place, pleasure, arousal, dominance, satiety, energy, rest,
-      trust(state.safety), state.safety.places.head.harms, Number(dead), events[i],
+      place,
+      pleasure,
+      arousal,
+      dominance,
+      satiety,
+      energy,
+      rest,
+      trust(state.safety),
+      state.safety.places.head.harms,
+      Number(dead),
+      events[i],
     ];
     for (let j = 0; j < stride; ++j) {
       const actual = view[i * stride + j];
@@ -55,23 +67,33 @@ export async function checkField(kernel, lab) {
   const seed = 301;
   const m = lab.healing_modules(1);
   const plan = new p.Plan(seed, 1, 1800, 8, false, 0.05);
-  const heir = d => p.settle(p.rebirth(d.state, seed, m), d.world, m, true);
+  const heir = (d) => p.settle(p.rebirth(d.state, seed, m), d.world, m, true);
   const field = kernel.field({ seed, souls: 8 });
   const seen = new Set();
   let rows = p.settlers(plan, seed, m).toArray();
-  checkView(field, rows, rows.map(() => 0), 0);
+  checkView(
+    field,
+    rows,
+    rows.map(() => 0),
+    0,
+  );
   for (const afterlife of [false, true]) {
     if (afterlife) {
       field.nextLife({ swapped: true, legacy: 32 });
       rows = rows.map(heir);
-      checkView(field, rows, rows.map(() => 5), 0);
+      checkView(
+        field,
+        rows,
+        rows.map(() => 5),
+        0,
+      );
     }
     for (let now = 1; now <= 1800; ++now) {
       field.advance(1);
       const next = p.field_second(toList(rows), m, now, plan).toArray();
       const events = next.map((d, i) => event(rows[i], d, afterlife));
       for (const e of events) seen.add(e);
-      rows = afterlife ? next.map(d => d.dead ? heir(d) : d) : next;
+      rows = afterlife ? next.map((d) => (d.dead ? heir(d) : d)) : next;
       checkView(field, rows, events, now);
     }
   }
@@ -88,7 +110,10 @@ export async function checkField(kernel, lab) {
   assert.deepEqual(big.view.slice(0, expected.length), expected);
   field.free();
   assert.throws(() => field.advance(1));
-  for (const [group, souls] of [[1, 8], [2, 3]]) {
+  for (const [group, souls] of [
+    [1, 8],
+    [2, 3],
+  ]) {
     const small = kernel.field({ seed: seed + group, souls });
     small.advance(1800);
     small.nextLife({ swapped: true, legacy: 32 });
@@ -107,7 +132,12 @@ export async function checkField(kernel, lab) {
     for (let now = 1; now <= 120; ++now) {
       const next = p.field_second(toList(previous), modules, now, plan).toArray();
       trial.advance(1);
-      checkView(trial, next, next.map((d, i) => event(previous[i], d, false)), now);
+      checkView(
+        trial,
+        next,
+        next.map((d, i) => event(previous[i], d, false)),
+        now,
+      );
       previous = next;
     }
     trial.free();

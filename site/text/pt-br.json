@@ -100,24 +100,9 @@
     "game": {
       "ended": "A vida {life} acabou depois de {age}.",
       "exact": "{m} min {s} s",
-      "at": [
-        "nas flores",
-        "na macieira",
-        "nos espinhos",
-        "nas amoreiras"
-      ],
-      "from": [
-        "das flores",
-        "da macieira",
-        "dos espinhos",
-        "das amoreiras"
-      ],
-      "to": [
-        "as flores",
-        "a macieira",
-        "os espinhos",
-        "as amoreiras"
-      ],
+      "at": ["nas flores", "na macieira", "nos espinhos", "nas amoreiras"],
+      "from": ["das flores", "da macieira", "dos espinhos", "das amoreiras"],
+      "to": ["as flores", "a macieira", "os espinhos", "as amoreiras"],
       "needs": {
         "satiety": "comida",
         "energy": "energia",
@@ -133,11 +118,7 @@
       "waiting": "Esta página abre quando uma tempestade machucar a VIVA nas amoreiras. Lá tem comida, então ela pode ficar até confiar no lugar.",
       "waiting_calm": "Você parou as tempestades. Esta página abre se uma voltar e machucar a VIVA nas amoreiras.",
       "question": "Uma tempestade a machucou aqui nas amoreiras. Se você der abrigo e ela ficar, quantos minutos de calma, no relógio dela, até confiar no lugar?",
-      "guesses": [
-        "menos de 10 min",
-        "de 10 a 15 min",
-        "mais de 15 min"
-      ],
+      "guesses": ["menos de 10 min", "de 10 a 15 min", "mais de 15 min"],
       "task": {
         "storm": "Seu palpite: {guess}. A tempestade continua lá, e outro golpe recomeça tudo.",
         "elsewhere": "Seu palpite: {guess}. Ela não está nas amoreiras agora, e só conta o tempo calmo lá.",

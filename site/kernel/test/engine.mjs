@@ -23,7 +23,8 @@ function double(text) {
 
 /** 64 bits that change with any bit of any double. */
 function digest() {
-  let a = 0x811c9dc5, b = 0x9747b28c;
+  let a = 0x811c9dc5,
+    b = 0x9747b28c;
   function word(w) {
     a = Math.imul(a ^ w, 0x01000193);
     a ^= a >>> 13;
@@ -58,7 +59,7 @@ function* sweep(name, count) {
   for (let i = 0; i < count; i++) {
     const high = word();
     const u = ((high >>> 5) * 67108864 + (word() >>> 6)) / 9007199254740992;
-    if (name === "exp") yield (u - 0.5) * (1 << i % 12);
+    if (name === "exp") yield (u - 0.5) * (1 << (i % 12));
     else if (i % 8 < 3) yield u;
     else if (i % 8 === 3) yield 1 + (u - 0.5) / ((1 << ((i >> 3) % 32)) >>> 0);
     else yield u * [small, large, 8, 1024][(i % 8) - 4];
@@ -66,7 +67,10 @@ function* sweep(name, count) {
 }
 
 function lines(text) {
-  return text.split("\n").filter((line) => line && !line.startsWith("#")).map((line) => line.split(" "));
+  return text
+    .split("\n")
+    .filter((line) => line && !line.startsWith("#"))
+    .map((line) => line.split(" "));
 }
 
 /** One line of lives.txt, without its digest, run on the exports of the kernel. */
@@ -85,7 +89,10 @@ function live(wasm, [kind, ...args]) {
     return sum.text;
   }
   const [job, length] = {
-    healing: [wasm.healing_run, 11], modules: [wasm.modules_run, 11], lives: [wasm.lives_run, 28], twin: [wasm.twin, 3120],
+    healing: [wasm.healing_run, 11],
+    modules: [wasm.modules_run, 11],
+    lives: [wasm.lives_run, 28],
+    twin: [wasm.twin, 3120],
   }[kind];
   const out = wasm.memory.grow(1) * PAGE;
   job(...numbers, out);
@@ -100,11 +107,13 @@ export function check(module, math, lives) {
   if (imports.length) wrong.push(`imports ${JSON.stringify(imports)}`);
   const wasm = new WebAssembly.Instance(module).exports;
   const functions = { exp: wasm.math_exp, log: wasm.math_log };
-  let vectors = 0, runs = 0;
+  let vectors = 0,
+    runs = 0;
   for (const [name, ...cells] of lines(math)) {
     vectors++;
     if (name.endsWith("-sweep")) {
-      const f = functions[name.slice(0, 3)], sum = digest();
+      const f = functions[name.slice(0, 3)],
+        sum = digest();
       for (const x of sweep(name.slice(0, 3), Number(cells[0]))) sum.add(f(x));
       if (sum.text !== cells[1]) wrong.push(`${name}: ${sum.text}, expected ${cells[1]}`);
     } else {
@@ -114,7 +123,8 @@ export function check(module, math, lives) {
   }
   for (const [name, ...cells] of lines(lives)) {
     if (name === "engine") {
-      if (wasm.engine_version() !== Number(cells[0])) wrong.push(`engine ${wasm.engine_version()}, expected ${cells[0]}`);
+      if (wasm.engine_version() !== Number(cells[0]))
+        wrong.push(`engine ${wasm.engine_version()}, expected ${cells[0]}`);
       continue;
     }
     runs++;
@@ -130,15 +140,18 @@ export function check(module, math, lives) {
 export function rewrite(module, lives) {
   const wasm = new WebAssembly.Instance(module).exports;
   const old = Number(/^engine (\d+)$/m.exec(lives)?.[1]);
-  return lives.split("\n").map((line) => {
-    if (!line || line.startsWith("#")) return line;
-    const cells = line.split(" ");
-    if (cells[0] === "engine") return `engine ${wasm.engine_version()}`;
-    const args = cells.filter((cell) => cell.length < 16);
-    const now = live(wasm, args);
-    if (old === wasm.engine_version() && args.length < cells.length && now !== cells.at(-1)) {
-      throw Error(`${line}: now ${now}. The same seed gives another life, so raise ENGINE in src/lib.rs`);
-    }
-    return [...args, now].join(" ");
-  }).join("\n");
+  return lives
+    .split("\n")
+    .map((line) => {
+      if (!line || line.startsWith("#")) return line;
+      const cells = line.split(" ");
+      if (cells[0] === "engine") return `engine ${wasm.engine_version()}`;
+      const args = cells.filter((cell) => cell.length < 16);
+      const now = live(wasm, args);
+      if (old === wasm.engine_version() && args.length < cells.length && now !== cells.at(-1)) {
+        throw Error(`${line}: now ${now}. The same seed gives another life, so raise ENGINE in src/lib.rs`);
+      }
+      return [...args, now].join(" ");
+    })
+    .join("\n");
 }

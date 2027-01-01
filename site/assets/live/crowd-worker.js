@@ -47,7 +47,10 @@ self.onmessage = async ({ data }) => {
       const view = live(crowd, seconds);
       return { view, stride: crowd.field.stride, lived: crowd.lived, risky: crowd.risky, deaths: crowd.deaths };
     });
-    postMessage({ round: data.round, seconds, took: performance.now() - began, crowds: answer }, answer.map(({ view }) => view.buffer));
+    postMessage(
+      { round: data.round, seconds, took: performance.now() - began, crowds: answer },
+      answer.map(({ view }) => view.buffer),
+    );
   } catch (error) {
     postMessage({ round: data.round, error: String(error?.message ?? error) });
   }

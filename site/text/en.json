@@ -100,24 +100,9 @@
     "game": {
       "ended": "Life {life} ended after {age}.",
       "exact": "{m} min {s} s",
-      "at": [
-        "at the flowers",
-        "at the apple tree",
-        "at the thorns",
-        "at the brambles"
-      ],
-      "from": [
-        "the flowers",
-        "the apple tree",
-        "the thorns",
-        "the brambles"
-      ],
-      "to": [
-        "the flowers",
-        "the apple tree",
-        "the thorns",
-        "the brambles"
-      ],
+      "at": ["at the flowers", "at the apple tree", "at the thorns", "at the brambles"],
+      "from": ["the flowers", "the apple tree", "the thorns", "the brambles"],
+      "to": ["the flowers", "the apple tree", "the thorns", "the brambles"],
       "needs": {
         "satiety": "food",
         "energy": "energy",
@@ -133,11 +118,7 @@
       "waiting": "This page opens when a storm hurts her at the brambles. There's food there, so she can stay until she trusts the place.",
       "waiting_calm": "You stopped the storms. This page opens if one comes back and hurts her at the brambles.",
       "question": "A storm hurt her here at the brambles. If you shelter her and she stays, how many minutes of calm, on her clock, until she trusts the place?",
-      "guesses": [
-        "under 10 min",
-        "10 to 15 min",
-        "over 15 min"
-      ],
+      "guesses": ["under 10 min", "10 to 15 min", "over 15 min"],
       "task": {
         "storm": "Your guess: {guess}. The storm is still there, and another blow starts it all over.",
         "elsewhere": "Your guess: {guess}. She isn't at the brambles now, and only calm time there counts.",

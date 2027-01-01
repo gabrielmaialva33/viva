@@ -4,12 +4,24 @@
 
 /** What a visitor can do. `hurt` belongs to "Experiment"; the game never does it. */
 const DEEDS = {
-  feed: (soul, life) => { life.world = soul.feed(life.world); },
-  carry: (soul, life, place) => { life.world = soul.carry(life.world, place); },
-  stay: (_soul, life, on) => { life.stay = on; },
-  calm: (_soul, life, on) => { life.calm = on; },
-  hurt: (soul, life) => { life.world = soul.hurt(life.world); },
-  next: (soul, life) => { life.world = soul.next_life(life.world); },
+  feed: (soul, life) => {
+    life.world = soul.feed(life.world);
+  },
+  carry: (soul, life, place) => {
+    life.world = soul.carry(life.world, place);
+  },
+  stay: (_soul, life, on) => {
+    life.stay = on;
+  },
+  calm: (_soul, life, on) => {
+    life.calm = on;
+  },
+  hurt: (soul, life) => {
+    life.world = soul.hurt(life.world);
+  },
+  next: (soul, life) => {
+    life.world = soul.next_life(life.world);
+  },
 };
 
 export function begin(soul, seed) {
@@ -19,11 +31,19 @@ export function begin(soul, seed) {
   let view = Object.freeze(soul.look(life.world));
   const read = () => (view = Object.freeze(soul.look(life.world)));
   return {
-    get view() { return view; },
-    get stay() { return life.stay; },
-    get calm() { return life.calm; },
+    get view() {
+      return view;
+    },
+    get stay() {
+      return life.stay;
+    },
+    get calm() {
+      return life.calm;
+    },
     /** The world itself, for tests to compare. The page has no use for it. */
-    get world() { return life.world; },
+    get world() {
+      return life.world;
+    },
     /** One simulated second. */
     second() {
       life.world = soul.second(life.world, life.stay, life.calm);

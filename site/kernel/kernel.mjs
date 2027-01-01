@@ -1,11 +1,24 @@
 const metrics = [
-  "survival", "hostile_share", "harms_per_hour", "hungry_share", "mood",
-  "left_before_harm", "late_hostile_share", "recovery_seconds", "lasting_harm",
-  "contagion", "return_echo",
+  "survival",
+  "hostile_share",
+  "harms_per_hour",
+  "hungry_share",
+  "mood",
+  "left_before_harm",
+  "late_hostile_share",
+  "recovery_seconds",
+  "lasting_harm",
+  "contagion",
+  "return_echo",
 ];
 const lifeMetrics = [
-  "early_hostile_share", "early_harms_per_hour", "hostile_share",
-  "late_hostile_share", "harms_per_hour", "deaths_per_hour", "mood",
+  "early_hostile_share",
+  "early_harms_per_hour",
+  "hostile_share",
+  "late_hostile_share",
+  "harms_per_hour",
+  "deaths_per_hour",
+  "mood",
 ];
 const page = 65536;
 const stride = 11;
@@ -66,7 +79,7 @@ export async function load(source) {
 
   function pairs(names, arm = 0) {
     const values = new Float64Array(memory.buffer, scratch + arm * names.length * 8, names.length);
-    return names.flatMap((name, i) => Number.isNaN(values[i]) ? [] : [[name, values[i]]]);
+    return names.flatMap((name, i) => (Number.isNaN(values[i]) ? [] : [[name, values[i]]]));
   }
 
   return {
@@ -88,8 +101,12 @@ export async function load(source) {
     /** Each arm is [[swapped, legacy], [[name, value], ...]]. */
     livesRun(seed) {
       wasm.lives_run(seed, scratch);
-      return [[false, 0], [false, 32], [true, 0], [true, 32]]
-        .map((arm, i) => [arm, pairs(lifeMetrics, i)]);
+      return [
+        [false, 0],
+        [false, 32],
+        [true, 0],
+        [true, 32],
+      ].map((arm, i) => [arm, pairs(lifeMetrics, i)]);
     },
     /** First soul's pleasure, one double per second after warm-up. */
     twin(seed, healing, hurt) {
@@ -106,9 +123,18 @@ export async function load(source) {
      * Treat views as borrowed: copy with slice() to keep a frame past free().
      */
     field({
-      seed, souls = 8, memory: remember = true, body = true, resonance = true,
-      cusp = true, placeBlind = false, healing = true, harmChance = 0.05,
-      swapped = false, legacy = 32, rebirth = false,
+      seed,
+      souls = 8,
+      memory: remember = true,
+      body = true,
+      resonance = true,
+      cusp = true,
+      placeBlind = false,
+      healing = true,
+      harmChance = 0.05,
+      swapped = false,
+      legacy = 32,
+      rebirth = false,
     }) {
       integer("souls", souls, 1, 20000);
       integer("seed", seed, Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
@@ -116,12 +142,10 @@ export async function load(source) {
       if (!Number.isFinite(harmChance) || harmChance < 0 || harmChance > 1) {
         throw new RangeError("harmChance must be in [0, 1]");
       }
-      const bits = (remember << 3) | (body << 2) | (resonance << 1) | Number(cusp)
-        | (placeBlind << 4) | (healing << 5);
+      const bits = (remember << 3) | (body << 2) | (resonance << 1) | Number(cusp) | (placeBlind << 4) | (healing << 5);
       let span = reserve(wasm.field_bytes(souls));
-      const ptr = wasm.field_init(
-        span.start, souls, seed, bits, harmChance, Boolean(swapped), rebirth ? legacy : -1,
-      ) >>> 0;
+      const ptr =
+        wasm.field_init(span.start, souls, seed, bits, harmChance, Boolean(swapped), rebirth ? legacy : -1) >>> 0;
       let view;
 
       function address() {

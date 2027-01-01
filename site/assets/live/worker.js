@@ -16,16 +16,27 @@ const metrics = (run) => run.metrics.toArray().map(([name, value]) => [name, val
 const JOBS = {
   engine: async () => ((await fast()) ? "wasm" : "js"),
   async twin(seed, healing, hurt) {
-    return (await fast())?.twin(seed, healing, hurt) ?? Float64Array.from((await lab()).twin(seed, healing, hurt).toArray(), (pair) => pair[0]);
+    return (
+      (await fast())?.twin(seed, healing, hurt) ??
+      Float64Array.from((await lab()).twin(seed, healing, hurt).toArray(), (pair) => pair[0])
+    );
   },
   async healing(world, condition, seed) {
-    return (await fast())?.healingRun(world, condition, seed) ?? metrics((await lab()).healing_run(world, condition, seed));
+    return (
+      (await fast())?.healingRun(world, condition, seed) ?? metrics((await lab()).healing_run(world, condition, seed))
+    );
   },
   async modules(condition, seed) {
     return (await fast())?.modulesRun(condition, seed) ?? metrics((await lab()).modules_run(condition, seed));
   },
   async lives(seed) {
-    return (await fast())?.livesRun(seed) ?? (await lab()).lives_run(seed).toArray().map(([arm, run]) => [arm, metrics(run)]);
+    return (
+      (await fast())?.livesRun(seed) ??
+      (await lab())
+        .lives_run(seed)
+        .toArray()
+        .map(([arm, run]) => [arm, metrics(run)])
+    );
   },
   // `results` in the order of `plan(name)` in reproduce.js.
   csv: async (name, results) => (await import("./csv.js"))[name](await lab(), results),

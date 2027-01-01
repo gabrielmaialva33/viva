@@ -44,7 +44,17 @@ function visitor(seed, seconds) {
   const roll = (n) => (x = (x * 48271) % 2147483647) % n;
   const plan = new Map();
   for (let t = 5; t < seconds; t += 20 + roll(90)) {
-    plan.set(t, [["feed"], ["carry", roll(4)], ["stay", roll(2) === 1], ["calm", roll(2) === 1], ["carry", 2 + roll(2)], ["hurt"]][roll(6)]);
+    plan.set(
+      t,
+      [
+        ["feed"],
+        ["carry", roll(4)],
+        ["stay", roll(2) === 1],
+        ["calm", roll(2) === 1],
+        ["carry", 2 + roll(2)],
+        ["hurt"],
+      ][roll(6)],
+    );
   }
   return plan;
 }
@@ -68,7 +78,9 @@ function lockstep(seed, plan, seconds, { band = null, answer = false, cheat = ()
   let found = "";
 
   const compare = (t, by) => {
-    const difference = differ(world, game.world) || differ(page, game.page, "page") ||
+    const difference =
+      differ(world, game.world) ||
+      differ(page, game.page, "page") ||
       differ(ways, { stay: game.stay, calm: game.calm }, "switches");
     if (difference) found ||= `second ${t}, ${by}: ${difference}`;
   };
@@ -80,8 +92,12 @@ function lockstep(seed, plan, seconds, { band = null, answer = false, cheat = ()
     const was = page.phase;
     if (after.stress >= RISK && before.stress < RISK && !after.dead) ways.stay = false;
     page = notebook.see(page, before, after, by, ways);
-    const trusts = by === "world" && before.place === after.place && after.harms_here + after.harms_before > 0 &&
-      before.trust <= TRUSTS && after.trust > TRUSTS;
+    const trusts =
+      by === "world" &&
+      before.place === after.place &&
+      after.harms_here + after.harms_before > 0 &&
+      before.trust <= TRUSTS &&
+      after.trust > TRUSTS;
     const dropped = by === "hurt" && was !== "waiting" && page.phase === "waiting";
     const answered = page.phase === "answered" && was !== "answered";
     if (after.dead || dropped) {
@@ -100,8 +116,15 @@ function lockstep(seed, plan, seconds, { band = null, answer = false, cheat = ()
     feed: () => change("feed", soul.feed(world)),
     hurt: () => change("hurt", soul.hurt(world)),
     carry: (place) => change("carry", soul.carry(world, place)),
-    stay: (on) => { ways.stay = on; change("stay", world); },
-    calm: (on) => { truce = null; ways.calm = on; change("calm", world); },
+    stay: (on) => {
+      ways.stay = on;
+      change("stay", world);
+    },
+    calm: (on) => {
+      truce = null;
+      ways.calm = on;
+      change("calm", world);
+    },
   };
   const step = (t, by, theirs, mine) => {
     theirs();
@@ -112,15 +135,35 @@ function lockstep(seed, plan, seconds, { band = null, answer = false, cheat = ()
 
   for (let t = 0; t < seconds && !found; t++) {
     if (soul.look(world).dead) {
-      step(t, "rebirth", game.rebirth, () => { world = soul.next_life(world); page = notebook.reborn(page); });
+      step(t, "rebirth", game.rebirth, () => {
+        world = soul.next_life(world);
+        page = notebook.reborn(page);
+      });
     }
     const [deed, value] = plan.get(t) ?? [];
-    if (deed) step(t, deed, () => game.act(deed, value), () => deeds[deed](value));
+    if (deed)
+      step(
+        t,
+        deed,
+        () => game.act(deed, value),
+        () => deeds[deed](value),
+      );
     // What the page's own buttons do to her world is written here too, not read from the game.
     if (answer && page.phase === "rescue") step(t, "rescue", game.shelter, () => deeds.carry(1));
-    if (page.phase === "asking" && band === null) step(t, "skip", game.later, () => { page = notebook.later(page); });
+    if (page.phase === "asking" && band === null)
+      step(t, "skip", game.later, () => {
+        page = notebook.later(page);
+      });
     if (page.phase === "asking") {
-      step(t, "guess", () => game.guess(band), () => { page = notebook.guess(page, band); change("guess", world); });
+      step(
+        t,
+        "guess",
+        () => game.guess(band),
+        () => {
+          page = notebook.guess(page, band);
+          change("guess", world);
+        },
+      );
     }
     if (answer && page.phase === "watching" && notebook.missing(soul.look(world), ways) !== "") {
       step(t, "shelter", game.shelter, () => {
@@ -130,9 +173,19 @@ function lockstep(seed, plan, seconds, { band = null, answer = false, cheat = ()
       });
     }
     if (page.phase === "watching" && t % 7 === 0) step(t, "hasten", game.hasten, () => {});
-    if (page.phase === "answered") step(t, "again", game.again, () => { page = notebook.again(page); });
+    if (page.phase === "answered")
+      step(t, "again", game.again, () => {
+        page = notebook.again(page);
+      });
     // One second of hers, through the clock the page uses and in frames too short for a second, as on the screen.
-    step(t, "second", () => { for (const part of [0.3, 0.3, 0.3, 0.1 + 1e-9]) game.pass(part / game.pace); }, () => change("world", soul.second(world, ways.stay, ways.calm)));
+    step(
+      t,
+      "second",
+      () => {
+        for (const part of [0.3, 0.3, 0.3, 0.1 + 1e-9]) game.pass(part / game.pace);
+      },
+      () => change("world", soul.second(world, ways.stay, ways.calm)),
+    );
   }
   lockstep.last = game;
   return found;
@@ -151,7 +204,8 @@ const SUDDEN = [9152, 9166, 9353];
 
 const jobs = {
   /** A busy visitor who guesses, skips or uses the page's buttons, and hurts her now and then. */
-  busy: (seed) => lockstep(seed, visitor(seed, SECONDS), SECONDS, { band: [null, 0, 1, 2][seed % 4], answer: seed % 3 > 0 }),
+  busy: (seed) =>
+    lockstep(seed, visitor(seed, SECONDS), SECONDS, { band: [null, 0, 1, 2][seed % 4], answer: seed % 3 > 0 }),
   /** Somebody who only watches and guesses. */
   watched: (seed) => lockstep(seed, new Map(), SECONDS, { band: seed % 3 }),
   /**
@@ -165,7 +219,9 @@ const jobs = {
     game.act("carry", 3);
     game.act("stay", true);
     let [now, warned] = [0, null];
-    const frames = (count) => { for (let i = 0; i < count && !game.view.dead; i++) now += 32, game.pass(0.032); };
+    const frames = (count) => {
+      for (let i = 0; i < count && !game.view.dead; i++) (now += 32), game.pass(0.032);
+    };
     while (!game.view.dead && game.view.age < 3600 && !game.sinking) frames(1);
     if (game.view.dead || !game.sinking) return null;
     warned = now;
@@ -185,16 +241,24 @@ const jobs = {
     let joint = 0;
     let [now, risk, low] = [0, null, null];
     while (game.view.age < 3600 && !game.view.dead) {
-      game.pass(tick(now += 50) ?? 0);
-      game.pass(tick(now += 50, true) ?? 0);
+      game.pass(tick((now += 50)) ?? 0);
+      game.pass(tick((now += 50), true) ?? 0);
       const { view } = game;
       if (view.dead) break;
-      risk = view.stress >= RISK ? risk ?? now : null;
-      low = game.sinking ? low ?? now : null;
+      risk = view.stress >= RISK ? (risk ?? now) : null;
+      low = game.sinking ? (low ?? now) : null;
       joint = lacking(view).length;
     }
     const { dead, cause, stress, wellbeing, pleasure } = game.view;
-    return { dead, cause, stress, wellbeing, pleasure, joint, real: (now - ((cause === "despair" ? low : risk) ?? now)) / 1000 };
+    return {
+      dead,
+      cause,
+      stress,
+      wellbeing,
+      pleasure,
+      joint,
+      real: (now - ((cause === "despair" ? low : risk) ?? now)) / 1000,
+    };
   },
 };
 
@@ -204,14 +268,24 @@ if (!isMainThread) {
   const pool = async (list) => {
     const size = Math.min(8, availableParallelism());
     const shares = Array.from({ length: size }, (_, i) => list.filter((_, j) => j % size === i));
-    const done = await Promise.all(shares.map((share) => new Promise((resolve, reject) => {
-      new Worker(new URL(import.meta.url), { workerData: share }).on("message", resolve).on("error", reject);
-    })));
+    const done = await Promise.all(
+      shares.map(
+        (share) =>
+          new Promise((resolve, reject) => {
+            new Worker(new URL(import.meta.url), { workerData: share }).on("message", resolve).on("error", reject);
+          }),
+      ),
+    );
     return list.map((_, j) => done[j % size][Math.floor(j / size)]);
   };
   const seeds = (count, from) => Array.from({ length: count }, (_, i) => from + i);
   const job = (name, list) => list.map((seed) => [name, seed]);
-  const heavy = pool([...job("busy", seeds(SEEDS, 1)), ...job("watched", seeds(SEEDS, 101)), ...job("fair", [...seeds(FAIR_LIVES, 9001), ...JOINT, ...SUDDEN]), ...job("heeds", [...seeds(HEEDED, 1), ...LATE])]);
+  const heavy = pool([
+    ...job("busy", seeds(SEEDS, 1)),
+    ...job("watched", seeds(SEEDS, 101)),
+    ...job("fair", [...seeds(FAIR_LIVES, 9001), ...JOINT, ...SUDDEN]),
+    ...job("heeds", [...seeds(HEEDED, 1), ...LATE]),
+  ]);
   const ok = (what) => console.log(`ok  ${what}`);
 
   // The comparison has to notice a game that cheats, even where the page shows nothing.
@@ -223,34 +297,58 @@ if (!isMainThread) {
     "touches her stress": once(100, (game) => (game.world.state.body.stress += 1e-9)),
     "makes a memory weigh more": once(299, (game) => (game.world.state.karma_bank.memories.head.karma_weight += 1e-9)),
     "draws from her dice": once(100, (game) => (game.world.dice = soul.second(game.world, false, false).dice)),
-    "starts her over with every apple": (game, _, by) => by === "feed" && (game.world.state = soul.next_life(game.world).state),
+    "starts her over with every apple": (game, _, by) =>
+      by === "feed" && (game.world.state = soul.next_life(game.world).state),
     "closes the fence": once(100, (game) => game.act("stay", !game.stay)),
     "stops the storms": once(100, (game) => game.act("calm", !game.calm)),
     "counts one more sight": once(100, (game) => (game.world.state.imprint.total_observations += 1)),
   };
   assert.equal(lockstep(5, plan, 300), "");
-  for (const [name, cheat] of Object.entries(cheats)) assert.notEqual(lockstep(5, plan, 300, { cheat }), "", `not caught: ${name}`);
+  for (const [name, cheat] of Object.entries(cheats))
+    assert.notEqual(lockstep(5, plan, 300, { cheat }), "", `not caught: ${name}`);
 
   // These hide behind something the visitor did, so each one gets the visit it needs.
-  const held = new Map([[0, ["carry", 3]], [1, ["stay", true]]]);
-  const hit = new Map([[0, ["stay", true]], [1, ["calm", true]], [2, ["hurt"]]]);
+  const held = new Map([
+    [0, ["carry", 3]],
+    [1, ["stay", true]],
+  ]);
+  const hit = new Map([
+    [0, ["stay", true]],
+    [1, ["calm", true]],
+    [2, ["hurt"]],
+  ]);
   const hidden = {
-    "lets go of her after a blow by hand": [hit, {}, (game, _, by) => by === "hurt" && (game.act("stay", false), game.act("calm", false))],
-    "feeds her while the page is open": [held, { band: 1, answer: true }, (game, t, by) => {
-      if (t !== 0 || by !== "carry") return;
-      const { pass } = game;
-      game.pass = (real) => (game.page.phase === "watching" && game.act("feed"), pass(real));
-    }],
-    "feeds her between two seconds": [held, { band: 1, answer: true }, (game, t, by) => {
-      if (t !== 0 || by !== "carry") return;
-      const { pass } = game;
-      game.pass = (real) => {
-        if (game.page.phase === "watching" && real * game.pace < 0.9) game.world.state.body.satiety = 1;
-        pass(real);
-      };
-    }],
-    "makes up a question": [new Map(), { band: 1, answer: true }, (game, t, by) =>
-      t === 1 && by === "second" && Object.assign(game.page, { phase: "asking", urgent: true, at: 1 })],
+    "lets go of her after a blow by hand": [
+      hit,
+      {},
+      (game, _, by) => by === "hurt" && (game.act("stay", false), game.act("calm", false)),
+    ],
+    "feeds her while the page is open": [
+      held,
+      { band: 1, answer: true },
+      (game, t, by) => {
+        if (t !== 0 || by !== "carry") return;
+        const { pass } = game;
+        game.pass = (real) => (game.page.phase === "watching" && game.act("feed"), pass(real));
+      },
+    ],
+    "feeds her between two seconds": [
+      held,
+      { band: 1, answer: true },
+      (game, t, by) => {
+        if (t !== 0 || by !== "carry") return;
+        const { pass } = game;
+        game.pass = (real) => {
+          if (game.page.phase === "watching" && real * game.pace < 0.9) game.world.state.body.satiety = 1;
+          pass(real);
+        };
+      },
+    ],
+    "makes up a question": [
+      new Map(),
+      { band: 1, answer: true },
+      (game, t, by) => t === 1 && by === "second" && Object.assign(game.page, { phase: "asking", urgent: true, at: 1 }),
+    ],
   };
   for (const [name, [visitor, how, cheat]] of Object.entries(hidden)) {
     assert.equal(lockstep(3, visitor, 100, how), "", name);
@@ -288,7 +386,8 @@ if (!isMainThread) {
     let world = soul.carry(soul.new$(1), place);
     assert.equal(world.state.body.food_supply, hasFood(place) ? 1 : 0, `food in place ${place}`);
     const events = new Set();
-    for (let t = 0; t < 300 && !soul.look(world).dead; t++) events.add(soul.look((world = soul.second(world, true, false))).event);
+    for (let t = 0; t < 300 && !soul.look(world).dead; t++)
+      events.add(soul.look((world = soul.second(world, true, false))).event);
     events.delete("");
     assert.deepEqual([...events], [hostile(place) ? "hurt" : "kind"], `what happens in place ${place}`);
   }
@@ -317,7 +416,8 @@ if (!isMainThread) {
     game.shelter();
     return until(game, ({ page }) => page.phase === "answered");
   };
-  const clean = (game) => assert.deepEqual([game.stay, game.calm, game.boost, game.truce], [false, false, false, false]);
+  const clean = (game) =>
+    assert.deepEqual([game.stay, game.calm, game.boost, game.truce], [false, false, false, false]);
   const healed = (game) => assert.deepEqual([game.stay, game.calm, game.boost, game.truce], [false, true, false, true]);
 
   // The page, from the storm to the answer.
@@ -327,11 +427,18 @@ if (!isMainThread) {
     const { phase, answer, urgent } = game.page;
     assert.deepEqual([phase, answer.guess, urgent, game.view.place], ["answered", seed % 3, false, 3], `seed ${seed}`);
     assert(game.view.trust > TRUSTS);
-    assert.equal(answer.calm, Math.floor(notebook.calmNeeded(answer.lived, answer.blows)) + 1, "the first second past the rule");
+    assert.equal(
+      answer.calm,
+      Math.floor(notebook.calmNeeded(answer.lived, answer.blows)) + 1,
+      "the first second past the rule",
+    );
     bands[notebook.bandOf(answer.calm)]++;
     healed(game);
   }
-  assert(bands.every((n) => n > 0), `an option is never right: ${bands}`);
+  assert(
+    bands.every((n) => n > 0),
+    `an option is never right: ${bands}`,
+  );
   ok(`the rule on the page is the one she follows (${bands.join(", ")} answers per option)`);
 
   // The clock: slow in a crisis, back by itself, and never against a pause.
@@ -368,17 +475,26 @@ if (!isMainThread) {
         game.choose(30);
         game.act("carry", 3);
         until(game, ({ page }) => page.phase === "asking");
-        if (!game.view.dead) assert.deepEqual([game.page.urgent, game.pace <= SLOW], [true, true], "the first question waits");
+        if (!game.view.dead)
+          assert.deepEqual([game.page.urgent, game.pace <= SLOW], [true, true], "the first question waits");
         if (!next(game).view.dead && game.page.ignored) return game;
       }
     };
     const game = alone();
     assert.equal(game.page.urgent, false, "nobody is there to wait for");
     game.guess(1);
-    assert.deepEqual([game.page.phase, game.page.urgent, game.pace <= SLOW], ["watching", true, true], "a guess brings the wait back");
+    assert.deepEqual(
+      [game.page.phase, game.page.urgent, game.pace <= SLOW],
+      ["watching", true, true],
+      "a guess brings the wait back",
+    );
     const back = alone();
     back.act("feed");
-    assert.deepEqual([back.page.phase, back.page.ignored, back.page.urgent], ["asking", false, true], "so does anything else the visitor does");
+    assert.deepEqual(
+      [back.page.phase, back.page.ignored, back.page.urgent],
+      ["asking", false, true],
+      "so does anything else the visitor does",
+    );
   }
   ok("the clock slows in a crisis and comes back, and waits once for somebody who isn't there");
 
@@ -413,11 +529,16 @@ if (!isMainThread) {
     until(fenced, ({ truce, stay }) => !truce || !stay);
     assert(fenced.view.dead || fenced.view.stress >= RISK || fenced.stay, "the end of the truce opens no fence");
     // The same healing and the same truce, next to the bare soul.
-    const visitor = new Map([[0, ["carry", 3]], [1, ["stay", true]]]);
+    const visitor = new Map([
+      [0, ["carry", 3]],
+      [1, ["stay", true]],
+    ]);
     let healings = 0;
     for (const seed of seeds(4, 301)) {
       let truces = 0;
-      const cheat = (game, _, by) => { truces += by === "second" && game.truce; };
+      const cheat = (game, _, by) => {
+        truces += by === "second" && game.truce;
+      };
       assert.equal(lockstep(seed, visitor, 1000, { band: 1, answer: true, cheat }), "", `seed ${seed}`);
       healings += truces >= TRUCE;
     }
@@ -442,7 +563,7 @@ if (!isMainThread) {
     until(twice, ({ truce }) => truce);
     assert(twice.truce && twice.view.place === 1);
     twice.act("stay", true);
-    until(twice, ({ view }, start = twice.first ??= twice.view.age) => view.age >= start + 57);
+    until(twice, ({ view }, start = (twice.first ??= twice.view.age)) => view.age >= start + 57);
     assert(twice.truce);
     twice.act("carry", 3);
     until(twice, ({ page }) => page.phase === "answered");
@@ -492,7 +613,10 @@ if (!isMainThread) {
     const game = storm(340, 2);
     assert.deepEqual([game.page.phase, game.pace], ["rescue", SLOW]);
     game.shelter();
-    assert.deepEqual([game.view.place, game.page.phase, game.page.note, game.pace], [notebook.REFUGE, "waiting", "rescued", 30]);
+    assert.deepEqual(
+      [game.view.place, game.page.phase, game.page.note, game.pace],
+      [notebook.REFUGE, "waiting", "rescued", 30],
+    );
     until(game, ({ view }) => view.age > 2000);
     assert.notEqual(game.page.phase, "answered");
     if (!game.view.dead) {
@@ -535,7 +659,15 @@ if (!isMainThread) {
   }
   // A place she lived in for hours forgives too slowly to be a page, and the page says so instead of waiting in silence.
   {
-    const view = { ...visit(soul, 1).view, place: BRAMBLES, event: "hurt", harms_here: 1, harms_before: 0, calm_here: 0, lived_here: 4000 };
+    const view = {
+      ...visit(soul, 1).view,
+      place: BRAMBLES,
+      event: "hurt",
+      harms_here: 1,
+      harms_before: 0,
+      calm_here: 0,
+      lived_here: 4000,
+    };
     const page = notebook.see(notebook.blank(), view, view, "world", { stay: false, calm: false });
     assert.deepEqual([page.phase, page.note], ["waiting", "long"]);
   }
@@ -565,7 +697,16 @@ if (!isMainThread) {
   // Out of the thorns and hurt at the brambles in the same second: the question opens, slowly.
   {
     const ways = { stay: false, calm: false };
-    const at = (place, event) => ({ ...visit(soul, 1).view, place, event, trust: 0, harms_here: 1, harms_before: 0, calm_here: 0, lived_here: 10 });
+    const at = (place, event) => ({
+      ...visit(soul, 1).view,
+      place,
+      event,
+      trust: 0,
+      harms_here: 1,
+      harms_before: 0,
+      calm_here: 0,
+      lived_here: 10,
+    });
     const rescue = notebook.see(notebook.blank(), at(2, ""), at(2, "hurt"), "world", ways);
     const next = notebook.see(rescue, at(2, ""), at(3, "hurt"), "world", ways);
     assert.deepEqual([rescue.phase, next.phase, next.urgent], ["rescue", "asking", true]);
@@ -601,7 +742,17 @@ if (!isMainThread) {
   // A blow after the deadline asks again from the start. It does not keep an old question open.
   {
     const ways = { stay: true, calm: false };
-    const at = (age) => ({ ...visit(soul, 1).view, place: 3, event: "hurt", trust: 0, harms_here: 1, harms_before: 0, calm_here: 0, lived_here: 10, age });
+    const at = (age) => ({
+      ...visit(soul, 1).view,
+      place: 3,
+      event: "hurt",
+      trust: 0,
+      harms_here: 1,
+      harms_before: 0,
+      calm_here: 0,
+      lived_here: 10,
+      age,
+    });
     const first = notebook.see(notebook.blank(), at(0), at(1), "world", ways);
     const soon = notebook.see(first, at(1), at(notebook.WINDOW), "world", ways);
     const late = notebook.see(first, at(1), at(notebook.WINDOW + 2), "world", ways);
@@ -618,32 +769,82 @@ if (!isMainThread) {
   ok("new blows, deaths, new lives and nobody answering");
 
   // What is kept, and what storage can do to it.
-  const box = (value) => ({ value, getItem() { return this.value; }, setItem(_, next) { this.value = next; } });
+  const box = (value) => ({
+    value,
+    getItem() {
+      return this.value;
+    },
+    setItem(_, next) {
+      this.value = next;
+    },
+  });
   const good = box(null);
   const done = heal(301).page;
   notebook.save(good, done);
   assert.deepEqual(notebook.load(good).answer, done.answer);
-  const broken = ["", "{", "null", "[]", '{"version":0}', '{"version":1}', '{"version":1,"answer":{"guess":7,"calm":1,"blows":1,"lived":1}}', '{"version":1,"answer":{"guess":0,"calm":0,"blows":1,"lived":0}}', '{"version":1,"answer":{"guess":1,"calm":600,"blows":1,"lived":0}}',
-    good.value.replace(/"calm":\d+/, '"calm":"<b>"'), good.value.replace('"version":1', '"version":2')];
+  const broken = [
+    "",
+    "{",
+    "null",
+    "[]",
+    '{"version":0}',
+    '{"version":1}',
+    '{"version":1,"answer":{"guess":7,"calm":1,"blows":1,"lived":1}}',
+    '{"version":1,"answer":{"guess":0,"calm":0,"blows":1,"lived":0}}',
+    '{"version":1,"answer":{"guess":1,"calm":600,"blows":1,"lived":0}}',
+    good.value.replace(/"calm":\d+/, '"calm":"<b>"'),
+    good.value.replace('"version":1', '"version":2'),
+  ];
   for (const value of broken) assert.deepEqual(notebook.load(box(value)), notebook.blank(), value);
   assert.deepEqual(notebook.load(null), notebook.blank());
-  notebook.save({ setItem() { throw new Error("full"); } }, done);
+  notebook.save(
+    {
+      setItem() {
+        throw new Error("full");
+      },
+    },
+    done,
+  );
   const untouched = box("mine");
   notebook.save(untouched, storm(302).page);
   assert.equal(untouched.value, "mine", "only an answer is saved");
   ok("broken, old, blocked and full storage");
 
   // The same words in the three languages, with the same blanks to fill.
-  const shape = (x) => (typeof x === "string" ? (x.match(/(?<!\{)\{\w+\}(?!\})/g) ?? []).sort() : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, shape(v)])));
+  const shape = (x) =>
+    typeof x === "string"
+      ? (x.match(/(?<!\{)\{\w+\}(?!\})/g) ?? []).sort()
+      : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, shape(v)]));
   const words = (lang) => JSON.parse(readFileSync(new URL(`../text/${lang}.json`, import.meta.url), "utf8"));
   for (const lang of ["pt-br", "zh-cn"]) assert.deepEqual(shape(words(lang)), shape(words("en")), lang);
   for (const lang of ["en", "pt-br", "zh-cn"]) {
-    const { live: { game }, guess0, guess1, guess2, normal, fast, hasten } = words(lang);
+    const {
+      live: { game },
+      guess0,
+      guess1,
+      guess2,
+      normal,
+      fast,
+      hasten,
+    } = words(lang);
     const [first, last] = notebook.MARKS;
     const numbers = (sentence) => (sentence.match(/\d+/g) ?? []).map(Number);
-    for (const guesses of [game.guesses, [guess0, guess1, guess2]]) assert.deepEqual(guesses.map(numbers), [[first], [first, last], [last]], `${lang}: the guesses and the marks disagree`);
-    assert.deepEqual([normal, fast, hasten].map(numbers), [[NORMAL], [FAST], [FAST]], `${lang}: the buttons and the speeds disagree`);
-    assert.match(game.diary.stress_blow, new RegExp(`(?<!\\d)${RISK * 100}%`), `${lang}: the diary and the brake disagree about where a crisis starts`);
+    for (const guesses of [game.guesses, [guess0, guess1, guess2]])
+      assert.deepEqual(
+        guesses.map(numbers),
+        [[first], [first, last], [last]],
+        `${lang}: the guesses and the marks disagree`,
+      );
+    assert.deepEqual(
+      [normal, fast, hasten].map(numbers),
+      [[NORMAL], [FAST], [FAST]],
+      `${lang}: the buttons and the speeds disagree`,
+    );
+    assert.match(
+      game.diary.stress_blow,
+      new RegExp(`(?<!\\d)${RISK * 100}%`),
+      `${lang}: the diary and the brake disagree about where a crisis starts`,
+    );
   }
   ok("three languages");
 
@@ -659,16 +860,30 @@ if (!isMainThread) {
   }
   const wait = (lives) => lives.map((life) => life.real).sort((a, b) => a - b);
   const body = deaths.filter((life) => life.cause === "body");
-  const [warned, joint, despair] = [body, body.filter((life) => life.joint > 1), deaths.filter((life) => life.cause === "despair")].map(wait);
+  const [warned, joint, despair] = [
+    body,
+    body.filter((life) => life.joint > 1),
+    deaths.filter((life) => life.cause === "despair"),
+  ].map(wait);
   assert(warned.length > 50 && warned[0] >= 10, `a body death comes ${warned[0]} s after the warning`);
   assert.equal(joint.length, JOINT.length, "the lives with two needs at once still end like that");
-  assert(despair.length >= SUDDEN.length && despair[0] >= 10, `a death of despair comes ${despair[0]} s after the warning`);
-  ok(`at 30×, ${warned.length} body deaths come ${warned[0].toFixed(1)} s or more after the warning (two needs at once: ${joint[0].toFixed(1)}), ${despair.length} of despair ${despair[0].toFixed(1)} s`);
+  assert(
+    despair.length >= SUDDEN.length && despair[0] >= 10,
+    `a death of despair comes ${despair[0]} s after the warning`,
+  );
+  ok(
+    `at 30×, ${warned.length} body deaths come ${warned[0].toFixed(1)} s or more after the warning (two needs at once: ${joint[0].toFixed(1)}), ${despair.length} of despair ${despair[0].toFixed(1)} s`,
+  );
 
   // Doing what the warning says, or switching things on and off after it, never makes the end come sooner.
   const heeded = results.slice(2 * SEEDS + fair).filter(Boolean);
   const [lost, saved] = [true, false].map((dead) => wait(heeded.filter((life) => life.dead === dead)));
-  assert(lost.length >= LATE.length && lost[0] >= 10, `${lost.length} deaths, one ${lost[0]} s after the visitor heeded the warning`);
+  assert(
+    lost.length >= LATE.length && lost[0] >= 10,
+    `${lost.length} deaths, one ${lost[0]} s after the visitor heeded the warning`,
+  );
   assert(saved.length > lost.length);
-  ok(`${heeded.length} warnings heeded: ${lost.length} still die, ${lost[0].toFixed(1)} s later or more; the clock is back to 30× in ${saved[saved.length >> 1].toFixed(0)} s for half of the others, ${saved.at(-1).toFixed(0)} at most`);
+  ok(
+    `${heeded.length} warnings heeded: ${lost.length} still die, ${lost[0].toFixed(1)} s later or more; the clock is back to 30× in ${saved[saved.length >> 1].toFixed(0)} s for half of the others, ${saved.at(-1).toFixed(0)} at most`,
+  );
 }

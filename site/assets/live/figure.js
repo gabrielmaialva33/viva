@@ -12,7 +12,8 @@ export const make = (tag, props = {}, ...children) => {
   node.append(...children);
   return node;
 };
-export const button = (textContent, onclick, props = {}) => make("button", { className: "button", type: "button", textContent, onclick, ...props });
+export const button = (textContent, onclick, props = {}) =>
+  make("button", { className: "button", type: "button", textContent, onclick, ...props });
 
 const fetchJson = async (path) => {
   const response = await fetch(path);
@@ -33,10 +34,13 @@ export async function mount(article, lang) {
     const say = (key, values = {}) => (words[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => values[k]);
     const box = make("section", { className: "live" });
     marker.replaceWith(box);
-    const attempt = (work) => Promise.resolve().then(work).catch((error) => {
-      console.error(error);
-      box.append(make("p", { className: "broken", textContent: say("broken", { why: error.message }) }));
-    });
+    const attempt = (work) =>
+      Promise.resolve()
+        .then(work)
+        .catch((error) => {
+          console.error(error);
+          box.append(make("p", { className: "broken", textContent: say("broken", { why: error.message }) }));
+        });
     await attempt(async () => {
       const plan = await fetchJson(`experiments/${name}/live.json`);
       Object.assign(words, plan.words[lang]);
@@ -54,7 +58,11 @@ export async function mount(article, lang) {
  * waits until that share of it is visible. The function it returns starts again after a change, without that wait.
  */
 export function whileSeen(node, running, frame, from = 0) {
-  let seen = false, inside = false, begun = !from, last = 0, asked = false;
+  let seen = false,
+    inside = false,
+    begun = !from,
+    last = 0,
+    asked = false;
   const tick = (now) => {
     asked = false;
     const passed = Math.min(0.1, (now - last) / 1000);
@@ -67,13 +75,16 @@ export function whileSeen(node, running, frame, from = 0) {
     asked = true;
     requestAnimationFrame(tick);
   };
-  new IntersectionObserver(([entry]) => {
-    inside = entry.isIntersecting;
-    begun ||= inside && entry.intersectionRatio >= from;
-    seen = inside && begun;
-    last = performance.now();
-    wake();
-  }, { threshold: [0, from] }).observe(node);
+  new IntersectionObserver(
+    ([entry]) => {
+      inside = entry.isIntersecting;
+      begun ||= inside && entry.intersectionRatio >= from;
+      seen = inside && begun;
+      last = performance.now();
+      wake();
+    },
+    { threshold: [0, from] },
+  ).observe(node);
   return ({ now = false } = {}) => {
     if (now) begun = true;
     seen = inside && begun;

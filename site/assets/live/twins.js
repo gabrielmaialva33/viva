@@ -18,40 +18,72 @@ const GREEN = "#125934"; // the leaves are too light for a line on this soil
 const LINES = { scarred: RED, healed: GREEN };
 const PLACES = { spared: 0.2, scarred: 0.5, healed: 0.8 };
 
-const art = Object.fromEntries(Object.entries({ ...SCENERY, ...SEED, ...SMALL }).map(([name, rows]) => [name, stamp(rows)]));
+const art = Object.fromEntries(
+  Object.entries({ ...SCENERY, ...SEED, ...SMALL }).map(([name, rows]) => [name, stamp(rows)]),
+);
 
 const two = (n) => String(n).padStart(2, "0");
 const clock = (seconds) => `${two(Math.floor(seconds / 60))}:${two(seconds % 60)}`;
 
 /** Mean of every STEP seconds, starting from zero, as in docs/assets/healing-trace.csv. */
-const points = (gap) => [0, ...Array.from({ length: LENGTH / STEP }, (_, i) => gap.subarray(i * STEP, (i + 1) * STEP).reduce((a, b) => a + b, 0) / STEP)];
+const points = (gap) => [
+  0,
+  ...Array.from(
+    { length: LENGTH / STEP },
+    (_, i) => gap.subarray(i * STEP, (i + 1) * STEP).reduce((a, b) => a + b, 0) / STEP,
+  ),
+];
 
 const jobs = client({ urgent: true });
 async function live(seed) {
   const { run } = jobs;
-  const [spared, scarred, healed] = await Promise.all([run("twin", seed, false, false), run("twin", seed, false, true), run("twin", seed, true, true)]);
+  const [spared, scarred, healed] = await Promise.all([
+    run("twin", seed, false, false),
+    run("twin", seed, false, true),
+    run("twin", seed, true, true),
+  ]);
   const gap = (hurt) => hurt.map((value, i) => value - spared[i]);
   return { scarred: gap(scarred), healed: gap(healed) };
 }
 
 export async function twins(stage, plan, say, lang) {
-  const published = (await fetch(plan.trace).then((r) => r.text())).trim().split("\n").slice(1).map((line) => line.split(",").map(Number));
+  const published = (await fetch(plan.trace).then((r) => r.text()))
+    .trim()
+    .split("\n")
+    .slice(1)
+    .map((line) => line.split(",").map(Number));
   const known = { scarred: published.map((row) => row[1]), healed: published.map((row) => row[2]) };
   const [first, last] = plan.seeds;
-  const number = new Intl.NumberFormat(lang === "zh-cn" ? "zh-CN" : lang, { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "negative" });
+  const number = new Intl.NumberFormat(lang === "zh-cn" ? "zh-CN" : lang, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    signDisplay: "negative",
+  });
   const signed = (gap) => number.format(gap).replace("-", "−");
 
   const canvas = make("canvas", { role: "img", ariaLabel: say("text") });
-  const names = make("div", { className: "names" }, ...Object.entries(PLACES).map(([who, at]) => {
-    const name = make("span", { className: who }, say(who), make("b"));
-    name.style.left = `${at * 100}%`;
-    return name;
-  }));
-  const ticks = make("div", { className: "ticks" }, ...[[0, "blows"], [AWAY, "leave"], [BACK, "back"]].map(([seconds, key]) => {
-    const tick = make("span", {}, make("b", { textContent: clock(seconds) }), " ", say(key));
-    tick.style.left = `${(seconds / LENGTH) * 100}%`;
-    return tick;
-  }));
+  const names = make(
+    "div",
+    { className: "names" },
+    ...Object.entries(PLACES).map(([who, at]) => {
+      const name = make("span", { className: who }, say(who), make("b"));
+      name.style.left = `${at * 100}%`;
+      return name;
+    }),
+  );
+  const ticks = make(
+    "div",
+    { className: "ticks" },
+    ...[
+      [0, "blows"],
+      [AWAY, "leave"],
+      [BACK, "back"],
+    ].map(([seconds, key]) => {
+      const tick = make("span", {}, make("b", { textContent: clock(seconds) }), " ", say(key));
+      tick.style.left = `${(seconds / LENGTH) * 100}%`;
+      return tick;
+    }),
+  );
   const picture = make("div", { className: "picture" }, canvas);
   const scrub = make("input", { type: "range", min: 0, max: LENGTH, step: STEP, value: 0, ariaLabel: say("scrub") });
   const minute = make("output");
@@ -63,7 +95,13 @@ export async function twins(stage, plan, say, lang) {
     names,
     picture,
     ticks,
-    make("p", { className: "key" }, say("gap"), " ", make("span", { className: "dotted", textContent: say("published") })),
+    make(
+      "p",
+      { className: "key" },
+      say("gap"),
+      " ",
+      make("span", { className: "dotted", textContent: say("published") }),
+    ),
     make("div", { className: "scrub" }, scrub, minute),
     make("p", { className: "controls" }, play, another, all),
     status,
@@ -76,15 +114,21 @@ export async function twins(stage, plan, say, lang) {
   let shift = 0; // art pixels the ground has slid towards the other place
   let round = 0; // a newer request makes the older ones stale
 
-  const wake = whileSeen(picture, () => playing || shift !== goal(), (passed) => {
-    if (playing) {
-      time = Math.min(LENGTH, time + passed * (time < 40 ? 8 : 70));
-      if (time === LENGTH) playing = false;
-    }
-    const step = Math.sign(goal() - shift) * Math.min(Math.abs(goal() - shift), Math.max(1, Math.round(passed * 500)));
-    shift += step;
-    refresh();
-  }, 0.6);
+  const wake = whileSeen(
+    picture,
+    () => playing || shift !== goal(),
+    (passed) => {
+      if (playing) {
+        time = Math.min(LENGTH, time + passed * (time < 40 ? 8 : 70));
+        if (time === LENGTH) playing = false;
+      }
+      const step =
+        Math.sign(goal() - shift) * Math.min(Math.abs(goal() - shift), Math.max(1, Math.round(passed * 500)));
+      shift += step;
+      refresh();
+    },
+    0.6,
+  );
   const goal = () => (time >= AWAY && time < BACK ? WIDTH : 0);
 
   function toggle() {
@@ -136,12 +180,17 @@ export async function twins(stage, plan, say, lang) {
       if (mine !== round || !found) return;
       done++;
       for (const who of ["scarred", "healed"]) found[who].forEach((value, i) => (total[who][i] += value));
-      lines = { scarred: points(total.scarred.map((v) => v / done)), healed: points(total.healed.map((v) => v / done)) };
+      lines = {
+        scarred: points(total.scarred.map((v) => v / done)),
+        healed: points(total.healed.map((v) => v / done)),
+      };
       status.textContent = say("averaged", { n: done });
       refresh();
     }
     const all = known.scarred.length * 2;
-    const wrong = ["scarred", "healed"].flatMap((who) => known[who].filter((value, i) => Math.abs(value - lines[who][i]) > 0.0000501)).length;
+    const wrong = ["scarred", "healed"].flatMap((who) =>
+      known[who].filter((value, i) => Math.abs(value - lines[who][i]) > 0.0000501),
+    ).length;
     status.textContent += `. ${say(wrong ? "other_line" : "same_line", { n: wrong || all, all })}`;
   }
 
@@ -152,7 +201,9 @@ export async function twins(stage, plan, say, lang) {
     minute.textContent = clock(moment);
     scrub.ariaValueText = say("moment", { m: Math.floor(moment / 60), s: moment % 60 });
     for (const [i, who] of Object.keys(PLACES).entries()) {
-      names.children[i].lastChild.textContent = signed(lines && who !== "spared" ? lines[who][Math.round(moment / STEP)] : 0);
+      names.children[i].lastChild.textContent = signed(
+        lines && who !== "spared" ? lines[who][Math.round(moment / STEP)] : 0,
+      );
     }
     draw();
   }
@@ -204,7 +255,8 @@ export async function twins(stage, plan, say, lang) {
     for (const [who, at] of Object.entries(PLACES)) {
       const gap = lines && who !== "spared" ? lines[who][Math.round(time / STEP)] : 0;
       const struck = who !== "spared" && time > 0 && time < 9;
-      const face = struck || gap < -0.12 ? "HURT" : gap < -0.02 ? "SAD" : who === "healed" && time > 60 ? "HEALED" : "AWAKE";
+      const face =
+        struck || gap < -0.12 ? "HURT" : gap < -0.02 ? "SAD" : who === "healed" && time > 60 ? "HEALED" : "AWAKE";
       const left = Math.round(at * width) - 7;
       put(face, left, GROUND - 14 - (playing && face !== "HURT" && Math.floor(time / 35) % 2 ? 1 : 0));
       if (struck && Math.floor(time * 2) % 4 < 2) put("bolt", left + 5, GROUND - 30);

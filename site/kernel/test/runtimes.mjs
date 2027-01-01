@@ -38,7 +38,8 @@ const shell = `
 
 function start(program, args) {
   const child = spawn(program, args, { stdio: ["ignore", "pipe", "pipe"], detached: true });
-  let out = "", errors = "";
+  let out = "",
+    errors = "";
   child.stdout.on("data", (data) => (out += data));
   child.stderr.on("data", (data) => (errors += data));
   const end = new Promise((resolve, reject) => {
@@ -53,7 +54,8 @@ function start(program, args) {
   return { end, stop };
 }
 
-const late = () => new Promise((_, reject) => setTimeout(reject, patience, Error(`no answer in ${patience / 1000} s`)).unref());
+const late = () =>
+  new Promise((_, reject) => setTimeout(reject, patience, Error(`no answer in ${patience / 1000} s`)).unref());
 
 async function browser(name, program) {
   const profile = await mkdtemp(join(tmpdir(), `viva-${name}-`));
@@ -74,10 +76,15 @@ async function browser(name, program) {
   });
   await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
   const url = `http://127.0.0.1:${server.address().port}/`;
-  const child = start(program, name === "firefox"
-    ? ["--headless", "--no-remote", "--profile", profile, url]
-    : ["--headless=new", "--no-first-run", `--user-data-dir=${profile}`, url]);
-  const early = child.end.then(({ code, errors }) => Promise.reject(Error(`it ended with ${code}: ${errors.slice(-500)}`)));
+  const child = start(
+    program,
+    name === "firefox"
+      ? ["--headless", "--no-remote", "--profile", profile, url]
+      : ["--headless=new", "--no-first-run", `--user-data-dir=${profile}`, url],
+  );
+  const early = child.end.then(({ code, errors }) =>
+    Promise.reject(Error(`it ended with ${code}: ${errors.slice(-500)}`)),
+  );
   try {
     return await Promise.race([result, early, late()]);
   } finally {
@@ -106,13 +113,20 @@ for (const name of Object.keys(known)) {
   if (!chosen.some(([other]) => other === name)) console.warn(`${name}: SKIPPED, not tested`);
 }
 if (!chosen.length) throw Error("no engine found, name one: chrome=/path/to/it");
-await Promise.all(chosen.map(async ([name, program = known[name]]) => {
-  try {
-    const { wrong, vectors, runs, agent = "" } = await (name === "jsc" ? javascriptcore(program) : browser(name, program));
-    if (wrong.length) throw Error(wrong.join("\n  "));
-    console.log(`${name}: ${vectors} lines of exp and log and ${runs} lives exact. ${agent}`);
-  } catch (error) {
-    console.error(`${name}: ${error.message}`);
-    process.exitCode = 1;
-  }
-}));
+await Promise.all(
+  chosen.map(async ([name, program = known[name]]) => {
+    try {
+      const {
+        wrong,
+        vectors,
+        runs,
+        agent = "",
+      } = await (name === "jsc" ? javascriptcore(program) : browser(name, program));
+      if (wrong.length) throw Error(wrong.join("\n  "));
+      console.log(`${name}: ${vectors} lines of exp and log and ${runs} lives exact. ${agent}`);
+    } catch (error) {
+      console.error(`${name}: ${error.message}`);
+      process.exitCode = 1;
+    }
+  }),
+);
