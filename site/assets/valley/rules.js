@@ -1,0 +1,195 @@
+// Every number of the valley that the village does not already have. Times are seconds of their lives, places are tiles.
+import { LENGTH, OLD_AGE } from "../village/rules.js";
+
+/** Change it when a rule changes: a valley saved with other rules is not opened. */
+export const VERSION = 9;
+
+/** The valley never ends. A match of the village is a year here. */
+export const YEAR = LENGTH;
+export const SEASONS = 4;
+export const SEASON = Math.ceil(YEAR / SEASONS);
+
+/** What the player can build, in seeds, and what brings seeds. */
+export const COST = { roof: 30, tree: 15, road: 2, bridge: 10, house: 25, mill: 80, boat: 60 };
+export const FIRST_SEEDS = 50;
+export const SEASON_SEEDS = 15;
+/** Calm lived under the roofs brings a seed each time it adds up to this many seconds. */
+export const CALM_SEED = 200;
+export const PEACE_SEEDS = 8;
+/** Who has no fear goes out to gather about once in this many seconds at home, and comes back with this many seeds. */
+export const ERRAND = 500;
+export const HARVEST = 1;
+
+/** Rooms of a full-grown roof. It has none until it rains on it, and one more with each rain. */
+export const ROOMS = 3;
+/** A planted roof loses an empty room after this long without a whole rain. */
+export const DRY_OUT = YEAR;
+/** An apple tree feeds the roofs this near. */
+export const REACH = 4;
+
+/** An apple tree beside the river grows by itself after this long, and a roof there never dries. */
+export const DRINKS = 300;
+
+/** Seconds to cross a tile, and what each level up or down adds. Deep water needs a bridge. */
+export const STEP = { grass: 26, road: 7, ford: 70, climb: 14 };
+
+/** Tiles from the middle of a cloud to its edge. */
+export const WIDE = 3.3;
+/** The big one. There is one a year, from the second year on. */
+export const STORM = 5;
+/** The first drag of a cloud is free. The second costs this, the third twice this, and so on. */
+export const AGAIN = 10;
+/** How long before its rain a cloud is in the sky. */
+export const SEEN = 260;
+/** Clouds of each side: when the first rain begins, how long it rains, and the dry time after it. */
+export const FIRST = [120, 400];
+export const RAIN = [130, 240];
+export const DRY = [40, 260];
+/** From the second year on, every rain is seen in time. */
+export const LATER = [SEEN, SEEN + 280];
+
+/** People who live in a house. */
+export const BEDS = 3;
+/** The apple tree in the middle has food for this many people, and the bread of the mill for this many more. */
+export const CROWD = 24;
+export const BREAD = 24;
+/** The mill grinds a seed each time that the people who live on bread add up to this many seconds. */
+export const LOAF = 280;
+
+/** The boat: how long a trip to the other islands takes, how long it rests, how many people it brings, and how long one
+ * waits for the other when they get off. */
+export const SAIL = 300;
+export const REST = 300;
+export const SEATS = 3;
+export const STEP_OFF = 5;
+/** Nobody wants to live in a valley with less than this part of its people in peace. */
+export const GOOD_NAME = 0.4;
+export const MOST_WANT = 6;
+/** How often someone who wants to come sets out, and how long the trip takes. */
+export const COMING = 220;
+export const TRIP = [20, 140];
+/** How long people live. The old look old for the last part of it. */
+export const LIFE = [2 * YEAR, 5 * YEAR];
+export const OLD_FOR = OLD_AGE[1];
+
+/** People it takes to have each new name, and the seeds that come with it. */
+export const RANKS = [16, 24, 40];
+export const RANK_SEEDS = 40;
+
+/** Who is awake this near sees what the player does to someone, and fears the place where it was. */
+export const SIGHT = 5;
+/** How long before the same person can be comforted again. */
+export const SOOTHE = 90;
+/** A tile burns for this long. Each time that CATCH passes, it can light the ones beside it, with this chance in each land. */
+export const BURNS = 60;
+export const CATCH = 12;
+export const SPREAD = { brambles: 0.12, thorns: 0.1, middle: 0.04 };
+/** A tile that has burned this long lights whoever is on it, and someone on fire lives this long, without rain or water. */
+export const SMOKE = 10;
+export const ABLAZE = 30;
+/** How long the mark of a fire stays on the ground. */
+export const SCAR = 600;
+
+/** The parts of a body that can grow, and how far. A copy is not perfect: each part has this chance to gain or lose a step. */
+export const GENES = ["shell", "wax", "feet", "cork", "shoot"];
+export const TOP = 3;
+export const SLIP = 0.35;
+/** From this step on, a part does what it is for at any time: a shell takes a blow, cork floats, a shoot gathers twice. */
+export const STRONG = 2;
+/** What a step of each part changes: time for a tile, chance that the rain runs off in a second, time on fire. */
+export const SHELL_SLOW = 0.07;
+export const FEET_FAST = 0.12;
+export const RUNS_OFF = 0.28;
+export const WAX_BURNS = 0.2;
+
+/** Who lives in a house without fear buds after this long. A body with more parts takes longer to copy. */
+export const BUD = 0.45 * YEAR;
+export const COPY = 0.12;
+/** The player can ask for a bud now, for this much, and not again from the same one before this long. */
+export const SOW = 20;
+export const REST_BUD = 200;
+
+/** The fruit of knowledge: when it ripens in a season, and the part of their will to go out that is will to eat it. */
+export const RIPE = 40;
+export const TEMPTED = 0.25;
+/** Who knows slips this many times more often when a body is copied. */
+export const KNOWS_SLIP = 2;
+
+/** Crows come at dusk, in autumn and in winter, and one more every so many years. */
+export const DUSK = 0.68;
+export const HUNGRY_SEASONS = [2, 3];
+export const MORE_CROWS = 2;
+export const MOST_CROWS = 3;
+/** How long a crow flies around before it chooses someone, how long it takes to come down, and how long it stays away. */
+export const CIRCLES = 90;
+export const DIVE = 48;
+export const LEAVES = 40;
+/** Who is awake jumps aside with this chance, and each step of the feet adds to it. */
+export const DODGE = 0.4;
+export const FEET_DODGE = 0.15;
+/** What a dead crow is worth. */
+export const PLUMES = 6;
+
+/** What someone makes of the player, from hate to worship. It only moves with deeds that they lived, saw or were told. */
+export const FAITH = 5;
+/** From here on they worship, and from the same distance below nothing, they hate. */
+export const DEVOUT = 2;
+/** What each deed is worth for whoever it was done to, and for who only saw it. */
+export const DEEDS = { care: 1, saved: 2, roof: 1, hurt: -3, home: -1 };
+export const SEEN_DEEDS = { care: 0.02, saved: 0.25, kill: -2, near: -0.5 };
+/** Part of it that a child takes, part that the years keep, and how much those who live together agree each season. */
+export const TOLD = 0.5;
+export const FADES = 0.9;
+export const TALK = 0.25;
+/** Who saw it runs this many times faster, this many tiles away, and stays in the ground for this long. */
+export const PANIC = 0.3;
+export const FLIGHT = [3, 7];
+export const HIDE = 150;
+/** When in each season those who worship bring their gift, with what chance each one feels like it, and how much dew they give. */
+export const DAWN = 90;
+export const GIVES = 0.5;
+export const GIFT = 1;
+
+/** Each comfort in the same season is worth this part of the one before it, for whoever gets it and for who sees it. */
+export const CARE_AGAIN = 0.5;
+/** Who has no house talks each season with this many others under the apple tree. */
+export const CIRCLE = 3;
+/** Who hides looks around for this long before coming out, and who hates looks this many times longer. */
+export const PEEK = 72;
+export const WARY = 3;
+
+/** How often who trusts the player can turn to them with what they lack, and what an answer is worth. */
+export const LISTEN = 10;
+export const ANSWERED = 0.5;
+/** A fire this near is reason enough to ask for rain. */
+export const HEAT = 2;
+
+/** The flower of the apple tree opens when the people in peace add up to this many seasons, and to this many more each
+ * time. Each one who hates takes away what this many in peace bring. */
+export const BLOOM = 120;
+export const MORE_BLOOM = 120;
+export const HATE_WILTS = 2;
+/** The part of the flower that each deed of the player takes away. */
+export const WILTS = { kill: 0.25, hurt: 0.1, home: 0.1 };
+/** In the golden season an errand brings this many times more, and a bud takes this part of its time. */
+export const PLENTY = 2;
+export const QUICK = 0.8;
+
+/** What a deed becomes. Who was given this many apples, less one for each season without any, waits for the next one and
+ * gathers no more: everyone has their own number. */
+export const GIVEN = [3, 5];
+/** Who waits takes no apple from the ground after this long without the hand. With this little in the body they get up, eat
+ * and learn to live without it. The body of a seed gives up at about 0.27. */
+export const AWAY = 1.25 * SEASON;
+export const EATS = 0.36;
+/** Who has had no bread for this long goes hungry, and after this much more they may leave by the gate. */
+export const LEAN = 60;
+export const ENDURES = SEASON / 2;
+/** Burnt ground is rich when its mark is gone, for this long. Each tile gives this many times more, once. */
+export const GREEN = 3 * SEASON;
+export const RICH = 3;
+/** Rocks that stay on the ground, the last ones, and how near to one neither the rain nor a crow finds who walks. */
+export const MOST_STONES = 6;
+export const LEE = 1;
+/** How long someone awake thinks about an offer to bud. */
+export const OFFER = 120;
