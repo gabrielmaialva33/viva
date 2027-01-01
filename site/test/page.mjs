@@ -97,7 +97,6 @@ async function visit(path, width, height, play) {
   await page.run(300);
   const first = await places(page);
   assert(Object.keys(first).length > 9);
-  const tall = play || height >= (width > 720 ? 700 : 640);
   const look = async (name, ...decisions) => {
     await page.run(300);
     if (pictures) await page.screenshot({ path: join(pictures, `${path.replace("/", "") || "en"}-${width}x${height}${play ? "-play" : ""}-${name}.png`) });
@@ -107,7 +106,7 @@ async function visit(path, width, height, play) {
       assert(!moved?.some((x) => Math.abs(x) > 1), `${at}, ${name}: ${id} moved by ${moved}`);
     }
     assert.equal(await wide(page), 0, `${at}, ${name}: wider than the screen`);
-    if (tall) for (const id of decisions) assert(await bottom(page, id) <= height, `${at}, ${name}: ${id} ends at ${await bottom(page, id)}`);
+    for (const id of decisions) assert(await bottom(page, id) <= height, `${at}, ${name}: ${id} ends at ${await bottom(page, id)}`);
     if (play) assert.deepEqual(await reach(page), [], `${at}, ${name}`);
   };
   await look("1-waiting", "#feed", "#mode");
@@ -396,6 +395,29 @@ async function twice(path, width, height, play) {
   await page.end();
 }
 
+/** After a guess the shelter starts the count, and the fast-forward comes up where it was. A second tap doesn't start that too. */
+async function hurried(width, height, play) {
+  const at = `${width}x${height}${play ? " in game mode" : ""}`;
+  const page = await asked(width, height, play);
+  const fast = () => page.getAttribute('[data-pace="2"]', "aria-pressed");
+  await page.press('[data-pace="1"]');
+  await page.press('[data-guess="1"]');
+  await page.locator("#shelter").scrollIntoViewIfNeeded();
+  const { x, y, width: across, height: down } = await page.locator("#shelter").boundingBox();
+  await page.press("#shelter");
+  await page.run(50);
+  for (const part of [0.1, 0.5, 0.9]) await page.mouse.click(x + across * part, y + down / 2);
+  assert(await page.isVisible("#hasten"), `${at}: the count did not start`);
+  assert.equal(await fast(), "false", `${at}: a second tap on the shelter went on to 30×`);
+  await page.run(1000);
+  await page.press("#hasten");
+  assert.equal(await fast(), "true", `${at}: the fast-forward does not answer`);
+  // The figures of the answer are in the font of the text: in the font of the titles 5 looks like 8.
+  const fonts = await page.evaluate(() => ["calm-time", "feeling"].map((id) => getComputedStyle(document.getElementById(id)).fontFamily));
+  assert(fonts.every((font) => !font.includes("Pixelify Sans")), `${at}: ${fonts}`);
+  await page.end();
+}
+
 /** A warning that her next blow can be the last is read aloud before anything else the same press changed. */
 async function warned() {
   const page = await open("pt-br/", { width: 390, height: 844 });
@@ -408,7 +430,7 @@ async function warned() {
 }
 
 const visits = sizes.flatMap(([width, height]) => [false, true].map((play) => ["pt-br/", width, height, play]));
-visits.push(["pt-br/", 360, 640, false], ["pt-br/", 375, 667, false], ["pt-br/", 360, 720, false], ["pt-br/", 360, 640, true], ["", 568, 320, true], ["pt-br/", 568, 320, true], ["zh-cn/", 667, 375, true], ["pt-br/", 820, 1180, true], ["pt-br/", 1180, 820, true], ...["pt-br/", "", "zh-cn/"].flatMap((lang) => [[lang, 844, 390, true], ...(lang === "pt-br/" ? [] : [[lang, 320, 568, true]])]), ["", 390, 844, false], ["zh-cn/", 390, 844, false], ["", 1440, 900, true], ["pt-br/", 360, 740, true]);
+visits.push(["pt-br/", 360, 640, false], ["pt-br/", 375, 667, false], ["pt-br/", 360, 720, false], ["pt-br/", 360, 640, true], ...["pt-br/", "", "zh-cn/"].flatMap((lang) => [[lang, 568, 320, false], [lang, 667, 375, false], [lang, 844, 390, false], [lang, 932, 430, false]]), ["", 320, 568, false], ["zh-cn/", 320, 568, false], ["", 568, 320, true], ["pt-br/", 568, 320, true], ["zh-cn/", 667, 375, true], ["pt-br/", 820, 1180, true], ["pt-br/", 1180, 820, true], ...["pt-br/", "", "zh-cn/"].flatMap((lang) => [[lang, 844, 390, true], ...(lang === "pt-br/" ? [] : [[lang, 320, 568, true]])]), ["", 390, 844, false], ["zh-cn/", 390, 844, false], ["", 1440, 900, true], ["pt-br/", 360, 740, true]);
 try {
   // The clock first, with nothing else running.
   for (const [width, height] of [[390, 844], [1440, 900]]) {
@@ -422,18 +444,19 @@ try {
   }
   await paused();
   ok("in a pause no frame is asked for, nothing is drawn and nothing is written");
-  await Promise.all([load(390, 844), load(844, 390), load(1440, 900)]);
+  await Promise.all([load(390, 844), load(844, 390), load(568, 320), load(320, 568), load(1440, 900)]);
   ok("a slow load moves nothing on the screen");
   const jobs = [
     ...visits.map((job) => () => visit(...job)),
-    ...[[320, 568], [390, 844], [1440, 900]].map(([w, h]) => () => mode(w, h)),
+    ...[[320, 568], [390, 844], [844, 390], [1440, 900]].map(([w, h]) => () => mode(w, h)),
     () => mode(390, 844, { reducedMotion: "reduce" }),
     hands,
     carried,
     warned,
     ...[[320, 480], [568, 264], [844, 270]].map((job) => () => low(...job)),
     ...["pt-br/", "", "zh-cn/"].flatMap((lang) => [[320, 568, true], [390, 844, true], [390, 844, false], [568, 320, true], [1440, 900, false]].map((job) => () => twice(lang, ...job))),
-    ...[[1440, 853, false], [390, 844, false], [390, 844, true], [320, 568, true], [844, 390, true], [568, 320, true], [360, 640, false], [1024, 768, true]].map((job) => () => again(...job)),
+    ...[[320, 568, true], [568, 320, true], [568, 320, false], [390, 844, false]].map((job) => () => hurried(...job)),
+    ...[[844, 390, false], [320, 568, false], [1440, 853, false], [390, 844, false], [390, 844, true], [320, 568, true], [844, 390, true], [568, 320, true], [360, 640, false], [1024, 768, true]].map((job) => () => again(...job)),
   ];
   const failures = [];
   await Promise.all(Array.from({ length: 8 }, async () => {
@@ -444,7 +467,7 @@ try {
   ok(`${visits.length} visits: no control moves, every decision is on the first screen, nothing wider than the screen`);
   ok("in game mode every control is on the screen, uncovered and 44 px wide or more, and the page never covers her");
   ok("the shelter stays put when a storm asks again; taken by hand, she is there at once");
-  ok("a second tap on the shelter skips nothing, a lower screen scrolls and covers nothing, and the last warning is read first");
+  ok("a second tap on the shelter skips nothing and hurries nothing, a lower screen scrolls and covers nothing, and the last warning is read first");
   ok("game mode comes and goes by button, Escape, back, forward and reload, and gives the page back as it was");
 } finally {
   await browser.close();
