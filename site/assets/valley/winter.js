@@ -74,13 +74,16 @@ export function winter(m, { own, set, turn }) {
     m.judge(d, FED, { what: "pantry" });
     return true;
   }
-  /** What the pile lacks for all of them. Is there enough in the pantry? */
+  /** What the pile lacks for all of them: the pantry gives what it has. How much is still missing? */
   function fills(missing) {
     const t = pantry();
-    if (!t || t.stock < missing) return false;
-    m.change(t.id, { stock: t.stock - missing });
-    keep({ pile: missing });
-    return true;
+    const many = Math.min(missing, t?.stock ?? 0);
+    if (many) {
+      m.change(t.id, { stock: t.stock - many });
+      keep({ pile: many });
+    }
+    if (missing > many) keep({ short: missing - many });
+    return missing - many;
   }
 
   // --- Ask who has ---
@@ -158,7 +161,8 @@ export function winter(m, { own, set, turn }) {
       const bare = settled().filter((d) => d.bare).length;
       const price = w.short + (pantry() ? 0 : COST.pantry);
       if (bare || w.ate.length || w.pile)
-        keep({ bare, ...(w.short && m.state.seeds >= price && { had: m.state.seeds }) });
+        // Who filled the pantry is not told that there was enough: somebody came after the count.
+        keep({ bare, ...(w.short && !w.paid && m.state.seeds >= price && { had: m.state.seeds }) });
       return;
     }
     const w = own().winter;
@@ -218,6 +222,7 @@ export function winter(m, { own, set, turn }) {
     goes: (open) => open.asked && asked(open),
     /** What was given is told with the rest, when the winter is over. */
     ends(open) {
+      if (open.answer === "fill") keep({ paid: true });
       if (!open.asked) return;
       const gave = open.said.filter((s) => s.gave);
       keep({ gave: gave.reduce((sum, s) => sum + s.gave, 0), givers: gave.length, no: open.said.length - gave.length });

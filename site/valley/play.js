@@ -222,7 +222,12 @@ function places() {
 
 /** One window at a time. */
 function only(id) {
-  for (const other of WINDOWS) $(other).hidden = other !== id;
+  for (const other of WINDOWS) {
+    // A window that opens is read from its beginning.
+    if (other === id && $(id).hidden)
+      for (const box of [$(id), ...$(id).children]) queueMicrotask(() => box.scrollTo(0, 0));
+    $(other).hidden = other !== id;
+  }
   $("open-menu").setAttribute("aria-expanded", String(id === "menu"));
   $("open-asks").setAttribute("aria-expanded", String(id === "hearts")); // hearts
 }
@@ -343,6 +348,13 @@ const trials = ask({
     pace(0);
     return true;
   },
+  /** And while it is read. */
+  holds() {
+    if (!speed) return false;
+    pace(0);
+    return true;
+  },
+  tool: () => tool,
   goes: () => !speed && pace(usual),
   /** Without that, it only slows down, until the question was looked at. */
   slow() {
@@ -474,7 +486,12 @@ function list() {
     li.append(b);
     return li;
   });
-  if (!rows.length) rows.push(Object.assign(document.createElement("li"), { textContent: "Nenhum ainda." }));
+  if (!rows.length)
+    rows.push(
+      Object.assign(document.createElement("li"), {
+        textContent: mine && mine.state.now > YEAR ? "Nenhum desde que a página abriu." : "Nenhum ainda.",
+      }),
+    );
   $("gestures").replaceChildren(...rows.reverse());
   $("undo").disabled = !gestures.length;
   for (const side of SIDES_OF_BAR) dress(side);
@@ -805,12 +822,18 @@ function build(tile) {
 function endStroke() {
   const done = stroke;
   stroke = null;
-  if (done?.count) did(TOOLS[done.tool].did(done, done.count), done.before);
+  if (!done?.count) return;
+  const text = TOOLS[done.tool].did(done, done.count);
+  did(text, done.before);
+  // Without this the next price would read as a refusal of what was just built.
+  if (mine.price(done.tool, map.home.x, map.home.y) > mine.state.seeds || TOOLS[done.tool].one) say(text);
 }
 function inspect(tile, p, e) {
   const family = e ? whom(p, e) : stage.someoneAt(p.x, p.y);
   const { things } = shown().state;
-  const found = stage.ruinAt(p.x, p.y, things) ?? (tile && shown().at(tile.x, tile.y));
+  // What was put on this very tile comes before a mill that is drawn over it.
+  const here = tile && shown().at(tile.x, tile.y);
+  const found = (["altar", "pantry"].includes(here?.kind) && here) || (stage.ruinAt(p.x, p.y, things) ?? here);
   const tree = tile && Math.abs(tile.x - map.home.x) + Math.abs(tile.y - map.home.y) === 0;
   // Who lives in a house stands at its door, and a finger always finds them first: the second touch is for the house.
   const again = found?.kind === "house" && family !== null && chosen?.family === family;
@@ -1281,7 +1304,10 @@ $("open-menu").addEventListener("click", async () => {
 if (!$("home-screen").hidden) $("home-screen").querySelector("ol").before($("carry"));
 $("carry").addEventListener("click", async () => {
   const { say: told } = await parcel.carry();
-  if (told) say(told);
+  if (!told) return;
+  // The menu would cover it.
+  only(null);
+  say(told);
 });
 for (const b of $("pace").children) {
   const icon = picture(ICONS[b.dataset.icon]);
@@ -1984,6 +2010,8 @@ addEventListener("resize", () => {
   uncover();
   if (upright === innerHeight > innerWidth) return;
   upright = !upright;
+  // Under a finger that did not move there is now another place: who is in the hand stays in it.
+  if (held?.family !== undefined && fingers.size && pointer) lift(pointer, false);
   if (held || !slipped || performance.now() - slipped.at > 2000) return;
   ({ held, hints } = slipped);
   slipped = null;
@@ -2193,6 +2221,7 @@ if (old) {
   $("resume").addEventListener("click", () => {
     mine.load(old.mine);
     alone.load(old.alone);
+    story.forget(); // what was told before is not news
     track = old.track ?? [];
     bye = old.bye ?? null;
     handed();

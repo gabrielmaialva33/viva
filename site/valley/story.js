@@ -11,7 +11,7 @@ const ROADS = {
   housed: [(n) => `se ${n} tiverem casa`, (n) => `${n} vivas com casa.`],
   loved: [(n) => `se ${n} confiarem em você`, (n) => `${n} vivas que confiam em você.`],
   feared: [(n) => `se ${n} temerem você`, (n) => `${n} vivas que odeiam ou temem você.`],
-  peace: [(n) => `com ${n} estações sem assassinato`, (n) => `${n} estações seguidas sem que uma mate outra.`],
+  peace: [(n) => `${n} estações sem assassinato`, (n) => `${n} estações seguidas sem que uma mate outra.`],
 };
 /** Where a good tie began: it comes after "porque". The bad ones are in chronicle.js. */
 const BEGAN = {
@@ -139,7 +139,7 @@ export function create(page) {
     box.dataset.road = g.road;
     set(box.querySelector("b"), AGE[g.next][0]);
     set(box.querySelector("span"), text);
-    set(box.querySelector("small"), done ? "" : `${g.have}/${g.need}`);
+    set(box.querySelector("small"), done || stuck ? "" : `${g.have}/${g.need}`);
     box.querySelector("i").style.width = `${(g.have / g.need) * 100}%`;
     box.setAttribute(
       "aria-label",
@@ -150,7 +150,10 @@ export function create(page) {
     turned = performance.now() + TURNS;
     const box = $("age");
     box.dataset.road = e.road ?? "";
-    box.replaceChildren(element("h2", { textContent: AGE[e.age][0] }), element("p", { textContent: AGE[e.age][1] }));
+    box.replaceChildren(
+      element("h2", { textContent: AGE[e.age][0] }),
+      element("p", { textContent: AGE[e.age].slice(1).join(" ") }),
+    );
     box.hidden = true;
     void box.offsetWidth; // the movement begins again
     box.hidden = false;

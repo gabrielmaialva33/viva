@@ -128,6 +128,7 @@ export function chain(m, n) {
 /** What the chronicle forgets last. */
 const WEIGHT = {
   ...{ winter: 6, word: 7, called: 9, "stays gone": 6, spared: 7 }, // trials
+  died: 3,
   age: 9,
   murder: 8,
   ways: 7,
@@ -195,7 +196,7 @@ export function society(m) {
       tell({ ...fact, ...more, story });
       return old.n;
     }
-    const entry = { n: told, at: now(), what, ...who, ...more };
+    const entry = { n: told, what, ...who, ...more, at: now() };
     let all = [...before, entry];
     if (all.length > CHRONICLE) {
       const least = Math.min(...all.map(weight));
@@ -591,14 +592,15 @@ export function society(m) {
       }
     if (way !== "band") return;
     const lacks = need * all.length - store;
-    const short = lacks > 0 && !m.fills(lacks); // trials: the pantry fills the pile
-    set({ store: Math.max(0, store - need * all.length), short });
-    const fed = new Set(short ? all.filter((d) => !d.fears && m.feeds(d, need)) : []); // trials
-    if (short) record("hungry", null, null, { many: all.length - fed.size, ...(fed.size && { fed: fed.size }) });
+    // trials: the pantry fills the pile, and what is still missing is missing for the last ones who came, and not for all.
+    const many = lacks > 0 ? Math.ceil(m.fills(lacks) / need) : 0;
+    const without = new Set(many ? all.slice(-many) : []);
+    set({ store: Math.max(0, store - need * all.length), short: many > 0 });
+    if (many) record("hungry", null, null, { many, all: all.length });
     for (const d of all) {
-      d.bare = short && !d.fears && !fed.has(d);
+      d.bare = !d.fears && without.has(d);
       // The store takes the same from everyone, and some carried much more than they get.
-      if (short && !fed.has(d)) tire(d, "hungry");
+      if (without.has(d)) tire(d, "hungry");
       else if (broughtOf(d) > need) tire(d, "carried");
     }
   }

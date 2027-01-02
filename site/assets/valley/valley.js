@@ -495,6 +495,8 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     if (by) state.fallen = [...(state.fallen ?? []), { family: d.family, life: d.life, at: state.now }];
     asks.of.altar.dies(d, cause); // trials
     if (by) folk.wrath(d); // society
+    // A murder has its own line, and who was old or left is not a loss of this kind.
+    if (!["left", "murdered"].includes(cause)) folk.record("died", d, null, { cause, by, starved: more?.starved });
     takeBack(d);
     Object.assign(d, {
       state: "dead",
