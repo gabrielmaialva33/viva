@@ -1789,12 +1789,11 @@ export async function create(canvas, map, density = 1) {
     function bubble(icon, left, top) {
       if (icon === "sick") {
         bubble("apple", left, top);
-        for (const [x, y] of [
-          [4, 6],
-          [7, 5],
-          [6, 8],
-        ])
-          mark(INK, left + x, top + y, 2, 2);
+        // The same apple, gone bad.
+        mark("#6f5483", left + 3, top + 5, 7, 5);
+        mark(INK, left + 4, top + 6, 2, 2);
+        mark(INK, left + 7, top + 7, 2, 2);
+        mark("#a8e05f", left + 6, top + 5, 1, 1);
         return;
       }
       if (density > 1) {
