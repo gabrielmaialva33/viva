@@ -30,6 +30,7 @@ import {
   CALM_SEED,
   CARE_AGAIN,
   CATCH,
+  CHOSEN,
   CIRCLE,
   CIRCLES,
   CLAWS,
@@ -62,6 +63,7 @@ import {
   HATE_WILTS,
   HEAT,
   HIDE,
+  HOUR,
   LATER,
   LEAN,
   LEAVES,
@@ -122,6 +124,7 @@ import {
   WILTS,
   YEAR,
 } from "./rules.js";
+import { fading, hears, mends, most, fades as scarFades, scarred, told } from "./scars.js";
 import { society, societyOf, tieTo } from "./society.js";
 import { culture, VERSE } from "./song.js";
 
@@ -269,6 +272,8 @@ export function renew(state, seed) {
 /** What the player can build, and do. */
 const BUILDS = ["roof", "tree", "road", "house"];
 const POWERS = ["rock", "fire", "care", "sow", "mark"];
+/** scars: the deeds of the hand that mend what it did, for whoever they were done to. */
+const MENDERS = ["care", "saved", "roof", "answered"];
 
 /** The same valley, where everyone has a name. */
 function called(state) {
@@ -376,14 +381,21 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
   };
 
   /** Someone changes their mind about the player, and keeps the deed that did it. */
-  function judge(d, by, deed) {
+  function judge(d, by, deed, heals = true) {
     const was = belief(d);
+    // scars: only what the hand does for them mends it, not what they see or hear.
+    const mended = heals && by >= 0 && MENDERS.includes(deed?.what) ? mends(d, turn()) : null;
+    if (mended) {
+      // Who forgives has nothing against the hand any more.
+      d.faith = Math.max(0, d.faith ?? 0);
+      note("forgave you", d, { of: mended.family, ofLife: mended.life, many: mended.many, told: mended.told });
+    }
     // Who hates is slow to believe in a kind hand.
     let more = by > 0 && was === "hates" ? by / 2 : by;
     // A good deed tells less to who already believes. Who learned to live without the hand trusts it, and does not kneel.
     if (by > 0 && d.faith > 0 && (d.alone || deed?.what !== "told"))
       more *= Math.max(0, 1 - d.faith / (d.alone ? DEVOUT : FAITH));
-    d.faith = Math.max(-FAITH, Math.min(FAITH, (d.faith ?? 0) + more));
+    d.faith = Math.max(-FAITH, Math.min(Math.max(d.faith ?? 0, most(d)), (d.faith ?? 0) + more)); // scars
     if (deed) d.deed = deed;
     const now = belief(d);
     if (now !== was && (now === "hates" || now === "worships")) note("belief", d, { now });
@@ -513,6 +525,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
   }
   /** A blow in a place, for someone who may be in another one. */
   function strike(d, p, blow) {
+    scarred(d, "hurt");
     judge(d, DEEDS.hurt, { what: "hurt" });
     wilt("hurt");
     scared(d, p, blow);
@@ -528,8 +541,10 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     const near = by ? watching(p) : watching(p).filter((d) => far(where(d), p) <= CLAWS);
     for (const d of near) {
       (by ? scared : suffer)(d, p, soul.scare);
-      if (by && d.state !== "dead")
+      if (by && d.state !== "dead") {
+        scarred(d, "kill", victim);
         judge(d, SEEN_DEEDS.kill, { what: "saw kill", family: victim?.family, life: victim?.life });
+      }
       hide(d, p);
     }
     if (near.length) tell({ what: "saw", families: near.map((d) => d.family), x: p.x, y: p.y });
@@ -698,6 +713,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
       unfed: 0,
       faith: (d.faith ?? 0) * TOLD,
       deed: d.faith ? { what: "told" } : undefined,
+      scar: told(d),
       names: [...d.names, nextName(state.dwellers, d.names.at(-1).line)],
     });
     folk.heir(d); // society
@@ -841,6 +857,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
       ...(asked && { asked: true }),
       faith: (d.faith ?? 0) * TOLD,
       ...(d.faith && { deed: { what: "told" } }),
+      scar: told(d),
       knows: Boolean(d.knows),
       world,
       fears,
@@ -1031,6 +1048,13 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     if (view.activity !== "awake" || luck(seed, "hunger", fate, d.family, state.now)() >= view.leaving) return false;
     leave(d, "hunger");
     return true;
+  }
+  /** How many others near someone got an apple from the hand in this hour. And theirs is written down. */
+  function gifts(d) {
+    const p = where(d);
+    const last = (state.gifts ?? []).filter((g) => state.now - g.at < HOUR && g.family !== d.family);
+    state.gifts = [...last, { family: d.family, at: state.now, x: p.x, y: p.y }];
+    return last.filter((g) => far(g, p) <= SIGHT).length;
   }
   /** Someone got an apple from the hand. Who knows, and who learned to live without it, goes on as before. */
   function spoil(d) {
@@ -1304,7 +1328,8 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     const fades = state.golden === null ? FADES : 1;
     for (const [i, d] of state.dwellers.entries()) {
       if (!isHere(d)) continue;
-      const by = (d.faith ?? 0) * (fades - 1) + (heard[i] - (d.faith ?? 0)) * TALK;
+      const by = fading(d, fades) + hears(d, (heard[i] - (d.faith ?? 0)) * TALK); // scars
+      if (fades < 1) scarFades(d);
       // A deed explains what they think only while it points the same way.
       const own = d.deed && (d.faith ?? 0) * ((d.faith ?? 0) + by) > 0;
       if (by) judge(d, belief(d) === "hates" && by > 0 ? by * 2 : by, own ? d.deed : { what: "told" });
@@ -1637,14 +1662,21 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
         }
         if (power === "care") {
           const asked = d.asks?.what === "apple" && hopes(d);
+          const needs = asked || d.state === "hiding" || soul.look(d.world).satiety < HUNGRY;
           d.world = soul.feed(soul.comfort(d.world));
           d.soothed = state.now;
           // The same kindness again and again is worth less and less, until the next season.
           const times = d.cared?.season === turn() ? d.cared.times : 0;
           // What comes every day is not a gift any more.
-          const part = d.waits ? 0 : CARE_AGAIN ** times;
-          d.cared = { season: turn(), times: times + 1 };
-          judge(d, Math.max(DEEDS.care * part, asked && !d.waits ? ANSWERED : 0), { what: "care" });
+          // And what everyone near gets in the same hour does not choose anyone.
+          const near = gifts(d);
+          const crowd = needs ? 1 : Math.min(1, CHOSEN / (near + 1)) ** 2;
+          const part = d.waits ? 0 : CARE_AGAIN ** times * crowd;
+          const less = d.waits ? "waits" : crowd < 1 ? "all" : times && !needs ? "again" : null;
+          const mended = d.scar?.mended;
+          d.cared = { season: turn(), times: times + 1, less, near };
+          judge(d, Math.max(DEEDS.care * part, needs && !d.waits ? ANSWERED : 0), { what: "care" }, less !== "all");
+          if (d.scar && d.scar.mended !== mended) d.cared.mends = true; // scars
           if (asked) answer(d, true);
           seenBy(where(d), "care", d, part);
           folk.favour(d, "apple"); // society

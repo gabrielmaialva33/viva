@@ -148,6 +148,14 @@ export const SEEN_DEEDS = { care: 0.02, saved: 0.25, kill: -2, near: -0.5 };
 export const TOLD = 0.5;
 export const FADES = 0.9;
 export const TALK = 0.25;
+/** What a deed of the god leaves in who saw someone die, or was hurt (scars.js). While it is there, they think no better of the
+ * god than FORGIVES less how deep it is, and no season takes what is under it. A season takes this part of the scar, and a
+ * kind hand this much, once a season. Less than HEARD is not worth telling a child. */
+export const SCARS = { kill: 1.5, hurt: 1.5 };
+export const FORGIVES = 1;
+export const FORGETS = 0.05;
+export const MENDS = 0.3;
+export const HEARD = 0.5;
 /** Who saw it runs this many times faster, this many tiles away, and stays in the ground for this long. */
 export const PANIC = 0.3;
 export const FLIGHT = [3, 7];
@@ -159,6 +167,10 @@ export const GIFT = 1;
 
 /** Each comfort in the same season is worth this part of the one before it, for whoever gets it and for who sees it. */
 export const CARE_AGAIN = 0.5;
+/** And an apple that many get together is not a choice: with this many within SIGHT of each other in the same hour all of it
+ * counts, and with twice as many, a quarter. Who is hungry, hides or asked for it gets all of it. */
+export const CHOSEN = 3;
+export const HOUR = 60;
 /** Who has no house talks each season with this many others under the apple tree. */
 export const CIRCLE = 3;
 /** Who hides looks around for this long before coming out, and who hates looks this many times longer. */
@@ -237,6 +249,10 @@ export const WORTH = {
 };
 /** Someone is the favourite of the god from this many gifts more than who looks. A season halves what is remembered. */
 export const FAVOURITE = 2;
+/** And from this many more on they are the darling: each gift hurts who looks this many times more, and one more of them can
+ * have that one in mind. */
+export const DARLING = 8;
+export const DOTES = 2;
 /** How many can have the same one in mind for what they got. A reader can follow two. */
 export const ENVIOUS = 2;
 /** Who gave dew to the god and got nothing takes it this many times worse. */

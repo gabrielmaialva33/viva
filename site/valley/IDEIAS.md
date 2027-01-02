@@ -116,6 +116,48 @@ e ela aceita ou recusa, porque odeia você, porque não se dá com quem mora lá
 
 Quem tem uma favorita vê menos brigas do que antes. Se o vale parecer calmo demais, é aqui que se começa a olhar.
 
+## O que elas não esquecem, e a maçã que não escolhe ninguém
+
+**Por que o ódio sumia.** Depois de oito pedras, com um jogador cuidadoso, quase todo o ódio ia embora em duas ou três estações. Três
+coisas apagavam, nesta ordem: as boas ações, o esquecimento de cada estação e a conversa com quem não viu nada. A troca de vivas pesava
+menos: na primeira estação, só de 1 a 8 das que odiavam morriam, iam embora ou mudavam de vida. E quase toda testemunha tinha visto só uma ou duas
+mortes, que é bem o limite do ódio.
+
+**A cicatriz** (`scars.js`). Quem vê você matar, ou leva um golpe seu, guarda uma cicatriz com o nome de quem morreu. Enquanto ela dura:
+
+- o que pensa de você não passa de um teto, mais baixo quanto mais funda ela é, e nada abaixo dela se esquece;
+- a conversa dos outros não a convence, mas ela conta o que viu;
+- uma vez por estação, um gesto seu para ela (cuidar, salvar, dar um teto, atender um pedido) fecha um pedaço. A ficha diz quanto
+  falta, e um dia ela diz que perdoou, e de quê.
+
+Quem nasce dela, e a próxima vida dela, ouve contar: metade, e só se ainda for fundo. Um acidente se perdoa em menos de um ano de
+carinho. Quatro mortes vistas pedem mais de um ano. Sem carinho, quem viu três ainda odeia um ano depois.
+
+**A maçã para todas.** Na mesma hora, as três primeiras que ganham ali perto se sentem escolhidas. Da quarta em diante vale cada vez
+menos para elas, não fecha cicatriz, e a página diz por quê. Quem tem fome, se esconde ou pediu recebe tudo. Quem joga devagar não perde
+nada: uma de cada vez, a cada dois minutos do vale, deu exatamente o mesmo vale de antes.
+
+**A queridinha.** Com oito presentes a mais do que quem olha, a favorita incomoda em dobro, e a três em vez de duas.
+
+**O que as medidas disseram** (seis sementes, seis anos, antes e depois):
+
+| | em paz no ano 6 | brigas em 4 anos | assassinatos | orvalho no ano 6 |
+|---|---|---|---|---|
+| cuidadoso | 76% e 79% | 38 e 42 | 0 e 0 | 28 e 30 |
+| com uma favorita | 88% e 82% | 33 e 57 | 2 e 3 | 59 e 53 |
+| cruel | 34% e 42% | 7 e 8 | 0 e 0 | 140 e 151 |
+| ausente | 97% e 97% | 23 e 23 | 2 e 2 | 551 e 551 |
+| maçã para todas, uma vez por ano | 90% e 84% | 1 e 2 | 0 e 0 | 76 e 77 |
+| maçã para todas, toda estação | 79% e 76% | 5 e 5 | 0 e 0 | 43 e 35 |
+
+Quantas odeiam, em média, a cada estação depois de oito pedras e de volta ao cuidado: antes 7,8, 4,8, 2, 0,3 e nenhuma; agora 8, 8, 6,8,
+5,8, 4,7, 2,8, 1,2 e 0,2. Com o deus cruel, as que odeiam no ano 6 foram de 16 para 20, e o vale continua do mesmo tamanho.
+
+- **Ainda é fácil ser acreditado.** Maçã para todas, toda estação, ainda dá a confiança de quase todo o vale: o que caiu foram os
+  presentes de orvalho (de 670 para 235 nas seis sementes).
+- **O vale de quem sempre foi cruel muda pouco,** porque testemunhas fogem (49 foram embora em seis sementes, e eram 51). A cicatriz pesa mais em quem mata uma vez e depois
+  quer ser amado.
+
 ## O adeus, quando o vale não olha mais para cima
 
 **No jogo.** O caminho bom tem um final à altura do final em que todas morrem. Uma vez por vale, no primeiro momento calmo da Idade
@@ -139,6 +181,7 @@ caminho de volta. "Ficar" não muda nada. O vale guardado continua lá nos dois 
 dar carinho a ninguém, não chegou em nove anos nas duas sementes medidas. O momento calmo vem em 2 a 15 segundos.
 
 **Para depois.** Um vale deixado só continua quando alguém abre a página dele. Ele poderia viver também enquanto você cuida do outro.
+
 ## As grandes histórias vão ao palco, e três vivas para acompanhar
 
 **No jogo: o palco.** Quando acontece algo grande (festa para você, vivas que não querem mais viver assim, oferenda, expulsão,
