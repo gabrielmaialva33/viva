@@ -8,9 +8,9 @@ export const when = (at) => `Ano ${Math.floor(at / YEAR) + 1}, ${SEASONS[Math.fl
 /** The names of the ages, and what is new in each one. */
 export const AGE = {
   garden: ["Idade do Jardim", "Tudo vem da macieira, e nada é de ninguém."],
-  houses: ["Idade das Casas", "O que alguém colhe agora tem dono, ou é de todas."],
-  word: ["Idade da Palavra", "Quem mata diante das outras ouve o que o vale decide."],
-  altar: ["Idade do Altar", "Uma vez por ano, o vale faz algo por sua causa."],
+  houses: ["Idade das Casas", "O que alguém colhe agora tem dono, ou é de todas. Você pode construir a Despensa."],
+  word: ["Idade da Palavra", "O vale decide o que fazer com quem rouba ou mata. Você ganhou o Sinal."],
+  altar: ["Idade do Altar", "Uma vez por ano, o vale faz algo por sua causa. Você pode construir o Altar."],
   grown: ["Idade sem Céu", "Ninguém mais compara o que você dá. O vale anda sem olhar para cima."],
 };
 /** The two ways to share. */
