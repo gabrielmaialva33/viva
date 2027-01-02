@@ -170,17 +170,17 @@ const WORDS = {
           ? `O monte não dá para o inverno. ${faltam(q.many)}.`
           : `${name(q.who, q.life)} não tem as ${WINTER} gotas que o inverno vai cobrar.`,
     }),
-    line: (q) => ["Inverno", q.way === "band" ? faltam(q.many) : `${q.many} sem orvalho`, 1 - q.many / q.all],
+    line: (q) => ["Inverno", faltam(q.many), 1 - q.many / q.all],
     title: () => "O inverno vai cobrar",
     text: (q, name) =>
       [
         q.way === "band"
           ? `O inverno tira do monte ${WINTER} gotas por viva. Hoje ele não dá para ${q.many} de ${q.all}.`
-          : `O inverno cobra ${WINTER} gotas de cada viva. Hoje, ${q.many} de ${q.all} não têm. Uma delas é ${name(q.who, q.life)}.`,
+          : `O inverno cobra ${WINTER} gotas de cada viva. ${q.many === 1 ? `Hoje, só ${name(q.who, q.life)} não tem.` : `Hoje, ${q.many} de ${q.all} não têm. Uma delas é ${name(q.who, q.life)}.`}`,
         q.way === "own" && q.hate
           ? `${q.hate === 1 ? "Outra odeia" : `Outras ${q.hate} odeiam`} você, e hoje não ${q.hate === 1 ? "comeria" : "comeriam"} do que é seu.`
           : "",
-        q.stock ? `A despensa já tem ${q.stock}.` : "",
+        q.stock ? `A despensa já tem ${q.stock}, e não chega para todas.` : "",
       ]
         .filter(Boolean)
         .join(" "),
@@ -220,7 +220,7 @@ const WORDS = {
             ? "Hoje ninguém tem de sobra. Quem colher mais até o inverno pode dar."
             : `Quem dá é que paga.${q.way === "own" ? ` Hoje, ${q.spare} ${q.spare === 1 ? "tem" : "têm"} de sobra.` : ""} Só dá quem confia em você e está num bom dia, e nunca a uma rival.`,
         did: () => "Pediu a quem tem que divida.",
-        no: { band: "já está tudo no monte", asked: "você já pediu" },
+        no: { asked: "você já pediu" },
         sound: "offer",
       },
       none: {
@@ -251,7 +251,7 @@ Object.assign(WORDS, {
     answers: {
       cut: {
         says: (q) => (q.many === 1 ? "Arrancar a doente" : `Arrancar as ${q.many} doentes`),
-        pays: () => "A praga para agora, e você perde a árvore.",
+        pays: (q) => `A praga para agora, e você perde ${q.many === 1 ? "a árvore" : "as árvores"}.`,
         did: () => "Arrancou o que estava doente.",
         closes: true,
       },
@@ -259,7 +259,7 @@ Object.assign(WORDS, {
         says: () => "Pedir que catem as maçãs",
         pays: (q) =>
           `Precisa de ${q.needs} vivas que confiem em você e estejam num bom dia. Quem vai não colhe nessa hora.`,
-        did: () => "Pediu que catem as maçãs doentes.",
+        did: () => "Pediu a elas que catassem as maçãs doentes.",
         no: { asked: "você já pediu" },
         sound: "offer",
         closes: true,
@@ -280,7 +280,7 @@ Object.assign(WORDS, {
     line: () => ["Rixa", "duas casas e uma macieira", 0.5],
     title: () => "De quem é a macieira?",
     text: (q, name) =>
-      `É a mais próxima das duas casas: a de ${name(q.who, q.life)}, com ${q.sizes[0]}, e a de ${name(q.with, q.withLife)}, com ${q.sizes[1]}. Se ninguém resolver até o fim do inverno, viram rivais.`,
+      `A casa de ${name(q.who, q.life)} e a de ${name(q.with, q.withLife)} têm esta macieira como a mais próxima. Se ninguém resolver até o fim do inverno, viram rivais.`,
     said: (q, name) =>
       q.refused.length
         ? `${q.refused.map((r) => `${name(r.who, r.life)} ${HALF[r.why]}`).join(", e ")}: assim não divide.`
@@ -294,7 +294,7 @@ Object.assign(WORDS, {
         says: (_, name, of) => `É da casa de ${name(of.who, of.life)}`,
         pays: (q, name, of) => {
           const other = of.who === q.who ? name(q.with, q.withLife) : name(q.who, q.life);
-          return `${name(of.who, of.life)} confia mais em você, e ${other}, menos.`;
+          return `${name(of.who, of.life)} confia mais em você, e ${other}, bem menos.`;
         },
         did: (_, name, of) => `Deu a macieira para a casa de ${name(of.who, of.life)}.`,
         closes: true,
@@ -304,6 +304,7 @@ Object.assign(WORDS, {
         price: () => "2 maçãs da cesta",
         pays: () => "Dividem, e viram amigas. Só se as duas confiarem em você e estiverem num bom dia.",
         did: () => "As duas casas vão dividir a macieira.",
+        tried: "Propôs que as duas casas dividissem a macieira.",
         no: { apples: "faltam maçãs na cesta" },
         sound: "offer",
         closes: true,
@@ -344,7 +345,7 @@ export function lights({ saw, who }) {
   }
   return `A luz se apagou. ${all.length === 1 ? "Uma viu" : `${all.length} viram`}: ${parts.join(", ")}.`;
 }
-const costs = (n) => (n ? `${n} de orvalho` : "sem orvalho");
+const costs = (n) => (n ? `${n} de orvalho` : "de graça");
 
 /** Real time that the clock goes slowly for a question that nobody has looked at yet. At the fastest speed a season is 15
  * seconds, so without it nobody could read one. */
@@ -416,7 +417,7 @@ export function create(page, words = WORDS) {
       return;
     }
     const was = q;
-    const why = page.answer(a.id, w.did(q, name, of), of);
+    const why = page.answer(a.id, w.did(q, name, of), of, w.tried);
     if (why) return refuse(why);
     drawn = "";
     given = performance.now();
@@ -440,7 +441,11 @@ export function create(page, words = WORDS) {
     return w.no?.[a.no] ?? "";
   }
   /** Each answer, and one for each of those that it can be about. */
-  const buttons = (w) => q.answers.flatMap((a) => w.answers[a.id].each?.(q).map((of) => [a, of]) ?? [[a]]);
+  const buttons = (w) =>
+    q.answers
+      // With one pile for all there is nobody to ask.
+      .filter((a) => a.no !== "band")
+      .flatMap((a) => w.answers[a.id].each?.(q).map((of) => [a, of]) ?? [[a]]);
   function draw() {
     if (!q) return page.close();
     const w = words[q.what];
@@ -518,7 +523,7 @@ export function create(page, words = WORDS) {
       const [title, text, part] = words[q.what].line(q, name);
       set(box.querySelector("b"), title);
       set(box.querySelector("span"), text);
-      set(box.querySelector("small"), q.answer ? "" : "Decidir");
+      set(box.querySelector("small"), q.answer && q.answer !== "fill" ? "" : "Decidir");
       box.querySelector("i").style.width = `${part * 100}%`;
       box.setAttribute("aria-label", `${title}: ${text}. Abrir a pergunta.`);
       return true;

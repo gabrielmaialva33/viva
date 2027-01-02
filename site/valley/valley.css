@@ -1347,7 +1347,11 @@ li button {
 }
 .legend {
   display: flex;
-  gap: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+.legend span {
+  white-space: nowrap;
 }
 .legend span::before {
   content: "";
@@ -2502,6 +2506,16 @@ input[type="range"] {
   #works:has(.late:not([hidden])) button {
     width: auto;
     height: 82px;
+  }
+}
+/* Five of them fit in one row, and the valley keeps the other one. */
+@media (min-width: 350px) and (max-width: 480px) {
+  #works:has(.late:not([hidden])):not(:has(.late:not([hidden]) ~ .late:not([hidden]))) {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  #works:has(.late:not([hidden])):not(:has(.late:not([hidden]) ~ .late:not([hidden]))) button {
+    font-size: 0.75rem;
   }
 }
 @media (max-width: 340px) {

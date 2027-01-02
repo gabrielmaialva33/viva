@@ -108,9 +108,13 @@ const asksNone = (e) =>
     : "Você pediu, e ninguém tinha de sobra.";
 /** trials: what a winter came to. Each part is there only if it was so. */
 function wintered(e) {
-  const learned = e.learned
-    ? count(e.learned, "delas agora sai antes para colher.", "delas agora saem antes para colher.")
-    : "Nenhuma aprendeu a guardar.";
+  const learned = !e.learned
+    ? e.fed === 1
+      ? "Não aprendeu a guardar."
+      : "Nenhuma aprendeu a guardar."
+    : e.fed === 1
+      ? "Agora sai antes para colher."
+      : count(e.learned, "delas agora sai antes para colher.", "delas agora saem antes para colher.");
   const said = [
     e.fed && `${count(e.fed, "comeu da despensa.", "comeram da despensa.")} ${learned}`,
     e.pile && "O monte não dava para o inverno, e a despensa completou.",
@@ -262,7 +266,7 @@ export function tells(e, name) {
     case "spared":
       return `A sua luz segurou ${who} no vale.${e.many ? ` ${e.many} continuam com medo de você.` : ""}`;
     case "plots":
-      return `${e.many} vivas odeiam você e cochicham juntas. ${e.altar ? "Querem derrubar o Altar" : "Querem ir embora"}. Têm até a próxima estação para mudar de ideia.`;
+      return `${e.many} vivas odeiam você e cochicham juntas. Se o ódio durar até a próxima estação, ${e.altar ? "derrubam o Altar" : "algumas vão embora juntas"}.`;
     case "calmed":
       return `Os cochichos pararam: ${e.many ? `agora só ${e.many} ${e.many === 1 ? "odeia" : "odeiam"} você` : "ninguém mais odeia você"}.`;
     case "torn":

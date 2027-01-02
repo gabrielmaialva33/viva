@@ -141,13 +141,17 @@ test("the year counts who saw the god kill, and says so only to who did", () => 
 });
 
 test("the numbers over the valley explain themselves", () => {
-  const m = { food: () => 24, living: () => 12 };
   const twin = valley([viva(0), viva(1)]);
+  const { state } = valley(Array.from({ length: 12 }, (_, i) => viva(i)));
+  const m = { state, food: () => 24, living: () => 12 };
   const [food, alone] = meanings(m, twin);
   assert.equal(food, "Comida para 24 vivas, e são 12: cabem mais 12.");
   assert.match(alone, /^Sem você: \d de 2 em paz/);
-  assert.match(meanings({ food: () => 24, living: () => 26 }, twin)[0], /falta para 2\.$/);
-  assert.match(meanings({ food: () => 24, living: () => 24 }, twin)[0], /não cabe mais nenhuma\.$/);
+  assert.match(
+    meanings({ state, food: () => 24, living: () => 26 }, twin)[0],
+    /e são 26, com 14 a caminho: falta para 2\.$/,
+  );
+  assert.match(meanings({ state, food: () => 24, living: () => 24 }, twin)[0], /não cabe mais nenhuma\.$/);
 });
 
 test("a tip stays, rests, and ends; what is still missing only rests", () => {

@@ -10,13 +10,17 @@ const set = (node, text) => {
 };
 
 /** What the year says to who killed: how many, who saw it, and what they make of it. Nothing for who did not. */
-export function judges({ slain, saw, feared = 0 }) {
+export function judges({ slain, saw, feared = 0 }, ended = true) {
   if (!slain) return "";
   const dead = slain === 1 ? "Você matou uma viva neste ano" : `Você matou ${slain} vivas neste ano`;
   if (saw === undefined) return `${dead}.`; // a year of an older save
   if (!saw) return `${dead}, e nenhuma outra viu. Só você sabe.`;
   const eyes = saw === 1 ? "Uma viu, e não vai esquecer tão cedo" : `${saw} viram, e não vão esquecer tão cedo`;
-  const now = feared ? ` No fim do ano, ${feared} ${feared === 1 ? "temia ou odiava" : "temiam ou odiavam"} você.` : "";
+  const now = feared
+    ? ended
+      ? ` No fim do ano, ${feared} ${feared === 1 ? "temia ou odiava" : "temiam ou odiavam"} você.`
+      : ` Hoje, ${feared} ${feared === 1 ? "teme ou odeia" : "temem ou odeiam"} você.`
+    : "";
   return `${dead}. ${eyes}.${now}`;
 }
 
@@ -33,7 +37,7 @@ export function report({ mine, alone, track, ended, seed }) {
     $("result"),
     `${RANK[state.rank]}: ${year.calm} de ${year.people} ${year.people === 1 ? "viva" : "vivas"} em paz. Sem você, ${other.calm} de ${other.people}.`,
   );
-  const deeds = judges(year);
+  const deeds = judges({ ...year, feared: Math.max(feared, hate) }, ended);
   set($("deeds"), deeds);
   $("deeds").hidden = !deeds;
   const rows = [
@@ -73,7 +77,8 @@ export function report({ mine, alone, track, ended, seed }) {
   graph(track, state.now);
   set($("go-on"), ended ? `Viver o ano ${count + 1}` : "Voltar ao jardim");
   $("report").hidden = false;
-  $("go-on").focus();
+  $("go-on").focus({ preventScroll: true });
+  $("report").scrollTop = 0;
 }
 function graph(track, now) {
   const [wide, high] = [280, 90];

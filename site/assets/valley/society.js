@@ -128,6 +128,7 @@ export function chain(m, n) {
 /** What the chronicle forgets last. */
 const WEIGHT = {
   ...{ winter: 6, word: 7, called: 9, "stays gone": 6, spared: 7 }, // trials
+  ...{ torn: 9, fled: 9, plots: 6, warned: 4, calmed: 4, plague: 4, feud: 4 },
   died: 5,
   ...{ wrecks: 6, endured: 4, rescued: 5, torched: 3 }, // what the hand of the god did
   gone: 3,
@@ -144,6 +145,8 @@ const WEIGHT = {
   two: 6,
   "empty place": 5,
 };
+/** So many of the last things are never forgotten, however small. */
+const NEWEST = 8;
 const REPEATS = ["envy", "quarrel", "theft", "sat beside", "no", "shut"];
 const SMALL = ["sat beside", "startled", "misread", "no", "no room", "opened"]; // bonds
 /** Who the god killed is not forgotten for a quarrel. */
@@ -205,8 +208,10 @@ export function society(m) {
     const entry = { n: told, what, ...who, ...more, at: now() };
     let all = [...before, entry];
     if (all.length > CHRONICLE) {
-      const least = Math.min(...all.map(weight));
-      const out = all.findIndex((e) => weight(e) === least);
+      // What has just happened stays for a while, so that it is told.
+      const old = all.slice(0, -NEWEST);
+      const least = Math.min(...old.map(weight));
+      const out = old.findIndex((e) => weight(e) === least);
       all = all.toSpliced(out, 1);
     }
     set({ told: told + 1, chronicle: all });

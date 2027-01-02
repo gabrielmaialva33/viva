@@ -1179,6 +1179,13 @@ export async function create(canvas, map, density = 1) {
     if (!film && layer !== "alone")
       for (const t of state.things)
         if (t.sick) put(988, () => bubble("sick", project(t.x, t.y).x - 6, project(t.x, t.y).y - 44));
+    // So are the tree that two houses want, and both houses.
+    const { open } = state.trials ?? {};
+    if (!film && layer !== "alone" && open?.what === "feud" && !open.answer) {
+      const homes = [open.who, open.with].map((who) => state.things.find((t) => t.id === state.dwellers[who].home));
+      for (const t of [open, ...homes.filter(Boolean)])
+        put(988, () => bubble("apple", project(t.x, t.y).x - 6, project(t.x, t.y).y - 52));
+    }
     let [flock, foes] = [0, 0];
     const sights = acts.read(m, time, feet, look); // society
     spirits.see(time, [

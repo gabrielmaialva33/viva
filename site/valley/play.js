@@ -122,6 +122,8 @@ let chosen = null; // { family } or { thing }
 let hover = null;
 let keyed = false; // the keyboard points, and not a hand
 let marked = null; // who the light was promised to: an arrow shows them
+/** Who is led to the gate to calm the god: the light can bring them back. */
+const led = () => mine.state.dwellers.find((d) => d.state === "leaving" && d.goes === "offering")?.family ?? null;
 let pointer = null; // the last event of a pointer that is over the valley
 let pointed = 0; // when the tip was last looked at again
 let held = null; // in the hand, a cloud { id, x, y, px, py } or someone { family, x, y, px, py, what }
@@ -289,6 +291,14 @@ function uncover() {
   if (p.x < box.left - FINGER || p.x > box.right + FINGER || p.y > box.bottom + 2 * FINGER) return;
   eyes.shift(p.x - (box.left > innerWidth - box.right ? box.left / 2 : (box.right + innerWidth) / 2), 0);
 }
+/** The window of someone closes: on a phone they may be behind the line of the words, and they come out of it. */
+function unhide() {
+  const at = chosen?.family !== undefined && !sideways.matches && stage.whereIs(chosen.family);
+  if (!at) return;
+  const p = eyes.onScreen(at);
+  const [top, low] = [$("goal").getBoundingClientRect().bottom, $("ticker").getBoundingClientRect().top];
+  if (p.y < top + FINGER || p.y > low - FINGER / 2) eyes.shift(0, p.y - (top + low) / 2);
+}
 /** The few that the player goes along with. */
 const follow = following({
   $,
@@ -386,7 +396,8 @@ const trials = ask({
     chosen = { thing: id };
     only("card");
   },
-  answer(id, text, of) {
+  /** `tried`: what the diary says when nobody took it. */
+  answer(id, text, of, tried = text) {
     const from = before();
     const { told } = mine.state;
     const asked = mine.question();
@@ -396,7 +407,8 @@ const trials = ask({
       return REFUSAL[why];
     }
     hushed = told;
-    did(text, from);
+    const open = mine.question();
+    did(open?.what === asked.what && open.answer === null ? tried : text, from);
     // What the altar was told is told for good.
     if (asked.what === "altar" && asked.stone) seal("O que foi dito no Altar fica dito.");
     return null;
@@ -655,6 +667,7 @@ function voiced(fresh) {
       sound.cry("caw", { family: c.id % 7, near: { pan: Math.random() - 0.5, loud: 0.7 } });
     }
 }
+const wetted = new Map(); // in which season the rain on someone was last told
 const cawed = new Set();
 let died = Number.NEGATIVE_INFINITY; // when the last violent death was
 /** How near the river is to the middle of the screen, from 0 to 1. */
@@ -861,7 +874,11 @@ function endStroke() {
   if (!done?.count) return;
   const { stock } = mine.state.things.at(-1);
   const has =
-    done.tool !== "pantry" ? "" : stock ? ` Já vem com ${stock} de orvalho.` : " Está vazia: toque nela para encher.";
+    done.tool !== "pantry"
+      ? ""
+      : stock
+        ? ` Já vem com ${stock} de orvalho.`
+        : " Está vazia: toque nela quando faltar para alguém.";
   const text = TOOLS[done.tool].did(done, done.count) + has;
   did(text, done.before);
   // Without this the next price would read as a refusal of what was just built.
@@ -1105,7 +1122,7 @@ function lift(e, done) {
   } else if (!held && done && pan && !pan.moved && (!pan.aims || over(e))) {
     if (pan.road && layer !== "alone") {
       const why = build(pan.road);
-      if (why) tip(e, REFUSAL[why]);
+      tip(e, why ? REFUSAL[why] : "");
     }
     if (tool === "hand" || layer === "alone") inspect(tile, p, e);
     else if (tool === "rock" && shoot(p));
@@ -1115,7 +1132,7 @@ function lift(e, done) {
       if (why) tip(e, REFUSAL[why]);
     } else if (tool !== "road" && tile) {
       const why = build(tile);
-      if (why) tip(e, REFUSAL[why]);
+      tip(e, why ? REFUSAL[why] : "");
     }
   }
   empty();
@@ -1563,7 +1580,10 @@ $("visit").addEventListener("click", () => {
 for (const b of document.querySelectorAll("[data-close]"))
   b.addEventListener("click", () => {
     only(null);
-    if (b.dataset.close === "card") chosen = null;
+    if (b.dataset.close === "card") {
+      unhide();
+      chosen = null;
+    }
   });
 $("mini").addEventListener("pointerdown", (e) => {
   const box = $("mini").getBoundingClientRect();
@@ -1688,7 +1708,8 @@ function words() {
     basket.b.setAttribute("aria-label", label);
     basket.b.title = `${label} (1)`;
   }
-  const [here, food] = [mine.living(), mine.food()];
+  // What fits is of the valley that is on the screen.
+  const [here, food] = [shown().living(), shown().food()];
   set($("food"), Math.abs(food - here));
   set($("food-label"), food >= here ? "Cabem mais" : "Sem comida");
   $("food").classList.toggle("poor", here >= food);
@@ -1728,6 +1749,7 @@ function words() {
   }
   $("year").classList.toggle("gold", gold);
   const fresh = state.facts.filter((f) => f.n >= seen);
+  const season = Math.floor(state.now / SEASON);
   // What happens in this valley is not drawn on the people of the other one.
   const sight = layer === "alone" ? null : stage;
   if (sight) voiced(fresh);
@@ -1757,7 +1779,10 @@ function words() {
         sight?.float(family, "hurt", performance.now() / 1000);
         sight?.startle?.(family, performance.now() / 1000);
       }
-    const text = f.n >= hushed && news(f, named);
+    // The same rain on the same seed is news once in a season.
+    const again = f.what === "hurt" && wetted.get(f.family) === season;
+    if (f.what === "hurt") wetted.set(f.family, season);
+    const text = f.n >= hushed && !again && news(f, named);
     const said = f.what === "healed" && !f.wronged ? `${text} +${PEACE_SEEDS} de orvalho` : text;
     if (text) inform(said, f.family, follow.about(f));
   }
@@ -2062,7 +2087,7 @@ function frame(now) {
     refusal: why,
     hints,
     lead:
-      (tool === "sign" && layer !== "alone" ? marked : null) ??
+      (tool === "sign" && layer !== "alone" ? (marked ?? led()) : null) ??
       (!lifted && $("intro").hidden && !held && tool === "hand" && !handless()
         ? (mine.state.dwellers.find((d) => stage.someoneIs(d.family))?.family ?? null)
         : null),

@@ -8,10 +8,10 @@ import { AGE, BOND, gathered, ROAD, tells, turns, when, why } from "./chronicle.
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 /** What is missing for the next age: short, for the line that is always there, and whole, for the chronicle. */
 const ROADS = {
-  housed: [(n) => `se ${n} tiverem casa`, (n) => `${n} vivas com casa.`],
-  loved: [(n) => `se ${n} confiarem em você`, (n) => `${n} vivas que confiam em você.`],
-  feared: [(n) => `se ${n} temerem você`, (n) => `${n} vivas que odeiam ou temem você.`],
-  peace: [(n) => `${n} estações sem se matarem`, (n) => `${n} estações seguidas sem que uma mate outra.`],
+  housed: [() => "se tiverem casa", (n) => `${n} vivas com casa.`],
+  loved: [() => "se confiarem em você", (n) => `${n} vivas que confiam em você.`],
+  feared: [() => "se temerem você", (n) => `${n} vivas que odeiam ou temem você.`],
+  peace: [() => "estações sem se matarem", (n) => `${n} estações seguidas sem que uma mate outra.`],
 };
 /** Where a good tie began: it comes after "porque". The bad ones are in chronicle.js. */
 const BEGAN = {
