@@ -2294,9 +2294,6 @@ input[type="range"] {
   top: calc(80px + env(safe-area-inset-top));
   left: calc(var(--gap) + env(safe-area-inset-left));
 }
-#ask .body > p:last-child {
-  margin-bottom: 0;
-}
 #ask-answers {
   display: grid;
   gap: 8px;
@@ -2321,9 +2318,6 @@ input[type="range"] {
 #ask-answers [aria-disabled] {
   opacity: 0.65;
 }
-#ask-said {
-  margin-top: 10px;
-}
 @media (max-width: 720px), (max-height: 620px) {
   #ask {
     top: calc(68px + env(safe-area-inset-top));
@@ -2336,9 +2330,45 @@ input[type="range"] {
   }
 }
 @media (max-height: 480px) and (orientation: landscape) {
+  /* Under the counters and the clock, with the answers side by side, so that all of them are seen at once. */
   #ask {
-    top: var(--gap);
+    top: calc(var(--gap) + 62px);
     left: var(--left);
+    right: calc(var(--gap) + 142px + env(safe-area-inset-right));
+    width: auto;
+    max-height: calc(100dvh - 62px - 2 * var(--gap));
+  }
+  #ask-answers {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+  #ask-answers button {
+    grid-template-columns: 1fr;
+    align-content: start;
+    padding: 4px 8px 5px;
+  }
+  #ask-answers span,
+  #ask-answers small {
+    font-size: 0.875rem;
+  }
+  /* The line of the goal already has its name: only what closes it stays, in the corner. */
+  #ask header {
+    position: absolute;
+    top: 3px;
+    right: 0;
+    border: 0;
+    background: none;
+  }
+  #ask header h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #ask-text {
+    min-height: 40px;
+    padding-right: 46px;
   }
   #ask .body {
     padding: 8px 10px;
@@ -2349,5 +2379,29 @@ input[type="range"] {
 @media (prefers-reduced-motion: reduce) {
   #goal.asks {
     animation: none;
+  }
+}
+/* What an age brings has a second row of works, as wide as the first one. */
+@media (max-width: 480px) {
+  #works:not([hidden]):has([data-tool="pantry"]:not([hidden])) {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    justify-self: stretch;
+  }
+  #works:has([data-tool="pantry"]:not([hidden])) button {
+    width: auto;
+    height: 66px;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #works:not([hidden]):has([data-tool="pantry"]:not([hidden])) {
+    grid-template-columns: repeat(3, 1fr);
+    width: 234px;
+  }
+  #works:has([data-tool="pantry"]:not([hidden])) button {
+    padding: 0;
+  }
+  #dock:has(#works:not([hidden]) [data-tool="pantry"]:not([hidden])) #ticker {
+    margin-left: 106px;
   }
 }

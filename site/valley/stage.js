@@ -3,7 +3,7 @@
 import { BRAMBLES, THORNS } from "../assets/places.js";
 import * as art from "../assets/sprites.js";
 import { inside, SIZE } from "../assets/valley/map.js";
-import { COST, DIVE, LEAVES, REACH, SAIL, SEASON, SEASONS, SEEN } from "../assets/valley/rules.js";
+import { COST, DIVE, LEAVES, PANTRY, REACH, SAIL, SEASON, SEASONS, SEEN } from "../assets/valley/rules.js";
 import { belief, isLit, isOld } from "../assets/valley/valley.js";
 import { ART } from "./art.js";
 import { wardrobe, dress as wear } from "./coat.js";
@@ -13,6 +13,7 @@ import { create as faces, stand as poise } from "./face.js";
 import { dress, HALF, HEIGHT, LEVEL, LOW, pixels, spotOf, terrain, WIDTH } from "./ground.js";
 import { FILLS, create as life, puffs, SHATTERS, STEPS, traces } from "./life.js";
 import { hour, LAMPS, create as lighting, pencil } from "./light.js";
+import { pantry, BOX as SHELF } from "./pantry.js"; // trials
 import { BOWS, DIG, pose, RISE, STARTLE } from "./pose.js";
 import { asCanvas, FLAT, GROUND_UP, HOUSES, LIT, NEXT, scatter, sheet } from "./sheet.js";
 
@@ -373,6 +374,21 @@ export async function create(canvas, map, density = 1) {
     pen.drawImage(icon, snap(x), snap(y), w, h);
     deep.drawImage(flat[name], snap(x), snap(y), w, h);
   };
+  /** trials: the pantry, with its dew. */
+  function store(t, x, y) {
+    const { canvas, shape } = pantry(Math.min(1, (t.stock * 2) / PANTRY), density, GROUND_UP);
+    const [left, top] = [snap(x) - SHELF.half, snap(y) + 2 - SHELF.high];
+    shadeUnder(x, y);
+    for (const [to, from] of [
+      [pen, canvas],
+      [deep, shape],
+    ])
+      to.drawImage(from, left, top, canvas.width / density, canvas.height / density);
+  }
+  function shadeUnder(x, y) {
+    pen.fillStyle = "#4a124140";
+    shadeBelow(x, y - 2, 13, 5);
+  }
   const puff = (x, y, size, alpha) => {
     const drawing = smoke[Math.min(smoke.length, Math.max(1, raster(size))) - 1];
     pen.globalAlpha = Math.max(0, alpha);
@@ -1001,6 +1017,11 @@ export async function create(canvas, map, density = 1) {
         continue;
       }
       if (!seen(p, Math.max(90, (t.rooms ?? 0) * FLOOR + 22))) continue;
+      if (t.kind === "pantry") {
+        if (t.stock) lamp(p.x, p.y - 10, 30, [0.55, 0.9, 1], 0.6, 12);
+        put(depth, () => store(t, p.x, p.y));
+        continue;
+      }
       if (t.kind === "mill") {
         mill(t, p, depth);
         continue;
@@ -1293,13 +1314,14 @@ export async function create(canvas, map, density = 1) {
         put(k < 1 ? 995 : f.depth, () => stamp(k < 1 ? "crowDive" : "crowDead", f.x, f.y + (f.to - f.y) * k));
     }
     for (const g of motion.gone) put(g.cause === "fell" && time - g.time < 0.9 ? 995 : 990, () => farewell(g));
-    if (hover && !refusal && ["roof", "tree", "house", "road"].includes(tool)) {
+    if (hover && !refusal && ["roof", "tree", "house", "road", "pantry"].includes(tool)) {
       const p = project(hover.x, hover.y);
       put(hover.x + hover.y + 0.05, () => {
         pen.globalAlpha = 0.7;
         if (tool === "tree") stamp("orchard", p.x, p.y);
         else if (tool === "house") stamp(`house${state.things.length % HOUSES}`, p.x, p.y);
         else if (tool === "road") road(hover, m);
+        else if (tool === "pantry") store({ stock: 0 }, p.x, p.y);
         else {
           floors({ rooms: 1 }, p.x, p.y);
           front({ rooms: 1 }, p.x, p.y);
@@ -2015,6 +2037,10 @@ export async function create(canvas, map, density = 1) {
       };
       return (
         things.find((t) => {
+          if (t.kind === "pantry") {
+            const p = project(t.x, t.y);
+            return Math.abs(x - p.x) < SHELF.half - 2 && y > p.y - SHELF.high + 4 && y < p.y + 2;
+          }
           if (t.kind !== "mill" && t.kind !== "boat") return false;
           const p = t.kind === "boat" && t.fixed && motion.ship ? motion.ship : project(t.x, t.y);
           return on(t.kind === "mill" ? "mill" : t.fixed ? "ship0" : "boatOld", p);
@@ -2067,8 +2093,9 @@ export async function create(canvas, map, density = 1) {
       for (const t of m.state.things)
         dot(
           project(t.x, t.y),
-          { road: "#fff4dc", house: "#b8283f", tree: "#136b48", mill: "#f0b23c", boat: "#f0b23c" }[t.kind] ??
-            (t.stone ? "#76588a" : "#1f8f4d"),
+          { road: "#fff4dc", house: "#b8283f", tree: "#136b48", mill: "#f0b23c", boat: "#f0b23c", pantry: "#4fb8d8" }[
+            t.kind
+          ] ?? (t.stone ? "#76588a" : "#1f8f4d"),
           t.kind === "road" ? 2 : 3,
         );
       for (const c of m.sky) {

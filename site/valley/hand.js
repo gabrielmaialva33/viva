@@ -456,6 +456,22 @@ export const EFFECTS = {
       }
     },
   },
+  /** Dew goes into the pantry: drops in a hollow, each one higher, because it fills. */
+  fills: {
+    loud: -7,
+    rank: 2,
+    rest: 0.2,
+    make(s) {
+      s.thud(190, 120, 0, 0.16, 0.5);
+      let at = 0.04;
+      for (let i = 0; i < (s.few ? 6 : 9); i++) {
+        s.drop(420 + 85 * i, at, 0.55, 0.08);
+        s.glide(260 + 40 * i, 300 + 48 * i, at + 0.01, 0.07, 0.2);
+        at += 0.075 * s.about(0.8);
+      }
+      s.note(D5, at, 0.8, 0.3);
+    },
+  },
   /** The valley has a question: somebody knocks twice on wood, and two notes go up and wait. */
   asks: {
     loud: -9,

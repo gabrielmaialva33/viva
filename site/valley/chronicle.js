@@ -68,6 +68,23 @@ const NOT = {
   tired: "queria descansar",
   "bad day": "o dia não estava bom",
 };
+const count = (n, one, many) => `${n === 1 ? "Uma" : n} ${n === 1 ? one : many}`;
+/** trials: what a winter came to. Each part is there only if it was so. */
+function wintered(e) {
+  const learned = e.learned
+    ? count(e.learned, "delas agora sai antes para colher.", "delas agora saem antes para colher.")
+    : "Nenhuma aprendeu a guardar.";
+  const said = [
+    e.fed && `${count(e.fed, "comeu da despensa.", "comeram da despensa.")} ${learned}`,
+    e.pile && "O monte não dava para o inverno, e a despensa completou.",
+    e.refused && count(e.refused, "não quis o que era seu.", "não quiseram o que era seu."),
+    e.givers && `${count(e.givers, "dividiu o que tinha", "dividiram o que tinham")}, porque você pediu.`,
+    e.bare && count(e.bare, "passou o começo do inverno sem nada.", "começaram o inverno sem nada."),
+    e.left && count(e.left, "foi embora sem nada.", "foram embora sem nada."),
+    e.had && e.bare && `Você tinha ${e.had} de orvalho, e dava.`,
+  ];
+  return said.filter(Boolean).join(" ");
+}
 /** One thing of the chronicle as a sentence. `name(family, life)` is what the page calls them. */
 export function tells(e, name) {
   const who = e.family === undefined ? "" : name(e.family, e.life);
@@ -149,7 +166,12 @@ export function tells(e, name) {
       return `${how ?? `Depois de encontrar ${other} em paz${like}`}, ${who} voltou a abrir a porta para quem mora ${SIDE[e.side]}.`;
     }
     case "hungry":
-      return "O monte acabou antes da estação. Faltou para todas.";
+      // trials: the pantry was for some of them
+      return e.fed
+        ? `O monte acabou antes da estação. ${e.fed} comeram da despensa, e faltou para ${e.many}.`
+        : "O monte acabou antes da estação. Faltou para todas.";
+    case "winter":
+      return wintered(e);
     case "murmur":
       return `${e.many} vivas não querem mais viver assim: ${WEARY[e.cause]}.`;
     case "ways":

@@ -33,6 +33,9 @@ orrrryryyyrrrro. orrryyyyyyyrrro. orrryybbyyyrrro. .orryybbbyyrro.. .orryybbbyyr
   rock: grid(`
 ................ .....ooooo...... ...oobbbbsoo.... ..obbbbssssso... .obbbssssssddo.. .obbsssossssddo. obbsssosssssdddo obsssssosssdsddo
 obssssssosdddddo osssssssssdsdddo osssdssssdddddko .osdddssddddddko .oddddddddddkko. ..oodddddddkoo.. ....oooooooo.... ................`),
+  pantry: grid(`
+.......oo....... ......oaao...... .....ogllgo..... ...oollgllloo... ..ollglllgllgo.. .ollgllllgllggo. .oggogggoggoggo. ..ooooooooooooo.
+..obtoooooootno. ..obowaaaaaotno. ..ottoaaaaootno. ..obtoaawaotnno. ..ottooaaoottno. ...onttttttnno.. ...oonnnnnnoo... ...oo......oo...`),
   works: grid(`
 ................ ....ooooooo..... ...osssssssoo... ..osbbbbbbbsdo.. ..osbbbbbbbsddo. ..oddddddddddo.. ...oooonnooooo.. ......onno......
 ......onno...... ......onno...... ......onno...... ......onno...... ......onno...... ......onno...... ......oooo...... ................`),

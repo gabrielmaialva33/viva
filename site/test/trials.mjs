@@ -18,7 +18,7 @@ function frame(state, kind) {
   const t = trials(m, {
     thing: () => ({
       age: "houses",
-      season: 2,
+      in: 2,
       from: 6,
       answers: { none: {} },
       asks: () => ({}),
@@ -82,6 +82,6 @@ test("a valley that was never asked anything opens, and a broken question does n
   const { state } = begin(soul, 52);
   assert.equal(broken(state), null);
   assert.equal(broken({ ...state, trials: { open: null } }), null);
-  assert.equal(broken({ ...state, trials: { open: { what: "winter", turn: 6, answer: null } } }), null);
+  assert.equal(broken({ ...state, trials: { open: { what: "winter", turn: 6, answer: null, said: [] } } }), null);
   assert.equal(broken({ ...state, trials: { open: { turn: 6 } } }), "trials");
 });

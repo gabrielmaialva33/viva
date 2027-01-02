@@ -2,7 +2,8 @@
 
 import * as soul from "../assets/soul.js";
 import { island, SIZE } from "../assets/valley/map.js";
-import { COST, PEACE_SEEDS, PLUMES, SEASON, SOW, YEAR } from "../assets/valley/rules.js";
+import { AGES, COST, PEACE_SEEDS, PLUMES, SEASON, SOW, YEAR } from "../assets/valley/rules.js";
+import { societyOf } from "../assets/valley/society.js";
 import { begin, belief, calmOf, first, isLit, isOld, people, renew, SIDES, settle } from "../assets/valley/valley.js";
 import { mood } from "../assets/village/mood.js";
 import { FAMILIES } from "../assets/village/rules.js";
@@ -271,6 +272,13 @@ const heart = hearts({
     $("card").querySelector("button").focus({ preventScroll: true });
   },
 });
+/** A tile goes to the middle of the screen, with no window over it. */
+function turnTo(x, y) {
+  Object.assign(cam, project(x, y));
+  keep();
+  eyes.rest();
+  only(null);
+}
 /** trials: the question of the valley, in the line of the goal. */
 const trials = ask({
   $,
@@ -286,7 +294,7 @@ const trials = ask({
     !danger(true),
   open: () => only("ask"),
   close: () => only(null),
-  look: (x, y) => story.look(x, y),
+  look: turnTo,
   place: (family) => mine.spot(mine.state.dwellers[family]) ?? mine.where(mine.state.dwellers[family]),
   say,
   sound: (name) => sound.play(name),
@@ -307,7 +315,7 @@ const trials = ask({
   pick,
   thing(id) {
     const { x, y } = mine.state.things[id];
-    story.look(x, y);
+    turnTo(x, y);
     chosen = { thing: id };
     only("card");
   },
@@ -344,12 +352,7 @@ const story = chronicles({
     only(card ? "card" : null);
     if (card) uncover();
   },
-  look(x, y) {
-    Object.assign(cam, project(x, y));
-    keep();
-    eyes.rest();
-    only(null);
-  },
+  look: turnTo,
   mark(family) {
     const from = before();
     if (mine.forbids("mark", { family })) return;
@@ -1141,14 +1144,16 @@ addEventListener("keydown", (e) => {
   }
 });
 
-/** The buttons that cost dew. */
+/** The buttons that cost dew, and those that an age brings. */
 const priced = [];
+const late = [];
 for (const [i, [key, { name: text, side }]] of Object.entries(TOOLS).entries()) {
   const b = document.createElement("button");
   b.type = "button";
   b.dataset.tool = key;
-  b.title = `${text} (${i + 1})`;
-  b.setAttribute("aria-keyshortcuts", i + 1);
+  const press = i < 9 ? i + 1 : TOOLS[key].key; // trials: what an age brings comes after the nine keys
+  b.title = press === undefined ? text : `${text} (${press})`;
+  if (press !== undefined) b.setAttribute("aria-keyshortcuts", press);
   b.append(picture(ICONS[key]), Object.assign(document.createElement("span"), { textContent: text }));
   const cost = key === "sow" ? SOW : COST[key];
   if (cost) {
@@ -1158,9 +1163,13 @@ for (const [i, [key, { name: text, side }]] of Object.entries(TOOLS).entries()) 
     empty.className = "empty";
     price.append(picture(ICONS.dew), empty, document.createElement("span"));
     b.append(price);
-    priced.push({ b, text, cost, number: price.lastChild, key: i + 1 });
+    priced.push({ b, text, cost, number: price.lastChild, key: press });
   }
   b.addEventListener("click", () => pick(key));
+  if (TOOLS[key].age) {
+    b.hidden = true;
+    late.push(b);
+  }
   $(side ?? (key === "hand" ? "palm" : "works")).append(b);
 }
 const fits = new ResizeObserver((all) => {
@@ -1399,9 +1408,15 @@ $("card-do").addEventListener("click", () => {
     return;
   }
   const found = mine.state.things[chosen?.thing];
-  const offer = found && action(found);
+  const offer = found && action(found, mine);
   if (!offer || layer === "alone") return;
   const from = before();
+  if (found.kind === "pantry") {
+    // trials
+    if (!mine.stock()) return;
+    did(offer.did, from);
+    return sound.play("fills", heardAt(found));
+  }
   if (!(found.fixed ? mine.turn(found.id) : mine.fix(found.id))) return;
   did(offer.did, from);
   sound.play(found.fixed ? "road" : "grow", heardAt(found));
@@ -1468,7 +1483,7 @@ function words() {
     if (b.getAttribute("aria-label") === label) continue;
     b.classList.toggle("poor", poor);
     b.setAttribute("aria-label", label);
-    b.title = `${label} (${key})`;
+    b.title = key === undefined ? label : `${label} (${key})`;
   }
   const [here, food] = [mine.living(), mine.food()];
   set($("living"), here);
@@ -1480,6 +1495,12 @@ function words() {
     house: Math.max(0, Math.min(mine.wants(), food - here) - mine.beds()),
   };
   for (const b of $("works").children) badge(b, missing[b.dataset.tool]);
+  // trials: a tool comes with its age, and what there is only one of goes when it is there.
+  for (const b of late) {
+    const { age, one } = TOOLS[b.dataset.tool];
+    b.hidden =
+      societyOf(state).age < AGES.indexOf(age) || Boolean(one && state.things.some((t) => t.kind === b.dataset.tool));
+  }
   badge($("open-works"), $("works").hidden ? missing.roof + missing.house : 0);
   const gold = state.golden > state.now;
   $("bloom").hidden = state.bloom === undefined;
@@ -1583,7 +1604,7 @@ function words() {
     set($("card-name"), title);
     lines = text;
     pen.drawImage(picture(ICONS[t.kind]), 0, 0);
-    offers = layer === "alone" ? null : action(t);
+    offers = layer === "alone" ? null : action(t, mine);
   } else {
     const d = shown().state.dwellers[chosen.family];
     if (!d) {

@@ -16,6 +16,8 @@ export function broken(state) {
   if (!whole(now) || now + 1e9 > Number.MAX_SAFE_INTEGER) return "now";
   if (!number(seeds, told) || seeds < 0) return "seeds";
   if (!things.every((t, i) => t.id === i && typeof t.kind === "string" && number(t.x, t.y))) return "things";
+  const pantries = things.filter((t) => t.kind === "pantry"); // trials
+  if (pantries.length > 1 || !pantries.every((t) => whole(t.stock))) return "pantry";
   if (["mill", "boat"].some((kind) => things.filter((t) => t.kind === kind).length !== 1)) return "ruins";
   if (!clouds.length || !clouds.every((c) => number(c.id, c.x, c.y, c.from, c.to, c.wide))) return "clouds";
   if (![...fires, ...marks].every((t) => number(t.x, t.y, t.at))) return "marks";
@@ -60,8 +62,11 @@ function lived({ state, day, craft }) {
 /** What the valley asks of the player (trials.js). An older save has none of it. */
 function asked(trials) {
   if (!trials) return true;
-  const { open } = trials;
-  return (open ?? null) === null || (typeof open.what === "string" && whole(open.turn));
+  const { open, winter, shunned } = trials;
+  if ((shunned ?? null) !== null && !number(shunned)) return false;
+  if (winter && !(whole(winter.turn) && Array.isArray(winter.ate))) return false;
+  if ((open ?? null) === null) return true;
+  return typeof open.what === "string" && whole(open.turn) && (open.what !== "winter" || Array.isArray(open.said));
 }
 /** What they are to each other (bonds.js). An older save has none of it. */
 function bonded({ heart, doors, otherParent }) {

@@ -268,7 +268,7 @@ export function renew(state, seed) {
 }
 
 /** What the player can build, and do. */
-const BUILDS = ["roof", "tree", "road", "house"];
+const BUILDS = ["roof", "tree", "road", "house", "pantry"];
 const POWERS = ["rock", "fire", "care", "sow", "mark"];
 
 /** The same valley, where everyone has a name. */
@@ -339,6 +339,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     const [here, calm] = [people(state).length, calmOf(state)];
     // An empty valley has no bad name.
     if (!here) return 1;
+    if (asks.of.winter.shunned()) return 0; // trials: some left it hungry
     return calm / here < GOOD_NAME ? 0 : Math.min(MOST_WANT, 1 + Math.floor(calm / 3));
   };
   /** Who moved from the apple tree to a house left a place there, and someone can come to it. */
@@ -1364,7 +1365,8 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
         tempt(d);
         hunger(d);
         // society: act. routine: who sets out for their day is not at home any more
-        if (!gives(d) && !folk.act(d) && !moves(d) && !days.live(d) && d.fears) think(d);
+        // trials: who has nothing in the winter may leave
+        if (!gives(d) && !asks.of.winter.quits(d) && !folk.act(d) && !moves(d) && !days.live(d) && d.fears) think(d);
       } else if (d.state === "out" && !folk.act(d)) days.live(d); // routine
       // Who went out by the gate is gone.
       if (d.state === "dead") continue;
@@ -1403,15 +1405,19 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     if (!map.ground(x, y)) return "outside";
     if (at(x, y) || atHome(x, y)) return "taken";
     if (burns(x, y)) return "burns";
+    if (kind === "pantry" && !societyOf(state).age) return "age"; // trials
+    if (kind === "pantry" && only("pantry")) return "one";
     if (kind !== "road") {
       if (x === map.landing.x && y === map.landing.y) return "taken";
       const side = map.side(x, y);
       if (map.water(x, y)) return "water";
-      if (kind === "house" && side !== null) return "side";
-      if (kind !== "house" && side === null) return "middle";
+      const middle = kind === "house" || kind === "pantry";
+      if (middle && side !== null) return "side";
+      if (!middle && side === null) return "middle";
       if (ways.cost(state.things, map.home, { x, y }) === Infinity) return "lost";
     }
-    if (kind === "road" && !map.water(x, y) && map.side(x, y) === null && !roomElse(x, y)) return "last";
+    if ((kind === "road" || kind === "pantry") && !map.water(x, y) && map.side(x, y) === null && !roomElse(x, y))
+      return "last";
     return state.seeds < price(kind, x, y) ? "poor" : null;
   }
   /** Could a house stand somewhere else, now or when the one there falls? A road never goes away, and without a place for a
@@ -1512,6 +1518,9 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     judge,
     lose,
     leave,
+    // trials
+    feeds: (d, lacks) => asks.of.winter.feeds(d, lacks),
+    fills: (missing) => asks.of.winter.fills(missing),
     // bonds
     saw: (...deed) => links.saw(...deed),
     keeps: (d, o) => links.keeps(d, o),
@@ -1570,6 +1579,11 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     tell,
     isHere,
     where,
+    judge,
+    leave,
+    change,
+    record: folk.record,
+    feel: folk.feel,
   });
 
   return {
@@ -1748,7 +1762,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
       ),
     build(kind, x, y) {
       if (refusal(kind, x, y)) return false;
-      const more = { roof: { rooms: 0, rained: state.now }, tree: { grown: false }, road: {}, house: {} }[kind];
+      const more = { roof: { rooms: 0, rained: state.now }, tree: { grown: false }, pantry: { stock: 0 } }[kind];
       const thing = { id: state.things.length, kind, x, y, at: state.now, ...more };
       const cost = price(kind, x, y);
       const [seeds, spent] = [state.seeds - cost, state.spent + cost];
@@ -1791,6 +1805,14 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     outside,
     buried,
     lacks,
+    /** trials: how much dew goes into the pantry now, and put it there. */
+    puts: () => (only("pantry") ? asks.of.winter.puts() : 0),
+    stock() {
+      if (!only("pantry") || !asks.of.winter.puts()) return false;
+      return Boolean(act(() => asks.of.winter.put()));
+    },
+    /** trials: does nobody want to come, because some left hungry? */
+    shunned: () => asks.of.winter.shunned(),
     /** Repair the mill or the boat. */
     fix(id) {
       const thing = state.things[id];

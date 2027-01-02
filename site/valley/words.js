@@ -37,6 +37,8 @@ const GOES = {
   hunger: [": faltou comida por tempo demais", (who) => `Faltou comida para ${who}, que vai embora.`],
   exile: [": o vale mandou, por causa de uma morte", (who) => `O vale mandou ${who} embora, por causa de uma morte.`],
   pushed: [": o vale mandou", (who) => `O vale mandou ${who} embora.`],
+  // trials
+  winter: [": o inverno chegou sem nada", (who) => `${who} não tinha nada no inverno, nem amizade aqui, e vai embora.`],
   offering: [": o vale mandou, para acalmar você", (who) => `O vale mandou ${who} embora, para acalmar você.`],
 };
 
@@ -97,6 +99,8 @@ const DEED = {
   // society
   blamed: [false, (who) => `culpa você pela morte de ${who}`],
   paid: [true, (who) => `acha que pagou a você com ${who}`],
+  // trials
+  pantry: [true, () => "comeu da despensa no inverno"],
 };
 /** What someone makes of the player, and the last deed that they keep: two short texts. */
 export function creed(d, called) {
@@ -378,13 +382,27 @@ const boat = (t, m) => {
   const gone = t.left === null ? Infinity : m.state.now - t.left;
   if (gone < SAIL) return ["Foi buscar vivas.", `Volta em ${some(days(SAIL - gone))}.`];
   if (gone < SAIL + REST) return ["Descansa no rio.", `Pode sair de novo em ${some(days(SAIL + REST - gone))}.`];
+  if (m.shunned()) return ["Espera no rio.", SHUNNED]; // trials
   if (!m.wants()) return ["Espera no rio.", "Ninguém quer vir enquanto tantas vivas aqui tiverem medo."];
   if (m.living() >= m.food()) return ["Espera no rio.", "Não há comida para mais vivas."];
   if (m.beds() > 0) return ["Pronto para sair.", "Há vivas nas outras ilhas querendo vir."];
   return ["Espera no rio.", "Falta casa com lugar para quem vier."];
 };
+/** trials: why nobody comes for a while. */
+const SHUNNED = "Houve quem fosse embora sem nada no inverno. Por um tempo, ninguém quer vir.";
+/** trials: what is in the pantry, and who it is for. */
+const pantry = (t, m) => [
+  t.stock ? `Guarda ${t.stock} de orvalho.` : "Está vazia.",
+  m.puts()
+    ? "No inverno, quem não tem nada come daqui. Quem odeia você não quer."
+    : `No inverno, quem não tem nada come daqui. ${t.stock ? "Por agora, dá para todas." : "Por agora, não falta a ninguém."}`,
+];
 /** What the button of the window about a thing does, or null. */
-export function action(t) {
+export function action(t, m) {
+  if (t.kind === "pantry") {
+    const many = m?.puts() ?? 0;
+    return many ? { text: `Pôr ${many} de orvalho`, cost: many, did: `Pôs ${many} de orvalho na despensa.` } : null;
+  }
   const the = { mill: "o moinho", boat: "o barco" }[t.kind];
   if (!the) return null;
   if (!t.fixed) return { text: `Consertar: ${COST[t.kind]} de orvalho`, cost: COST[t.kind], did: `Consertou ${the}.` };
@@ -398,6 +416,7 @@ export function thing(t, m) {
   const { map } = m;
   if (t.kind === "mill") return [t.fixed ? "Moinho" : "Moinho velho", mill(t, m)];
   if (t.kind === "boat") return [t.fixed ? "Barco de noz" : "Barco de noz velho", boat(t, m)];
+  if (t.kind === "pantry") return ["Despensa", pantry(t, m)]; // trials
   const guests = t.kind === "house" ? m.residents(t) : m.guests(t);
   const side = at(map.side(t.x, t.y));
   const moist = map.moist(t.x, t.y);
@@ -481,6 +500,7 @@ export function news(fact, name) {
         tree: "Uma macieira caiu.",
         mill: "O moinho quebrou.",
         boat: "O barco furou.",
+        pantry: "A despensa caiu, com o que tinha.",
       }[fact.kind];
     case "bud":
       return `${name(fact.parent, fact.parentLife)} brotou: nasceu uma vivinha, ${who}.`;
@@ -532,6 +552,7 @@ const WORKS = {
   house: `Casa: custa ${COST.house} de orvalho. Cabem ${BEDS}, e vai morar quem quiser.`,
   roof: `Teto: custa ${COST.roof} de orvalho. Só nas amoreiras e nos espinhos. Pede chuva.`,
   tree: `Macieira: custa ${COST.tree} de orvalho. Dá comida aos tetos por perto.`,
+  pantry: `Despensa: custa ${COST.pantry} de orvalho. No inverno, quem não tem nada come o que você puser nela.`,
   road: `Caminho: custa ${COST.road} de orvalho, ou ${COST.bridge} sobre a água. Encurta a viagem.`,
 };
 /** What someone did with an offer. */
@@ -683,6 +704,7 @@ export function advice(m, { held, tool, lifted, room }, name) {
   if (!things.some((t) => t.kind === "road" && m.map.water(t.x, t.y)))
     return "O rio atrasa quem atravessa pelo raso. Use Caminho sobre a água para fazer uma ponte.";
   if (!ship.fixed && m.wants()) return "Há um barco velho no rio. Consertado, ele busca vivas nas outras ilhas.";
+  if (m.shunned()) return SHUNNED; // trials
   if (!m.wants()) return "Quando mais vivas perderem o medo, outras vão querer morar aqui.";
   return "O vale está cuidando de si. Fique de olho nas nuvens.";
 }
@@ -692,7 +714,9 @@ export const REFUSAL = {
   taken: "Já tem algo aqui.",
   last: "É o último lugar para uma casa.",
   middle: "Só nas amoreiras ou nos espinhos.",
-  side: "Casa, só no meio do vale.",
+  side: "Só no meio do vale.",
+  age: "Só a partir da Idade das Casas.",
+  one: "Já existe uma despensa.",
   water: "Na água só dá para fazer ponte, com Caminho.",
   lost: "Ninguém chega aqui a pé.",
   poor: "Falta orvalho.",
@@ -739,6 +763,8 @@ export const TOOLS = {
   roof: { name: "Teto", did: (t) => `Plantou um teto ${at(t.side)}.` },
   tree: { name: "Macieira", did: (t) => `Plantou uma macieira ${at(t.side)}.` },
   road: { name: "Caminho", did: (_, n) => (n === 1 ? "Abriu um caminho." : `Abriu um caminho de ${n} quadrados.`) },
+  /** trials: these come with an age, and have no key from 1 to 9. */
+  pantry: { name: "Despensa", age: "houses", one: true, did: () => "Construiu a despensa." },
 };
 /** What the hand says before it lets someone go: `what` comes of it, on a tile with `there` and this kind of `water`. */
 export function leaving(d, what, there, water, side) {

@@ -125,6 +125,7 @@ export function chain(m, n) {
 
 /** What the chronicle forgets last. */
 const WEIGHT = {
+  winter: 6, // trials
   age: 9,
   murder: 8,
   ways: 7,
@@ -575,18 +576,22 @@ export function society(m) {
     }
     if (way === "own")
       for (const d of all) {
-        d.bare = !d.fears && (d.has ?? 0) < need;
-        if ((d.has ?? 0) < need) tire(d, "poor");
+        const lacks = need - (d.has ?? 0);
+        const eats = lacks > 0 && !d.fears && m.feeds(d, lacks); // trials: from the pantry
+        d.bare = !d.fears && lacks > 0 && !eats;
+        if (lacks > 0 && !eats) tire(d, "poor");
         d.has = Math.max(0, (d.has ?? 0) - need);
       }
     if (way !== "band") return;
-    const short = store < need * all.length;
+    const lacks = need * all.length - store;
+    const short = lacks > 0 && !m.fills(lacks); // trials: the pantry fills the pile
     set({ store: Math.max(0, store - need * all.length), short });
-    if (short) record("hungry", null, null, { many: all.length });
+    const fed = new Set(short ? all.filter((d) => !d.fears && m.feeds(d, need)) : []); // trials
+    if (short) record("hungry", null, null, { many: all.length - fed.size, ...(fed.size && { fed: fed.size }) });
     for (const d of all) {
-      d.bare = short && !d.fears;
+      d.bare = short && !d.fears && !fed.has(d);
       // The store takes the same from everyone, and some carried much more than they get.
-      if (short) tire(d, "hungry");
+      if (short && !fed.has(d)) tire(d, "hungry");
       else if (broughtOf(d) > need) tire(d, "carried");
     }
   }
@@ -771,7 +776,24 @@ export function society(m) {
       o.ties = o.ties.map((t) => (t.who === d.family ? { ...t, ...passed(t), life: d.life } : t));
     }
   }
-  return { act, arrive, favour, wrath, shut, held, canMark, mark, toil, brings, bare, season, born, heir, record };
+  return {
+    act,
+    arrive,
+    favour,
+    wrath,
+    shut,
+    held,
+    canMark,
+    mark,
+    toil,
+    brings,
+    bare,
+    season,
+    born,
+    heir,
+    record,
+    feel,
+  };
 }
 /** The most of a house that someone gets nearer to in a season. */
 const BEDMATES = 2;

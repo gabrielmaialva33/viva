@@ -4,19 +4,21 @@
 // valley.js calls it at a few places, marked "trials".
 import { AGES, GOALS, LISTEN, SEASON, SEASONS } from "./rules.js";
 import { goal, societyOf } from "./society.js";
+import { winter } from "./winter.js";
 
 /** A valley that was never asked anything. An older save opens with this. */
 const NEW = { open: null };
 export const trialsOf = (state) => state.trials ?? NEW;
 
-/** The problems, each with the age that brings it: what -> (m, t) => { age, season, from, asks, tells, answers, goes, ends }.
+/** The problems, each with the age that brings it: what -> (m, t) => { age, in, from, asks, tells, answers, goes, ends }.
  * `t` is what the frame gives: own(), set(more) and turn().
- * - `season`: 0 to 3, when it opens; `from`: the first season of all when it can, and `age`: the first age.
+ * - `in`: 0 to 3, the season when it opens; `from`: the first season of all when it can, and `age`: the first age.
  * - `asks()`: what to keep of the question, or null when nothing is wrong: then no question comes.
  * - `tells(open)`: the same with the numbers of now, or null when it is solved.
  * - `answers`: id -> { cost(open), forbids(open), tool(open), does(open) }. `does` gives more to keep.
- * - `goes(open)`: once in LISTEN seconds while it is open. `ends(open)`: its season is over. */
-const KINDS = {};
+ * - `goes(open)`: once in LISTEN seconds while it is open. `ends(open)`: its season is over.
+ * - `season()`: at each season, after the last question ended and before the next one. */
+const KINDS = { winter };
 
 export function trials(m, kinds = KINDS) {
   const own = () => trialsOf(m.state);
@@ -33,8 +35,9 @@ export function trials(m, kinds = KINDS) {
       set({ open: null });
       all[open.what]?.ends?.(open);
     }
+    for (const kind of Object.values(all)) kind.season?.();
     for (const [what, kind] of Object.entries(all)) {
-      if (turn() % SEASONS !== kind.season || turn() < kind.from) continue;
+      if (turn() % SEASONS !== kind.in || turn() < kind.from) continue;
       if (societyOf(m.state).age < AGES.indexOf(kind.age)) continue;
       const asks = kind.asks();
       if (asks) return set({ open: { what, turn: turn(), answer: null, ...asks } });
@@ -71,7 +74,7 @@ export function trials(m, kinds = KINDS) {
     // What it did may have changed the question.
     set({ open: { ...own().open, answer: id, ...more } });
   }
-  return { season, second, question, forbids, answer };
+  return { season, second, question, forbids, answer, of: all };
 }
 
 /** What keeps the goal of this age out of reach, whatever the god gives: more of them are needed than there is food or beds

@@ -1,17 +1,95 @@
 // The question of the valley: the line of the goal becomes it, and pressing that line opens the count and the answers. The
 // rules are in trials.js, and nothing here decides anything. play.js gives what the page can do, and story.js asks for the line.
+import { NEEDS, QUIT } from "../assets/valley/rules.js";
 import { blocked } from "../assets/valley/trials.js";
+
+const WINTER = NEEDS[3];
+const faltam = (n) => (n === 1 ? "Falta para 1" : `Falta para ${n}`);
+/** Why someone who has more than enough does not give. */
+const NO = {
+  hate: () => "odeia você",
+  trust: () => "não confia em você",
+  mood: () => "não era um bom dia",
+  rival: (other) => `não se dá com ${other}`,
+};
 
 /** For each question: who it is about and what is said when it opens (`opens`), the line (`line`), the window (`title`,
  * `text`), and each answer: its name, who pays, and the gesture as the diary tells it. `q` is what question() gives. */
-const WORDS = {};
+const WORDS = {
+  winter: {
+    opens: (q, name) => ({
+      who: q.who,
+      line:
+        q.way === "band"
+          ? `O monte não dá para o inverno. ${faltam(q.many)}.`
+          : `${name(q.who, q.life)} não tem as ${WINTER} gotas que o inverno vai cobrar.`,
+    }),
+    line: (q) => ["Inverno", q.way === "band" ? faltam(q.many) : `${q.many} sem orvalho`, 1 - q.many / q.all],
+    title: () => "O inverno vai cobrar",
+    text: (q, name) =>
+      [
+        q.way === "band"
+          ? `O inverno tira do monte ${WINTER} gotas por viva. Hoje ele não dá para ${q.many} de ${q.all}.`
+          : `O inverno cobra ${WINTER} gotas de cada viva. Hoje, ${q.many} de ${q.all} não têm. Uma delas é ${name(q.who, q.life)}.`,
+        q.way === "own" && q.hate
+          ? `${q.hate === 1 ? "Outra odeia" : `Outras ${q.hate} odeiam`} você, e hoje não ${q.hate === 1 ? "comeria" : "comeriam"} do que é seu.`
+          : "",
+        q.stock ? `A despensa já tem ${q.stock}.` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    /** What came of asking, so far: how many gave, and the last yes and the last no. */
+    said(q, name) {
+      if (!q.asked) return "";
+      const gave = q.said.filter((s) => s.gave);
+      const [yes, no] = [gave.at(-1), q.said.findLast((s) => s.no)];
+      return [
+        q.said.length
+          ? `Até agora, ${gave.length} ${gave.length === 1 ? "deu" : "deram"}.`
+          : "Cada uma responde quando acordar.",
+        yes ? `${name(yes.who, yes.life)} deu ${yes.gave}.` : "",
+        no ? `${name(no.who, no.life)} disse não: ${NO[no.no](name(no.for, no.forLife))}.` : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+    },
+    answers: {
+      fill: {
+        says: (q) => (q.stock === null ? "Construir a despensa" : "Encher a despensa"),
+        pays: (q) =>
+          q.stock !== null && q.puts < q.wants
+            ? `Você paga. Seu orvalho não dá para todas: faltam ${q.wants - q.puts}.`
+            : "Você paga. Quem não passa fome demora mais a aprender a guardar.",
+        did: (q) => `Pôs ${q.puts} de orvalho na despensa.`,
+        no: { poor: "falta orvalho" },
+        sound: "fills",
+        closes: true,
+      },
+      ask: {
+        says: () => "Pedir a quem tem",
+        pays: () =>
+          "Quem dá é que paga. Só dá quem tem de sobra, confia em você e está num bom dia. E nunca a uma rival.",
+        did: () => "Pediu a quem tem que divida.",
+        no: { band: "já está tudo no monte", asked: "você já pediu" },
+        sound: "offer",
+      },
+      none: {
+        says: () => "Não fazer nada",
+        pays: () =>
+          `Quem não tem nada pode roubar. Até ${QUIT} sem amizade aqui podem ir embora, e aí ninguém novo vem por duas estações.`,
+        did: () => "Deixou o inverno com elas.",
+        closes: true,
+      },
+    },
+  },
+};
 /** What to do about what keeps the goal out of reach: it takes the place of the goal. */
 const STUCK = {
   mill: "falta comida: conserte o moinho",
   grinds: "falta comida: ligue o moinho",
   house: "falta casa para mais vivas",
 };
-const costs = (n) => (n ? `${n} de orvalho` : "de graça");
+const costs = (n) => (n ? `${n} de orvalho` : "sem orvalho");
 
 /** Real time that the clock goes slowly for a question that nobody has looked at yet. At the fastest speed a season is 15
  * seconds, so without it nobody could read one. */
@@ -72,6 +150,7 @@ export function create(page, words = WORDS) {
     }
     const why = page.answer(a.id, w.did(q));
     if (why) return refuse(why);
+    if (w.sound) page.sound(w.sound);
     drawn = "";
     if (w.closes) page.close();
     goes();
@@ -97,7 +176,7 @@ export function create(page, words = WORDS) {
         const b = element(
           "button",
           { type: "button" },
-          element("b", { textContent: says(q, a) }),
+          element("b", { textContent: says(q, name) }),
           element("small", { textContent: a.no ? (w.answers[a.id].no?.[a.no] ?? costs(a.cost)) : costs(a.cost) }),
           element("span", { textContent: pays(q, name) }),
         );
@@ -136,7 +215,7 @@ export function create(page, words = WORDS) {
       const [title, text, part] = words[q.what].line(q, m);
       set(box.querySelector("b"), title);
       set(box.querySelector("span"), text);
-      set(box.querySelector("small"), q.answer ? "" : "?");
+      set(box.querySelector("small"), q.answer ? "" : "Decidir");
       box.querySelector("i").style.width = `${part * 100}%`;
       box.setAttribute("aria-label", `${title}: ${text}. Abrir a pergunta.`);
       return true;
