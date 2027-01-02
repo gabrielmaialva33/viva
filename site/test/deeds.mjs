@@ -421,12 +421,17 @@ test("nothing turns in a valley without a player", () => {
   assert.deepEqual([m.state.deeds, facts(m, "turned"), facts(m, "refused")], [[], [], []]);
   assert.ok(m.state.dwellers.every((d) => !d.waits && !d.unfed && !d.alone));
 });
+/** An apple of a basket that is always full: how many there are in a season is not what is asked here. */
+const give = (m, family) => {
+  m.load({ ...m.save(), given: undefined });
+  return m.use("care", { family });
+};
 test("the year counts both faces, the save before stays as it was, and the same deeds give the same valley", () => {
   const live = (frozen) => {
     const m = valley(many(6), { now: 10 });
     for (let i = 0; i < 1500; i++) {
       if (frozen && i % 50 === 0) freeze(m.save());
-      if (i % 20 === 0) m.use("care", { family: (i / 20) % 6 });
+      if (i % 20 === 0) give(m, (i / 20) % 6);
       if (i === 100) m.use("fire", dryBush[5]);
       if (i % 400 === 200) m.use("rock", dryBush[20 + i / 100]);
       m.second();

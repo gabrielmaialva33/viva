@@ -117,6 +117,35 @@ function wintered(e) {
   ];
   return said.filter(Boolean).join(" ");
 }
+const WRECKS = { house: "uma casa", roof: "um teto", tree: "uma macieira", pantry: "a despensa", altar: "o altar" };
+/** What many small quarrels of a year were about. */
+const ABOUT = {
+  room: "pelo último lugar no teto",
+  more: "por causa de quem tinha mais orvalho",
+  favour: "por causa de quem a sua mão escolheu",
+  side: "por causa das brigas das amigas",
+  creed: "pelo que cada uma pensa de você",
+};
+const FEW = 3;
+/** The same quarrel again and again is one line of the year. Gives a list, the newest first: an entry alone, or
+ * { key, all, text } for the ones that go together. */
+export function gathered(all) {
+  const about = (e) =>
+    ["envy", "quarrel"].includes(e.what) && ABOUT[e.cause] ? `${Math.floor(e.at / YEAR)} ${e.cause}` : null;
+  const groups = new Map();
+  for (const e of all) if (about(e)) groups.set(about(e), [...(groups.get(about(e)) ?? []), e]);
+  const rows = [];
+  for (const e of all.toReversed()) {
+    const key = about(e);
+    const many = groups.get(key);
+    if (!many || many.length < FEW) rows.push(e);
+    else if (many.at(-1) === e) {
+      const times = many.reduce((sum, o) => sum + (o.times ?? 1), 0);
+      rows.push({ key, at: e.at, all: many.toReversed(), text: `${times} brigas no ano ${ABOUT[e.cause]}.` });
+    }
+  }
+  return rows;
+}
 /** One thing of the chronicle as a sentence. `name(family, life)` is what the page calls them. */
 export function tells(e, name) {
   const who = e.family === undefined ? "" : name(e.family, e.life);
@@ -158,7 +187,16 @@ export function tells(e, name) {
       return `${who} matou ${other}${as}.${seen}`;
     }
     case "died":
-      return `${who} morreu ${died(e)}${e.by ? ", pela sua mão" : ""}.`;
+      if (!e.by) return `${who} morreu ${died(e)}.`;
+      return `Você matou ${who}, que morreu ${died(e)}.${e.seen === undefined ? "" : e.seen ? ` ${count(e.seen, "viva viu.", "vivas viram.")}` : " Ninguém viu. Só você."}`;
+    case "rescued":
+      return `Você salvou ${who} do corvo.`;
+    case "endured":
+      return `A sua pedra caiu em ${who}. A casca aguentou.`;
+    case "wrecks":
+      return `A sua mão destruiu ${WRECKS[e.kind] ?? "uma obra"}.${e.many ? ` ${count(e.many, "viva ficou sem lugar.", "vivas ficaram sem lugar.")}` : ""}`;
+    case "torched":
+      return "Você pôs fogo no vale.";
     case "blamed":
       if (e.many > 1) return `${who} e mais ${e.many - 1} culpam você pela morte de ${other}.`;
       return `${who} culpa você pela morte de ${other}.`;

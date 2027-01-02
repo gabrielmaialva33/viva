@@ -63,6 +63,7 @@ obssssssosdddddo osssssssssdsdddo osssdssssdddddko .osdddssddddddko .odddddddddd
 ................ ................ ................ ....oo.oo.oo.... ...obbobbobbo... .ooobbobbobbbo.. obbobbbbbbbbbo.. obbbbbbbbbbbbo..
 .obbbbbbbbbbbo.. ..obbbbbbbbbo... ...obbbbbbbo.... ....ooooooo.....`),
   dew: grid("..oo.. .oaao. oawaao oaaaao oaaaao .oooo."),
+  fruit: grid("...g.. .oogo. orrwro orrrro orrrro .oooo."),
   sow: grid(`
 ................ ...ooo..ooo..... ..ollgoollgo.... ..olllgollgo.... ...ooogogoo..... .....ogo........ ....oooooo...... ...obbbbbbo.....
 ..obbbbbbbbo.oo. ..obkbbbkbbooyo. ..obkbbbkbboyyyo ..obbbkbbbbooyo. ...obbbbbbo..oo. ....oooooo...... ................ ................`),

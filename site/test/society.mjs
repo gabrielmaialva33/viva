@@ -106,10 +106,15 @@ const cain = (more = {}) =>
   });
 const abel = (more = {}) => person(1, { home: ID + 1, ...more });
 
+/** An apple of a basket that is always full: how many there are in a season is not what is asked here. */
+const give = (m, family) => {
+  m.load({ ...m.save(), given: undefined });
+  return m.use("care", { family });
+};
 test("who sees the same one get every apple keeps it, and only so many do", () => {
   const m = valley(Array.from({ length: 8 }, (_, i) => person(i)));
   for (let i = 0; i < 20; i++) {
-    m.use("care", { family: 0 });
+    give(m, 0);
     pass(m, SOOTHE);
   }
   const against = m.state.dwellers.filter((d) => ties(d).some((t) => t.who === 0 && t.worth <= RIVAL));
@@ -122,7 +127,7 @@ test("who sees the same one get every apple keeps it, and only so many do", () =
 test("apples for everyone in turn make nobody look twice, and a valley without the player has no favourites", () => {
   const m = valley(Array.from({ length: 8 }, (_, i) => person(i)));
   for (let i = 0; i < 24; i++) {
-    m.use("care", { family: i % 8 });
+    give(m, i % 8);
     pass(m, SOOTHE);
   }
   assert.deepEqual(told(m, "envy"), []);

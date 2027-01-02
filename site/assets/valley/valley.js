@@ -23,6 +23,8 @@ import {
   AGES,
   ANSWERED,
   AWAY,
+  BASKET,
+  BASKETS,
   BEDS,
   BLOOM,
   BREAD,
@@ -559,6 +561,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
       hide(d, p);
     }
     if (near.length) tell({ what: "saw", families: near.map((d) => d.family), x: p.x, y: p.y, ...(by && { by }) });
+    if (by && victim) folk.amend("died", victim, { seen: near.length });
   }
   /** Destroy what stands on a tile. Roads, bridges and the old stone roofs resist. */
   function wreck(t) {
@@ -566,6 +569,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     if (t.kind === "mill" || t.kind === "boat")
       change(t.id, { fixed: false, ...(t.kind === "boat" && { left: null }) });
     else {
+      const homeless = state.dwellers.filter((d) => isHere(d) && (d.roof === t.id || d.home === t.id)).length;
       for (const d of state.dwellers) {
         if (d.roof === t.id && d.state !== "leaving") walk(d, "back", where(d), homeOf(d), null);
       }
@@ -580,6 +584,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
         if (walks) walk(d, d.state, from, map.home, null);
       }
       change(t.id, { kind: "gone", x: -9, y: -9 });
+      folk.record("wrecks", null, null, { kind: t.kind, many: homeless, by: "hand" });
       flush(t);
     }
     tell({ what: "wrecked", kind: t.kind });
@@ -999,6 +1004,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
   function saved(d, from, crows = state.crows) {
     const dives = crows.filter((c) => hunts(c, d) && !c.saved);
     if (!dives.length) return;
+    folk.record("rescued", d);
     state.crows = state.crows.map((c) => (dives.includes(c) ? { ...c, saved: true } : c));
     judge(d, DEEDS.saved, { what: "saved" });
     seenBy(from, "saved", d);
@@ -1148,6 +1154,13 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
       walk(d, "back", roof, homeOf(d), null);
     }
   }
+
+  /** Apples in the hand of the god in this season: how many there were, and how many are left. */
+  const apples = () => {
+    const grown = state.things.filter((t) => t.kind === "tree" && t.grown).length;
+    const all = Math.min(BASKETS, BASKET + grown);
+    return { all, left: Math.max(0, all - (state.given?.season === turn() ? state.given.many : 0)) };
+  };
 
   /** Is this a roof with nothing to eat? In the thorns there is only what an apple tree beside it gives. */
   const barren = (t) =>
@@ -1504,6 +1517,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     }
     if (power === "care") {
       if (!d) return "nobody";
+      if (!apples().left) return "apples";
       return state.now - (d.soothed ?? -SOOTHE) < SOOTHE ? "soothed" : null;
     }
     if (d && power === "fire") {
@@ -1759,6 +1773,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
         }
         if (power === "care") {
           const asked = d.asks?.what === "apple" && hopes(d);
+          state.given = { season: turn(), many: (state.given?.season === turn() ? state.given.many : 0) + 1 };
           const needs = asked || d.state === "hiding" || soul.look(d.world).satiety < HUNGRY;
           d.world = soul.feed(soul.comfort(d.world));
           d.soothed = state.now;
@@ -1789,6 +1804,9 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
         if (power === "fire") {
           if (d) d.fire = state.now;
           else {
+            // Once in a season is enough to say it.
+            if (!societyOf(state).chronicle.some((e) => e.what === "torched" && Math.floor(e.at / SEASON) === turn()))
+              folk.record("torched");
             state.marks = state.marks.filter((m) => m.x !== x || m.y !== y);
             unstone(x, y);
             state.fires = [...state.fires, { x, y, at: state.now, of: `${state.now} ${x} ${y}` }];
@@ -1799,8 +1817,10 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
         const under = d ? [d] : on(p);
         const held = under.filter(shields);
         for (const who of under) {
-          if (held.includes(who)) strike(who, p, soul.hurt);
-          else lose(who, "crushed", true);
+          if (held.includes(who)) {
+            strike(who, p, soul.hurt);
+            folk.record("endured", who);
+          } else lose(who, "crushed", true);
         }
         const broke = !d && wreck(at(x, y));
         if (!atHome(p.x, p.y) && !at(p.x, p.y) && !map.water(p.x, p.y)) scar(p, "rock", broke);
@@ -1900,6 +1920,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     buried,
     lacks,
     barren,
+    apples,
     /** Those that the player goes along with: [[family, life]]. It moves nobody: only the altar names them first. */
     follows(dear) {
       if (JSON.stringify(dear) !== JSON.stringify(state.dear ?? [])) state = { ...state, dear };

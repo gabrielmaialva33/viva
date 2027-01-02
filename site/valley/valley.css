@@ -618,6 +618,14 @@ small .empty,
   background: #fff;
   color: #a81c3a;
 }
+#tools [data-tool="care"] small {
+  background: #ffe3dc;
+}
+#tools .none small {
+  background: #fff;
+  color: #a81c3a;
+}
+.none > canvas,
 button.poor > canvas {
   opacity: 0.5;
 }
@@ -2197,12 +2205,16 @@ input[type="range"] {
   box-shadow: none;
   text-align: left;
 }
+#chronicle-list > .one-of {
+  margin-left: 18px;
+}
 #chronicle-list > li > button:hover {
   background: #ffe6fb;
 }
 #chronicle-list > li > button.age {
   font-weight: 700;
 }
+#chronicle-list > li > button.by-hand,
 #chronicle-list > li > button.murder {
   color: #a81c3a;
 }
