@@ -156,12 +156,19 @@ def sprite(folder, name, ground):
         tones[soil] = np.maximum(0, tones[soil] - 2)
         tones[soil & ~above] = 0
         tones[soil & above & ~below] = 3
+    if name == "compost":
+        # Wet earth, and not one more fruit.
+        earth = index == NAMES.index("trunk")
+        tones[earth] = np.maximum(0, tones[earth] - 2)
+    if name in ("larder", "shrine"):
+        # What is empty is dark from far away too.
+        tones[index == NAMES.index("dark")] = 0
     if name == "husk":
         tones[index == NAMES.index("dark")] = 0
     if name in ("pantry", "ship0", "ship1"):
         berries = index == NAMES.index("berry")
         tones[berries] = np.minimum(3 if name == "pantry" else 4, tones[berries])
-    if name in ("dew", "boatOld"):
+    if name in ("dew", "boatOld", "shrineFull"):
         water = index == NAMES.index("water")
         tones[water] = np.minimum(3, tones[water])
     if name == "jetty":
@@ -244,6 +251,7 @@ def main():
     made, parts = {}, {}
     matches = {
         "millOld": "mill", "bladesOld": "blades0", "boatOld": "boat", "ship1": "ship0",
+        "larderFull": "larder", "shrineFull": "shrine",
         "flame1": "flame0", "flame2": "flame0", "flame3": "flame0", "spark1": "spark0",
         "crow1": "crow0", "crow2": "crow0", "crow3": "crow0", "crowDive": "crow0", "serpent1": "serpent0",
     }

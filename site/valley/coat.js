@@ -77,15 +77,28 @@ export function wardrobe({ young, old, round, density }) {
       if (genes.wax > 2) block(2, 7, 1, 2, [255, 255, 255]);
     }
     if (genes.cork) {
+      // A ring to float around the waist: a band in front, and round where it goes behind the body at both sides.
       const out = Math.min(2, genes.cork - 1);
-      const high = genes.cork > 1 ? 2 : 1;
-      block(1 - out, 12, 12 + 2 * out, high, CORK[1]);
-      block(2 - out, 12, 5, 1 / density, CORK[2]);
-      if (out) {
-        block(-out, 12, 1, high, outline);
-        block(13 + out - 1, 12, 1, high, outline);
+      const from = 1 - out;
+      const row = (y, x, wide, colour, rim = outline) => {
+        block(x, y, wide, 1, colour);
+        block(x - 1, y, 1, 1, rim);
+        block(x + wide, y, 1, 1, rim);
+      };
+      if (!out) block(3, 12, 8, 1, CORK[1]);
+      else {
+        row(11, from, 14 - 2 * from, CORK[2]);
+        row(12, from + 1, 12 - 2 * from, CORK[1]);
+        for (const [x, rim] of [
+          [from + 1, from],
+          [12, 13 - from],
+        ]) {
+          block(x, 10, out, 1, CORK[2]);
+          block(rim, 10, 1, 1, outline);
+          if (out > 1) block(x === 12 ? 13 : 0, 9, 1, 1, outline);
+        }
+        for (const x of [2, 11]) block(x, 11, 1, 2, CORK[0]);
       }
-      for (const x of [3, 6.5, 10]) block(x, 12, 0.5 * (density > 1) + 0.5, high, CORK[0]);
     }
     // Everyone has feet that can be seen, and the gene makes them longer.
     const legs = mood === "GHOST" ? 0 : 1 + genes.feet;
@@ -124,10 +137,12 @@ export function wardrobe({ young, old, round, density }) {
 }
 
 /** Draws a body in a pose with the middle of its feet at x, y. Everything lands on whole pixels. */
-export function dress(to, drawing, legs, pose, x, y, { flip, density, face, knows }) {
+export function dress(to, drawing, legs, pose, x, y, { flip, density, face, knows, small }) {
   const d = density;
   const unit = (v) => Math.round(v * d);
-  const [tall, wide] = [unit(pose.tall), unit(pose.wide)];
+  // A vivinha is two pixels lower and narrower, and has the same face, feet and shoot.
+  const grows = small ? -2 : 0;
+  const [tall, wide] = [unit(pose.tall + grows), unit(pose.wide + grows)];
   const foot = unit(y) - unit(pose.lift);
   const left = unit(ROOM.left);
   const top = unit(ROOM.top);
@@ -204,7 +219,8 @@ export function dress(to, drawing, legs, pose, x, y, { flip, density, face, know
   slice(4, 6, 2 * d, up, head);
   if (face) {
     const looks = pose.look || pose.up ? { ...face, gx: Math.sign(pose.look ?? 0), gy: pose.up ? -1 : 0 } : face;
-    lay(to, looks, { up: feet, push: belly, wide, density: d, knows });
+    // The face of a vivinha is not narrower, or its eyes would touch.
+    lay(to, looks, { up: feet, push: belly, wide: unit(pose.wide), density: d, knows });
   }
   up += 2 * d;
   // The shoot, with its flowers, has a life of its own.

@@ -7,8 +7,8 @@ export const ICONS = {
 ................ ......oo........ .....obbo....... .....obbooo..... .....obbobbo.... .....obbobboo... .....obbobbobo.. .oo..obbobbobbo.
 obbo.obbbbbbbbo. obbboobbbbbbbbo. .obbbobbbbbbbbo. ..obbbbbbbbbbbo. ...obbbbbbbbbo.. ....obbbbbbbbo.. .....obbbbbbo... .....oooooooo...`),
   roof: grid(`
-......oooo...... ....oolllloo.... ..oollllllllgo.. .ollllllllllggo. .oggggggggggggo. ..oooooooooooo.. ..obddddddddbo.. ..obddddddddbo..
-..obddddddddbo.. ..osddddddddso.. ..oooooooooooo.. ..obddddddddbo.. ..obddddddddbo.. ..obddddddddbo.. ..osddddddddso.. ..oooooooooooo..`),
+.......oo.oo.... ......ogyolo.... ....oooyyooo.... ..oolllgllgggo.. .olllglllglgggo. .ollgllllgllggo. .oggoogggooggoo. ..oo.oooooo.oo..
+...oglddddlgo... ...olgddddglo... ...oglddddlgo... ...olgddddglo... ...oglyyyylgo... ..ogggyyyygggo.. ...oogggggooo... .....oooooo.....`),
   house: grid(`
 .......ogo...... ......oggo...... ....oooonooo.... ..oonntnntnnoo.. .onntnntnntnnno. .onnnnnnnnnnnno. .oooooooooooooo. ..obbbtttttttno.
 ..obbttttttttno. ..obttoooottnno. ..obtoddddotnno. ...ottodkkdotno. ...ottodkkdonno. ....otodkkdono.. .....oooooooo... ................`),
@@ -16,8 +16,8 @@ obbo.obbbbbbbbo. obbboobbbbbbbbo. .obbbobbbbbbbbo. ..obbbbbbbbbbbo. ...obbbbbbbb
 .....oooooo..... ...oollllllo.... ..ollrrlllllgo.. ..ollrrllllllgo. .ollllllllrrlgo. .olllllllrrrlgo. .ollrrllllllggo. ..olrrlllllggo..
 ..oolllllgggo... ....oooooooo.... ......onno...... ......onno...... ......onno...... ......onno...... .....oonnoo..... ................`),
   mill: grid(`
-.oo..........oo. obbo...oo...obbo .obbo.orro.obbo. ..obborrrrobbo.. ...obbooroobbo.. ....obbyybbo.... ....oobyyboo.... ...oobbobbobboo.
-..obboobbbboobbo .obbo.obbbo..obbo obbo.obddbbo..oo .oo..obddbbo.... .....obddbbo.... ....obbddbbbo... ....ossddssso... ....ooooooooo...`),
+......oooo...... ..oo.obppo.oo... .oppoobbooppo... .opbboobobbppo.. ..obbboyobbboo.. ...oooyyyooo.... ..obbboyobbboo.. .opbboobobbppo..
+.oppoobbooppo... ..oo.obppo.oo... ....ooppooo..... ...otttooonno... ...ottokkotno... ...ottokkotno... ..oottokkotnoo.. ..oooooooooooo..`),
   boat: grid(`
 .....oooooo..... ...oorbrrbroo... ..orrbrrbrrbro.. ..orrbrrbrrbro.. ..orrbrrbrrbro.. ...orbrrbrrbo... ....oooooooo.... ....o......o....
 ....o......o.... .oo.o......o.oo. .onoooooooooono. .onnttttttttnno. ..onttttttttno.. ...onnnnnnnno... ....oooooooo.... ................`),

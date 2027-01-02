@@ -104,6 +104,16 @@ def at(across, near, z):
     return Vector(((across + near) / math.sqrt(2), (across - near) / math.sqrt(2), z))
 
 
+def resize(wide, high=None):
+    """Make everything that stands in the scene wider and higher, from the point of the ground in the middle."""
+    bpy.context.view_layer.update()
+    scale = Matrix.Diagonal((wide, wide, high or wide, 1))
+    for o in bpy.context.scene.objects:
+        if o.type == "MESH":
+            o.data.transform(scale @ o.matrix_world)
+            o.matrix_world = Matrix.Identity(4)
+
+
 def branch(material, points, radii):
     for a, b, r, end in zip(points, points[1:], radii, radii[1:]):
         stick(material, a, b, r, end)
@@ -185,7 +195,7 @@ def fruit(center, radius):
     leaf("moss", stem, stem + at(radius * 1.3, 0, radius * 0.86), radius * 0.6)
 
 
-def tree(seed, size=1.0, apples=False, blossom=False):
+def tree(seed, size=1.0, blossom=False):
     def point(u, v, h):
         return at(u, v, h) * size
     lean = -0.07 if seed % 2 else 0.055
@@ -197,9 +207,6 @@ def tree(seed, size=1.0, apples=False, blossom=False):
         crown(point(side * 0.255, -0.025, 0.78 + side * lean), size * 0.247, seed + side, blossom)
     crown(point(-lean, -0.035, 1.055), size * 0.296, seed, blossom)
     crown(point(lean, 0.237, 0.777), size * 0.22, seed + 3, blossom)
-    if apples:
-        for u, v, z in ((-0.33, 0.21, 0.78), (0.08, 0.29, 1.1), (0.30, 0.25, 0.68), (-0.06, 0.45, 0.74)):
-            fruit(point(u, v, z), 0.086)
 
 
 def pine(seed):
@@ -218,20 +225,17 @@ def pine(seed):
         rings("pine", [tier(0.66, -0.06), tier(1, 0, 0.105), tier(0.56, 0.2, 0.03), tier(0.015, 0.52)])
 
 
-def apple():
-    """A little round door in the hollow between the roots."""
+def apple(size=1.0):
+    """The great tree. A planted one is the same tree, smaller, with fruit that is not much smaller."""
+    grown = size == 1
     branch("trunk", [at(0, 0, 0), at(0.06, 0, 0.63), at(-0.14, 0, 1.33), at(0, 0, 2)], [0.31, 0.2, 0.17, 0.09])
     for sign in (-1, 1):
         branch("trunk", [at(0, 0, 0.62), at(sign * 0.43, 0, 0.96), at(sign * 0.68, 0, 1.5)], [0.16, 0.116, 0.08])
         for i in range(2):
             stick("trunk", at(0, 0, 0.5), at(sign * (0.29 + i * 0.24), 0.35 - i * 0.34, 0.02), 0.157, 0.05)
-        pot(*at(sign * 0.44, 0.19, 0.105), 0.145)
-    for mat, v, r in (("wood", 0.29, 0.206), ("dark", 0.32, 0.159), ("red", 0.34, 0.126)):
-        stick(mat, at(0, 0.17, 0.29), at(0, v, 0.29), r)
-    ball("gold", *at(0.06, 0.36, 0.29), 0.036, detail=2)
+        if grown:
+            pot(*at(sign * 0.44, 0.19, 0.105), 0.145)
     if DETAIL:
-        for offset in (-0.048, 0.025):
-            stick("trunk", at(offset, 0.341, 0.18), at(offset, 0.341, 0.4), 0.01)
         for side in (-1, 1):
             for i in range(3):
                 branch("trunk", [at(side * (0.16 + 0.056 * i), 0.26, 0.16),
@@ -243,9 +247,12 @@ def apple():
         (-0.46, 0.36, 1.53, 0.375), (0.43, 0.44, 1.56, 0.34), (0.02, 0.57, 1.73, 0.36),
     )):
         crown(at(u, v, z), r, i)
-    for u, v, z in ((-0.91, 0.27, 1.49), (-0.58, 0.54, 1.96), (-0.46, 0.77, 1.43), (-0.09, 0.94, 1.7),
-                    (0.16, 0.49, 2.2), (0.46, 0.81, 1.51), (0.7, 0.42, 1.86), (0.89, 0.34, 1.22)):
-        fruit(at(u, v, z), 0.117)
+    fruits = ((-0.91, 0.27, 1.49), (-0.58, 0.54, 1.96), (-0.46, 0.77, 1.43), (-0.09, 0.94, 1.7),
+              (0.16, 0.49, 2.2), (0.46, 0.81, 1.51), (0.7, 0.42, 1.86), (0.89, 0.34, 1.22))
+    for u, v, z in fruits if grown else fruits[::2] + fruits[5:6]:
+        fruit(at(u, v, z), 0.117 if grown else 0.1 / size)
+    if not grown:
+        resize(size)
 
 
 def bramble(seed):
@@ -693,7 +700,7 @@ def hollow(x, depth, bark, lit=True):
                               (x + s * 7.6, depth + 0.32, 4 + 2 * i, 0.1)])
 
 
-def house(seed):
+def shell(seed):
     if seed == 0:
         # Bottle gourd with a bent neck.
         pod("straw", [(0, 9, 0), (3, 12, 0), (10, 14, 0), (16, 12.8, 0), (21, 7.7, 0),
@@ -707,7 +714,6 @@ def house(seed):
                 stem("wood", [(s * 3, 3, 23, 0.24), (s * 6.5, 6.4, 19, 0.31),
                               (s * 10, 6.9, 15, 0.37), (s * 11, 6.1, 9, 0.19)])
         vent(-3, 33, "pine")
-        hollow(-1, 12, "trunk")
     elif seed == 1:
         # The scales overlap like the cup of an acorn, not a tiled roof.
         pod("wood", [(0, 7.9, 0), (6, 11, 0), (15, 12, 0), (22, 11, 0)], 0.76)
@@ -722,7 +728,6 @@ def house(seed):
             for s in (-1, 1):
                 for i in range(3):
                     stem("trunk", [(s * (9 + i), 4.4 - i, 8, 0.19), (s * (9.4 + i), 5.6 - i, 18, 0.38)])
-        hollow(1, 10.8, "wood")
     elif seed == 2:
         # Two wrinkled halves meet along a high off-centre seam.
         for s in (-1, 1):
@@ -742,13 +747,12 @@ def house(seed):
             for s in (-1, 1):
                 stem("trunk", [(s * 3, 6.5, 22, 0.35), (s * 4, 8.2, 18, 0.54),
                                (s * 6, 8.8, 17, 0.43), (s * 6, 9.3, 14, 0.19)])
-        hollow(0, 11, "wood")
     elif seed == 3:
         pod("wall", [(0, 11, 0), (5, 12, 0), (14, 10, 0), (20, 9, 0)], 0.8)
         pod("linen", [(17, 10, 0), (18.6, 16.2, 0), (20, 17, 0)], 0.81)
         pod("red", [(19.8, 17, 0), (22, 17.25, 0), (27, 14, 0), (31.3, 8.5, 1), (33, 2.3, 2)], 0.81)
-        for x, d, h, r in ((-10, 7, 26, 3), (1, 11, 27, 2.2), (11, 8, 25, 3.3),
-                           (-4, 3, 32, 2.4), (9, 1, 31, 1.7), (-15, 0, 24, 1.85)):
+        for x, d, h, r in ((-10, 7, 26, 3), (0, 12, 25, 2.4), (15, 3, 24, 2.3),
+                           (-4, 3, 32, 2.4), (-15, 0, 24, 1.85)):
             ball("linen", *point(x, d * 1.09, h + 0.42), r / PX, 0.94)
         vent(2, 33.7, "red")
         if DETAIL:
@@ -758,7 +762,6 @@ def house(seed):
                 a = i * math.pi / 14
                 stem("wall", [(8 * math.sin(a), 8 * math.cos(a), 17, 0.34),
                               (16 * math.sin(a), 13 * math.cos(a), 18.65, 0.42)])
-        hollow(-1, 10.7, "trunk")
     else:
         pod("paint", [(0, 9, 0), (9, 13, 0), (17, 12.5, 0), (24, 9, 1),
                       (31, 6, 3), (35, 2.4, 6)], 0.8, 7)
@@ -771,13 +774,32 @@ def house(seed):
             stem("moss", [(5, 3, 33, 0.35), (0, 6, 29, 0.62), (-3, 8, 26, 0.75),
                           (-6, 8.6, 21, 0.77), (-7, 9.2, 12, 0.49)])
         vent(6, 36, "pine")
-        hollow(-2, 12.2, "wood")
-    roots(-11.5, 9.3, 1.19)
-    tuft(*point(11, 9, 0), 0.21, "moss")
-    if seed != 4:
-        # Small round breathing holes, angled outwards from the shoulder of the shell.
-        for r, d, mat in ((3, 8.5, "trunk"), (2, 9, "window")):
-            stick(mat, point(5, 2, 15), point(8.5, d, 14.6), r / PX)
+
+
+# The door of each house and its bark, and its windows: one for each of the three who live there. They climb on one side,
+# as the seeds of the pod do: two of them over a door would be a face.
+DOORS = ((-1, 12, "trunk"), (1, 10.8, "wood"), (0, 11, "wood"), (-1, 10.7, "trunk"), (-2, 12.2, "wood"))
+WINDOWS = (
+    ((12, 7.5, 13), (10, 9.5, 20), (4.5, 10.5, 25.5)),
+    ((11.5, 8, 15), (10.5, 12, 25), (4, 12, 30.5)),
+    ((12.6, 9.5, 14), (11, 10.5, 20.5), (5.5, 11, 25.5)),
+    ((9.5, 8, 15), (11.5, 14, 26.5), (5, 14, 32.5)),
+)
+# Three live in a house, and the shell has room for them. The door keeps the size of a viva.
+SHELL = 1.16
+
+
+def house(seed):
+    shell(seed)
+    resize(SHELL)
+    x, depth, bark = DOORS[seed]
+    hollow(x, depth * SHELL, bark)
+    for x, d, h in WINDOWS[seed] if seed < len(WINDOWS) else ():
+        # A round hole with a rim of bark, that looks at who looks.
+        for material, near, r in (("trunk", 0, 3), ("window", 0.9, 1.8)):
+            stick(material, point(x * 0.8, d - 4, h - 1), point(x, d + near, h), r / PX)
+    roots(-13.3, 10.6, 1.19)
+    tuft(*point(13, 10, 0), 0.21, "moss")
 
 
 def nest():
@@ -811,6 +833,8 @@ def lantern():
         blade("flower", (5, 2, 29), (5 + x * 5, 4, 23), 2.5)
     ball("gold", *point(5, 0, 14), 0.085, 1.45)
     roots(0, 1)
+    # A lamp for a street, and not a tree: its light is smaller than who passes under it.
+    resize(0.76)
 
 
 def bead(x, d, z, r):
@@ -857,28 +881,74 @@ def sunstone():
         tuft(*point(s * 8.5, -2, 0), 0.15)
 
 
-def pantry():
-    ball("pine", *point(0, 0, 1.5), 0.43, 0.23)
+def pile():
+    """Apples that fell from the great tree: as large as the ones on it."""
     for i in range(7):
         a = i * math.tau / 7
-        blade("leaf" if i % 2 else "moss", (0, 0, 0.2), (12 * math.sin(a), 10 * math.cos(a), 3.8), 4.6)
-    for x, d, h, r in ((-1, -4, 9.5, 4.5), (5.2, 2, 5.5, 4.3), (-5, 3, 5.6, 4.3)):
-        fruit(point(x, d, h), r / PX)
-        if not DETAIL:
-            blade("leaf", (x, d, h + 3.5), (x + 5, d - 1, h + 5.7), 2.4)
-            ball("white", *point(x - 1.5, d + 2.3, h + 2.65), 0.058)
+        blade("leaf" if i % 2 else "moss", (0, 0, 0.2), (9.5 * math.sin(a), 8 * math.cos(a), 2.4), 3.4)
+    for x, d, h in ((-3, -4, 3.2), (3, -4, 3.2), (-5.6, 2, 3), (0, 3.4, 3), (5.6, 2, 3), (0, -1, 7.4)):
+        fruit(point(x, d, h), 2.7 / PX)
 
 
 def leaves():
-    for j, (count, r, z) in enumerate(((7, 12, 2), (5, 9, 5), (3, 6, 8))):
-        ball("soil", *point(0, 0, z), 0.73 * r / PX, 0.47, 0.18, j, 2)
+    """A low heap that the wind brought, or what is left of something that fell."""
+    for j, (count, r, z) in enumerate(((7, 9.5, 0.8), (5, 6.5, 2.6))):
+        ball("soil", *point(0, 0, z), 0.7 * r / PX, 0.36, 0.18, j, 2)
         for i in range(count):
             a = (i + j * 0.34) * math.tau / count
-            blade(("straw", "wood", "red", "gold")[i % 4], (0, 0, z + 3),
-                  (r * math.sin(a), r * 0.82 * math.cos(a), z + 0.4 + i % 2 * 4), 4.4)
-    blade("red", (-6, 6, 3), (7, 8, 9), 4.7)
-    blade("straw", (3, -2, 9), (-9, -1, 15), 4)
-    stem("trunk", [(-1, 0, 10, 0.6), (4, -1, 13.6, 0.3)])
+            blade(("wood", "trunk", "soil", "red")[i % 4], (0, 0, z + 1.6),
+                  (r * math.sin(a), r * 0.82 * math.cos(a), z + 0.2 + i % 2 * 1.6), 3.1)
+    blade("straw", (-3, 3, 3), (4, 4, 5.4), 2.6)
+    stem("trunk", [(-1, 0, 4, 0.5), (3, -1, 7.6, 0.3)])
+
+
+def porthole(x, depth, h, r, bark, inside):
+    """A round window that looks at who looks, with a thick rim of bark."""
+    def ring(radius, d):
+        return [point(x + radius * math.cos(i * math.tau / 20), depth + d, h + radius * math.sin(i * math.tau / 20))
+                for i in range(20)]
+    rings(bark, [ring(r + 2, -5), ring(r + 2, 0), ring(r + 1.2, 0.8), ring(r, 0.8), ring(r, -0.4)])
+    rings(inside, [ring(r, -2), ring(r, 0)])
+
+
+def larder(full=False):
+    """The pantry that the vivas build: a round basket on two feet. The stage shows `full` up to where the dew is."""
+    for s in (-1, 1):
+        stem("trunk", [(s * 7.5, 4, 5, 2), (s * 8.3, 5.5, 0, 1.7)])
+        stem("trunk", [(s * 7, -4, 5, 1.8), (s * 7.5, -5, 0, 1.5)])
+    pod("wood", [(3, 7, 0), (5.5, 10.8, 0), (10, 13, 0), (15, 13, 0), (20, 11, 0), (23, 8, 0)], 0.8)
+    for h, r in ((6, 11.3), (10.5, 13.5), (16, 13.1)):
+        pod("straw", [(h - 0.5, r - 0.6, 0), (h, r, 0), (h + 0.9, r, 0), (h + 1.4, r - 0.6, 0)], 0.8)
+    if DETAIL:
+        for i in range(-5, 6):
+            a = i * math.pi / 12
+            stem("trunk", [(13 * math.sin(a), 10.5 * math.cos(a), 9, 0.3), (13.1 * math.sin(a), 10.6 * math.cos(a), 15, 0.3)])
+    porthole(0, 11.5, 12.5, 6.2, "trunk", "water" if full else "dark")
+    if full:
+        for x, h, r in ((-2.4, 14.6, 1.1), (2.3, 10, 0.75)):
+            ball("white", *point(x, 11.6, h), r / PX, 1, detail=2)
+    pod("pine", [(20.4, 13, 0), (22, 14, 0), (26.5, 10, 0), (29.5, 3, 0)], 0.72, 9)
+    for i in range(9):
+        a = math.tau * (i + 0.5) / 9
+        blade("leaf" if i % 2 else "moss", (0, 0, 29.6), (15.6 * math.sin(a), 11.5 * math.cos(a), 20.6), 4.3)
+    bead(0, 0, 29, 1.9)
+
+
+def shrine(full=False):
+    """The altar: a low table of stone that the years have rounded, with a bowl for the dew."""
+    pod("stone", [(0, 12.4, 0), (1.6, 13, 0), (3.2, 12.2, 0), (3.6, 9, 0)], 0.72, sides=14)
+    pod("stone", [(3, 8.4, 0), (5.4, 6.4, 0), (10, 6, 0), (13, 8.6, 0)], 0.74, sides=14)
+    pod("stone", [(12.4, 11, 0), (13.4, 14, 0), (15.8, 14.4, 0), (17, 13.2, 0)], 0.72, sides=14)
+    pod("plum", [(4.6, 7.4, 0), (5.2, 7.9, 0), (5.8, 7.2, 0)], 0.74, sides=14)
+    pod("wood", [(16.6, 5, 0), (19.6, 8, 0), (20.4, 8, 0), (20.4, 6.8, 0)], 0.8, sides=18)
+    pod("water" if full else "dark", [(19, 6, 0), (20.6, 6.5, 0)], 0.8, sides=18)
+    # A drop is cut in its foot, and shines while there is dew in the bowl.
+    drop = [(0, 11.4), (1.1, 9.2), (1.7, 7.6), (1.1, 6.3), (0, 5.9), (-1.1, 6.3), (-1.7, 7.6), (-1.1, 9.2)]
+    rings("water" if full else "dark", [[point(x, d, h) for x, h in reversed(drop)] for d in (3, 6.6)])
+    for x, d, size in ((-9.5, 6, 0.16), (10.5, 4, 0.13), (-6, 8.4, 0.11)):
+        ball("moss", *point(x, d, 16.4), size, 0.5, 0.3)
+        blade("leaf", (x, d, 16), (x * 1.16, d + 2, 11.6), 2)
+    roots(-10.5, 7, 0.8)
 
 
 def cairn():
@@ -889,12 +959,13 @@ def cairn():
 
 
 def compost():
-    for i, (x, d, r) in enumerate(((0, -3, 5.8), (-4.3, 2, 4.1), (4.5, 2, 4.2))):
-        ball("soil", *point(x, d, 0), r / PX, 1.04, 0.46, i, 2)
-        for j in range(5 if DETAIL else 2):
-            a = j * 1.3 + i
-            ball("wood", *point(x + r * 0.64 * math.sin(a), d + r * 0.64 * math.cos(a), r * 0.69), 0.044, detail=1)
-    shoot(0, -2, 5.5, 0.86)
+    # One heap of earth, with what is still to rot in it.
+    ball("trunk", *point(0, 0, 0), 8.6 / PX, 0.62, 0.3, 1, 2)
+    for i, (x, d, h, skin) in enumerate(((-5, 4, 2.6, "straw"), (3.5, 5, 3, "moss"), (-1, 3, 5, "wood"), (5, 1, 3.6, "red"))):
+        blade(skin, (x - 2, d, h), (x + 2.4, d + 1, h - 0.6 + i % 2), 2)
+        if DETAIL:
+            ball("straw", *point(x + 1.4, d + 1.6, h - 1.3), 0.03, detail=1)
+    shoot(0, -2, 5, 0.86)
 
 
 def bridge(along):
@@ -927,6 +998,10 @@ def gate():
     ball("window", *point(0, 0, 24), 0.128, 1.47)
 
 
+# A shelter holds one on each floor, and is as wide as its tile. The height of a floor is known by the stage.
+SLIM = 0.86
+
+
 def floor_back():
     pod("pine", [(0, 13, 0), (2, 14, 0), (2.4, 12, 0)], 0.84, sides=12)
     pod("straw", [(2, 11.5, 0), (2.6, 11.5, 0)], 0.83)
@@ -935,6 +1010,7 @@ def floor_back():
     for side in (-1, 1):
         stem("pine", [(11 * side, 0, 0, 2), (8 * side, -4, 11, 2), (2 * side, -9, 16, 1.5)])
         ball("window", *point(side * 8.3, -2, 9), 0.066, 1.45)
+    resize(SLIM, 1)
 
 
 def floor_front():
@@ -948,6 +1024,7 @@ def floor_front():
             stem(material, knots)
         blade("leaf", (s * 13, 0, 8), (s * 18, -1, 14), 2.8)
         roots(s * 12.7, 2.4, 0.88)
+    resize(SLIM, 1)
 
 
 def cap():
@@ -961,6 +1038,7 @@ def cap():
     stem("pine", [(0, 0, 11, 1.6), (0, 0, 16, 1)])
     shoot(0, 0, 15, 1.18)
     ball("window", *point(0, 0, 17), 0.105, 1.4)
+    resize(SLIM, 0.92)
 
 
 def ruin(seed):
@@ -1259,7 +1337,7 @@ def husk():
 
 # name: (build, width, height, ground) where ground is the row of the point that stands on the tile.
 THINGS = {
-    **{f"house{i}": (lambda i=i: house(i), 56, 56, 42) for i in range(3)},
+    **{f"house{i}": (lambda i=i: house(i), 72, 64, 50) for i in range(3)},
     **{f"oak{i}": (lambda i=i: tree(i + 1, (0.95, 1.15, 0.8)[i]), 48, 56, 46) for i in range(3)},
     **{f"pine{i}": (lambda i=i: pine(i), 40, 56, 46) for i in range(3)},
     **{f"bramble{i}": (lambda i=i: bramble(i), 40, 32, 22) for i in range(3)},
@@ -1269,7 +1347,7 @@ THINGS = {
     **{f"grass{i}": (lambda i=i: grass(i), 32, 32, 20) for i in range(2)},
     **{f"reed{i}": (lambda i=i: reed(i), 32, 40, 30) for i in range(2)},
     "apple": (apple, 96, 96, 78),
-    "orchard": (lambda: tree(3, 1.05, True), 48, 56, 46),
+    "orchard": (lambda: apple(0.62), 64, 56, 46),
     "sprout": (sprout, 32, 32, 20),
     "floorBack": (floor_back, 64, 48, 34),
     "floorFront": (floor_front, 48, 48, 34),
@@ -1290,7 +1368,7 @@ EXTRA = {
     "nest": (nest, 56, 44, 28),
     "dew": (dew, 64, 64, 48),
     "cairn": (cairn, 48, 48, 33),
-    "pantry": (pantry, 48, 36, 24),
+    "pantry": (pile, 48, 36, 24),
     "leaves": (leaves, 48, 40, 27),
     "stump": (stump, 40, 36, 23),
     "log": (log, 48, 40, 26),
@@ -1306,7 +1384,7 @@ EXTRA = {
     **{f"isle{i}": (lambda i=i: isle(i), 112, 128, 55) for i in range(3)},
     "drop": (drop, 20, 20, 13),
     **{f"bloom{i}": (lambda i=i: bloom(i), 48, 36, 23) for i in range(2)},
-    **{f"house{i}": (lambda i=i: house(i), 64, 64, 50) for i in (3, 4)},
+    **{f"house{i}": (lambda i=i: house(i), 72, 72, 56) for i in (3, 4)},
     "oak3": (lambda: tree(4, 1.075, blossom=True), 48, 56, 46),
 }
 REPAIRS = {
@@ -1316,6 +1394,10 @@ REPAIRS = {
     **{f"ship{i}": (lambda i=i: ship(i), 64, 80, 62) for i in range(2)},
     "jetty": (jetty, 56, 48, 32),
     "compost": (compost, 32, 32, 21),
+    "larder": (larder, 64, 56, 44),
+    "larderFull": (lambda: larder(True), 64, 56, 44),
+    "shrine": (shrine, 64, 48, 32),
+    "shrineFull": (lambda: shrine(True), 64, 48, 32),
 }
 POWERS = {
     "boulder": (boulder, 56, 48, 35),
@@ -1476,7 +1558,7 @@ def main():
         if name in GARDEN:
             casts = name in ("crowDead", "husk")
         else:
-            casts = name not in ("drop", "boatOld") and not name.startswith(
+            casts = name not in ("drop", "boatOld", "larderFull", "shrineFull") and not name.startswith(
                 ("cloud", "rain", "storm", "cap", "floorFront", "stoneFront", "bridge", "blades", "isle",
                  "ship", "flame", "spark")
             )
