@@ -167,6 +167,10 @@ export const GIFT = 1;
 
 /** Each comfort in the same season is worth this part of the one before it, for whoever gets it and for who sees it. */
 export const CARE_AGAIN = 0.5;
+/** Care is an apple from the hand of the god, and each season the basket holds this many: some from the tree of the garden,
+ * and one from each planted tree that has grown, up to a most. What is left does not go on to the next season. */
+export const BASKET = 5;
+export const BASKETS = 12;
 /** And an apple that many get together is not a choice: with this many within SIGHT of each other in the same hour all of it
  * counts, and with twice as many, a quarter. Who is hungry, hides or asked for it gets all of it. */
 export const CHOSEN = 3;

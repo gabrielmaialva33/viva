@@ -5,10 +5,11 @@ import { test } from "node:test";
 import { THORNS } from "../assets/places.js";
 import { broken } from "../assets/valley/check.js";
 import { island } from "../assets/valley/map.js";
-import { AGES, GENES, REACH, SEASON, YEAR } from "../assets/valley/rules.js";
-import { societyOf } from "../assets/valley/society.js";
+import { AGES, BASKET, BASKETS, GENES, REACH, SEASON, YEAR } from "../assets/valley/rules.js";
+import { chronicle, societyOf } from "../assets/valley/society.js";
 import { begin, first, tally } from "../assets/valley/valley.js";
 import * as soul from "../live/build/dev/javascript/viva_live/viva_live.mjs";
+import { gathered, tells } from "../valley/chronicle.js";
 import { judges } from "../valley/report.js";
 import { MOST, RESTS, STAYS, tips } from "../valley/tips.js";
 import { advice, meanings } from "../valley/words.js";
@@ -169,4 +170,83 @@ test("a tip stays, rests, and ends; what is still missing only rests", () => {
   assert.equal(tip("b", "B", Number.POSITIVE_INFINITY), "B");
   kept = "not ours";
   assert.equal(open()("a", "A"), "A");
+});
+
+test("care is an apple of a basket: it ends, fills again with the season, and each grown tree gives one more", () => {
+  const m = valley(Array.from({ length: 8 }, (_, i) => viva(i)));
+  assert.deepEqual(m.apples(), { all: BASKET, left: BASKET });
+  for (let i = 0; i < BASKET; i++) assert.ok(m.use("care", { family: i }));
+  assert.equal(m.forbids("care", { family: 7 }), "apples");
+  assert.equal(m.use("care", { family: 7 }), false);
+  const kept = m.save();
+  assert.equal(broken(kept, map), null);
+  assert.equal(broken({ ...kept, given: { season: 0, many: "x" } }, map), "given");
+  do m.second();
+  while (m.state.now % SEASON);
+  assert.equal(m.apples().left, BASKET, "what was left is not kept, and a new season has all of it");
+  const grove = (n) =>
+    Array.from({ length: n }, (_, i) => ({
+      id: start.things.length + i,
+      kind: "tree",
+      x: 1 + i,
+      y: 1,
+      at: 0,
+      grown: true,
+    }));
+  assert.equal(valley([viva(0)], { things: [...start.things, ...grove(2)] }).apples().all, BASKET + 2);
+  assert.equal(valley([viva(0)], { things: [...start.things, ...grove(20)] }).apples().all, BASKETS);
+  assert.equal(valley([viva(0)], { things: [...start.things, { ...grove(1)[0], grown: false }] }).apples().all, BASKET);
+});
+
+test("the chronicle has what the hand did: who it killed and who saw, what it broke, and the fire", () => {
+  const m = valley([viva(0), viva(1), viva(2)]);
+  m.use("rock", { family: 0 });
+  const say = (what) =>
+    chronicle(m)
+      .filter((e) => e.what === what)
+      .map((e) => tells(e, name));
+  assert.match(say("died")[0], /^Você matou Gil, que morreu debaixo de uma pedra\. (Uma viva viu|2 vivas viram)\.$/);
+  const house = (() => {
+    for (let y = 0; y < 80; y++) for (let x = 0; x < 80; x++) if (!m.refusal("house", x, y)) return { x, y };
+  })();
+  assert.ok(m.build("house", house.x, house.y));
+  m.use("rock", house);
+  assert.deepEqual(say("wrecks"), ["A sua mão destruiu uma casa."]);
+  const field = { x: house.x, y: house.y };
+  for (let i = 0; i < 2; i++) {
+    if (!m.forbids("fire", field)) m.use("fire", field);
+    for (let s = 0; s < 60; s++) m.second();
+  }
+  assert.equal(say("torched").length, 1, "once in a season is enough");
+});
+
+test("the same quarrel all the year is one line, and the rest stays", () => {
+  const e = (n, what, cause, more) => ({
+    n,
+    what,
+    cause,
+    family: 0,
+    life: 1,
+    with: 1,
+    withLife: 1,
+    at: n * 10,
+    ...more,
+  });
+  const all = [
+    e(0, "envy", "room"),
+    e(1, "quarrel", "room", { times: 3 }),
+    e(2, "died", "eaten"),
+    e(3, "envy", "room"),
+    e(4, "envy", "theft"),
+    e(5, "envy", "room", { at: YEAR + 1 }),
+  ];
+  const rows = gathered(all);
+  assert.deepEqual(
+    rows.map((r) => r.n ?? r.text),
+    [5, 4, "5 brigas no ano pelo último lugar no teto.", 2],
+  );
+  assert.deepEqual(
+    rows[2].all.map((o) => o.n),
+    [3, 1, 0],
+  );
 });

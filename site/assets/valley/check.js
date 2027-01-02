@@ -33,6 +33,8 @@ export function broken(state) {
   // Those that the player goes along with. An older save has none.
   const { dear = [] } = state;
   if (!Array.isArray(dear) || !dear.every((p) => Array.isArray(p) && p.length === 2 && p.every(whole))) return "dear";
+  const { given } = state;
+  if (given !== undefined && !(whole(given?.season) && whole(given.many))) return "given";
   const { society } = state;
   if (society && !Array.isArray(society.chronicle)) return "society";
   if (!asked(state.trials)) return "trials";

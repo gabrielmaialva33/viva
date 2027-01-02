@@ -1273,6 +1273,7 @@ addEventListener("keydown", (e) => {
 
 /** The buttons that cost dew, and those that an age brings. */
 const priced = [];
+let basket = null; // the button of care, and how many apples are left
 const late = [];
 for (const [i, [key, { name: text, side }]] of Object.entries(TOOLS).entries()) {
   const b = document.createElement("button");
@@ -1291,6 +1292,13 @@ for (const [i, [key, { name: text, side }]] of Object.entries(TOOLS).entries()) 
     price.append(picture(ICONS.dew), empty, document.createElement("span"));
     b.append(price);
     priced.push({ b, text, cost, number: price.lastChild, key: press });
+  }
+  // Care costs no dew, and the basket has an end.
+  if (key === "care") {
+    const many = document.createElement("small");
+    many.append(picture(ICONS.fruit), document.createElement("span"));
+    b.append(many);
+    basket = { b, number: many.lastChild, title: b.title };
   }
   b.addEventListener("click", () => pick(key));
   if (TOOLS[key].age) {
@@ -1669,6 +1677,14 @@ function words() {
     b.classList.toggle("poor", poor);
     b.setAttribute("aria-label", label);
     b.title = key === undefined ? label : `${label} (${key})`;
+  }
+  const { left, all } = mine.apples();
+  if (basket.number.textContent !== `${left}`) {
+    basket.number.textContent = left;
+    basket.b.classList.toggle("none", !left);
+    const label = `Cuidar, ${left ? `${left} de ${all} maçãs nesta estação` : "sem maçãs até a próxima estação"}`;
+    basket.b.setAttribute("aria-label", label);
+    basket.b.title = `${label} (1)`;
   }
   const [here, food] = [mine.living(), mine.food()];
   set($("food"), Math.abs(food - here));

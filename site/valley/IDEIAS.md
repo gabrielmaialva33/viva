@@ -270,3 +270,20 @@ mesmas perguntas e ninguém responde.
 - **Uma dica geral aparece no máximo três vezes** e some depois de 16 segundos. O que ainda falta no vale só descansa. Aviso urgente não tem limite.
 - **Morte não se desfaz.** Depois de uma morte, ou de uma resposta ao Altar, os gestos de antes ficam na lista sem o "Voltar". O que
   você fizer depois dela ainda pode ser desfeito.
+
+## O segundo gamer, segunda leva: a cesta e a Crônica
+
+- **Cuidar gasta uma maçã da cesta.** São cinco por estação, mais uma para cada macieira crescida que você plantou, até doze. O que sobra
+  não passa para a estação seguinte. O botão mostra quantas restam.
+- **Por quê:** cuidar de todas, uma vez por estação, rendia o mesmo que escolher. Em quatro ilhas, no fim do ano 4, com a cesta:
+
+| | em paz | confiam em você |
+|---|---|---|
+| cuida de todas, sem olhar (antes) | 66 de 184 | 177 |
+| cuida de todas, sem olhar (agora) | 54 de 164 | 108 |
+| escolhe quem pede, tem fome ou confia menos (antes) | 76 de 192 | 189 |
+| escolhe quem pede, tem fome ou confia menos (agora) | 80 de 191 | 190 |
+
+- **A Crônica guarda o que a sua mão fez:** quem você matou e quantas viram, o que você destruiu, o fogo, a casca que aguentou a pedra e quem
+  você salvou do corvo. As mortes por sua mão são das últimas que ela esquece.
+- **A mesma briga o ano todo vira uma linha,** como "6 brigas no ano pelo último lugar no teto". Um toque mostra cada uma.

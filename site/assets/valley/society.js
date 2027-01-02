@@ -128,7 +128,8 @@ export function chain(m, n) {
 /** What the chronicle forgets last. */
 const WEIGHT = {
   ...{ winter: 6, word: 7, called: 9, "stays gone": 6, spared: 7 }, // trials
-  died: 3,
+  died: 5,
+  ...{ wrecks: 6, endured: 4, rescued: 5, torched: 3 }, // what the hand of the god did
   gone: 3,
   age: 9,
   murder: 8,
@@ -145,7 +146,11 @@ const WEIGHT = {
 };
 const REPEATS = ["envy", "quarrel", "theft", "sat beside", "no", "shut"];
 const SMALL = ["sat beside", "startled", "misread", "no", "no room", "opened"]; // bonds
-const weight = (e) => WEIGHT[e.what] ?? (SMALL.includes(e.what) ? 0.5 : e.what === "envy" || e.what === "fed" ? 1 : 2);
+/** Who the god killed is not forgotten for a quarrel. */
+const weight = (e) =>
+  (e.what === "died" && e.by ? 8 : null) ??
+  WEIGHT[e.what] ??
+  (SMALL.includes(e.what) ? 0.5 : e.what === "envy" || e.what === "fed" ? 1 : 2);
 
 export function society(m) {
   const { soul, seed, fate, tell } = m;
@@ -208,6 +213,13 @@ export function society(m) {
     const { n: story, at: _at, ...fact } = entry;
     tell({ ...fact, story });
     return told;
+  }
+
+  /** How many saw it is known only after it happened. */
+  function amend(what, d, more) {
+    const { chronicle: all } = own();
+    const e = all.findLast((e) => e.what === what && e.family === d.family && e.life === d.life);
+    if (e) set({ chronicle: all.map((o) => (o === e ? { ...e, ...more } : o)) });
   }
 
   /** Someone remembers something about someone else. `least`: this alone goes no further down. `n`: its place in the
@@ -805,6 +817,7 @@ export function society(m) {
     born,
     heir,
     record,
+    amend,
     feel,
     feast,
     envies,

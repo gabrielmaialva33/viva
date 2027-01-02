@@ -3,7 +3,7 @@
 // society.js keeps all of it, and chronicle.js has the words. play.js calls this at a few places, marked "society".
 import { AGES, GOALS, SEASON } from "../assets/valley/rules.js";
 import { chain, chronicle, goal, ties } from "../assets/valley/society.js";
-import { AGE, BOND, ROAD, tells, when, why } from "./chronicle.js";
+import { AGE, BOND, gathered, ROAD, tells, when, why } from "./chronicle.js";
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 /** What is missing for the next age: short, for the line that is always there, and whole, for the chronicle. */
@@ -67,6 +67,7 @@ export function create(page) {
   let shownTies = "";
   let bonds = null;
   let unfolded = null;
+  const spread = new Set(); // the quarrels of a year that the player opened
   let turned = 0;
   let next = null; // the age whose title waits for a danger to end
   const warned = new Set(); // who was heard when they began to hunt
@@ -240,28 +241,53 @@ export function create(page) {
   // --- The chronicle ---
   function list(m) {
     const all = chronicle(m);
-    const key = `${all.length ? all[all.length - 1].n : ""} ${all.length} ${unfolded} ${shownGoal}`;
+    const key = `${all.length ? all[all.length - 1].n : ""} ${all.length} ${unfolded} ${shownGoal} ${[...spread]}`;
     if (key === shownList) return;
     shownList = key;
     const g = goal(m);
     const rows = [];
     let season = "";
-    for (let i = all.length - 1; i >= 0; i--) {
-      const e = all[i];
-      const text = tells(e, name);
-      if (!text) continue;
+    const dated = (e) => {
       const date = when(e.at);
       if (date !== season) rows.push(element("li", { className: "season", textContent: date }));
       season = date;
+    };
+    const single = (e, inside = false) => {
+      const text = tells(e, name);
+      if (!text) return;
+      if (!inside) dated(e);
       const opens = unfolded === e.n;
-      const button = element("button", { type: "button", textContent: text, className: e.what.replace(" ", "-") });
+      const button = element("button", {
+        type: "button",
+        textContent: text,
+        className: `${e.what.replace(" ", "-")}${e.by === true || e.by === "hand" ? " by-hand" : ""}`,
+      });
       button.setAttribute("aria-expanded", String(opens));
       button.addEventListener("click", () => {
         unfolded = opens ? null : e.n;
         list(m);
         $("chronicle-list").querySelector('[aria-expanded="true"]')?.focus({ preventScroll: true });
       });
-      rows.push(element("li", {}, button, ...(opens ? [causes(m, e)] : [])));
+      rows.push(element("li", { className: inside ? "one-of" : "" }, button, ...(opens ? [causes(m, e)] : [])));
+    };
+    for (const e of gathered(all)) {
+      if (!e.all) {
+        single(e);
+        continue;
+      }
+      const opens = spread.has(e.key) || e.all.some((o) => o.n === unfolded);
+      dated(e);
+      const button = element("button", { type: "button", textContent: e.text, className: "many" });
+      button.setAttribute("aria-expanded", String(opens));
+      button.addEventListener("click", () => {
+        if (opens) {
+          spread.delete(e.key);
+          if (e.all.some((o) => o.n === unfolded)) unfolded = null;
+        } else spread.add(e.key);
+        list(m);
+      });
+      rows.push(element("li", {}, button));
+      if (opens) for (const o of e.all) single(o, true);
     }
     if (!rows.length)
       rows.push(element("li", { className: "none", textContent: "Ainda não aconteceu nada entre elas." }));

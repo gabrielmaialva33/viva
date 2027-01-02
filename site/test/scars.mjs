@@ -179,9 +179,14 @@ test("nobody has a scar in a valley that nobody touches", () => {
 // --- An apple for all
 
 const gained = (m, family) => m.state.dwellers[family].faith ?? 0;
+/** An apple of a basket that is always full: how many there are in a season is not what is asked here. */
+const give = (m, family) => {
+  m.load({ ...m.save(), given: undefined });
+  return m.use("care", { family });
+};
 test("an apple for everybody at once is worth less to who sees no choice in it, and they say so", () => {
   const m = valley(many(12));
-  for (let i = 0; i < 12; i++) m.use("care", { family: i });
+  for (let i = 0; i < 12; i++) give(m, i);
   const d = (i) => m.state.dwellers[i];
   for (let i = 0; i < CHOSEN; i++) assert.ok(gained(m, i) >= DEEDS.care * 0.9, `${i}`);
   assert.ok(gained(m, 11) < 0.4 && gained(m, 11) > 0);
@@ -192,7 +197,7 @@ test("an apple for everybody at once is worth less to who sees no choice in it, 
 test("who plays slowly loses nothing, and who is hungry, hides or asked is always worth a hand", () => {
   const slow = valley(many(8));
   for (let i = 0; i < 8; i++) {
-    slow.use("care", { family: i });
+    give(slow, i);
     assert.equal(slow.state.dwellers[i].cared.less, null);
     slow.load({ ...slow.save(), now: slow.state.now + HOUR / 2 });
   }
@@ -206,7 +211,7 @@ test("who plays slowly loses nothing, and who is hungry, hides or asked is alway
   const needs = [{ world: empty }, { state: "hiding", lair, hides: 1e6 }];
   for (const need of needs) {
     const m = valley([...many(8), person(8, need)]);
-    for (let i = 0; i < 9; i++) m.use("care", { family: i });
+    for (let i = 0; i < 9; i++) give(m, i);
     assert.equal(m.state.dwellers[8].cared.less, null);
     assert.equal(gained(m, 8) > 0.99, true);
   }

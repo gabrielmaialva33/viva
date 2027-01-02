@@ -29,7 +29,10 @@ test("a death by the hand is in the chronicle, and says whose hand it was", () =
   for (let i = 0; i < 9 && m.state.dwellers[family].state !== "dead"; i++) m.use("rock", { family });
   const all = chronicle(m).filter((e) => e.what === "died" && e.family === family);
   assert.equal(all.length, 1);
-  assert.equal(tells(all[0], name), `${name(family, life)} morreu debaixo de uma pedra, pela sua mão.`);
+  const saw = m.state.facts.find((f) => f.what === "saw").families.length;
+  const text = `Você matou ${name(family, life)}, que morreu debaixo de uma pedra. ${saw} vivas viram.`;
+  assert.ok(saw > 1);
+  assert.equal(tells(all[0], name), text);
 });
 
 test("who leaves because of the god is told with the reason", () => {
