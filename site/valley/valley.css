@@ -2225,6 +2225,12 @@ input[type="range"] {
     width: auto;
   }
 }
+/* On a phone that stands a notice takes up to three lines, and the name of the age begins below it. */
+@media (max-width: 480px) and (orientation: portrait) {
+  #age {
+    top: max(24%, 196px);
+  }
+}
 @media (max-height: 480px) and (orientation: landscape) {
   body:has(#works:not([hidden])) #goal {
     visibility: hidden;
@@ -2232,9 +2238,14 @@ input[type="range"] {
   #goal {
     left: max(var(--gap), env(safe-area-inset-left));
   }
+  /* Between the buttons of the two sides. */
   #age {
     top: 104px;
+    width: max(16rem, calc(100vw - 2 * 222px));
     font-size: 1rem;
+  }
+  body:has(#ask:not([hidden])) #age {
+    visibility: hidden;
   }
   #age h2 {
     font-size: 2rem;
