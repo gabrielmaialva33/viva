@@ -6,6 +6,7 @@
 // part moves with which axis), Ruhland and others, "A review of eye gaze" (blinks, glances), Yan and others, 2013 (a
 // micro-expression is shorter than half a second), and the talks about The Last Guardian and Red Dead (attention).
 import { COLORS, INK } from "../assets/sprites.js";
+import { pencil } from "./light.js";
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The parts, for one, two and three pixels in each one of the seed. k ink, i iris, w light, l lid, p and q blush,
@@ -186,7 +187,7 @@ function drawn(face, d, knows) {
   if (old) return old;
   if (PARTS.size > 700) PARTS.clear();
   const canvas = Object.assign(document.createElement("canvas"), { width: WIDE * d, height: HIGH * 2 * d });
-  const pen = canvas.getContext("2d");
+  const pen = pencil(canvas);
   const put = (drawing, x, y, turned) => {
     for (const [j, row] of drawing.entries())
       for (let i = 0; i < row.length; i++) {

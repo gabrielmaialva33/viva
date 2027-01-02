@@ -1,6 +1,8 @@
 // Small things that move and change nothing: smoke, leaves, snow, butterflies, fireflies, birds, ducks, mist. None of them is a
 // person, and none of them says anything about one. At the end, what people leave in the world when they know that someone
 // is there: turned earth where they hide, eyes in the dark of a door, and dew for who takes care of them.
+import { pencil } from "./light.js";
+
 const scatter = (i) => Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1;
 const between = (i, a, b) => a + scatter(i) * (b - a);
 
@@ -9,7 +11,7 @@ export const puffs = (density) =>
   Array.from({ length: 9 * density }, (_, n) => {
     const r = n + 1;
     const canvas = Object.assign(document.createElement("canvas"), { width: r * 2, height: r * 2 });
-    const pen = canvas.getContext("2d");
+    const pen = pencil(canvas);
     for (let y = 0; y < r * 2; y++)
       for (let x = 0; x < r * 2; x++) {
         const far = Math.hypot(x + 0.5 - r, y + 0.5 - r);
@@ -253,7 +255,7 @@ export function traces(density, up, lit) {
   const picture = () => [0, 1].map(() => Object.assign(document.createElement("canvas"), size));
   const put = (made, i, j, colour, looks = up) => {
     for (const [k, tint] of [colour, looks].entries()) {
-      const pen = made[k].getContext("2d");
+      const pen = pencil(made[k]);
       pen.fillStyle = tint;
       pen.fillRect(i, j, 1, 1);
     }

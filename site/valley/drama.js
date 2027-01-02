@@ -4,6 +4,7 @@
 // stage.js calls it at a few places, marked "society".
 import { feelings } from "../assets/valley/feelings.js";
 import { bond, intent } from "../assets/valley/society.js";
+import { pencil } from "./light.js";
 import { still as REST } from "./pose.js";
 
 const scatter = (i) => Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1;
@@ -87,7 +88,7 @@ function stones(density) {
   const size = WIDE * density;
   return Array.from({ length: 8 }, (_, turn) => {
     const made = [0, 1].map(() => Object.assign(document.createElement("canvas"), { width: size, height: size }));
-    const pens = made.map((c) => c.getContext("2d"));
+    const pens = made.map(pencil);
     const angle = (turn * Math.PI) / 4;
     for (let j = 0; j < size; j++)
       for (let i = 0; i < size; i++) {
@@ -159,7 +160,7 @@ export function create({ density, still, lost, dust, glow, middle, gate, place, 
     const made = [0, 1].map(() =>
       Object.assign(document.createElement("canvas"), { width: LONG * density, height: HIGH * density }),
     );
-    const pens = made.map((c) => c.getContext("2d"));
+    const pens = made.map(pencil);
     for (const pen of pens) {
       pen.imageSmoothingEnabled = false;
       pen.setTransform(0, way * density, -way * density, 0, (LONG / 2 - way * 7) * density, (HIGH - 9) * density);

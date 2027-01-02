@@ -2,7 +2,7 @@
 // is a ring around the waist, feet are longer, and a shoot has flowers. Who ate the fruit has gold in the eyes.
 import { COLORS } from "../assets/sprites.js";
 import { bare, lay } from "./face.js";
-import { PLAIN } from "./light.js";
+import { PLAIN, pencil } from "./light.js";
 
 /** The sprite has room around it, in original pixels: for the flowers above, the ring at both sides and the feet below. */
 export const ROOM = { left: 2, top: 5, width: 18, height: 23 };
@@ -109,8 +109,8 @@ export function wardrobe({ young, old, round, density }) {
       if (genes.shoot > 2) flower(8, -2);
     }
     const [drawing, relief] = [canvas(), canvas()];
-    drawing.getContext("2d").putImageData(skin, 0, 0);
-    relief.getContext("2d").putImageData(bump, 0, 0);
+    pencil(drawing).putImageData(skin, 0, 0);
+    pencil(relief).putImageData(bump, 0, 0);
     return { drawing, relief, legs };
   }
   return (mood, aged, genes, knows, clan) => {

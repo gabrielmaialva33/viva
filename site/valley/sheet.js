@@ -4,7 +4,7 @@ import * as art from "../assets/sprites.js";
 import * as original from "./art.js";
 import { dyed } from "./ground.js";
 import { picture } from "./icons.js";
-import { GLOWS, PLAIN, UNLIT } from "./light.js";
+import { GLOWS, PLAIN, pencil, UNLIT } from "./light.js";
 
 const load = async (name) => {
   const image = Object.assign(new Image(), { src: new URL(name, import.meta.url).href });
@@ -16,7 +16,7 @@ const load = async (name) => {
 };
 export const asCanvas = (data) => {
   const canvas = Object.assign(document.createElement("canvas"), { width: data.width, height: data.height });
-  canvas.getContext("2d").putImageData(data, 0, 0);
+  pencil(canvas).putImageData(data, 0, 0);
   return canvas;
 };
 const copy = (data) => new ImageData(new Uint8ClampedArray(data.data), data.width, data.height);
