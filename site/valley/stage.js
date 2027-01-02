@@ -442,7 +442,6 @@ export async function create(canvas, map, density = 1) {
     }
   }
   function shadeBelow(x, y, wide, high) {
-    if (density === 1) return pen.fillRect(Math.round(x) - wide, Math.round(y), 2 * wide, high);
     const rows = raster(high);
     for (let i = 0; i < rows; i++) {
       const half = snap(wide * Math.sqrt(1 - ((2 * i + 1) / rows - 1) ** 2));
@@ -488,7 +487,7 @@ export async function create(canvas, map, density = 1) {
   /** A body of `who` ({ mood, old, genes, knows, clan, flip }) in a pose, with its feet at x, y. */
   function figure(who, body, x, y, alpha = 1) {
     const { drawing, relief, legs } = coat(who.mood, who.old, who.genes, who.knows, who.clan);
-    const how = { flip: Boolean(who.flip), density };
+    const how = { flip: Boolean(who.flip), density, small: who.young };
     pen.globalAlpha = alpha;
     wear(pen, drawing, legs, body, x, y, {
       ...how,
@@ -654,8 +653,14 @@ export async function create(canvas, map, density = 1) {
     glow: (x, y, time) => fx.emit("pollen", { x, y }, time),
     paint(to, up, who, body, x, y) {
       const { drawing, relief, legs } = coat(who.mood, who.old, who.genes, who.knows, who.clan);
-      wear(to, drawing, legs, body, x, y, { flip: who.flip, density, face: who.face, knows: who.knows });
-      wear(up, relief, legs, body, x, y, { flip: who.flip, density });
+      wear(to, drawing, legs, body, x, y, {
+        flip: who.flip,
+        density,
+        face: who.face,
+        knows: who.knows,
+        small: who.young,
+      });
+      wear(up, relief, legs, body, x, y, { flip: who.flip, density, small: who.young });
     },
     bare(m, x, y) {
       const depth = depthAt(x, y);
@@ -1183,6 +1188,7 @@ export async function create(canvas, map, density = 1) {
       // They turn to the hand, those who worship and those who hate: nobody takes the eyes off it.
       if (close && !moves && Math.abs(hand.x - at.x) > 2) at.flip = hand.x < at.x;
       if (act && act.flip !== null && (!moves || act.x === null)) at.flip = act.flip; // society
+      at.young = d.parent !== undefined && state.now - d.comes < SEASON;
       Object.assign(at, { old: isOld(d, state.now), genes: d.genes, knows: Boolean(d.knows), clan: clan(state, d) });
       feet.set(d.family, at);
       const prays =
