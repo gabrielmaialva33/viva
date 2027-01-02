@@ -158,8 +158,8 @@ const STYLE = `
 #film.last p { height: auto; bottom: calc(11vh * 0.3 + 66px); }
 #film b { position: absolute; left: 0; top: 0; font: 500 clamp(0.875rem, 1.5vw, 1.25rem) / 1 "Pixelify Sans", sans-serif; white-space: nowrap;
   text-shadow: 1px 1px 0 #2a0f3a, -1px 1px 0 #2a0f3a, 1px -1px 0 #2a0f3a, -1px -1px 0 #2a0f3a, 0 2px 0 #2a0f3a; transition: opacity 0.6s steps(5); pointer-events: none; }
-.film .panel, .film #news, .film #tip, .film #toward, .film .window { visibility: hidden; opacity: 0; }
-.filmed .panel { transition: opacity 0.6s steps(6), visibility 0.6s; }
+.film .panel, .film #goal, .film #age, .film #news, .film #tip, .film #toward, .film .window { visibility: hidden; opacity: 0; }
+.filmed .panel, .filmed #goal { transition: opacity 0.6s steps(6), visibility 0.6s; }
 @media (max-aspect-ratio: 1/1) { #film { --low: 2; } #film p { height: 22vh; } #film.last { --low: 2.75; } }
 @media (max-height: 480px) { #film p { font-size: 1.5rem; } }
 @media (prefers-reduced-motion: reduce) { #film i { transition: none; } #film.shut i { opacity: 1; } }`;

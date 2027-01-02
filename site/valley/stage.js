@@ -2021,6 +2021,19 @@ export async function create(canvas, map, density = 1) {
         }) ?? null
       );
     },
+    /** The house at a point of the picture, the nearest to the eye first: its roof covers the tiles behind it. Its picture
+     * has empty corners, so the edge does not count. */
+    houseAt(x, y, things) {
+      const near = things.filter((t) => t.kind === "house").sort((a, b) => b.x + b.y - a.x - a.y);
+      return (
+        near.find((t) => {
+          const [, , w, h, ax, ay] = ART[looks(t)];
+          const p = project(t.x, t.y);
+          const [left, top] = [p.x - ax, p.y - ay];
+          return x >= left + 4 && x < left + w - 4 && y >= top + 6 && y < top + h;
+        }) ?? null
+      );
+    },
     someoneAt(x, y) {
       const near = [...feet]
         .map(([family, p]) => [family, Math.hypot(p.x - x, p.y - 6 - y)])

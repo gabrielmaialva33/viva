@@ -302,7 +302,12 @@ export function bonds(m) {
       partner: null,
       grief: { ...ref({ family: partner.who, life: partner.life }), at: now(), until: now() + GRIEF, cause },
     });
-    m.record("empty place", d, { family: partner.who, life: partner.life }, { cause, ...m.where(d) });
+    m.record(
+      "empty place",
+      d,
+      { family: partner.who, life: partner.life },
+      { cause, x: m.where(d).x, y: m.where(d).y },
+    );
   }
   /** Is this a couple that wants it? The yes of an evening counts until the next one, if nothing came between them. Who is
    * afraid, or turned away a moment ago, does not. */

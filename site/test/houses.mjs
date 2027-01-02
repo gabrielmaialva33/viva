@@ -139,3 +139,34 @@ test("a save with broken places stays out", () => {
   assert.equal(broken({ ...s, places: -1 }), "places");
   assert.equal(broken({ ...s, moved: "x" }), "places");
 });
+
+test("the chronicle has the year of a death, also when the one who stays lives in a house", () => {
+  const { m, built } = valley();
+  moves(m, 1500);
+  const d = m.state.dwellers.find((d) => d.home === house(m, built[0]).id && d.state === "home" && !d.path.length);
+  const o = people(m.state).find((o) => o !== d);
+  const couple = (a, b) => {
+    a.heart = {
+      ...a.heart,
+      life: a.life,
+      partner: { who: b.family, life: b.life, since: m.state.now, yes: m.state.now },
+    };
+  };
+  couple(d, o);
+  couple(o, d);
+  // It goes without a witness: who sees a death hides, and is not at home.
+  o.state = "dead";
+  for (let i = 0; i < 60 && !m.state.society.chronicle.some((e) => e.what === "empty place"); i++) m.second();
+  const all = m.state.society.chronicle;
+  const e = all.find((e) => e.what === "empty place");
+  assert.ok(e, "nobody kept the place");
+  assert.ok(e.at >= 1500, `it says ${e.at}`);
+  // A game that was saved with the false year is mended when it opens, and only that.
+  const saved = m.save();
+  const chronicle = all.map((x) => (x === e ? { ...x, at: 1 } : x));
+  assert.ok(m.load({ ...saved, society: { ...saved.society, chronicle } }));
+  const now = m.state.society.chronicle;
+  const i = now.findIndex((x) => x.what === "empty place");
+  assert.equal(now[i].at, i ? now[i - 1].at : 1);
+  assert.ok(now.every((x, k) => k === i || x === chronicle[k]));
+});
