@@ -92,8 +92,10 @@ const between = ([least, most], roll) => least + (most - least) * roll();
 /** How far `x` is from the first number to the second. */
 const along = ([from, to], x) => clamp((x - from) / (to - from));
 
+/** The sound has its own thread, and goes on while the page draws: what is asked for this very moment comes late, and jumps. */
+const SOON = 0.05;
 /** A volume that knows where it is, so a new fade goes on from the middle of the last one without a click. */
-function fader(param) {
+export function fader(param, clock) {
   let [from, to, start, end] = [0, 0, 0, 0];
   const at = (t) => (t >= end ? to : t <= start ? from : from + ((to - from) * (t - start)) / (end - start));
   param.value = 0;
@@ -106,13 +108,16 @@ function fader(param) {
     get end() {
       return end;
     },
-    move(level, t, long) {
+    move(level, asked, long) {
       if (Math.abs(level - to) < 0.004 && (level > 0 || to === 0)) return;
+      // It begins a little later, and ends when it was asked to: who stops a song counts on it.
+      const t = Math.max(asked, clock.currentTime + SOON);
+      const ends = Math.max(asked + long, t + 0.01);
       const was = at(t);
       param.cancelScheduledValues(t);
       param.linearRampToValueAtTime(was, t);
-      param.linearRampToValueAtTime(level, t + long);
-      [from, to, start, end] = [was, level, t, t + long];
+      param.linearRampToValueAtTime(level, ends);
+      [from, to, start, end] = [was, level, t, ends];
     },
   };
 }
@@ -229,15 +234,18 @@ export function create(audio, out, { files = new URL("score/", import.meta.url).
     return node;
   };
   const master = gain(0, out);
-  const volume = fader(master.gain);
+  const volume = fader(master.gain, audio);
   const sky = gain(0, outside);
-  const skyVolume = fader(sky.gain);
-  const tone = new BiquadFilterNode(audio, { type: "lowpass", frequency: OPEN, Q: 0.3 });
+  const skyVolume = fader(sky.gain, audio);
+  // Always two channels: when the last instrument leaves and only the drone is there, which has one, the filter would begin
+  // again from nothing, and that is a click.
+  const two = { channelCount: 2, channelCountMode: "explicit" };
+  const tone = new BiquadFilterNode(audio, { type: "lowpass", frequency: OPEN, Q: 0.3, ...two });
   tone.connect(master);
   const music = gain(0, tone);
-  const musicLevel = fader(music.gain);
+  const musicLevel = fader(music.gain, audio);
   const world = gain(0, sky);
-  const worldLevel = fader(world.gain);
+  const worldLevel = fader(world.gain, audio);
 
   // The files: each one is asked for when it is needed. Here: a buffer, null while it comes, or false if it never will.
   const buffers = new Map();
@@ -296,7 +304,7 @@ export function create(audio, out, { files = new URL("score/", import.meta.url).
       if (!buffer) return;
       const { bars } = SONGS[one.name];
       layer.node = gain(0, music);
-      layer.level = fader(layer.node.gain);
+      layer.level = fader(layer.node.gain, audio);
       layer.source = new AudioBufferSourceNode(audio, {
         buffer,
         loop: one.name !== "lament",
@@ -433,7 +441,7 @@ export function create(audio, out, { files = new URL("score/", import.meta.url).
         voice.start();
         return voice;
       });
-      hum = { node, tones, level: fader(node.gain) };
+      hum = { node, tones, level: fader(node.gain, audio) };
     }
     hum.level.move(level, at, long);
     if (level || hum.level.to || at < hum.level.end + 1) return;
@@ -515,7 +523,7 @@ export function create(audio, out, { files = new URL("score/", import.meta.url).
       slow.connect(gain(sways[0] / 2, sway.gain));
       slow.start();
       source.start(now, roll() * LONG[of]);
-      one = { node, stop: () => [source, slow].forEach((s) => s.stop()), level: fader(node.gain) };
+      one = { node, stop: () => [source, slow].forEach((s) => s.stop()), level: fader(node.gain, audio) };
       beds.set(name, one);
     }
     const to = Math.round(level * 25) / 25;
