@@ -433,6 +433,23 @@ export function terrain(map, density, season) {
   });
 }
 
+/** The sand between four roads that touch, so that a wide road is a square and not a ladder: its pixels and its relief, for
+ * a place half as large as a tile. The tones are those of a road (see sheet.js). */
+export function plaza(density) {
+  const [wide, high] = [HALF * density, LOW * density];
+  const made = [new ImageData(wide, high), new ImageData(wide, high)];
+  for (let y = 0; y < high; y++)
+    for (let x = 0; x < wide; x++) {
+      const [a, b] = [Math.abs(x + 0.5 - wide / 2) / (wide / 2), Math.abs(y + 0.5 - high / 2) / (high / 2)];
+      if (a + b > 1) continue;
+      const grain = hash(x + 3, y + 11);
+      const sand = grain < 0.12 ? [233, 193, 147, 255] : grain > 0.93 ? [255, 244, 220, 255] : [251, 224, 184, 255];
+      made[0].data.set(sand, (x + y * wide) * 4);
+      made[1].data.set([128, 238, PLAIN, 255], (x + y * wide) * 4);
+    }
+  return made;
+}
+
 /** What is on the island from the start, and is only there to be seen: { name, x, y, tile }, where x and y are not always the
  * middle of a tile. What people build takes its place. */
 export function dress(map) {
