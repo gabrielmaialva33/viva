@@ -151,6 +151,8 @@ export function bonds(m) {
   const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) <= BESIDE;
   /** At home and not busy with anyone: there is a door to stand at, and a face to see. */
   const met = (d) => !gone(d) && d.state === "home" && !m.isLit(d) && !d.aim;
+  /** The same, and also out of doors, where their day took them: there is a face to see. */
+  const seen = (d) => !gone(d) && m.still(d) && !m.isLit(d) && !d.aim;
   const keep = (d, more) => {
     d.heart = { ...own(d.heart, d), life: d.life, ...more };
   };
@@ -172,12 +174,12 @@ export function bonds(m) {
     const shift = Math.floor(now() / THINKS);
     // Who walks by is seen too, and does not stop.
     const seats = all()
-      .filter((d) => met(d) || (d.path.length && !gone(d) && !m.isLit(d)))
+      .filter((d) => seen(d) || (d.path.length && !gone(d) && !m.isLit(d)))
       .map((d) => ({ d, p: m.where(d) }))
       .map((seat) => ({ ...seat, self: view(seat.d) }));
     const looks = [];
     const rows = seats.map(({ d, p, self }, i) => {
-      if (!met(d) || self.activity !== "awake" || (d.family + shift) % 3 !== (now() % THINKS) / turn) return [];
+      if (!seen(d) || self.activity !== "awake" || (d.family + shift) % 3 !== (now() % THINKS) / turn) return [];
       const roll = luck(seed, "glance", now(), d.family, d.life);
       const open =
         OPEN[0] + (OPEN[1] - OPEN[0]) * luck(seed, "open", d.family, d.life)() + (own(d.heart, d)?.helped ? LEARNT : 0);
@@ -228,7 +230,7 @@ export function bonds(m) {
       m.record("startled", d, o, { cause: word, ...at });
     } else {
       if (
-        !met(o) ||
+        !seen(o) ||
         d.fears ||
         self.energy < TIRED ||
         self.satiety < HUNGRY ||
@@ -355,7 +357,7 @@ export function bonds(m) {
     const harm = what === "theft" || what === "quarrel";
     if (!side) return;
     for (const w of eyes) {
-      if (w === d || !met(w) || view(w).activity !== "awake") continue;
+      if (w === d || !seen(w) || view(w).activity !== "awake") continue;
       const doors = own(w.doors, w) ?? { life: w.life };
       const old = doors[side];
       if (!harm && !old) continue;

@@ -284,6 +284,12 @@ function without() {
   if (away()) location.reload();
 }
 
+/** The pen of a flat canvas that the stage draws with, or draws from. Chrome on a phone gives them to the process of the card,
+ * and there the thousands of small orders of one frame take 28 ms, more than all the rest. So they stay in the memory of the
+ * processor. It was measured in Chrome on Android only, and the others keep their own way. */
+const HOME = /android.*chrome/i.test(navigator.userAgent) ? { willReadFrequently: true } : undefined;
+export const pencil = (canvas) => canvas.getContext("2d", HOME);
+
 /** What to wait for before the page opens again. The page says it: to keep the valley as it is now. */
 let keep = async () => {};
 export const beforeReload = (wait) => {

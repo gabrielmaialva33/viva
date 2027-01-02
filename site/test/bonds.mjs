@@ -81,6 +81,7 @@ function street(people, { now = 0, seed = SEED, houses = [10, 11, 16], way = "ow
     home: { x: 12, y: 10 },
     state: { now, dwellers },
     isLit: (d) => (d.fire ?? null) !== null,
+    still: (d) => d.state === "home" || (d.state === "out" && !d.path.length),
     homeOf: (d) => ({ x: houses[d.home], y: 10 }),
     where: (d) => ({ x: houses[d.home ?? 0], y: 10 }),
     suffer: (d, _, blow) => Object.assign(d, { world: blow(d.world), fears: { place: 0, left: 50 } }),

@@ -1,5 +1,5 @@
 // A valley that a player has now must open with the rules of tomorrow, whole. The files in saves/ were written by the
-// published code with the rules 9, from seed 52 played with care, after the years 1 and 3 (the souls as memory.js writes
+// published code of each version of the rules, from seed 52 played with care, after the years in their names (the souls as memory.js writes
 // them). Never write them again: node --test site/test/saves.mjs (after `gleam build` in site/live).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,8 +14,10 @@ import { opened } from "../valley/keep.js";
 import { naming } from "../valley/names.js";
 
 const SEED = 52;
-const kept = (year) =>
-  JSON.parse(brotliDecompressSync(readFileSync(new URL(`saves/valley-9-year-${year}.json.br`, import.meta.url))));
+const kept = (version, year) =>
+  JSON.parse(
+    brotliDecompressSync(readFileSync(new URL(`saves/valley-${version}-year-${year}.json.br`, import.meta.url))),
+  );
 
 /** The classes of a soul by name, as the page has them: those of a few that lived through everything. */
 function shapes() {
@@ -69,11 +71,15 @@ function belongings(state) {
   };
 }
 
-for (const year of [1, 3])
-  test(`a valley of the rules 9, after year ${year}, opens whole and lives another year`, () => {
-    assert.ok(VERSION > 9);
-    const copy = kept(year);
-    assert.equal(copy.version, 9);
+for (const [version, year] of [
+  [9, 1],
+  [9, 3],
+  [10, 3],
+])
+  test(`a valley of the rules ${version}, after year ${year}, opens whole and lives another year`, () => {
+    assert.ok(VERSION > version);
+    const copy = kept(version, year);
+    assert.equal(copy.version, version);
     // What the file says, before anything of today has touched it.
     const before = structuredClone({ ...copy.mine, dwellers: copy.mine.dwellers.map(({ world: _, ...d }) => d) });
     const { mine } = opened({ ...copy, alone: copy.mine }, SEED, SHAPES, renew);

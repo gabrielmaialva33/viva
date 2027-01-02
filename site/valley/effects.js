@@ -1,5 +1,6 @@
 // What each gesture leaves in the air and on the ground. Everything is counted in seconds since the gesture, never in frames.
 // The stage takes care of the bodies, of the relief and of the rock.
+import { pencil } from "./light.js";
 import { GROUND_UP, LIT } from "./sheet.js";
 
 const scatter = (i) => Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1;
@@ -99,7 +100,19 @@ export function create({ density = 1, still = false } = {}) {
     pen.drawImage(drawing, x, y, wide, high);
     deep.drawImage(relief, x, y, wide, high);
   }
-  function picture(paint) {
+  /** The same for a flame, which takes another shape fourteen times a second: always on the same two pictures. The pens of the
+   * card keep a copy of each picture, so there (`sheets` is false) a flame is painted as it is. */
+  function flicker({ pen, deep, dot, sheets }, name, same, paint) {
+    if (!sheets || !deep) return paint(dot);
+    const old = kept.get(name);
+    const now = old?.same === same ? old : { same, made: picture(paint, old?.made) };
+    now.seen = round;
+    kept.set(name, now);
+    const { x, y, wide, high, drawing, relief } = now.made;
+    pen.drawImage(drawing, x, y, wide, high);
+    deep.drawImage(relief, x, y, wide, high);
+  }
+  function picture(paint, { drawing, relief } = {}) {
     const boxes = [];
     paint((colour, x, y, w = 1, h = 1, kind = "plain") => {
       const [left, top] = [Math.round(x * density), Math.round(y * density)];
@@ -108,8 +121,8 @@ export function create({ density = 1, still = false } = {}) {
     const edge = (side, far) => boxes.reduce((most, box) => far(most, box[side]), boxes[0][side]);
     const [left, top] = [edge(0, Math.min), edge(1, Math.min)];
     const size = { width: edge(2, Math.max) - left, height: edge(3, Math.max) - top };
-    const [drawing, relief] = [0, 1].map(() => Object.assign(document.createElement("canvas"), size));
-    const [pen, deep] = [drawing.getContext("2d"), relief.getContext("2d")];
+    [drawing, relief] = [drawing, relief].map((c) => Object.assign(c ?? document.createElement("canvas"), size));
+    const [pen, deep] = [pencil(drawing), pencil(relief)];
     for (const [x, y, right, bottom, colour, kind] of boxes) {
       pen.fillStyle = colour;
       deep.fillStyle = kind === "glows" ? LIT : GROUND_UP;
@@ -310,7 +323,8 @@ export function create({ density = 1, still = false } = {}) {
     }
   }
 
-  function paint({ dot, light }, event, t, season, wind, night, gore) {
+  function paint(brush, event, t, season, wind, night, gore) {
+    const { dot, light } = brush;
     const { kind, x, y, seed, cause, person } = event;
     const rand = (i) => scatter(seed + i * 17.23);
     const power = clamp(event.power ?? 1);
@@ -423,7 +437,15 @@ export function create({ density = 1, still = false } = {}) {
       const wave = Math.sin(phase * 12);
       const height = Math.max(2, Math.round((21 + wave * 3) * size * density));
       lit(px, py - 8 * size, 62 * size, fire, 1.14 + wave * 0.1);
-      // Each tongue is born inside the base. The wind moves its tip, never its foot.
+      // Who burns moves, and a house does not.
+      if (person) tongues(dot, px, py, phase, height, size);
+      else
+        flicker(brush, `flame ${px} ${py}`, `${phase} ${wind} ${size}`, (dot) =>
+          tongues(dot, px, py, phase, height, size),
+        );
+    }
+    // Each tongue is born inside the base. The wind moves its tip, never its foot.
+    function tongues(dot, px, py, phase, height, size) {
       for (let tongue = -1; tongue <= 1; tongue++) {
         const rows = tongue === 0 ? height : Math.round(height * (0.53 + 0.18 * Math.sin(phase * 8 + tongue * 2)));
         const step = density === 1 && size > 0.72 ? 2 : 1;

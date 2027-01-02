@@ -21,6 +21,8 @@ export function broken(state) {
   if (![...fires, ...marks].every((t) => number(t.x, t.y, t.at))) return "marks";
   if (!deeds.every((t) => (t.what === "fire" ? Array.isArray(t.tiles) : number(t.x, t.y)))) return "deeds";
   if (!crows.every((c) => (c.prey ?? null) === null || dwellers[c.prey])) return "crows";
+  // The places left under the apple tree, and when somebody last moved. An older save has neither.
+  if (![state.places, state.moved].every((n) => (n ?? null) === null || whole(n))) return "places";
   const { society } = state;
   if (society && !Array.isArray(society.chronicle)) return "society";
   const wrong = dwellers.findIndex((d, i) => !fits(d, i, things));
@@ -34,8 +36,25 @@ function fits(d, i, things) {
   if (!is(d.home, "house") || !is(d.roof, "roof") || !Array.isArray(d.path) || !d.path.every((p) => number(p.x, p.y)))
     return false;
   if (!AWAY.includes(d.state) && (!d.world || !d.genes)) return false;
+  if (!lived(d)) return false;
   if (d.state === "inside" && !d.path.length && (d.roof ?? null) === null) return false;
   return d.state !== "hiding" || Boolean(d.lair && number(d.lair.x, d.lair.y));
+}
+const GOES_ON = ["gathering", "bringing", "out"];
+/** Their day, and what they learned of gathering (routine.js). An older save has none of it. */
+function lived({ state, day, craft }) {
+  if (state === "out" && !number(day?.x, day?.y)) return false;
+  if (day && !(number(day.until, day.sleep) && Array.isArray(day.habits) && day.needs)) return false;
+  // Who waits under the leaves for the rain to end goes on to somewhere.
+  if (state === "out" && day.does === "shelters" && !(GOES_ON.includes(day.after) && number(day.to?.x, day.to?.y)))
+    return false;
+  return (
+    !craft ||
+    (craft.at >= 0 &&
+      craft.at <= 1 &&
+      number(craft.went) &&
+      [craft.hungry, craft.caught].every((n) => (n ?? null) === null || whole(n)))
+  );
 }
 /** What they are to each other (bonds.js). An older save has none of it. */
 function bonded({ heart, doors, otherParent }) {

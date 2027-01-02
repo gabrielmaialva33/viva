@@ -133,7 +133,8 @@ test("who is given everything stops gathering and waits for the hand, each one i
   }
   assert.ok(counts.size > 1);
   const trips = (waits) => {
-    const m = valley([person(0, { waits, soothed: 0 })]);
+    // With nothing in the store: who sees that there is plenty has no reason to go.
+    const m = valley([person(0, { waits, soothed: 0 })], { seeds: 0 });
     let out = 0;
     for (let i = 0; i < AWAY - 1; i++) {
       const before = m.state.dwellers[0].state;
@@ -167,7 +168,8 @@ test("when the hand does not come they are really hungry, ask, get up, and live 
   const fed = begin(soul, SEED, { start: m.save() });
   until(m, () => m.state.dwellers[0].alone, 400);
   const d = m.state.dwellers[0];
-  assert.deepEqual([d.waits, d.state], [false, "home"]);
+  assert.equal(d.waits, false);
+  assert.ok(["home", "out"].includes(d.state), "their day goes on");
   assert.deepEqual(
     turns(m, "care").map((f) => f.good),
     [true],
@@ -281,7 +283,7 @@ test("burnt ground rests, and then each tile gives more, once, and says so once"
 });
 test("they go to the green ground by themselves, and an apple tree grows there without rain", () => {
   const green = { id: "fire x", what: "fire", side: BUSH, tiles: [dryBush[3]], from: 0, until: 1e6 };
-  const m = valley(many(6), { deeds: [green] });
+  const m = valley(many(6), { deeds: [green], seeds: 0 });
   until(m, () => turns(m, "fire").length, 2 * YEAR);
   const dry = dryBush.find((p) => !map.moist(p.x, p.y) && !start.things.some((t) => same(t, p)));
   const tree = (deeds) => {
@@ -439,7 +441,7 @@ test("the year counts both faces, the save before stays as it was, and the same 
   assert.ok(year.banes > 0 && year.boons > 0);
 });
 test("a valley of the rules before this one opens, and its people can be given too much", () => {
-  assert.equal(VERSION, 10);
+  assert.equal(VERSION, 11);
   const { deeds: _d, turns: _t, ...old } = { ...start, marks: [{ x: 3, y: 3, kind: "rock", at: 0 }], clouds: clear };
   const m = begin(soul, SEED, { start: renew(old, SEED) });
   assert.deepEqual([m.state.deeds, m.state.turns], [[], {}]);

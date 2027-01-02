@@ -12,7 +12,7 @@ import { create as effects } from "./effects.js";
 import { create as faces, stand as poise } from "./face.js";
 import { dress, HALF, HEIGHT, LEVEL, LOW, pixels, spotOf, terrain, WIDTH } from "./ground.js";
 import { FILLS, create as life, puffs, SHATTERS, STEPS, traces } from "./life.js";
-import { hour, LAMPS, create as lighting } from "./light.js";
+import { hour, LAMPS, create as lighting, pencil } from "./light.js";
 import { BOWS, DIG, pose, RISE, STARTLE } from "./pose.js";
 import { asCanvas, FLAT, GROUND_UP, HOUSES, LIT, NEXT, scatter, sheet } from "./sheet.js";
 
@@ -214,7 +214,7 @@ export async function create(canvas, map, density = 1) {
   const shine = lightingPass?.shine;
   // Two pictures of the graphics card, or two canvases: see `PENS` in light.js.
   const [scene, bump] = lightingPass?.surfaces ?? [0, 1].map(() => document.createElement("canvas"));
-  const [pen, deep] = [scene.getContext("2d"), bump.getContext("2d")];
+  const [pen, deep] = [pencil(scene), pencil(bump)];
   const [spots, tints] = [new Float32Array(LAMPS * 4), new Float32Array(LAMPS * 3)];
 
   const { falls, index } = painted;
@@ -322,9 +322,15 @@ export async function create(canvas, map, density = 1) {
             w / density,
             height / density,
           );
-        strip(b, h - b, 0);
-        strip(a, b - a, bend / 2);
-        strip(0, a, bend);
+        // Parts that the wind has not moved apart are one.
+        const [middle, tip] = [raster(bend / 2), raster(bend)];
+        const foot = middle ? b : tip ? a : 0;
+        strip(foot, h - foot, 0);
+        if (middle && middle === tip) strip(0, b, bend);
+        else {
+          if (middle) strip(a, b - a, bend / 2);
+          if (tip) strip(0, a, bend);
+        }
       } else to.drawImage(sheet, sx, sy, w, h, left / density, top / density, w / density, h / density);
     }
   };
@@ -722,7 +728,7 @@ export async function create(canvas, map, density = 1) {
     const [drawing, relief] = [0, 1].map(() =>
       Object.assign(document.createElement("canvas"), { width: w * density, height: h * density }),
     );
-    const [on, under] = [drawing, relief].map((to) => to.getContext("2d"));
+    const [on, under] = [drawing, relief].map(pencil);
     for (const to of [on, under]) to.setTransform(density, 0, 0, density, -x * density, -y * density);
     if (fill) shade(c, wide, fill, on);
     on.fillStyle = colour;
@@ -1316,7 +1322,7 @@ export async function create(canvas, map, density = 1) {
     }
     const led = lead !== null && feet.get(lead);
     if (led) arrow(led.x, led.y - 30);
-    const brush = { pen, deep, dot, puff, stamp, put };
+    const brush = { pen, deep, dot, puff, stamp, put, sheets: !lightingPass?.surfaces };
     alive.draw(brush, { time: still ? 0 : time, season, night: now.night, homes, wind: Math.max(1, wind) });
     const shines = (x, y, radius, colour, power) => lamp(x, y, radius, colour, power, 12);
     fx.draw({ ...brush, light: shines }, { time, season, night: now.night, wind: Math.max(1, wind), gore });

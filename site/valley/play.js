@@ -702,7 +702,9 @@ function inspect(tile, p, e) {
   const { things } = shown().state;
   const found = stage.ruinAt(p.x, p.y, things) ?? (tile && shown().at(tile.x, tile.y));
   const tree = tile && Math.abs(tile.x - map.home.x) + Math.abs(tile.y - map.home.y) === 0;
-  chosen = family !== null ? { family } : found ? { thing: found.id } : tree ? { tree } : null;
+  // Who lives in a house stands at its door, and a finger always finds them first: the second touch is for the house.
+  const again = found?.kind === "house" && family !== null && chosen?.family === family;
+  chosen = family !== null && !again ? { family } : found ? { thing: found.id } : tree ? { tree } : null;
   only(chosen ? "card" : null);
   uncover();
 }
