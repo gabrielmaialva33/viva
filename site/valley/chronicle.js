@@ -42,6 +42,7 @@ export const why = (cause, other) =>
     saw: `viu ${other} matar`,
     blood: `${other} matou alguém que era do seu lado`,
     hunger: "não tinha nada para a estação",
+    called: `você chamou ${other} de volta, e não quem fazia falta`, // trials
   })[cause];
 
 /** How they came to a new age. The title on the screen does not say it, and the news says only this (see story.js). */
@@ -69,6 +70,13 @@ const NOT = {
   "bad day": "o dia não estava bom",
 };
 const count = (n, one, many) => `${n === 1 ? "Uma" : n} ${n === 1 ? one : many}`;
+/** trials: why someone who died does not come when the god calls. */
+export const STAYS = {
+  hand: "morreu pela sua mão",
+  hate: "odiava você",
+  doubt: "não confiava em você",
+  nobody: "não há mais ninguém aqui por quem voltar",
+};
 /** trials: what the valley said about a theft. The light is there only when it was the light that turned it. */
 function said(e, who, other) {
   const goes = e.says === "go";
@@ -109,6 +117,8 @@ export function tells(e, name) {
     case "envy":
       if (e.cause === "favour")
         return `${who} viu ${GIFT[e.gift] ?? "a sua mão"} ir de novo para ${other}, e ficou sem.`;
+      // trials: someone else was missed
+      if (e.cause === "called") return `${who} viu quem voltou: ${other}, e não ${name(e.of, e.ofLife)}.`;
       return `${who} passou a olhar torto para ${other}${as}.`;
     case "quarrel":
       return `${who} empurrou ${other}${e.times > 1 ? ` ${e.times} vezes` : ""}${as}.`;
@@ -186,6 +196,12 @@ export function tells(e, name) {
       return wintered(e);
     case "word":
       return said(e, who, other);
+    case "called":
+      return `Você chamou, e ${who} voltou${e.of === undefined ? "" : `, e não ${name(e.of, e.ofLife)}`}. É a vida seguinte, com metade dos laços e da fé.`;
+    case "stays gone":
+      return `Você chamou ${who}, que não quis voltar: ${STAYS[e.cause]}. O orvalho voltou.`;
+    case "spared":
+      return `A sua luz segurou ${who} no vale.${e.many ? ` ${e.many} continuam com medo de você.` : ""}`;
     case "murmur":
       return `${e.many} vivas não querem mais viver assim: ${WEARY[e.cause]}.`;
     case "ways":

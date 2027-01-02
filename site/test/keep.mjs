@@ -181,6 +181,20 @@ test("the copy that a visit began with is there until the next visit", async () 
   assert.deepEqual([left[0], left.includes(20)], [70, true]);
 });
 
+test("the soul of who can be called back is kept with the others", async () => {
+  const k = await page();
+  await k.recall(SEED, shapes, same);
+  const state = after(700);
+  const [d, ...others] = state.dwellers;
+  const gone = { at: 690, by: [], ties: [], world: d.world };
+  const dead = { ...state, dwellers: [{ ...d, state: "dead", world: null, gone }, ...others] };
+  await k.store(SEED, { mine: dead, alone: state, track: [] }, shapes);
+  const back = await (await page()).recall(SEED, shapes, same);
+  const { world } = back.mine.dwellers[0].gone;
+  assert.deepEqual(live.look(world), live.look(d.world));
+  assert.ok(live.next_life(world), "it is a soul again, and not its text");
+});
+
 test("a copy of a newer game is not opened and not lost", async () => {
   const k = await page();
   await k.recall(SEED, shapes, same);

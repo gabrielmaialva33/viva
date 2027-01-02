@@ -481,6 +481,20 @@ export const EFFECTS = {
       if (!s.few) s.note(FS5 / 2, 0.5, 1.7, 0.4);
     },
   },
+  /** Someone is called back: the same four notes as a goodbye, from the bottom to the top, and a breath at the end. */
+  called: {
+    loud: -7,
+    rank: 3,
+    rest: 1,
+    make(s) {
+      [D4, FS4, A4, D5].forEach((note, i) => {
+        s.note(note, 0.24 * i, 1.6 - 0.2 * i, 0.4);
+        if (!s.few) s.note(note * 2, 0.24 * i + 0.05, 1.1, 0.14);
+      });
+      s.glide(587, 880, 1, 0.9, 0.16);
+      s.note(FS5, 1.15, 1.8, 0.3);
+    },
+  },
   /** Dew goes into the pantry: drops in a hollow, each one higher, because it fills. */
   fills: {
     loud: -7,

@@ -319,10 +319,10 @@ const trials = ask({
     chosen = { thing: id };
     only("card");
   },
-  answer(id, text) {
+  answer(id, text, of) {
     const from = before();
     const { told } = mine.state;
-    const why = mine.answer(id);
+    const why = mine.answer(id, of);
     if (why) {
       sound.play("no");
       return REFUSAL[why];
@@ -1170,6 +1170,7 @@ for (const [i, [key, { name: text, side }]] of Object.entries(TOOLS).entries()) 
   b.addEventListener("click", () => pick(key));
   if (TOOLS[key].age) {
     b.hidden = true;
+    b.classList.add("late");
     late.push(b);
   }
   $(side ?? (key === "hand" ? "palm" : "works")).append(b);

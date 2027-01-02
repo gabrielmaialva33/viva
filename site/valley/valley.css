@@ -2338,6 +2338,10 @@ input[type="range"] {
     width: auto;
     max-height: calc(100dvh - 62px - 2 * var(--gap));
   }
+  /* With a name or two to call there are up to five. */
+  #ask:has(#ask-answers :nth-child(4)) {
+    right: calc(var(--gap) + env(safe-area-inset-right));
+  }
   #ask-answers {
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
@@ -2383,25 +2387,25 @@ input[type="range"] {
 }
 /* What an age brings has a second row of works, as wide as the first one. */
 @media (max-width: 480px) {
-  #works:not([hidden]):has([data-tool="pantry"]:not([hidden])) {
+  #works:not([hidden]):has(.late:not([hidden])) {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     justify-self: stretch;
   }
-  #works:has([data-tool="pantry"]:not([hidden])) button {
+  #works:has(.late:not([hidden])) button {
     width: auto;
     height: 66px;
   }
 }
 @media (max-height: 480px) and (orientation: landscape) {
-  #works:not([hidden]):has([data-tool="pantry"]:not([hidden])) {
+  #works:not([hidden]):has(.late:not([hidden])) {
     grid-template-columns: repeat(3, 1fr);
     width: 234px;
   }
-  #works:has([data-tool="pantry"]:not([hidden])) button {
+  #works:has(.late:not([hidden])) button {
     padding: 0;
   }
-  #dock:has(#works:not([hidden]) [data-tool="pantry"]:not([hidden])) #ticker {
+  #dock:has(#works:not([hidden]) .late:not([hidden])) #ticker {
     margin-left: 106px;
   }
 }

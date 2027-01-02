@@ -103,6 +103,10 @@ const DEED = {
   paid: [true, (who) => `acha que pagou a você com ${who}`],
   // trials
   pantry: [true, () => "comeu da despensa no inverno"],
+  "not called": [false, (who) => `você ficou com o presente e não chamou ${who}`],
+  "gift back": [false, () => "você devolveu o presente"],
+  "gift dry": [false, () => "você deixou o presente secar"],
+  spared: [false, (who) => `você segurou ${who}, e a conta ficou aberta`],
   "word go": [true, (who) => `a sua luz decidiu, e ${who} foi embora`],
   "word stay": [true, (who) => `a sua luz decidiu, e ${who} ficou`],
 };
@@ -197,6 +201,8 @@ const outing = (d) => OUT[d.day?.does]?.[d.path.length ? 1 : 0] ?? "Está fora d
 /** The lines of the window about someone. hearts: what has a meter (body, mood, fear, faith) is not here, and what changes
  * little is in `roots`. */
 export function person(d, now, called, young = false) {
+  // altar: nobody who comes back is the same
+  const back = d.called?.life === d.life ? "Você chamou, e ela voltou: metade dos laços e metade da fé de antes." : "";
   const where = {
     coming: d.boat ? "Vem de barco." : "Vem pela estrada.",
     arriving: "Chegando ao vale.",
@@ -236,7 +242,7 @@ export function person(d, now, called, young = false) {
       : "";
   const offer = d.offer ? "Pensa se quer brotar." : d.waits ? "Não colhe. Espera a maçã da sua mão." : "";
   const asks = prayer(d) ? `Pede a você: ${prayer(d)}.` : "";
-  return [`${ageOf(d, now, young)}. ${where}`, bread, asks, offer].filter(Boolean);
+  return [`${ageOf(d, now, young)}. ${where}`, back, bread, asks, offer].filter(Boolean);
 }
 /** hearts: what someone is made of and where they come from. Who is gone says it above, and who burns has no time for it. */
 export function roots(d, now, called) {
@@ -422,6 +428,11 @@ export function thing(t, m) {
   if (t.kind === "mill") return [t.fixed ? "Moinho" : "Moinho velho", mill(t, m)];
   if (t.kind === "boat") return [t.fixed ? "Barco de noz" : "Barco de noz velho", boat(t, m)];
   if (t.kind === "pantry") return ["Despensa", pantry(t, m)]; // trials
+  if (t.kind === "altar")
+    return [
+      "Altar",
+      ["No outono, quem confia em você deixa orvalho aqui. E você pode chamar uma que morreu antes da hora."],
+    ];
   const guests = t.kind === "house" ? m.residents(t) : m.guests(t);
   const side = at(map.side(t.x, t.y));
   const moist = map.moist(t.x, t.y);
@@ -506,6 +517,7 @@ export function news(fact, name) {
         mill: "O moinho quebrou.",
         boat: "O barco furou.",
         pantry: "A despensa caiu, com o que tinha.",
+        altar: "O altar caiu.",
       }[fact.kind];
     case "bud":
       return `${name(fact.parent, fact.parentLife)} brotou: nasceu uma vivinha, ${who}.`;
@@ -559,6 +571,7 @@ const WORKS = {
   roof: `Teto: custa ${COST.roof} de orvalho. Só nas amoreiras e nos espinhos. Pede chuva.`,
   tree: `Macieira: custa ${COST.tree} de orvalho. Dá comida aos tetos por perto.`,
   pantry: `Despensa: custa ${COST.pantry} de orvalho. No inverno, quem não tem nada come o que você puser nela.`,
+  altar: `Altar: custa ${COST.altar} de orvalho. No outono recebe presentes, e chama de volta quem morreu.`,
   road: `Caminho: custa ${COST.road} de orvalho, ou ${COST.bridge} sobre a água. Encurta a viagem.`,
 };
 /** What someone did with an offer. */
@@ -668,6 +681,10 @@ export function advice(m, { held, tool, lifted, room }, name) {
   const hurt = facts.findLast((f) => f.what === "hurt");
   if (hurt && now - hurt.at < 120)
     return `A chuva feriu ${name(hurt.family, hurt.life)} no caminho. Puxe a nuvem para longe.`;
+  // trials: the light can bring back who is led to the gate
+  const goat = m.state.dwellers.find((d) => d.state === "leaving" && d.goes === "offering");
+  if (goat && !m.forbids("sign", { family: goat.family }))
+    return `Levam ${name(goat.family, goat.life)} ao portão para acalmar você. O seu Sinal sobre ela traz de volta.`;
   const pray = m.state.dwellers.filter((d) => d.state !== "dead" && prayer(d));
   if (pray.length) {
     const wish = prayer(pray[0]);
@@ -721,8 +738,8 @@ export const REFUSAL = {
   last: "É o último lugar para uma casa.",
   middle: "Só nas amoreiras ou nos espinhos.",
   side: "Só no meio do vale.",
-  age: "Só a partir da Idade das Casas.",
-  one: "Já existe uma despensa.",
+  age: "Ainda não é a idade disso.",
+  one: "Já existe no vale.",
   water: "Na água só dá para fazer ponte, com Caminho.",
   lost: "Ninguém chega aqui a pé.",
   poor: "Falta orvalho.",
@@ -771,6 +788,7 @@ export const TOOLS = {
   road: { name: "Caminho", did: (_, n) => (n === 1 ? "Abriu um caminho." : `Abriu um caminho de ${n} quadrados.`) },
   /** trials: these come with an age, and have no key from 1 to 9. */
   pantry: { name: "Despensa", age: "houses", one: true, did: () => "Construiu a despensa." },
+  altar: { name: "Altar", age: "altar", one: true, did: () => "Construiu o altar." },
   sign: {
     name: "Sinal",
     power: true,

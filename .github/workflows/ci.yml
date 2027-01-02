@@ -172,7 +172,7 @@ jobs:
 
       # Years of the valley, with the real souls.
       - name: Test the rules of the valley
-        run: node --test site/test/valley.mjs site/test/powers.mjs site/test/garden.mjs site/test/faith.mjs site/test/deeds.mjs site/test/song.mjs site/test/worker.mjs site/test/society.mjs site/test/robust.mjs site/test/names.mjs site/test/words.mjs site/test/keep.mjs site/test/offline.mjs site/test/bonds.mjs site/test/saves.mjs site/test/flow.mjs site/test/routine.mjs site/test/houses.mjs site/test/feelings.mjs site/test/trials.mjs site/test/winter.mjs site/test/word.mjs
+        run: node --test site/test/valley.mjs site/test/powers.mjs site/test/garden.mjs site/test/faith.mjs site/test/deeds.mjs site/test/song.mjs site/test/worker.mjs site/test/society.mjs site/test/robust.mjs site/test/names.mjs site/test/words.mjs site/test/keep.mjs site/test/offline.mjs site/test/bonds.mjs site/test/saves.mjs site/test/flow.mjs site/test/routine.mjs site/test/houses.mjs site/test/feelings.mjs site/test/trials.mjs site/test/winter.mjs site/test/word.mjs site/test/altar.mjs
 
       # The WebAssembly kernel must give the same numbers as the Gleam code it copies.
       - name: Compare the kernel with Gleam

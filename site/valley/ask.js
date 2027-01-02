@@ -2,6 +2,7 @@
 // rules are in trials.js, and nothing here decides anything. play.js gives what the page can do, and story.js asks for the line.
 import { NEEDS, QUIT, WARNED } from "../assets/valley/rules.js";
 import { blocked } from "../assets/valley/trials.js";
+import { STAYS } from "./chronicle.js";
 
 const WINTER = NEEDS[3];
 const faltam = (n) => (n === 1 ? "Falta para 1" : `Falta para ${n}`);
@@ -13,9 +14,114 @@ const NO = {
   rival: (other) => `não se dá com ${other}`,
 };
 
-/** For each question: who it is about and what is said when it opens (`opens`), the line (`line`), the window (`title`,
- * `text`), and each answer: its name, who pays, and the gesture as the diary tells it. `q` is what question() gives. */
+/** How someone died, in the middle of a sentence. */
+const DIED = {
+  ...{ crushed: "debaixo de uma pedra", burned: "no fogo", drowned: "na água", fell: "caindo da ilha" },
+  ...{ eaten: "no bico de um corvo", murdered: "pela mão de outra viva", despair: "de desespero" },
+};
+const died = (n) => `Morreu ${n.starved ? "de fome" : (DIED[n.cause] ?? "antes da hora")}`;
+const drops = (n) => `${n} ${n === 1 ? "gota" : "gotas"}`;
+
+/** For each question: who it is about (or `at`, a place) and what is said when it opens (`opens`), the line (`line`), the
+ * window (`title`, `text`), and each answer: its name, who pays, and the gesture as the diary tells it. An answer with `each`
+ * has a button for each one of them, and `of` is that one. `q` is what question() gives. */
 const WORDS = {
+  altar: {
+    opens: (q, name) => ({
+      at: q.at,
+      line: !q.stone
+        ? "Nesta idade o vale pode ter um altar."
+        : q.many
+          ? `Quem confia em você deixou ${drops(q.many)} no altar.`
+          : `Você pode chamar ${name(q.names[0].who, q.names[0].life)} de volta.`,
+    }),
+    line: (q, name) => [
+      "Altar",
+      !q.stone
+        ? "ainda não há um no vale"
+        : q.many
+          ? `${drops(q.many)} para você`
+          : q.names.length
+            ? `chamar ${name(q.names[0].who, q.names[0].life)}?`
+            : "ninguém vai voltar",
+      1,
+    ],
+    title: (q) => (q.many ? "O presente de outono" : "O altar"),
+    text: (q) =>
+      q.stone
+        ? [
+            q.many === 1
+              ? "Uma viva deixou uma gota na pedra, antes do inverno."
+              : q.many
+                ? `${q.many} vivas deixaram uma gota cada, antes do inverno.`
+                : "Quem confia em você não tinha orvalho para deixar.",
+            q.names.length ? "Quem você chamar decide. Se vier, é a vida seguinte, com metade dos laços e da fé." : "",
+            q.names.length && q.food <= 0 ? "Não há comida para mais uma." : "",
+          ]
+            .filter(Boolean)
+            .join(" ")
+        : "Todo outono, quem confia em você deixa uma gota nele. E uma vez por ano você pode chamar uma que morreu antes da hora.",
+    said(q, name) {
+      const last = q.refused.at(-1);
+      return last ? `${name(last.who, last.life)} não quis voltar: ${STAYS[last.why]}. Seu orvalho voltou.` : "";
+    },
+    answers: {
+      build: {
+        says: () => "Construir o altar",
+        pays: () => "Você paga. O primeiro presente vem no próximo outono.",
+        did: () => "Escolha onde pôr o altar, no meio do vale.",
+        no: { poor: "falta orvalho" },
+      },
+      keep: {
+        says: () => "Ficar com o presente",
+        price: (q) => `+${q.many} de orvalho`,
+        pays: (q, name) =>
+          `Quem deu passa o inverno com menos.${q.names[0]?.by.length ? ` Quem sente falta de ${name(q.names[0].who, q.names[0].life)} confia menos em você.` : ""}`,
+        did: (q) => `Ficou com o presente do altar: ${drops(q.many)}.`,
+        sound: "offer",
+      },
+      back: {
+        says: () => "Devolver",
+        pays: (q) => `Quem deu confia um pouco menos em você${q.sings ? ", e não há festa" : ""}.`,
+        did: () => "Devolveu o presente do altar.",
+        sound: "no",
+      },
+      call: {
+        each: (q) => q.names,
+        says: (_, name, n) => `Chamar ${name(n.who, n.life)}`,
+        price: (q) => (q.many ? `${q.price - q.many} e o presente` : costs(q.price)),
+        pays: (q, name, n) => {
+          const [other, by] = [q.names.find((o) => o !== n && o.by.length), n.by.length];
+          return [
+            `${n.hand ? "Morreu pela sua mão" : died(n)}${by ? `, e faz falta para ${by === 1 ? name(n.by[0].who, n.by[0].life) : `${by} vivas`}` : ""}.`,
+            other ? `Quem sente falta de ${name(other.who, other.life)} terá inveja.` : "",
+          ]
+            .filter(Boolean)
+            .join(" ");
+        },
+        did: (_, name, n) => `Chamou ${name(n.who, n.life)} de volta.`,
+        no: { poor: "falta orvalho" },
+        sound: "called",
+        /** She is here: the camera goes to her. */
+        comes: (_, name, n) => `${name(n.who, n.life + 1)} voltou, e não é a mesma.`,
+      },
+      none: {
+        says: (q) => (q.stone ? "Não fazer nada" : "Agora não"),
+        pays: (q) =>
+          !q.stone
+            ? "Ninguém culpa você. O altar fica com as construções."
+            : q.many
+              ? "O orvalho seca na pedra, e quem deu confia menos em você."
+              : "Ninguém culpa você.",
+        did: (q) =>
+          !q.stone
+            ? "Deixou o altar para depois."
+            : q.many
+              ? "Deixou o presente secar no altar."
+              : "Não chamou ninguém.",
+      },
+    },
+  },
   word: {
     opens: (q, name) => ({
       who: q.who,
@@ -157,6 +263,7 @@ export function create(page, words = WORDS) {
   let looked = null; // the one that the player has opened, answered or closed
   let stopped = false; // time stopped for it, and goes on after it
   let q = null;
+  let valley = null;
   let block = null;
   let drawn = "";
   const key = () => (q ? `${q.what} ${q.turn}` : null);
@@ -186,7 +293,7 @@ export function create(page, words = WORDS) {
     stopped = false;
   }
 
-  function give(a) {
+  function give(a, of) {
     const w = words[q.what].answers[a.id];
     if (a.no) return refuse(w.no?.[a.no] ?? "");
     if (a.tool) {
@@ -195,17 +302,24 @@ export function create(page, words = WORDS) {
       if (w.aims) stageIt(page.place(w.aims(q)), w.did(q, name));
       return page.pick(a.tool);
     }
-    const why = page.answer(a.id, w.did(q));
+    const was = q;
+    const why = page.answer(a.id, w.did(q, name, of), of);
     if (why) return refuse(why);
-    if (w.sound) page.sound(w.sound);
     drawn = "";
-    if (w.closes) page.close();
+    q = valley.question();
+    // Someone said no, and it can still be answered: time waits.
+    if (q?.what === was.what && q.answer === null) return draw();
+    if (w.sound) page.sound(w.sound);
+    if (w.closes || q?.what !== was.what) page.close();
+    if (w.comes) stageIt(page.place(of.who), w.comes(was, name, of));
     goes();
   }
   function refuse(text) {
     $("ask-said").hidden = !text;
     set($("ask-said"), text);
   }
+  /** Each answer, and one for each of those that it can be about. */
+  const buttons = (w) => q.answers.flatMap((a) => w.answers[a.id].each?.(q).map((of) => [a, of]) ?? [[a]]);
   function draw() {
     if (!q) return page.close();
     const w = words[q.what];
@@ -218,19 +332,20 @@ export function create(page, words = WORDS) {
     refuse(texts[2]);
     const on = document.activeElement?.dataset?.answer;
     $("ask-answers").replaceChildren(
-      ...q.answers.map((a) => {
-        const { says, pays } = w.answers[a.id];
+      ...buttons(w).map(([a, of]) => {
+        const { says, pays, price } = w.answers[a.id];
+        const cost = price?.(q) ?? costs(a.cost);
         const b = element(
           "button",
           { type: "button" },
-          element("b", { textContent: says(q, name) }),
-          element("small", { textContent: a.no ? (w.answers[a.id].no?.[a.no] ?? costs(a.cost)) : costs(a.cost) }),
-          element("span", { textContent: pays(q, name) }),
+          element("b", { textContent: says(q, name, of) }),
+          element("small", { textContent: a.no ? (w.answers[a.id].no?.[a.no] ?? cost) : cost }),
+          element("span", { textContent: pays(q, name, of) }),
         );
         b.dataset.answer = a.id;
         b.setAttribute("aria-pressed", String(q.answer === a.id));
         if (a.no) b.setAttribute("aria-disabled", "true");
-        b.addEventListener("click", () => give(a));
+        b.addEventListener("click", () => give(a, of));
         return b;
       }),
     );
@@ -241,6 +356,7 @@ export function create(page, words = WORDS) {
   return {
     /** A few times in a second, with the valley of the player. */
     update(m) {
+      valley = m;
       q = m.question();
       const word = m.state.facts.findLast((f) => f.what === "word")?.n ?? -1;
       if (heard !== null && word > heard) page.sound("word");
@@ -252,20 +368,20 @@ export function create(page, words = WORDS) {
       [seen, since] = [key(), performance.now()];
       // What the valley already knows how to answer stops nobody.
       if (words[q.what].quiet?.(q)) return;
-      const { who, line } = words[q.what].opens(q, name);
+      const { who, at, line } = words[q.what].opens(q, name);
       page.sound("asks");
       stopped = page.stops();
-      if (stopped) return stageIt(page.place(who), line);
+      if (stopped) return stageIt(at ?? page.place(who), line);
       page.slow();
       page.say(line);
     },
     /** The line of the goal, when a question takes its place. Did it? */
-    line(m) {
+    line() {
       const box = $("goal");
       const asks = Boolean(q);
       box.classList.toggle("asks", asks);
       if (!asks) return false;
-      const [title, text, part] = words[q.what].line(q, m);
+      const [title, text, part] = words[q.what].line(q, name);
       set(box.querySelector("b"), title);
       set(box.querySelector("span"), text);
       set(box.querySelector("small"), q.answer ? "" : "Decidir");

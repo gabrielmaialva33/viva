@@ -125,7 +125,7 @@ export function chain(m, n) {
 
 /** What the chronicle forgets last. */
 const WEIGHT = {
-  ...{ winter: 6, word: 7 }, // trials
+  ...{ winter: 6, word: 7, called: 9, "stays gone": 6, spared: 7 }, // trials
   age: 9,
   murder: 8,
   ways: 7,
@@ -712,12 +712,7 @@ export function society(m) {
     if (own().age !== AGES.indexOf("altar") || turn() % SEASONS !== 2) return;
     const [loved, feared] = [1, -1].map((way) => all.filter((d) => (d.faith ?? 0) * way >= 0.5).length);
     if (loved > feared) {
-      const homes = Map.groupBy(all, (d) => d.home);
-      for (const d of all) {
-        const mate = homes.get(d.home).find((o) => o !== d && worthOf(d, o) < DEAR);
-        if (mate) feel(d, mate, WORTH.feast, "feast");
-      }
-      record("feast", null, null, { many: loved });
+      if (!m.waits()) feast(all); // trials: at the altar they sing after the answer
     } else if (feared) {
       const goat = against(all).find((c) => settled(c.o))?.o;
       if (!goat) return;
@@ -728,6 +723,14 @@ export function society(m) {
         if ((d.faith ?? 0) < 0) m.judge(d, 0.5, { what: "paid", family: goat.family, life: goat.life });
       m.leave(goat, "offering");
     }
+  }
+  function feast(all = here().filter(settled)) {
+    const homes = Map.groupBy(all, (d) => d.home);
+    for (const d of all) {
+      const mate = homes.get(d.home).find((o) => o !== d && worthOf(d, o) < DEAR);
+      if (mate) feel(d, mate, WORTH.feast, "feast");
+    }
+    record("feast", null, null, { many: all.filter((d) => (d.faith ?? 0) >= 0.5).length });
   }
   function ages(all) {
     const next = goal(m);
@@ -795,6 +798,9 @@ export function society(m) {
     heir,
     record,
     feel,
+    feast,
+    envies,
+    store: (by) => set({ store: own().store + by }),
   };
 }
 /** The most of a house that someone gets nearer to in a season. */

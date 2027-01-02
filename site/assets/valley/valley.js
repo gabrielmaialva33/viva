@@ -269,8 +269,10 @@ export function renew(state, seed) {
   return { ...late, ...state, things, seeds, dwellers };
 }
 
+/** trials: from which age on some of them can be built. */
+const FROM = { pantry: "houses", altar: "altar" };
 /** What the player can build, and do. */
-const BUILDS = ["roof", "tree", "road", "house", "pantry"];
+const BUILDS = ["roof", "tree", "road", "house", "pantry", "altar"];
 const POWERS = ["rock", "fire", "care", "sow", "mark", "sign"];
 
 /** The same valley, where everyone has a name. */
@@ -475,6 +477,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
   }
   /** Someone dies before their time. `by` is true when it was the player. */
   function lose(d, cause, by, more) {
+    asks.of.altar.dies(d, cause, by); // trials
     note("lost", d, { left: d.fears?.left ?? 0, cause, ...(by && { by }), ...more });
     if (by) wilt("kill");
     if (by) folk.wrath(d); // society
@@ -674,7 +677,12 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
   function pass(d) {
     note("died", d, { left: d.fears?.left ?? 0 });
     takeBack(d);
-    const world = soul.carry(soul.next_life(d.world), APPLE_TREE);
+    lives(d, d.world);
+    note("born", d, { left: d.fears?.left ?? 0 });
+  }
+  /** The next life of a soul, in the same family. */
+  function lives(d, before) {
+    const world = soul.carry(soul.next_life(before), APPLE_TREE);
     const fears = fearOf(soul, world);
     const side = fears?.place ?? d.side;
     Object.assign(d, {
@@ -705,7 +713,6 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     folk.heir(d); // society
     days.heir(d); // routine
     d.ends = state.now + lifespan(seed, d.family, d.life);
-    note("born", d, { left: fears?.left ?? 0 });
   }
 
   /** They stand where they can be found: at home, or where their day took them. */
@@ -1407,19 +1414,20 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     if (!map.ground(x, y)) return "outside";
     if (at(x, y) || atHome(x, y)) return "taken";
     if (burns(x, y)) return "burns";
-    if (kind === "pantry" && !societyOf(state).age) return "age"; // trials
-    if (kind === "pantry" && only("pantry")) return "one";
+    // trials: what comes with an age, and there is only one of
+    const alone = kind in FROM;
+    if (alone && societyOf(state).age < AGES.indexOf(FROM[kind])) return "age";
+    if (alone && only(kind)) return "one";
     if (kind !== "road") {
       if (x === map.landing.x && y === map.landing.y) return "taken";
       const side = map.side(x, y);
       if (map.water(x, y)) return "water";
-      const middle = kind === "house" || kind === "pantry";
+      const middle = kind === "house" || alone;
       if (middle && side !== null) return "side";
       if (!middle && side === null) return "middle";
       if (ways.cost(state.things, map.home, { x, y }) === Infinity) return "lost";
     }
-    if ((kind === "road" || kind === "pantry") && !map.water(x, y) && map.side(x, y) === null && !roomElse(x, y))
-      return "last";
+    if ((kind === "road" || alone) && !map.water(x, y) && map.side(x, y) === null && !roomElse(x, y)) return "last";
     return state.seeds < price(kind, x, y) ? "poor" : null;
   }
   /** Could a house stand somewhere else, now or when the one there falls? A road never goes away, and without a place for a
@@ -1530,6 +1538,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     feeds: (d, lacks) => asks.of.winter.feeds(d, lacks),
     fills: (missing) => asks.of.winter.fills(missing),
     warned: (d) => asks.of.word.warned(d),
+    waits: () => asks.of.altar.waits(),
     // bonds
     saw: (...deed) => links.saw(...deed),
     keeps: (d, o) => links.keeps(d, o),
@@ -1593,6 +1602,26 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     change,
     record: folk.record,
     feel: folk.feel,
+    envies: folk.envies,
+    feast: () => folk.feast(),
+    food,
+    living,
+    store: folk.store,
+    /** Who died is here again, in the next life of the same soul. */
+    returns(d, world) {
+      // Their own house if there is room, or another one. Who lived under the apple tree still has the place there.
+      const own = state.things.find((t) => t.id === d.home && t.kind === "house");
+      const stays = d.home === null ? !d.lost && !d.goes : Boolean(own) && residents(own) < BEDS;
+      const lost = (!stays && beds() <= 0) || undefined;
+      const home = stays ? d.home : lost ? null : bed();
+      lives(d, world);
+      Object.assign(d, { cause: undefined, starved: undefined, goes: undefined, home, lost });
+    },
+    /** Who was sent away turns back. */
+    stays(d) {
+      d.goes = undefined;
+      walk(d, "back", where(d), homeOf(d), null);
+    },
     watching,
     calls: (...a) => days.calls(...a),
     frees: (d) => days.frees(d),
@@ -1604,9 +1633,9 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     /** trials: what the valley asks of the player now, and what each answer costs, or null. */
     question: asks.question,
     /** Answer it. It says why not, or null. */
-    answer(id) {
+    answer(id, of) {
       const why = asks.forbids(id);
-      if (!why) act(() => asks.answer(id));
+      if (!why) act(() => asks.answer(id, of));
       return why;
     },
     forbids,
@@ -1681,7 +1710,8 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
         if (power === "sign") {
           // trials: over who killed, it is the mark of the god
           if (d && !folk.canMark(d)) folk.mark(d);
-          return asks.of.word.sign.put(d ? where(d) : { x, y }, d);
+          asks.of.word.sign.put(d ? where(d) : { x, y }, d);
+          return asks.of.altar.lit(d);
         }
         if (power === "sow") {
           // The dew is with them while they think. It is spent if they say yes, and comes back whole if they do not.
