@@ -488,6 +488,11 @@ export function create({ density, still, lost, dust, glow, middle, gate, place, 
       if (played && crowd.about(d.family) && !asleep) crowd.leads(act, at, time);
       return act;
     }
+    // Their gesture is over, and the player asked to see it again.
+    if (played && crowd.about(d.family) && calm && !asleep) {
+      crowd.leads(act, at, time);
+      return act;
+    }
     if (d.aim && mind(d, at, m, time, feet, asleep)) return act;
     if (!calm || asleep) return null;
     const hunted = hunts ? threat(d, m, feet) : null;

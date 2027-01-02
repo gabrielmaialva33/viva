@@ -1825,10 +1825,10 @@ function frame(now) {
   stayOn(now);
   film.after();
   words();
-  scenes.see(mine, now, free);
   const over = genesis.over(mine.state);
   if (over && !ended && !film.playing && $("intro").hidden) finale();
   ended = over;
+  scenes.see(mine, now, free);
   sound.around(light(mine.state).night);
   calm(now);
   const silent = layer === "alone" || held !== null || !$("intro").hidden;
@@ -2003,6 +2003,7 @@ if (old) {
     alone.load(old.alone);
     track = old.track ?? [];
     follow.load(old.follows, old.mine);
+    scenes.forget();
     seen = old.mine.told;
     for (const f of old.mine.facts) bruise(f);
     believed();

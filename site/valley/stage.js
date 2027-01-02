@@ -628,11 +628,13 @@ export async function create(canvas, map, density = 1) {
         scenery.some((s) => front(s, s.name, s.p))
       );
     },
-    /** What `bare` does not know: the clouds, who sails, and how high the roofs are. */
+    /** What `bare` does not know: the clouds, who sails, the gate, and how high the roofs are. */
     under(m, x, y) {
       const [depth, high] = [depthAt(x, y), y - 8];
       if (motion.clouds.some((c) => x > c.left && x < c.left + c.w && high > c.top && high < c.top + c.h)) return true;
       if (motion.ship && covers("ship0", motion.ship, x, high)) return true;
+      const gate = project(map.gate.x, map.gate.y);
+      if (map.gate.x + map.gate.y > depth && covers("gate", gate, x, high)) return true;
       return m.state.things.some((t) => {
         if (t.kind !== "roof" || t.x + t.y <= depth) return false;
         const p = project(t.x, t.y);

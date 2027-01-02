@@ -89,7 +89,7 @@ const STYLE = `
 #scene.on p { opacity: 1; }
 #scene b { position: absolute; inset: 0; background: #12061c; opacity: 0; transition: opacity ${DARK / 2}ms linear; }
 #scene.dark b { opacity: 1; }
-.scene .panel, .scene #dock, .scene #goal, .scene #news, .scene #tip, .scene #toward, .scene #alarm, .scene #age { opacity: 0; transition: opacity 0.25s steps(4); pointer-events: none; }
+.scene .panel, .scene .window, .scene #heirs, .scene #dock, .scene #goal, .scene #news, .scene #tip, .scene #toward, .scene #alarm, .scene #age { opacity: 0; transition: opacity 0.25s steps(4); pointer-events: none; }
 @media (max-height: 480px) { #scene { --low: 56px; } #scene p { font-size: 1.25rem; } }
 @media (prefers-reduced-motion: reduce) { #scene > i, #scene p { transition: none; } }`;
 
@@ -253,8 +253,9 @@ export function create({ canvas, still, name, stage, cam, map, reading, on, foll
     cut() {
       if (show) finish();
     },
-    /** Another time of the valley: nothing that waited happened. */
+    /** Another time of the valley, or one that was kept: what it has lived until now is known, and nothing waits. */
     forget() {
+      seen = null;
       waiting = [];
       if (show) finish();
     },

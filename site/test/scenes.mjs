@@ -129,6 +129,13 @@ test("who does not want them has none, and a valley that is opened does not play
   old.tell(feast);
   old.scenes.see(old.valley, 0, () => true);
   assert.equal(old.scenes.on, false);
+  // The page has a new valley behind the first window, and then the player goes on with the one that was kept.
+  const kept = director();
+  kept.scenes.see(kept.valley, 0, () => true);
+  kept.tell(feast);
+  kept.scenes.forget();
+  kept.scenes.see(kept.valley, 1000, () => true);
+  assert.equal(kept.scenes.on, false);
 });
 
 const one = (family, more = {}) => ({ family, life: 1, state: "home", comes: 0, ...more });
