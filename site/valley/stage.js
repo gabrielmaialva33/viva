@@ -14,7 +14,6 @@ import { create as faces, stand as poise } from "./face.js";
 import { dress, HALF, HEIGHT, LEVEL, LOW, pixels, spotOf, terrain, WIDTH } from "./ground.js";
 import { FILLS, create as life, puffs, SHATTERS, STEPS, traces } from "./life.js";
 import { hour, LAMPS, create as lighting, pencil } from "./light.js";
-import { pantry, BOX as SHELF, SLAB, shrine } from "./pantry.js"; // trials
 import { BOWS, DIG, pose, RISE, STARTLE } from "./pose.js";
 import { asCanvas, FLAT, GROUND_UP, HOUSES, LIT, NEXT, scatter, sheet } from "./sheet.js";
 
@@ -49,19 +48,21 @@ const ISLES = [
 const HUB = [-5, 44];
 /** The door of each house, and the small hole at the top where the warm air leaves. */
 const DOORS = [
+  [-1, 0],
+  [1, -1],
+  [0, -1],
   [-1, -1],
-  [1, -2],
-  [0, -2],
-  [-1, -2],
-  [-2, -1],
+  [-2, 0],
 ];
 const VENTS = [
-  [-3, -33],
-  [2, -31],
-  [0, -26],
-  [2, -34],
-  [6, -36],
+  [-3, -38],
+  [2, -36],
+  [0, -30],
+  [2, -39],
+  [7, -42],
 ];
+/** The round glass of the pantry: its middle over the foot, and half of its size. */
+const GLASS = [7, 6];
 /** Where someone stands or sits to use a thing, from its foot, in pixels, and when. */
 const USES = {
   nest: [
@@ -401,24 +402,27 @@ export async function create(canvas, map, density = 1) {
     deep.drawImage(flat[name], snap(x), snap(y), w, h);
   };
   /** trials: the pantry and the altar, with the dew that is in them. */
-  const AGED = {
-    pantry: { box: SHELF, of: (t) => pantry(Math.min(1, ((t.stock ?? 0) * 2) / PANTRY), density, GROUND_UP) },
-    altar: { box: SLAB, of: (t) => shrine(t.gift ?? 0, density, GROUND_UP) },
-  };
+  const AGED = { pantry: "larder", altar: "shrine" };
   function aged(t, x, y) {
-    const { canvas, shape } = AGED[t.kind].of(t);
-    const { half, high } = AGED[t.kind].box;
-    const [left, top] = [snap(x) - half, snap(y) + 2 - high];
-    shadeUnder(x, y);
-    for (const [to, from] of [
-      [pen, canvas],
-      [deep, shape],
+    const name = AGED[t.kind];
+    stamp(name, x, y);
+    const some = t.kind === "altar" ? t.gift && PANTRY : t.stock;
+    if (!some) return;
+    // Low, half and full: these are told apart from far away.
+    const full = some * 4 < PANTRY ? 0.35 : some * 2 < PANTRY ? 0.65 : 1;
+    // The full one is the same picture with dew in it: only its rows up to where the dew is.
+    const [sx, sy, w, h, ax, ay] = sprites[`${name}Full`];
+    const dew = GLASS[0] - GLASS[1] + 2 * GLASS[1] * full;
+    const from = t.kind === "altar" ? 0 : ay - raster(dew);
+    const [left, top] = [(raster(x) - ax) / density, (raster(y) - ay + from) / density];
+    for (const [to, sheet] of [
+      [pen, leaves],
+      [deep, bumps[0]],
     ])
-      to.drawImage(from, left, top, canvas.width / density, canvas.height / density);
-  }
-  function shadeUnder(x, y) {
-    pen.fillStyle = "#4a124140";
-    shadeBelow(x, y - 2, 13, 5);
+      to.drawImage(sheet, sx, sy + from, w, h - from, left, top, w / density, (h - from) / density);
+    if (t.kind === "altar" || full === 1) return;
+    const half = Math.floor(Math.sqrt(GLASS[1] ** 2 - (dew - GLASS[0]) ** 2));
+    dot("#e9fbff", x - half, y - dew, 2 * half, 1);
   }
   const puff = (x, y, size, alpha) => {
     const drawing = smoke[Math.min(smoke.length, Math.max(1, raster(size))) - 1];
@@ -438,7 +442,6 @@ export async function create(canvas, map, density = 1) {
     }
   }
   function shadeBelow(x, y, wide, high) {
-    if (density === 1) return pen.fillRect(Math.round(x) - wide, Math.round(y), 2 * wide, high);
     const rows = raster(high);
     for (let i = 0; i < rows; i++) {
       const half = snap(wide * Math.sqrt(1 - ((2 * i + 1) / rows - 1) ** 2));
@@ -484,7 +487,7 @@ export async function create(canvas, map, density = 1) {
   /** A body of `who` ({ mood, old, genes, knows, clan, flip }) in a pose, with its feet at x, y. */
   function figure(who, body, x, y, alpha = 1) {
     const { drawing, relief, legs } = coat(who.mood, who.old, who.genes, who.knows, who.clan);
-    const how = { flip: Boolean(who.flip), density };
+    const how = { flip: Boolean(who.flip), density, small: who.young };
     pen.globalAlpha = alpha;
     wear(pen, drawing, legs, body, x, y, {
       ...how,
@@ -576,6 +579,7 @@ export async function create(canvas, map, density = 1) {
     if (t.kind === "tree") return t.grown ? "orchard" : "sprout";
     if (t.kind === "mill") return t.fixed ? "mill" : "millOld";
     if (t.kind === "boat") return t.fixed ? "" : "boatOld";
+    if (t.kind in AGED) return AGED[t.kind];
     return t.kind === "road" ? "" : t.stone ? "stoneBack" : t.rooms ? "floorBack" : "sprout";
   };
   const wooded = new Set(scenery.filter((s) => /oak|pine|bramble|dead|thorn|bush/.test(s.name)).map((s) => s.tile));
@@ -649,8 +653,14 @@ export async function create(canvas, map, density = 1) {
     glow: (x, y, time) => fx.emit("pollen", { x, y }, time),
     paint(to, up, who, body, x, y) {
       const { drawing, relief, legs } = coat(who.mood, who.old, who.genes, who.knows, who.clan);
-      wear(to, drawing, legs, body, x, y, { flip: who.flip, density, face: who.face, knows: who.knows });
-      wear(up, relief, legs, body, x, y, { flip: who.flip, density });
+      wear(to, drawing, legs, body, x, y, {
+        flip: who.flip,
+        density,
+        face: who.face,
+        knows: who.knows,
+        small: who.young,
+      });
+      wear(up, relief, legs, body, x, y, { flip: who.flip, density, small: who.young });
     },
     bare(m, x, y) {
       const depth = depthAt(x, y);
@@ -1017,7 +1027,7 @@ export async function create(canvas, map, density = 1) {
       if (size === 0) continue;
       const k = part(size);
       put(x + y, () => stamp(name, p.x, p.y, { bend: sways ? gust(p, i) : 0, size }));
-      if (name === "lantern") lamp(p.x + 5, p.y - 21, 78, WARM, k);
+      if (name === "lantern") lamp(p.x + 4, p.y - 16, 78, WARM, k);
       if (name === "sunstone")
         lamp(p.x, p.y - 6, 84 + (still ? 0 : Math.sin(time * 1.3) * 4), [1, 0.66, 0.26], 1.1 * k, 10);
       if (name.startsWith("glow"))
@@ -1181,6 +1191,7 @@ export async function create(canvas, map, density = 1) {
       // They turn to the hand, those who worship and those who hate: nobody takes the eyes off it.
       if (close && !moves && Math.abs(hand.x - at.x) > 2) at.flip = hand.x < at.x;
       if (act && act.flip !== null && (!moves || act.x === null)) at.flip = act.flip; // society
+      at.young = d.parent !== undefined && state.now - d.comes < SEASON;
       Object.assign(at, { old: isOld(d, state.now), genes: d.genes, knows: Boolean(d.knows), clan: clan(state, d) });
       feet.set(d.family, at);
       const prays =
@@ -2152,8 +2163,8 @@ export async function create(canvas, map, density = 1) {
         things.find((t) => {
           if (t.kind in AGED) {
             const p = project(t.x, t.y);
-            const { half, high } = AGED[t.kind].box;
-            return Math.abs(x - p.x) < half - 2 && y > p.y - high + 4 && y < p.y + 2;
+            const [, , , , ax, ay] = ART[AGED[t.kind]];
+            return Math.abs(x - p.x) < ax - 2 && y > p.y - ay + 2 && y < p.y + 2;
           }
           if (t.kind !== "mill" && t.kind !== "boat") return false;
           const p = t.kind === "boat" && t.fixed && motion.ship ? motion.ship : project(t.x, t.y);
