@@ -113,7 +113,7 @@ test("who sees the same one get every apple keeps it, and only so many do", () =
     pass(m, SOOTHE);
   }
   const against = m.state.dwellers.filter((d) => ties(d).some((t) => t.who === 0 && t.worth <= RIVAL));
-  assert.ok(against.length > 0 && against.length <= ENVIOUS);
+  assert.equal(against.length, ENVIOUS + 1, "one more than for a favourite: this one is the darling");
   const [e] = told(m, "envy");
   assert.deepEqual([e.with, e.cause, e.gift], [0, "favour", "apple"]);
   assert.equal(facts(m, "envy")[0].story, e.n, "the news has the same number");

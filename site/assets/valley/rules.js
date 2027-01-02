@@ -237,6 +237,10 @@ export const WORTH = {
 };
 /** Someone is the favourite of the god from this many gifts more than who looks. A season halves what is remembered. */
 export const FAVOURITE = 2;
+/** And from this many more on they are the darling: each gift hurts who looks this many times more, and one more of them can
+ * have that one in mind. */
+export const DARLING = 8;
+export const DOTES = 2;
 /** How many can have the same one in mind for what they got. A reader can follow two. */
 export const ENVIOUS = 2;
 /** Who gave dew to the god and got nothing takes it this many times worse. */
