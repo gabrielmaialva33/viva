@@ -132,7 +132,7 @@ let aim = null; // who is under the pointer
 let hints = []; // tiles that the hand points at: { x, y, colour }
 let lifted = setting("valley-lifted") === "yes"; // has the player ever had someone in the hand?
 let hushed = 0; // the facts before this one were told by the gesture
-let said = { text: "", until: 0 }; // what the last gesture did, for a moment
+let said = { text: "", first: false, until: 0 }; // what the last gesture did, for a moment
 let stroke = null; // what this press has built so far: { before, count, side }
 let pan = null; // { x, y, moved, only, road } since the press began. `only`: it moves the map, and nothing else
 let gestures = []; // { at, text, mine, alone, track }: everything as it was just before each gesture, until it is sealed
@@ -748,12 +748,12 @@ function empty() {
 /** Say what came of a gesture, from the first fact that it made. The news does not repeat it. */
 function tell(from, ran) {
   const facts = mine.state.facts.filter((f) => f.n >= from);
-  say(outcome(facts, named, { ran, hides }));
+  say(outcome(facts, named, { ran, hides }), true);
   hushed = mine.state.told;
 }
-/** Say something where the advice is, for a moment. */
-function say(text) {
-  if (text) said = { text, until: performance.now() + Math.max(3500, text.length * 65) };
+/** Say something where the advice is, for a moment. `first`: it came of a gesture, and what the chronicle tells waits. */
+function say(text, first = false) {
+  if (text) said = { text, first, until: performance.now() + Math.max(3500, text.length * 65) };
 }
 const hides = (family) => mine.state.dwellers[family]?.state === "hiding";
 function carry(p) {
@@ -1805,7 +1805,13 @@ function words() {
   // society
   const open = !$("card").hidden && chosen?.family !== undefined ? shown().state.dwellers[chosen.family] : null;
   const covered = layer === "alone" || held !== null || !$("intro").hidden || Boolean(film.playing) || scenes.on;
-  story.update(mine, { of: shown(), d: open, hides: covered, waits: scenes.on, says: performance.now() < said.until });
+  story.update(mine, {
+    of: shown(),
+    d: open,
+    hides: covered,
+    waits: scenes.on,
+    says: said.first && performance.now() < said.until,
+  });
   trials.update(mine);
   follow.update(state, performance.now(), covered);
   follow.card(layer === "alone" ? null : open);

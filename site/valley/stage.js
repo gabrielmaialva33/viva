@@ -572,7 +572,9 @@ export async function create(canvas, map, density = 1) {
   }
   const standing = (m, d, held) => {
     if (held?.family === d.family) return { x: held.px, y: held.py, under: true, held: true };
-    if (sheltered(m, d) || dry(m, d) || acts.within(d)) return refuge(m, d); // society: two who went in
+    // society: two who went in. Their house may be gone before they come out of the scene.
+    const inside = acts.within(d) && m.state.things.some((t) => t.id === d.home);
+    if (sheltered(m, d) || dry(m, d) || inside) return refuge(m, d);
     if (d.state === "inside") {
       const roof = m.spot(d);
       const floor = m.state.dwellers
