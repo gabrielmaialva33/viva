@@ -656,6 +656,10 @@ export function advice(m, { held, tool, lifted, room }, name) {
   const bare = (t) => t.kind === "roof" && m.map.side(t.x, t.y) === THORNS && !fedBy(things, t);
   if (starved && now - starved.at < 300 && things.some(bare))
     return `${name(starved.family, starved.life)} morreu de fome. Nos espinhos só há comida com uma Macieira perto do teto.`;
+  // A general tip right after a death sounds as if nobody had seen it.
+  const eaten = facts.findLast((f) => f.what === "lost" && f.cause === "eaten");
+  if (eaten && now - eaten.at < 90)
+    return `Um corvo comeu ${name(eaten.family, eaten.life)}. Quando o próximo mergulhar, jogue uma Pedra nele ou pegue a viva com a Mão.`;
   const saw = facts.findLast((f) => f.what === "saw");
   if (saw && now - saw.at < 120)
     return "Quem viu tem medo desse lugar, e só a paz desfaz isso. Um carinho chama quem se escondeu.";
