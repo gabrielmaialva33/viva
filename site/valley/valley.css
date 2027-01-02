@@ -103,7 +103,7 @@ button {
   font: inherit;
   cursor: pointer;
 }
-button:hover:not(:disabled) {
+button:hover:not(:disabled, [aria-pressed="true"]) {
   background: var(--pink);
 }
 button:active:not(:disabled),
@@ -529,10 +529,10 @@ button.panel:disabled > * {
   background: linear-gradient(var(--lit) var(--unit), transparent var(--unit) calc(100% - var(--unit)), var(--dim) 0)
     var(--face);
 }
-#powers .side button:hover:not(:disabled) {
+#powers .side button:hover:not(:disabled, [aria-pressed="true"]) {
   --face: #cfe8ae;
 }
-#powers #plagues button:hover:not(:disabled) {
+#powers #plagues button:hover:not(:disabled, [aria-pressed="true"]) {
   --face: #86597f;
 }
 #powers .side button:active:not(:disabled),
@@ -740,6 +740,7 @@ button.poor > canvas {
 .window header {
   position: sticky;
   top: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2199,6 +2200,9 @@ input[type="range"] {
   }
 }
 @media (max-height: 480px) and (orientation: landscape) {
+  body:has(#works:not([hidden])) #goal {
+    visibility: hidden;
+  }
   #goal {
     left: max(var(--gap), env(safe-area-inset-left));
   }

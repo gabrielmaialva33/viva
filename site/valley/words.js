@@ -184,9 +184,13 @@ export function person(d, now, called, young = false) {
       ? d.home === null
         ? "Debaixo da macieira, onde mora."
         : "Em casa."
-      : d.fears.place === FLOWERS
-        ? "Em casa, com o medo do lado de fora da porta."
-        : "Em casa. Vai sair quando houver lugar num teto e vontade.",
+      : d.home === null
+        ? d.fears.place === FLOWERS
+          ? "Debaixo da macieira, com medo do meio do vale."
+          : "Debaixo da macieira. Vai sair quando houver lugar num teto e vontade."
+        : d.fears.place === FLOWERS
+          ? "Em casa, com o medo do lado de fora da porta."
+          : "Em casa. Vai sair quando houver lugar num teto e vontade.",
     going: `No caminho ${TO[d.side]}.`,
     inside: `Debaixo de um teto ${AT[d.side]}.`,
     back: d.moving ? "De mudança para uma casa." : "Voltando para casa.",
@@ -436,6 +440,8 @@ export function news(fact, name) {
           eaten: `Um corvo comeu ${who}.`,
           murdered: `Outra viva matou ${who}.`, // society
           left: `${who} foi embora do jardim.`,
+          despair: `${who} morreu de desespero.`,
+          body: `O corpo de ${who} não aguentou.`,
         }[fact.cause] ?? `${who} não resistiu.`
       );
     case "answered":
@@ -461,7 +467,7 @@ export function news(fact, name) {
     case "bud":
       return `${name(fact.parent, fact.parentLife)} brotou: nasceu uma vivinha, ${who}.`;
     case "ate":
-      return `${who} comeu o fruto. Agora sabe.`;
+      return `${who} comeu o fruto do saber.`;
     case "leaves":
       return `${who} sabe o que você fez, e vai embora.`;
     case "cracked":
@@ -583,7 +589,9 @@ export function advice(m, { held, tool, lifted, room }, name) {
   const saw = facts.findLast((f) => f.what === "saw");
   if (saw && now - saw.at < 120)
     return "Quem viu tem medo desse lugar, e só a paz desfaz isso. Um carinho chama quem se escondeu.";
-  if (!lifted && tool === "hand") return "Arraste uma viva da vila. Você decide onde soltar.";
+  // Who did not try it by then has something else to do.
+  if (!lifted && tool === "hand" && now < QUARTER / 2 && people(m.state).length)
+    return "Arraste uma viva da vila. Você decide onde soltar.";
   if (m.state.fruit && now < YEAR / SEASONS)
     return "O fruto do saber amadureceu na macieira. Quem quiser vai comer. Você pode colher antes.";
   if (m.state.fires.length) return "O vale está queimando. Chuva apaga, e o fogo não atravessa o rio.";

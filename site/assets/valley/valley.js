@@ -276,6 +276,17 @@ function called(state) {
   return dwellers === state.dwellers ? state : { ...state, dwellers };
 }
 
+/** Up to 1 January 2027 an empty place was written with the time when the house there was built. It happened right after
+ * what comes before it in the chronicle. */
+function dated(state) {
+  const all = state.society?.chronicle ?? [];
+  const wrong = (e, i) => e.what === "empty place" && i > 0 && e.at < all[i - 1].at;
+  if (!all.some(wrong)) return state;
+  const chronicle = [];
+  for (const [i, e] of all.entries()) chronicle.push(wrong(e, i) ? { ...e, at: chronicle[i - 1].at } : e);
+  return { ...state, society: { ...state.society, chronicle } };
+}
+
 export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) {
   let state = called(start);
   const map = island(seed);
@@ -1690,7 +1701,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     /** Go back to a saved state. What is broken is not taken, and the valley stays as it was. */
     load: (saved) => {
       if (broken(saved)) return false;
-      state = called(saved);
+      state = dated(called(saved));
       return true;
     },
     /** Clouds that are in the sky now: about to rain, or raining. */

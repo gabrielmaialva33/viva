@@ -11,7 +11,7 @@ const ROADS = {
   housed: [(n) => `se ${n} tiverem casa`, (n) => `${n} vivas com casa.`],
   loved: [(n) => `se ${n} confiarem em você`, (n) => `${n} vivas que confiam em você.`],
   feared: [(n) => `se ${n} temerem você`, (n) => `${n} vivas que odeiam ou temem você.`],
-  peace: [(n) => `com ${n} estações sem morte`, (n) => `${n} estações seguidas sem que uma mate outra.`],
+  peace: [(n) => `com ${n} estações sem assassinato`, (n) => `${n} estações seguidas sem que uma mate outra.`],
 };
 /** Where a good tie began: it comes after "porque". The bad ones are in chronicle.js. */
 const BEGAN = {

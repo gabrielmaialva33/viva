@@ -64,6 +64,12 @@ try {
 }
 const project = (x, y) => stage.project(x, y);
 const tileAt = (p) => stage.tileAt(p);
+/** The tile that is meant by who points there. A house is larger than its tile: its roof is the house, and not the water
+ * behind it. Who builds means the ground. */
+const meant = (p) => {
+  const house = mine && (tool === "hand" || TOOLS[tool].power) ? stage.houseAt(p.x, p.y, shown().state.things) : null;
+  return house ? { x: house.x, y: house.y } : tileAt(p);
+};
 const name = naming(seed, () => shown()?.state); // society: the name follows the line
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const eyes = camera(canvas, { bounds: stage.bounds, still, opening: $("intro") });
@@ -581,7 +587,7 @@ function say(text) {
 }
 const hides = (family) => mine.state.dwellers[family]?.state === "hiding";
 function carry(p) {
-  const tile = tileAt(p) ?? OUT;
+  const tile = meant(p) ?? OUT;
   Object.assign(held, tile, { px: p.x, py: p.y - 8, what: mine.landing(held.family, tile.x, tile.y) });
 }
 /** Leave who is in the hand. */
@@ -743,7 +749,7 @@ canvas.addEventListener("pointerdown", (e) => {
   // A third finger does nothing.
   if (fingers.size > 2) return;
   const p = point(e);
-  const tile = tileAt(p);
+  const tile = meant(p);
   pan = { x: e.clientX, y: e.clientY, moved: false, only: e.button > 0 };
   if (pan.only || layer === "alone" || held) return;
   // A finger that waits aims: it is told who is under it, and it can go to another one before it lets the power fall.
@@ -752,7 +758,7 @@ canvas.addEventListener("pointerdown", (e) => {
     setTimeout(() => {
       if (pan !== press || pan.moved) return;
       pan.aims = true;
-      hover = tileAt(point(pointer));
+      hover = meant(point(pointer));
       hint(pointer);
     }, AIMS);
   }
@@ -795,7 +801,7 @@ canvas.addEventListener("pointermove", (e) => {
   }
   if (was && pan?.only) slide(e, was);
   const p = point(e);
-  const tile = tileAt(p);
+  const tile = meant(p);
   hover = e.pointerType === "touch" && !was ? null : tile;
   if (held) return bring(e, p);
   if (pan?.aims) return aims(e, p, tile);
@@ -833,7 +839,7 @@ function bring(e, p = point(e)) {
   tip(e, fare ? `Mover: ${fare} de orvalho` : "Mover: grátis");
 }
 /** A power waits under the finger. Over a window it is not used. */
-function aims(e, p = point(e), tile = tileAt(p)) {
+function aims(e, p = point(e), tile = meant(p)) {
   if (over(e)) return hint(e, p, tile);
   hover = null;
   aim = null;
@@ -852,7 +858,7 @@ function edge(passed) {
   cam.x += (dx / EDGE) * EDGE_SPEED * eyes.grain * passed;
   cam.y += (dy / EDGE) * EDGE_SPEED * eyes.grain * passed;
   keep();
-  hover = tileAt(point(pointer));
+  hover = meant(point(pointer));
   if (held) bring(pointer);
   else aims(pointer);
 }
@@ -864,7 +870,7 @@ function slide(e, was) {
   keep();
 }
 /** Say what is under the pointer, and what the tool would do there. */
-function hint(e, p = point(e), tile = tileAt(p)) {
+function hint(e, p = point(e), tile = meant(p)) {
   aim = (tool === "hand" || TOOLS[tool].power) && layer !== "alone" ? whom(p, e) : null;
   if (TOOLS[tool].power) {
     const why = (tile || aim !== null) && mine.forbids(tool, target(tile, aim));
@@ -904,7 +910,7 @@ function lift(e, done) {
     return;
   }
   const p = point(e);
-  const tile = tileAt(p);
+  const tile = meant(p);
   grab = null;
   // The phone takes the finger away when it is turned, and then this one goes back to the hand.
   slipped = !done && held?.family !== undefined ? { held, hints, at: performance.now() } : null;
@@ -1008,6 +1014,12 @@ function tip(e, text) {
   $("tip").style.top = `${Math.max(8, Math.min(y, innerHeight - h - 8))}px`;
 }
 
+/** Who presses a button with the mouse goes on with the valley: Space and the arrows are for it again. The keyboard stays
+ * on its button. */
+for (const id of ["pace", "dock"])
+  $(id).addEventListener("click", (e) => {
+    if (e.detail > 0 && e.target.closest("button:not([aria-expanded])")) canvas.focus({ preventScroll: true });
+  });
 // The keyboard: a cursor over the tiles, and Enter for the tool. Enter also picks a cloud up and drops it.
 const ARROWS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
 addEventListener("keydown", (e) => {
