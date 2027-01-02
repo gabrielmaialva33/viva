@@ -473,6 +473,8 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
   function lose(d, cause, by, more) {
     note("lost", d, { left: d.fears?.left ?? 0, cause, ...(by && { by }), ...more });
     if (by) wilt("kill");
+    // Who died by the hand, for the day when the valley says goodbye to it.
+    if (by) state.fallen = [...(state.fallen ?? []), { family: d.family, life: d.life, at: state.now }];
     if (by) folk.wrath(d); // society
     takeBack(d);
     Object.assign(d, {
