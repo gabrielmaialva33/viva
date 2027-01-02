@@ -2385,8 +2385,16 @@ input[type="range"] {
 .twin #heirs {
   visibility: hidden;
 }
+/* It says itself what has happened, so it takes the place of the news. */
+body:has(#heirs:not([hidden])) #news {
+  visibility: hidden;
+}
 @media (max-height: 480px) and (orientation: landscape) {
   #heirs {
-    top: calc(8px + env(safe-area-inset-top));
+    top: calc(100px + env(safe-area-inset-top));
+  }
+  body:has(.window:not([hidden], #intro)) #heirs {
+    left: calc((100vw + min(21rem, 44vw)) / 2);
+    width: calc(50vw - 2 * var(--gap));
   }
 }

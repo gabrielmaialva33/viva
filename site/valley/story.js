@@ -25,7 +25,7 @@ const BEGAN = {
 /** How much each thing matters as news. From 7 on it is always told. The others wait, so that it is never a flood. */
 const MATTERS = {
   ...{ age: 9, murder: 9, stopped: 8, swears: 7, exile: 7, offering: 7, pushed: 7, attack: 7, blamed: 6, pardon: 6 },
-  ...{ marked: 6, ways: 6, forgave: 5, "let go": 5, feast: 5, hungry: 5, suspects: 4, murmur: 4 },
+  ...{ marked: 6, ways: 6, forgave: 5, "let go": 5, feast: 7, hungry: 5, suspects: 4, murmur: 7 },
   ...{ envy: 3, quarrel: 3, theft: 3, fed: 3 },
   ...{ two: 6, couple: 5, "empty place": 5, shut: 3, opened: 3, misread: 3, "sat beside": 3, no: 3, "no room": 3 },
 };

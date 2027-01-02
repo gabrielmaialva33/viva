@@ -141,15 +141,17 @@ const HOLLOWS = [
   [-13, 4],
   [13, 4],
 ];
-/** The rows of a small star: from where, and how wide. */
+/** The rows of a small star: from where, how wide, and how far down. */
 const STAR = [
-  [3, 1],
-  [2, 3],
-  [0, 7],
-  [0, 7],
-  [1, 5],
-  [0, 7],
-  [0, 3],
+  [3, 1, 0],
+  [3, 1, 1],
+  [0, 7, 2],
+  [1, 5, 3],
+  [1, 5, 4],
+  [1, 2, 5],
+  [4, 2, 5],
+  [1, 1, 6],
+  [5, 1, 6],
 ];
 /** How long a rock takes to come down, and how long the eye follows someone who died. */
 const DROP = 0.32;
@@ -1386,9 +1388,11 @@ export async function create(canvas, map, density = 1) {
     }
     /** Over who the player goes along with: beside what they ask for. */
     function star(x, y, asks = false) {
-      const [left, up] = [x - (asks ? 15 : 3), y - 25];
-      for (const [j, [from, wide]] of STAR.entries()) mark(INK, left + from, up + j, wide, 1);
-      for (const [j, [from, wide]] of STAR.entries()) if (wide > 2) mark(C.y, left + from + 1, up + j, wide - 2, 1);
+      const [left, up] = [x - (asks ? 17 : 3), y - 29];
+      // On a dark plate: the valley is full of yellow flowers.
+      mark(INK, left - 2, up - 1, 11, 9);
+      mark(INK, left - 1, up - 2, 9, 11);
+      for (const [from, wide, down] of STAR) mark(C.y, left + from, up + down, wide, 1);
     }
     /** Where someone at rest is in the picture, for the film. */
     function place(d) {

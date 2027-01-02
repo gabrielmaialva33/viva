@@ -1402,7 +1402,7 @@ function badge(button, count) {
 }
 let read = 0; // when the news goes away
 let theirs = 0; // until then it is of someone that the player goes along with, and nothing else takes its place
-function inform(text, family, star = follow.has(family, mine.state.dwellers[family]?.life)) {
+function inform(text, family, star = false) {
   if (!star && performance.now() < theirs && !$("news").hidden) return;
   if (star) theirs = performance.now() + 5000;
   $("news").classList.toggle("star", star);
@@ -1507,7 +1507,8 @@ function words() {
         sight?.startle?.(family, performance.now() / 1000);
       }
     const text = f.n >= hushed && news(f, named);
-    if (text) inform(f.what === "healed" && !f.wronged ? `${text} +${PEACE_SEEDS} de orvalho` : text, f.family);
+    const said = f.what === "healed" && !f.wronged ? `${text} +${PEACE_SEEDS} de orvalho` : text;
+    if (text) inform(said, f.family, follow.about(f));
   }
   if (fresh.length) {
     // A death, who saw it and what they make of it are one piece of news.
@@ -1519,8 +1520,8 @@ function words() {
         : "",
       many ? MOST_HATE : "",
     ];
-    if (text.some(Boolean))
-      inform(text.filter(Boolean).join(" "), (told.find((f) => f.what === "lost") ?? turns[0])?.family);
+    const of = told.find((f) => f.what === "lost" && follow.about(f)) ?? told.find((f) => f.what === "lost") ?? turns[0];
+    if (text.some(Boolean)) inform(text.filter(Boolean).join(" "), of?.family, Boolean(of) && follow.about(of));
   }
   // society
   const open = !$("card").hidden && chosen?.family !== undefined ? shown().state.dwellers[chosen.family] : null;

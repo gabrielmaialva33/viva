@@ -281,7 +281,8 @@ export function create({ $, reading, name, young, go, follows = () => false }) {
   function sort(all, only) {
     const [, fits, nobody] = FILTERS[filter];
     const here = all.filter((r) => (only ? only.has(r.d.family) : fits(r)));
-    here.sort((a, b) => a.rank - b.rank || a.d.family - b.d.family);
+    const star = ({ d }) => Number(follows(d.family, d.life));
+    here.sort((a, b) => star(b) - star(a) || a.rank - b.rank || a.d.family - b.d.family);
     const next = here.map((r) => r.row.li);
     if (!next.length) next.push(element("li", { className: "none", textContent: nobody }));
     const was = list.children;

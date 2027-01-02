@@ -5,6 +5,7 @@
 import { isLit } from "../assets/valley/valley.js";
 import { HUNGRY } from "../assets/village/rules.js";
 import { tells } from "./chronicle.js";
+import { news } from "./words.js";
 
 export const MOST = 3;
 /** Under this the hunger wears the body out (the same as in hearts.js). It is told again only after they have eaten well. */
@@ -26,8 +27,7 @@ export const WORDS = {
   stops: (who) => `Você não acompanha mais ${who}.`,
   full: (who) => `Você já acompanha três: ${who}. Solte uma estrela antes.`,
   died: (who) => `${who} morreu.`,
-  left: (who) => `${who} foi embora.`,
-  asks: "Acompanhar quem brotou dela?",
+  asks: "Acompanhar quem veio dela?",
   no: "Agora não",
 };
 const list = (names) => new Intl.ListFormat("pt-BR", { type: "conjunction" }).format(names);
@@ -44,19 +44,21 @@ export function admit(kept, state) {
   const once = good.filter(([family], i) => good.findIndex((p) => p[0] === family) === i);
   return once.slice(0, MOST).map(([family, life]) => [family, life]);
 }
-/** The children of a life who are here, the youngest first. */
+/** Who comes from a life and is here: first the next life of the same soul, if it has one already, and then the children, the
+ * youngest first. Last come the ones who are already in another life: these are of the same blood too. */
 export function children(state, [family, life]) {
-  return state.dwellers
+  const next = state.dwellers[family]?.life === life + 1 && lives(state, [family, life + 1]) ? [[family, life + 1]] : [];
+  const buds = state.dwellers
     .filter(
       (d) =>
-        d.life === 1 &&
         ((d.parent === family && (d.parentLife ?? life) === life) ||
           (d.otherParent?.who === family && d.otherParent.life === life)) &&
         lives(state, [d.family, d.life]) &&
         d.state !== "leaving",
     )
-    .sort((a, b) => b.comes - a.comes)
+    .sort((a, b) => Number(a.life > 1) - Number(b.life > 1) || b.comes - a.comes)
     .map((d) => [d.family, d.life]);
+  return [...next, ...buds];
 }
 
 /** What presses on someone now: [key, text] of each thing. `view`: what the kernel says of them. */
@@ -79,7 +81,14 @@ export function perils(state, d, view, name) {
 }
 /** What the chronicle says of them in these facts, or "". */
 export function happened(facts, has, name) {
+  // When many die at once, the news only counts them.
+  const lost = facts.filter((f) => f.what === "lost");
+  const mine = lost.length > 1 && lost.find((f) => has(f.family, f.life));
+  if (mine) return { text: news(mine, name), family: mine.family };
   for (const f of facts) {
+    // A child of two has its own line, see `born` in bonds.js.
+    if (f.what === "bud" && has(f.parent, f.parentLife) && !facts.some((o) => o.what === "two" && o.family === f.family))
+      return { text: `${name(f.family, f.life)} brotou de ${name(f.parent, f.parentLife)}.`, family: f.family };
     if (!TOLD.includes(f.what) || (f.what === "forgave" && f.deep === false)) continue;
     const who = [
       [f.family, f.life],
@@ -133,11 +142,12 @@ export function create({ $, name, reading, tell, say, changed, icon }) {
     return true;
   }
   /** Somebody else of the same blood, when one ends. */
-  function offer(state, of, left) {
+  function offer(state, of) {
     const heirs = children(state, of).filter((p) => !has(...p));
     if (!heirs.length) return;
     asks = { of, until: performance.now() + OFFERS };
-    $("heirs-text").textContent = `${(left ? WORDS.left : WORDS.died)(name(...of))} ${WORDS.asks}`;
+    const end = state.facts.findLast((f) => ["lost", "died"].includes(f.what) && f.family === of[0] && f.life === of[1]);
+    $("heirs-text").textContent = `${(end && news(end, name)) ?? WORDS.died(name(...of))} ${WORDS.asks}`;
     const row = heirs.slice(0, HEIRS).map((p) => {
       const b = Object.assign(document.createElement("button"), { type: "button", textContent: name(...p) });
       b.prepend(icon());
@@ -155,6 +165,8 @@ export function create({ $, name, reading, tell, say, changed, icon }) {
 
   return {
     has,
+    /** Is this fact about one of them, or about the life that comes after theirs? */
+    about: (f) => has(f.family, f.life) || (f.what === "born" && has(f.family, f.life - 1)),
     /** What is kept with the valley. */
     get kept() {
       return all;
@@ -190,7 +202,7 @@ export function create({ $, name, reading, tell, say, changed, icon }) {
         if (!lives(state, p)) {
           if (!gone.has(key) && !hides) {
             gone.add(key);
-            offer(state, p, d?.life === life && d.cause === "left");
+            offer(state, p);
           }
           continue;
         }
