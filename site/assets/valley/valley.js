@@ -10,7 +10,9 @@ import { fearOf as fearIn } from "../village/fear.js";
 import { between, luck } from "../village/luck.js";
 import { past } from "../village/past.js";
 import { FAMILIES, HUNGRY, OLD_AGE, ROAD, TIME_HERE } from "../village/rules.js";
+import { bonds } from "./bonds.js";
 import { broken } from "./check.js";
+import { BEAT, flies, flow, rests } from "./flow.js";
 import { copied, effort, found, mean, slowness, strong } from "./genes.js";
 import { newName, nextName, withNames } from "./lines.js";
 import { guide, island, SIZE } from "./map.js";
@@ -60,7 +62,6 @@ import {
   HATE_WILTS,
   HEAT,
   HIDE,
-  HUNGRY_SEASONS,
   LATER,
   LEAN,
   LEAVES,
@@ -117,7 +118,7 @@ import {
   WILTS,
   YEAR,
 } from "./rules.js";
-import { society } from "./society.js";
+import { society, societyOf } from "./society.js";
 import { culture, VERSE } from "./song.js";
 
 export const SIDES = [BRAMBLES, THORNS];
@@ -787,6 +788,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     };
     state.dwellers = [...state.dwellers, child];
     folk.born(child, d); // society
+    links.born(child, d); // bonds
     note("bud", child, { left: fears?.left ?? 0, parent: d.family, parentLife: d.life, ...(asked && { asked }) });
     ranked();
   }
@@ -819,6 +821,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     d.ripe = (d.ripe ?? 0) + 1;
     const time = BUD * effort(d.genes) * (state.golden === null ? 1 : QUICK);
     if (d.ripe >= time && space() > 0) bud(d);
+    else if (d.ripe >= time && d.ripe - 1 < time) links.crowded(d); // bonds
   }
 
   /** Is someone under the open sky? And is a crow able to take them there? It does not see who is beside a stone. */
@@ -828,7 +831,9 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
   /** Crows eat seeds. They come at dusk, choose someone outside, the tallest shoot first, and come down. */
   function hunt() {
     const { now } = state;
-    if (HUNGRY_SEASONS.includes(Math.floor(now / SEASON) % SEASONS) && now % SEASON === Math.floor(SEASON * DUSK)) {
+    // flow: when they come back depends on what they ate, and on the noise
+    const comes = now % SEASON === Math.floor(SEASON * DUSK) ? flies(state, Math.floor(now / SEASON) % SEASONS) : null;
+    if (comes) {
       const many = Math.min(MOST_CROWS, 1 + Math.floor(now / YEAR / MORE_CROWS));
       const fresh = Array.from({ length: many }, (_, i) => ({
         id: now * 10 + i,
@@ -838,7 +843,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
         gone: null,
       }));
       state.crows = [...state.crows, ...fresh];
-      tell({ what: "crows", many });
+      tell({ what: "crows", many, ...(comes === "starved" && { starved: true }) }); // flow
     }
     if (!state.crows.length) return;
     state.crows = state.crows.filter((c) => c.gone === null || now - c.gone < LEAVES).map((c) => ({ ...c }));
@@ -1294,6 +1299,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     }
     fire();
     hunt();
+    links.second(); // bonds
     if (state.now % LISTEN === 0) {
       for (const d of state.dwellers) plead(d);
       flower();
@@ -1304,6 +1310,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     grow();
     // The songs hear what happened before the year clears its facts.
     if (state.now % VERSE === 0) state.culture = culture(state, seed);
+    if (state.now % BEAT === 0) state.flow = flow(state); // flow: before the year clears its facts
     if (state.now % SEASON === 0) season();
     grind();
     if (state.now % COMING === 0) invite();
@@ -1418,12 +1425,36 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     watching,
     walk,
     way: (from, to) => ways.way(state.things, from, to),
+    // flow: no new quarrel for a while after one, or after a peak that they saw. Who stands still can be found: at home, and
+    // (when they have a day of their own) where it took them.
+    rests: (d) => rests(state, d),
+    still: (d) => d.state === "home" || (d.state === "out" && !d.path.length),
     hide,
     suffer,
     shields,
     judge,
     lose,
     leave,
+    // bonds
+    saw: (...deed) => links.saw(...deed),
+    keeps: (d, o) => links.keeps(d, o),
+  });
+
+  // bonds: what they are to each other when nobody fights.
+  const links = bonds({
+    soul,
+    seed,
+    home: map.home,
+    get state() {
+      return state;
+    },
+    isLit,
+    where,
+    homeOf,
+    suffer,
+    record: folk.record,
+    kin: folk.born,
+    ownDew: () => societyOf(state).way === "own",
   });
 
   return {

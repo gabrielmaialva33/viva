@@ -439,7 +439,7 @@ test("the year counts both faces, the save before stays as it was, and the same 
   assert.ok(year.banes > 0 && year.boons > 0);
 });
 test("a valley of the rules before this one opens, and its people can be given too much", () => {
-  assert.equal(VERSION, 9);
+  assert.equal(VERSION, 10);
   const { deeds: _d, turns: _t, ...old } = { ...start, marks: [{ x: 3, y: 3, kind: "rock", at: 0 }], clouds: clear };
   const m = begin(soul, SEED, { start: renew(old, SEED) });
   assert.deepEqual([m.state.deeds, m.state.turns], [[], {}]);

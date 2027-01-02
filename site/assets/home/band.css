@@ -1,0 +1,164 @@
+/* The way to the game of the valley, over everything else. She is at the right end of the picture, under the stone. */
+.band {
+  --dot: 2px;
+  --dark: 26rem;
+  display: flex;
+  align-items: center;
+  gap: 8px 28px;
+  height: calc(84 * var(--dot));
+  padding: 0 calc(150 * var(--dot)) 0 max(clamp(16px, 4vw, 64px), calc((100vw - 100rem) / 2));
+  /* The words have a dark sky behind them, and the rest of the picture is as it is. */
+  background:
+    linear-gradient(90deg, #2a1650 var(--dark), #2a165000 calc(var(--dark) + 14rem)),
+    #6b2f86 url("../band.png") right bottom / calc(1200 * var(--dot)) auto;
+  image-rendering: pixelated;
+  color: var(--shell);
+  text-decoration: none;
+  text-shadow:
+    2px 0 #2a0c33,
+    -2px 0 #2a0c33,
+    0 -2px #2a0c33,
+    0 2px #2a0c33,
+    2px 3px #2a0c33,
+    -2px 3px #2a0c33;
+}
+.band .words {
+  display: grid;
+  gap: 4px;
+  max-width: 30em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.band b {
+  font: 500 clamp(30px, 3vw, 48px) / 1.05 var(--title);
+}
+.band .button {
+  flex: none;
+  font-size: 1.1rem;
+  display: grid;
+  align-items: center;
+  text-shadow: none;
+}
+.band:hover .button {
+  background: #fff;
+}
+.band:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: -8px;
+}
+.play .band {
+  display: none;
+}
+@media (min-width: 2400px) {
+  .band {
+    --dot: 3px;
+  }
+}
+/* What she needs comes first: the question of the notebook has to fit on the first screen, so the strip is lower on a screen
+   that is not tall. */
+@media (max-width: 1099px), (max-height: 999px) {
+  .band {
+    --dot: 1px;
+    height: 84px;
+  }
+  .band b {
+    font-size: 30px;
+  }
+  .band .words {
+    max-width: none;
+    font-size: 0.94rem;
+  }
+}
+/* What the strip takes, the headline and the links give back. */
+@media (min-width: 720px) and (max-height: 999px), (min-width: 720px) and (max-width: 1099px) {
+  html:not(.play) .intro h1 {
+    font-size: clamp(30px, 2.4vw, 40px);
+  }
+}
+@media (min-width: 1100px) and (max-height: 999px) {
+  html:not(.play) .place .top {
+    padding-block: 10px;
+  }
+  html:not(.play) .intro {
+    grid-template-columns: auto minmax(0, 46em);
+  }
+}
+@media (min-width: 720px) and (max-width: 1099px) and (min-height: 501px) {
+  .band {
+    height: 52px;
+  }
+  .band .words > span {
+    display: none;
+  }
+  .band .button {
+    min-height: 36px;
+    padding-block: 4px;
+  }
+  html:not(.play) .place .top {
+    padding-block: 8px;
+  }
+}
+@media (max-width: 719px), (max-height: 500px) {
+  .band {
+    --dark: 5rem;
+    height: 72px;
+    padding: 0 118px 0 16px;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .band .words > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .band b {
+    font-size: min(24px, 5.4vw);
+    white-space: nowrap;
+  }
+  .band .button {
+    padding-inline: 12px;
+    font-size: 0.94rem;
+  }
+}
+@media (max-width: 719px) and (max-height: 659px) {
+  .band {
+    height: 52px;
+  }
+  .band .button {
+    min-height: 36px;
+    padding-block: 4px;
+  }
+}
+/* No room for a strip: a plate over the headline, which a screen reader still reads. */
+@media (max-width: 719px) and (max-height: 600px) and (orientation: portrait),
+  (max-height: 500px) and (orientation: landscape) {
+  .band {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 112px;
+    height: 40px;
+    padding: 0 4px;
+    background: none;
+    text-shadow: none;
+    color: var(--ink);
+  }
+  .band b {
+    font-size: 1.05rem;
+  }
+  .band .button {
+    min-height: 32px;
+    padding: 2px 10px;
+  }
+  html:not(.play) .intro h1 {
+    color: transparent;
+  }
+}
+@media (max-width: 719px) and (max-height: 600px) and (orientation: portrait) {
+  .band {
+    top: 48px;
+    left: 12px;
+  }
+}

@@ -110,7 +110,7 @@
 }
 
 /* A short phone: the links of the site go under her life, so the question and the way to shelter her are on the first screen. */
-@media (max-width: 719px) and (max-height: 600px) and (orientation: portrait) {
+@media (max-width: 719px) and (max-height: 799px) and (orientation: portrait) {
   html:not(.play) .place {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);

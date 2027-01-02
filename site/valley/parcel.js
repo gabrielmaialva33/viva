@@ -53,7 +53,7 @@ export async function wrap(seed, { mine, alone, track = [], version }) {
   const plain = JSON.stringify({ seed, version, mine, alone, track });
   const zipped = new Blob([plain]).stream().pipeThrough(new CompressionStream("gzip"));
   const body = await base64(await new Response(zipped).blob());
-  return `${MARK} · O jardim, ano ${yearOf(mine.now)}. Abra este arquivo no jogo, em “Trazer um vale”.\n${body}\n`;
+  return `${MARK} · VIVA: O Jardim, ano ${yearOf(mine.now)}. Abra este arquivo no jogo, em “Trazer um vale”.\n${body}\n`;
 }
 
 /** Opens the bytes, and stops as soon as they are too many: a small file can hold an enormous one. */

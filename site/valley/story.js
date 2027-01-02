@@ -3,7 +3,7 @@
 // society.js keeps all of it, and chronicle.js has the words. play.js calls this at a few places, marked "society".
 import { AGES, GOALS, SEASON } from "../assets/valley/rules.js";
 import { chain, chronicle, goal, ties } from "../assets/valley/society.js";
-import { AGE, BOND, tells, when, why } from "./chronicle.js";
+import { AGE, BOND, ROAD, tells, when, why } from "./chronicle.js";
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 /** What is missing for the next age: short, for the line that is always there, and whole, for the chronicle. */
@@ -27,6 +27,7 @@ const MATTERS = {
   ...{ age: 9, murder: 9, stopped: 8, swears: 7, exile: 7, offering: 7, pushed: 7, attack: 7, blamed: 6, pardon: 6 },
   ...{ marked: 6, ways: 6, forgave: 5, "let go": 5, feast: 5, hungry: 5, suspects: 4, murmur: 4 },
   ...{ envy: 3, quarrel: 3, theft: 3, fed: 3 },
+  ...{ two: 6, couple: 5, "empty place": 5, shut: 3, opened: 3, misread: 3, "sat beside": 3, no: 3, "no room": 3 },
 };
 const ALWAYS = 7;
 /** Milliseconds without news before something that matters less is told. */
@@ -135,6 +136,8 @@ export function create({ $, name, go, look, on, mark, icon, open, hunted = () =>
     box.hidden = true;
     void box.offsetWidth; // the movement begins again
     box.hidden = false;
+    // The title says the rest. The chronicle has all of it.
+    if (ROAD[e.road]) line = { text: ROAD[e.road], worth: MATTERS.age, entry: e, until: turned };
   }
 
   // --- The news ---
@@ -146,7 +149,10 @@ export function create({ $, name, go, look, on, mark, icon, open, hunted = () =>
     let best = null;
     for (let i = all.length - 1; i >= 0 && all[i].n >= told; i--) {
       const e = all[i];
-      if (e.what === "age") next ??= e; // the newest comes first
+      if (e.what === "age") {
+        next ??= e; // the newest comes first
+        continue; // it has a title, see `turn`
+      }
       const worth = MATTERS[e.what] ?? 0;
       if (worth && (!best || worth > (MATTERS[best.what] ?? 0))) best = e;
     }

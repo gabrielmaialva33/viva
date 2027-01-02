@@ -298,7 +298,7 @@ const insideOf = ({ mine, alone, track, version }) => ({ seed: SEED, version, mi
 
 test("a valley that travels is the same one, and lives the same", async () => {
   const text = await parcel.wrap(SEED, await copyAt(700));
-  assert.match(text, /^jardim-viva 1 · O jardim, ano 1/);
+  assert.match(text, /^jardim-viva 1 · VIVA: O Jardim, ano 1/);
   const came = await parcel.unwrap(`\uFEFF${text.replaceAll("\n", "\r\n")}`);
   assert.equal(came.seed, SEED);
   const { mine: stayed } = await keep.recall(SEED, shapes, same);

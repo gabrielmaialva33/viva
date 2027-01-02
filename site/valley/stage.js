@@ -501,7 +501,7 @@ export async function create(canvas, map, density = 1) {
   }
   const standing = (m, d, held) => {
     if (held?.family === d.family) return { x: held.px, y: held.py, under: true, held: true };
-    if (sheltered(m, d) || dry(m, d)) return refuge(m, d);
+    if (sheltered(m, d) || dry(m, d) || acts.within(d)) return refuge(m, d); // society: two who went in
     if (d.state === "inside") {
       const roof = m.spot(d);
       const floor = m.state.dwellers
@@ -589,6 +589,7 @@ export async function create(canvas, map, density = 1) {
     still: matchMedia("(prefers-reduced-motion: reduce)").matches,
     middle: project(map.home.x, map.home.y),
     gate: project(map.gate.x, map.gate.y),
+    place: (t) => project(t.x, t.y),
     lost: (body, time) => motion.gone.push({ ...body, time, told: false }),
     dust: (x, y, time) => fx.emit("step", { x, y }, time),
     hear: (what, at) => ear?.(what, at),
@@ -978,7 +979,10 @@ export async function create(canvas, map, density = 1) {
     const homes = [];
     const shut = (t) =>
       state.dwellers.every(
-        (d) => d.home !== t.id || d.state === "dead" || (d.state === "hiding" && feet.get(d.family)?.dug),
+        (d) =>
+          d.home !== t.id ||
+          d.state === "dead" ||
+          ((d.state === "hiding" || acts.within(d)) && feet.get(d.family)?.dug),
       );
     const landing = project(map.landing.x, map.landing.y);
     put(map.landing.x + map.landing.y - 0.3, () => stamp("jetty", landing.x, landing.y));
@@ -1015,7 +1019,7 @@ export async function create(canvas, map, density = 1) {
       }
     }
     let [flock, foes] = [0, 0];
-    const sights = acts.read(m, time, feet); // society
+    const sights = acts.read(m, time, feet, look); // society
     spirits.see(time, [
       ...(hand ? [{ kind: "hand", ...hand }] : []),
       ...clouds.map((c) => ({ kind: "cloud", x: c.px, y: c.py })),
@@ -1678,6 +1682,7 @@ export async function create(canvas, map, density = 1) {
     function indoors(d, at, x, y) {
       const t = time - at.dug;
       creed(d, x, y + 3);
+      if (t > 0.24 && acts.within(d)) return; // society: the door is closed, and nothing is seen
       if (t < 0.24) return figure({ ...at, mood: face(d) }, { ...pose({ n: 0 }, 0), ...SLIPS[t < 0.12 ? 0 : 1] }, x, y);
       const house = state.things.find((o) => o.id === d.home);
       // Who looks before coming out stands in the door, one at a time, in front of the eyes of the others.

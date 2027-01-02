@@ -926,6 +926,44 @@ h3:first-child {
   font-size: 0.875rem;
   line-height: 1.25;
 }
+/* hearts: who is with them, and what they feel about what happened. A name can be pressed. */
+#within {
+  margin-top: 8px;
+}
+#card .body > #within {
+  grid-column: 1 / -1;
+}
+#within p + p {
+  margin-top: 4px;
+}
+#within p button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-weight: 700;
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
+}
+@media (pointer: coarse) {
+  /* The room of a finger around a name, which takes none from the sentence. */
+  #within p {
+    padding-right: 13px;
+  }
+  #within p button {
+    min-height: 44px;
+    margin: 0 -13px;
+    padding: 0 13px;
+  }
+  /* Only two names one over the other need all of it. */
+  #within p:has(button) {
+    margin-block: -8px;
+  }
+  #within p:has(button) + p:has(button) {
+    margin-top: 8px;
+  }
+}
 #card-why {
   margin-top: 8px;
 }
@@ -1075,6 +1113,88 @@ h3:first-child {
   width: min(27rem, calc(100vw - 2 * var(--gap)));
   max-height: calc(100dvh - 20px);
   transform: translate(-50%, -50%);
+}
+/* The cover lies or stands, as the screen does. The seed is at the bottom of both, so what is cut is the sky. */
+#cover {
+  position: fixed;
+  z-index: 7;
+  inset: 0;
+  overflow: hidden;
+  background: #41257e;
+  color: #fff4e2;
+  font-family: "Pixelify Sans", sans-serif;
+  text-shadow:
+    0.06em 0 #2a0c33,
+    -0.06em 0 #2a0c33,
+    0 -0.06em #2a0c33,
+    0 0.06em #2a0c33,
+    0.06em 0.12em #2a0c33,
+    -0.06em 0.12em #2a0c33;
+  transition: opacity 0.5s;
+}
+#cover.gone {
+  opacity: 0;
+  pointer-events: none;
+}
+#cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 92%;
+  image-rendering: pixelated;
+}
+#cover .name {
+  --size: min(8vw, 13vh);
+  position: absolute;
+  top: calc(5vh + env(safe-area-inset-top));
+  left: calc(5vw + env(safe-area-inset-left));
+  font-size: var(--size);
+  line-height: 0.95;
+}
+#cover .name > * {
+  display: block;
+  font-weight: 500;
+}
+#cover .name b {
+  font-size: 1.5em;
+}
+#cover .name small {
+  max-width: 9em;
+  margin-top: 0.5em;
+  color: #ffd98c;
+  font-size: max(1rem, 0.36em);
+  line-height: 1.2;
+}
+#cover .wait {
+  position: absolute;
+  bottom: calc(3vh + env(safe-area-inset-bottom));
+  left: calc(5vw + env(safe-area-inset-left));
+  font-size: max(1rem, 2.6vmin);
+}
+@media (max-aspect-ratio: 1 / 1) {
+  #cover img {
+    object-position: 50% 75%;
+  }
+  #cover .name {
+    --size: min(15vw, 9vh);
+    right: 0;
+    left: 0;
+    text-align: center;
+  }
+  #cover .name small {
+    max-width: none;
+  }
+  #cover .wait {
+    right: 0;
+    left: 0;
+    text-align: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cover {
+    transition: none;
+  }
 }
 /* Before the start the whole island is on the screen, and the window leaves room for it. */
 #intro {
@@ -1899,12 +2019,23 @@ input[type="range"] {
 }
 #age h2 {
   margin-bottom: 6px;
+  /* Thick and dark all around: it is read over grass, sand, water and the apple tree. */
+  text-shadow:
+    3px 0 var(--ink),
+    -3px 0 var(--ink),
+    0 3px var(--ink),
+    0 -3px var(--ink),
+    3px 3px var(--ink),
+    -3px 3px var(--ink),
+    3px -3px var(--ink),
+    -3px -3px var(--ink),
+    0 7px #4a1241b3;
   color: #ffe08a;
   font-size: clamp(2rem, 9vw, 3.5rem);
   line-height: 1;
 }
 #age[data-road="feared"] h2 {
-  color: #ff9aa2;
+  color: #ffd3d6;
 }
 @keyframes dawns {
   0% {
