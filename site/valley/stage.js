@@ -11,7 +11,7 @@ import { wardrobe, dress as wear } from "./coat.js";
 import { create as drama } from "./drama.js"; // society
 import { attempt, create as effects } from "./effects.js";
 import { create as faces, stand as poise } from "./face.js";
-import { dress, HALF, HEIGHT, LEVEL, LOW, pixels, spotOf, terrain, WIDTH } from "./ground.js";
+import { dress, HALF, HEIGHT, LEVEL, LOW, pixels, plaza, spotOf, terrain, WIDTH } from "./ground.js";
 import { FILLS, create as life, puffs, SHATTERS, STEPS, traces } from "./life.js";
 import { hour, LAMPS, create as lighting, pencil } from "./light.js";
 import { BOWS, DIG, pose, RISE, STARTLE } from "./pose.js";
@@ -618,6 +618,22 @@ export async function create(canvas, map, density = 1) {
     for (let i = 0; i < t.rooms; i++) stamp("floorFront", x, y - i * FLOOR);
     stamp("cap", x, y - t.rooms * FLOOR);
   }
+  const square = plaza(density).map(asCanvas);
+  let paved = {};
+  /** ground: four roads that touch, on one level, leave no hole between them. */
+  function squares(things) {
+    if (paved.things !== things) {
+      const own = new Map();
+      for (const { kind, x, y } of things)
+        if (kind === "road" && !map.water(x, y)) own.set(y * SIZE + x, map.high(x, y));
+      const whole = [...own].filter(([i, high]) => [1, SIZE, SIZE + 1].every((k) => own.get(i + k) === high));
+      paved = { things, at: whole.map(([i]) => project(i % SIZE, Math.floor(i / SIZE))) };
+    }
+    for (const p of paved.at) {
+      pen.drawImage(square[0], p.x - HALF / 2, p.y + LOW / 2, HALF, LOW);
+      deep.drawImage(square[1], p.x - HALF / 2, p.y + LOW / 2, HALF, LOW);
+    }
+  }
   function road(t, m) {
     const p = project(t.x, t.y);
     const leads = NEXT.map(([dx, dy]) => {
@@ -969,6 +985,7 @@ export async function create(canvas, map, density = 1) {
         diamond(p.x, p.y, ["#f27d7d", "#df4a58", "#a81c3a"][Math.min(2, count - 1)]);
       }
     for (const t of state.things) if (t.kind === "road") road(t, m);
+    squares(state.things); // ground
 
     // The shade of what stands, all under everything else.
     const earth = { pen, deep };

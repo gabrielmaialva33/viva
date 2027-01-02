@@ -34,6 +34,9 @@ const MOSS = ramp("#0f5148 #1b7559 #2f9a62 #6cc274 #a9e088");
 const grassTo = colours.length;
 const SAND = ramp("#b97f66 #d9a27e #eec398 #fbe0b8 #fff3da");
 const SEA = ramp("#2f6ea6 #3f86b8 #57a9d0 #7cc9e0 #aee8ee #effcf9");
+/** The bottom of a ford, seen through a little water, and the stones that stand in it. */
+const SHOAL = ramp("#57b4cf #7fd0d4 #ade3cf #d8efc9 #effcf9");
+const SLATE = ramp("#4f4468 #756a8c #978dab #b9b0c6 #dad3e2");
 const ROCK = {
   left: ramp("#5e2a66 #7b3a7c #994d91 #b668a6 #d08dbb #e8b6d2"),
   right: ramp("#3a1748 #4d2059 #632c6c #7a3b7f #945093 #ad6ba7"),
@@ -42,6 +45,11 @@ const ROCK = {
 const HAZE = ramp("#8a4f9a #b06cb4 #cf8bcb");
 const INK = ramp("#4a1241").from;
 const SEASON_DYE = [null, ["#8fd18a", 0.2], ["#f0a04a", 0.42], ["#ffffff", 0.62]];
+/** The season does not hide whose land it is: under the same snow each of the two that hurt keeps some of its own colour. */
+const LAND_DYE = [
+  [GRASS[BRAMBLES], [null, ["#8fb4d8", 0.2], ["#c07a94", 0.34], ["#e9e4ff", 0.62]]],
+  [GRASS[THORNS], [null, null, ["#f0a04a", 0.5], ["#ffeedd", 0.58]]],
+];
 
 /** One of the tones of a ramp. Between two of them `grain`, from 0 to 1, chooses, so the border is made of small groups. */
 const tone = ({ from, count }, value, grain) => {
@@ -101,15 +109,21 @@ export function paint(map, scale = 1) {
     relief[i * 4 + 2] = kind;
     relief[i * 4 + 3] = 255;
   };
-  /** How much water is around a point, from 0 to 1, as if the tiles were soft. */
-  const flood = (wx, wy) => {
+  /** Is there water near enough to a tile for its shore to reach it? With 1, only a ford counts. */
+  const near = (x, y, kind = 0) => {
+    for (let b = y - 2; b <= y + 2; b++)
+      for (let a = x - 2; a <= x + 2; a++) if (inside(a, b) && wet[at(a, b)] > kind) return true;
+    return false;
+  };
+  /** How much water is around a point, from 0 to 1, as if the tiles were soft. Only what is not under `low` counts. */
+  const flood = (wx, wy, low = 0) => {
     const [i, j] = [Math.floor(wx), Math.floor(wy)];
     const [u, v] = [wx - i, wy - j];
     const w = (x, y) => {
       if (!inside(x, y)) return 0;
       // Over the edge of the island the river goes on, so that it falls with its whole width.
       if (!land[at(x, y)]) return wet[at(Math.max(0, x - 1), y)] || wet[at(x, Math.max(0, y - 1))] ? 1 : 0;
-      return wet[at(x, y)] ? 1 : 0;
+      return wet[at(x, y)] && level[at(x, y)] >= low ? 1 : 0;
     };
     return (w(i, j) * (1 - u) + w(i + 1, j) * u) * (1 - v) + (w(i, j + 1) * (1 - u) + w(i + 1, j + 1) * u) * v;
   };
@@ -118,6 +132,29 @@ export function paint(map, scale = 1) {
     const s = map.lean(wx, wy) + (hash(Math.floor(wx * 9), Math.floor(wy * 9)) - 0.5) * 0.3;
     const near = Math.hypot(wx - map.home.x, wy - map.home.y) < 3.2;
     return near || Math.abs(s) < 1 ? null : s < 0 ? BRAMBLES : THORNS;
+  };
+  /** How shallow the water is at a point, from 0 to 1: a ford begins and ends little by little. */
+  const shallow = (wx, wy, own) => {
+    const [i, j] = [Math.floor(wx), Math.floor(wy)];
+    const [u, v] = [wx - i, wy - j];
+    const w = (x, y) => (inside(x, y) && wet[at(x, y)] ? (wet[at(x, y)] === 2 ? 1 : 0) : own);
+    return (w(i, j) * (1 - u) + w(i + 1, j) * u) * (1 - v) + (w(i, j + 1) * (1 - u) + w(i + 1, j + 1) * u) * v;
+  };
+  /** The stones of a ford, two or three in a tile: the colour and the relief of one at a point, or null. They are flat
+   * enough to step on, and stand a little out of the water. */
+  const stepping = (wx, wy, dark) => {
+    const [i, j] = [Math.floor(wx * 2 + 1), Math.floor(wy * 2 + 1)];
+    const id = hash(i + 5, j + 3);
+    if (id < 0.3) return null;
+    const [du, dv] = [(wx * 2 + 1 - i - 0.5) / 2, (wy * 2 + 1 - j - 0.5) / 2];
+    const [sx, sy] = [(du - dv) * 16 - (hash(i, j) - 0.5) * 6, (du + dv) * 8 - (hash(j, i) - 0.5) * 3];
+    const wide = 2.4 + id * 1.9;
+    const on = Math.hypot(sx / wide, (sy + 0.9) / (wide * 0.56));
+    if (on < 1) return [tone(SLATE, 2.9 - sx * 0.25 - sy * 0.4 - (dark ? 1.2 : 0), 0.5), sx * 0.08, 0.84];
+    if (Math.hypot(sx / wide, (sy - 0.7) / (wide * 0.56)) < 1) return [SLATE.from + (dark ? 0 : 1), sx * 0.1, 0.2];
+    if (Math.hypot(sx / (wide + 1.1), (sy - 0.7) / (wide * 0.56 + 0.8)) < 1)
+      return [SEA.from + (dark ? 4 : 5), 0, 0.866];
+    return null;
   };
   const highOf = (x, y) => (inside(x, y) && land[at(x, y)] ? level[at(x, y)] : null);
   /** The sun is on the left. What stands higher on that side throws its shade here. */
@@ -218,7 +255,10 @@ export function paint(map, scale = 1) {
           }
         }
       }
-      // The top.
+      // The top. What goes down behind it cannot be seen, so a line says where it ends.
+      const drops = [backX !== null && backX < here, backY !== null && backY < here];
+      const soaked = near(x, y);
+      const forded = river && near(x, y, 1);
       for (let row = -LOW; row < LOW; row++) {
         const half = row < 0 ? 2 * (row + LOW + 1) : 2 * (LOW - row);
         for (let col = -half; col < half; col++) {
@@ -234,21 +274,36 @@ export function paint(map, scale = 1) {
             backY !== null && backY > here ? 1 - (v + 0.5) * 3.4 : 0,
             0,
           );
-          const shore = flood(wx, wy) + (fine(wx * 1.6, wy * 1.6) - 0.5) * 0.28;
+          const rim = row < 0 ? Math.min(drops[0] ? col + half : 99, drops[1] ? half - 1 - col : 99) >> 1 : 99;
+          if (rim < scale) {
+            put(px, py, river ? SEA.from + 4 : ROCK.right.from + 1, 0, 0.6, river ? WATER : PLAIN);
+            continue;
+          }
+          const curl = soaked ? (fine(wx * 1.6, wy * 1.6) - 0.5) * 0.28 : 0;
+          // A beach is as high as its water. On a bank that stands over it there is only greener grass.
+          const shore = soaked ? flood(wx, wy, river ? 0 : here) + curl : 0;
           if (river && shore > 0.5) {
             const wave = stones(wx * 2.1 + fine(wx, wy) * 0.8, wy * 2.1 + fine(wy, wx) * 0.8);
             const depth = Math.min(1, (shore - 0.5) * 2.3);
-            if (river === 2 && wave.id > 0.45 && wave.edge > 0.3) {
-              put(
-                px,
-                py,
-                tone(SAND, 2.4 - wave.sy * 3 - wave.sx * 2.5 - (dark ? 1 : 0), grain),
-                wave.sx,
-                0.6 - wave.sy,
-              );
+            const ford = forded ? shallow(wx, wy, river - 1) : 0;
+            const shoal = ford && ford + (curl + (patch(wx * 2.4, wy * 2.4) - 0.5) * 0.7) * Math.min(1, ford * 2);
+            if (shoal > 0.5) {
+              const stone = river === 2 && shore > 0.56 ? stepping(wx, wy, dark) : null;
+              if (stone) put(px, py, ...stone);
+              else {
+                const sand = 2.2 - depth * 0.5 + (patch(wx * 2, wy * 2) - 0.5) * 1.6 + (wave.edge < 0.07 ? 1.2 : 0);
+                put(
+                  px,
+                  py,
+                  tone(SHOAL, (shore < 0.55 ? 4 : sand) - (dark ? 1.1 : 0) - corner * 0.8, grain),
+                  0,
+                  0.866,
+                  WATER,
+                );
+              }
               continue;
             }
-            let light = (river === 2 ? 3.1 : 2.3 - depth * 1.5) + (patch(wx * 1.5, wy * 1.5) - 0.5) * 1.2;
+            let light = 2.3 - depth * 1.5 + ford * 1.6 + (patch(wx * 1.5, wy * 1.5) - 0.5) * 1.2;
             if (shore < 0.55) light = 4.6;
             else if (shore > 0.58 && shore < 0.61 && grain > 0.3) light = 3.9;
             else if (wave.edge < 0.07) light += 0.9;
@@ -280,7 +335,8 @@ export function paint(map, scale = 1) {
             );
             continue;
           }
-          const tones = GRASS[kind(wx, wy)];
+          const lush = soaked && flood(wx, wy) + curl > 0.34 + grain * 0.1;
+          const tones = lush ? MOSS : GRASS[kind(wx, wy)];
           // The ground is not flat: it has low waves, and the side that looks at the sun is lighter.
           const wave = (patch(wx, wy) - patch(wx - 0.18, wy + 0.5)) * 7;
           let light = 2.75 + wave + (patch(wx * 0.5 + 9, wy * 0.5) - 0.5) * 1.7;
@@ -306,6 +362,7 @@ export function paint(map, scale = 1) {
           if (ends(frontY, v) > 0.43) light = Math.max(light + 1.2, 4.3);
           else if (ends(frontX, u) > 0.44) light += 0.9;
           else if (ends(frontX, u) > 0.34 || ends(frontY, v) > 0.34) light += 0.25;
+          if (rim < 2 * scale) light += 1.3;
           const slope = ends(frontY, v) > 0.4 ? -0.4 : ends(frontX, u) > 0.4 ? 0.4 : wave * -0.16 + (grain - 0.5) * 0.1;
           put(px, py, tone(tones, light, grain), slope, 0.84 - Math.abs(slope) * 0.3);
         }
@@ -325,7 +382,11 @@ const mix = (colour, [hex, part]) =>
 export const dyed = (colour, season) => (SEASON_DYE[season] ? mix(colour, SEASON_DYE[season]).map(Math.round) : colour);
 /** The pixels of a picture in one of the four seasons. */
 export function pixels({ index }, season) {
-  const own = colours.map((c, i) => (i >= grassFrom && i < grassTo ? dyed(c, season) : c));
+  const own = colours.map((c, i) => {
+    if (i < grassFrom || i >= grassTo) return c;
+    const dye = LAND_DYE.find(([{ from, count }]) => i >= from && i < from + count)?.[1][season];
+    return dye ? mix(c, dye).map(Math.round) : dyed(c, season);
+  });
   // In memory a pixel is alpha, blue, green and red.
   const words = Uint32Array.from(own, ([r, g, b], i) => (i ? (255 << 24) | (b << 16) | (g << 8) | r : 0));
   const out = new Uint32Array(index.length);
@@ -370,6 +431,23 @@ export function terrain(map, density, season) {
     };
     worker.postMessage({ seed: map.seed, density });
   });
+}
+
+/** The sand between four roads that touch, so that a wide road is a square and not a ladder: its pixels and its relief, for
+ * a place half as large as a tile. The tones are those of a road (see sheet.js). */
+export function plaza(density) {
+  const [wide, high] = [HALF * density, LOW * density];
+  const made = [new ImageData(wide, high), new ImageData(wide, high)];
+  for (let y = 0; y < high; y++)
+    for (let x = 0; x < wide; x++) {
+      const [a, b] = [Math.abs(x + 0.5 - wide / 2) / (wide / 2), Math.abs(y + 0.5 - high / 2) / (high / 2)];
+      if (a + b > 1) continue;
+      const grain = hash(x + 3, y + 11);
+      const sand = grain < 0.12 ? [233, 193, 147, 255] : grain > 0.93 ? [255, 244, 220, 255] : [251, 224, 184, 255];
+      made[0].data.set(sand, (x + y * wide) * 4);
+      made[1].data.set([128, 238, PLAIN, 255], (x + y * wide) * 4);
+    }
+  return made;
 }
 
 /** What is on the island from the start, and is only there to be seen: { name, x, y, tile }, where x and y are not always the
@@ -426,9 +504,18 @@ export function dress(map) {
   // Nothing grows beside what is used, nor in front of the door of the mill.
   const inUse = [map.mill, ...found.filter((s) => /nest|dew|sunstone|pantry/.test(s.name))];
   const crowded = (x, y) => inUse.some((p) => Math.max(Math.abs(x - p.x), Math.abs(y - p.y)) <= 1);
+  // Nor does a tree stand between the eye and the gate or the boat.
+  const before = (places, x, y) => places.some((p) => x > p.x && y > p.y && x - p.x + y - p.y < 4);
+  const hides = (x, y) => before([map.gate, map.boat], x, y);
   some("cairn", 1, 1, (x, y) => middle(x, y) && Math.hypot(x - map.gate.x, y - map.gate.y) < 3.5);
   some("leaves", 4, 1.5, (x, y) => middle(x, y) && Math.hypot(map.mill.x - x, map.mill.y - y) < 3.3);
-  some("lantern", 4, 5, (x, y) => middle(x, y) && far(x, y) > 4 && far(x, y) < 10);
+  // The other lanterns light what the first three do not, and none of them stands over the pool.
+  const lit = found.filter((s) => s.name === "lantern");
+  const unlit = (x, y) =>
+    lit.every((p) => Math.hypot(p.x - x, p.y - y) >= 4.5) &&
+    !crowded(x, y) &&
+    !before([map.gate, map.boat, ...map.stones], x, y);
+  some("lantern", 4, 5, (x, y) => middle(x, y) && far(x, y) > 4 && far(x, y) < 10 && unlit(x, y));
   some(
     (i) => `ruin${i % 3}`,
     6,
@@ -482,7 +569,7 @@ export function dress(map) {
       name = dice < (thick > 0.5 ? 0.36 : 0.08) ? any("thorn", 3) : dice > 0.93 ? any("rock", 3) : null;
     else if (thick > 0.56 && far(x, y) > 5) name = dice > 0.55 ? null : high > 2 ? any("pine", 3) : any("oak", 4);
     else name = dice < 0.16 ? any("flower", 3) : dice < 0.38 ? any("grass", 2) : null;
-    if (name) put(name, x, y, dx, dy);
+    if (name && !(/oak|pine|bramble|thorn/.test(name) && hides(x, y))) put(name, x, y, dx, dy);
   }
   return found;
 }
