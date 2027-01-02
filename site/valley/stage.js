@@ -9,12 +9,11 @@ import { belief, isLit, isOld } from "../assets/valley/valley.js";
 import { ART } from "./art.js";
 import { wardrobe, dress as wear } from "./coat.js";
 import { create as drama } from "./drama.js"; // society
-import { create as effects } from "./effects.js";
+import { attempt, create as effects } from "./effects.js";
 import { create as faces, stand as poise } from "./face.js";
-import { dress, HALF, HEIGHT, LEVEL, LOW, pixels, spotOf, terrain, WIDTH } from "./ground.js";
+import { dress, HALF, HEIGHT, LEVEL, LOW, pixels, plaza, spotOf, terrain, WIDTH } from "./ground.js";
 import { FILLS, create as life, puffs, SHATTERS, STEPS, traces } from "./life.js";
 import { hour, LAMPS, create as lighting, pencil } from "./light.js";
-import { pantry, BOX as SHELF, SLAB, shrine } from "./pantry.js"; // trials
 import { BOWS, DIG, pose, RISE, STARTLE } from "./pose.js";
 import { asCanvas, FLAT, GROUND_UP, HOUSES, LIT, NEXT, scatter, sheet } from "./sheet.js";
 
@@ -49,19 +48,21 @@ const ISLES = [
 const HUB = [-5, 44];
 /** The door of each house, and the small hole at the top where the warm air leaves. */
 const DOORS = [
+  [-1, 0],
+  [1, -1],
+  [0, -1],
   [-1, -1],
-  [1, -2],
-  [0, -2],
-  [-1, -2],
-  [-2, -1],
+  [-2, 0],
 ];
 const VENTS = [
-  [-3, -33],
-  [2, -31],
-  [0, -26],
-  [2, -34],
-  [6, -36],
+  [-3, -38],
+  [2, -36],
+  [0, -30],
+  [2, -39],
+  [7, -42],
 ];
+/** The round glass of the pantry: its middle over the foot, and half of its size. */
+const GLASS = [7, 6];
 /** Where someone stands or sits to use a thing, from its foot, in pixels, and when. */
 const USES = {
   nest: [
@@ -170,6 +171,16 @@ const SLIPS = [
   { tall: -1, wide: -4, sunk: 2 },
 ];
 
+/** A rock lies where it fell for a moment, and then it breaks: the end of it, in the same measure as `t` of a rock. */
+const LIES = 1 + 0.2 / DROP;
+/** Seconds: an apple falls from the hand to a head, and is eaten there. A thing that was built comes out of the ground. */
+const FALLS = 0.3;
+const EATEN = 1.35;
+const SPROUTS = 0.3;
+/** Seconds that a rain or a cloud needs to begin and to go, and a soul before it leaves a body. */
+const GATHERS = 0.9;
+const FAINTS = 0.8;
+const SOUL = { crushed: 0.5, burned: 0.45 };
 /** The light of now. Each season has one long day, and the first one starts in the morning. */
 export const light = (state) => hour((state.now / SEASON + 0.08) % 1);
 /** The same light in the golden season: a low sun all day long, and a warmer night. */
@@ -217,7 +228,8 @@ export async function create(canvas, map, density = 1) {
   ]);
   const { ART: sprites, SHADE, bumps, signs, flat, young, old, round, roads, sheets, season: foliage } = pictures;
   const coat = wardrobe({ young, old, round, density });
-  const fx = effects({ density, still: matchMedia("(prefers-reduced-motion: reduce)").matches });
+  const calmly = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fx = effects({ density, still: calmly });
   const trace = traces(density, GROUND_UP, LIT);
   const spirits = faces({ calm: matchMedia("(prefers-reduced-motion: reduce)").matches });
   const smoke = puffs(density);
@@ -313,9 +325,12 @@ export async function create(canvas, map, density = 1) {
   const outside = (x, y, w, h) => x >= east || y >= south || x + w <= west || y + h <= north;
 
   /** One thing of the sheet. `bend` moves its top, `dark` puts its lights out, and `flip` turns it to the other side. */
-  const stamp = (name, x, y, { bend = 0, dark = false, flip = false, size = null } = {}) => {
+  const stamp = (name, x, y, { bend = 0, dark = false, flip = false, size = null, under = 0 } = {}) => {
     if (!sprites[name]) return;
-    const [sx, sy, w, h, ax, ay] = sprites[name];
+    const [sx, sy, w, high, ax, ay] = sprites[name];
+    // `under`: the part of it that is still in the ground, from 0 to 1.
+    const h = under ? Math.max(1, Math.round(high * (1 - under))) : high;
+    if (under) y += (high - h) / density;
     const [left, top] = [raster(x) - (flip ? w - ax : ax), raster(y) - ay];
     const room = Math.abs(bend) + 1;
     if (!size && outside(left / density - room, top / density, w / density + 2 * room, h / density)) return;
@@ -400,25 +415,29 @@ export async function create(canvas, map, density = 1) {
     pen.drawImage(icon, snap(x), snap(y), w, h);
     deep.drawImage(flat[name], snap(x), snap(y), w, h);
   };
+  const signWide = (name) => signs[name].width / density;
   /** trials: the pantry and the altar, with the dew that is in them. */
-  const AGED = {
-    pantry: { box: SHELF, of: (t) => pantry(Math.min(1, ((t.stock ?? 0) * 2) / PANTRY), density, GROUND_UP) },
-    altar: { box: SLAB, of: (t) => shrine(t.gift ?? 0, density, GROUND_UP) },
-  };
+  const AGED = { pantry: "larder", altar: "shrine" };
   function aged(t, x, y) {
-    const { canvas, shape } = AGED[t.kind].of(t);
-    const { half, high } = AGED[t.kind].box;
-    const [left, top] = [snap(x) - half, snap(y) + 2 - high];
-    shadeUnder(x, y);
-    for (const [to, from] of [
-      [pen, canvas],
-      [deep, shape],
+    const name = AGED[t.kind];
+    stamp(name, x, y);
+    const some = t.kind === "altar" ? t.gift && PANTRY : t.stock;
+    if (!some) return;
+    // Low, half and full: these are told apart from far away.
+    const full = some * 4 < PANTRY ? 0.35 : some * 2 < PANTRY ? 0.65 : 1;
+    // The full one is the same picture with dew in it: only its rows up to where the dew is.
+    const [sx, sy, w, h, ax, ay] = sprites[`${name}Full`];
+    const dew = GLASS[0] - GLASS[1] + 2 * GLASS[1] * full;
+    const from = t.kind === "altar" ? 0 : ay - raster(dew);
+    const [left, top] = [(raster(x) - ax) / density, (raster(y) - ay + from) / density];
+    for (const [to, sheet] of [
+      [pen, leaves],
+      [deep, bumps[0]],
     ])
-      to.drawImage(from, left, top, canvas.width / density, canvas.height / density);
-  }
-  function shadeUnder(x, y) {
-    pen.fillStyle = "#4a124140";
-    shadeBelow(x, y - 2, 13, 5);
+      to.drawImage(sheet, sx, sy + from, w, h - from, left, top, w / density, (h - from) / density);
+    if (t.kind === "altar" || full === 1) return;
+    const half = Math.floor(Math.sqrt(GLASS[1] ** 2 - (dew - GLASS[0]) ** 2));
+    dot("#e9fbff", x - half, y - dew, 2 * half, 1);
   }
   const puff = (x, y, size, alpha) => {
     const drawing = smoke[Math.min(smoke.length, Math.max(1, raster(size))) - 1];
@@ -438,7 +457,6 @@ export async function create(canvas, map, density = 1) {
     }
   }
   function shadeBelow(x, y, wide, high) {
-    if (density === 1) return pen.fillRect(Math.round(x) - wide, Math.round(y), 2 * wide, high);
     const rows = raster(high);
     for (let i = 0; i < rows; i++) {
       const half = snap(wide * Math.sqrt(1 - ((2 * i + 1) / rows - 1) ** 2));
@@ -484,7 +502,7 @@ export async function create(canvas, map, density = 1) {
   /** A body of `who` ({ mood, old, genes, knows, clan, flip }) in a pose, with its feet at x, y. */
   function figure(who, body, x, y, alpha = 1) {
     const { drawing, relief, legs } = coat(who.mood, who.old, who.genes, who.knows, who.clan);
-    const how = { flip: Boolean(who.flip), density };
+    const how = { flip: Boolean(who.flip), density, small: who.young };
     pen.globalAlpha = alpha;
     wear(pen, drawing, legs, body, x, y, {
       ...how,
@@ -576,6 +594,7 @@ export async function create(canvas, map, density = 1) {
     if (t.kind === "tree") return t.grown ? "orchard" : "sprout";
     if (t.kind === "mill") return t.fixed ? "mill" : "millOld";
     if (t.kind === "boat") return t.fixed ? "" : "boatOld";
+    if (t.kind in AGED) return AGED[t.kind];
     return t.kind === "road" ? "" : t.stone ? "stoneBack" : t.rooms ? "floorBack" : "sprout";
   };
   const wooded = new Set(scenery.filter((s) => /oak|pine|bramble|dead|thorn|bush/.test(s.name)).map((s) => s.tile));
@@ -598,6 +617,22 @@ export async function create(canvas, map, density = 1) {
     if (t.stone) return stamp("stoneFront", x, y);
     for (let i = 0; i < t.rooms; i++) stamp("floorFront", x, y - i * FLOOR);
     stamp("cap", x, y - t.rooms * FLOOR);
+  }
+  const square = plaza(density).map(asCanvas);
+  let paved = {};
+  /** ground: four roads that touch, on one level, leave no hole between them. */
+  function squares(things) {
+    if (paved.things !== things) {
+      const own = new Map();
+      for (const { kind, x, y } of things)
+        if (kind === "road" && !map.water(x, y)) own.set(y * SIZE + x, map.high(x, y));
+      const whole = [...own].filter(([i, high]) => [1, SIZE, SIZE + 1].every((k) => own.get(i + k) === high));
+      paved = { things, at: whole.map(([i]) => project(i % SIZE, Math.floor(i / SIZE))) };
+    }
+    for (const p of paved.at) {
+      pen.drawImage(square[0], p.x - HALF / 2, p.y + LOW / 2, HALF, LOW);
+      deep.drawImage(square[1], p.x - HALF / 2, p.y + LOW / 2, HALF, LOW);
+    }
   }
   function road(t, m) {
     const p = project(t.x, t.y);
@@ -644,13 +679,19 @@ export async function create(canvas, map, density = 1) {
     gate: project(map.gate.x, map.gate.y),
     place: (t) => project(t.x, t.y),
     lost: (body, time) => motion.gone.push({ ...body, time, told: false }),
-    dust: (x, y, time) => fx.emit("step", { x, y }, time),
+    dust: (x, y, time) => fx.emit("step", { x, y, depth: depthAt(x, y) ?? undefined }, time),
     hear: (what, at) => ear?.(what, at),
     glow: (x, y, time) => fx.emit("pollen", { x, y }, time),
     paint(to, up, who, body, x, y) {
       const { drawing, relief, legs } = coat(who.mood, who.old, who.genes, who.knows, who.clan);
-      wear(to, drawing, legs, body, x, y, { flip: who.flip, density, face: who.face, knows: who.knows });
-      wear(up, relief, legs, body, x, y, { flip: who.flip, density });
+      wear(to, drawing, legs, body, x, y, {
+        flip: who.flip,
+        density,
+        face: who.face,
+        knows: who.knows,
+        small: who.young,
+      });
+      wear(up, relief, legs, body, x, y, { flip: who.flip, density, small: who.young });
     },
     bare(m, x, y) {
       const depth = depthAt(x, y);
@@ -799,6 +840,15 @@ export async function create(canvas, map, density = 1) {
     return { x, y, w, h, drawing, relief };
   }
 
+  /** How much of a cloud is there, and how much of its rain: both grow in the seconds of the screen. */
+  function gathers(c, time, still) {
+    const old = motion.skies.get(c.id) ?? { seen: motion.began && !still ? time : -99, rains: null };
+    if (c.from > motion.now) old.rains = null;
+    else old.rains ??= motion.began && !still ? time : -99;
+    motion.skies.set(c.id, old);
+    const grows = (from) => (from === null ? 0 : Math.min(1, (time - from) / GATHERS));
+    return { there: grows(old.seen), falls: grows(old.rains) };
+  }
   /**
    * `view`: {x, y} of the picture at the corner of the canvas. `held`: {id, x, y, px, py} while a cloud is in the hand.
    * `hover`: the tile under the pointer. `tool` and `refusal` for what would be built there.
@@ -859,6 +909,9 @@ export async function create(canvas, map, density = 1) {
     const { rocks, gone } = motion;
     const passed = Math.min(0.1, Math.max(0, time - (motion.last ?? time)));
     motion.last = time;
+    motion.now = state.now;
+    motion.thin ??= [];
+    motion.skies ??= new Map();
     ear = hears; // society
     // In the valley without the player there is nobody to hide from, to thank, or to look at.
     motion.twin = layer === "alone";
@@ -932,6 +985,7 @@ export async function create(canvas, map, density = 1) {
         diamond(p.x, p.y, ["#f27d7d", "#df4a58", "#a81c3a"][Math.min(2, count - 1)]);
       }
     for (const t of state.things) if (t.kind === "road") road(t, m);
+    squares(state.things); // ground
 
     // The shade of what stands, all under everything else.
     const earth = { pen, deep };
@@ -977,12 +1031,26 @@ export async function create(canvas, map, density = 1) {
         rain: c.from <= state.now,
         near: 1 - Math.max(0, c.from - state.now) / SEEN,
         mine: !!mine,
+        ...gathers(c, time, still),
       };
     });
+    // A cloud that has given all its rain gets thin and goes up.
+    for (const c of motion.clouds)
+      if (!still && !c.mine && motion.began && !clouds.some((o) => o.id === c.id)) motion.thin.push({ ...c, time });
+    motion.thin = motion.thin.filter((c) => time - c.time < GATHERS);
     motion.clouds = clouds;
     for (const c of clouds) {
       const fill = c.rain ? "#5f5aa355" : c.mine ? "#5f5aa33a" : null;
-      cover(c, c.wide, fill, fill ? "#3d3889" : "#6f62b8");
+      if (!c.rain || c.falls < 1) cover(c, c.wide, c.rain ? null : fill, fill && !c.rain ? "#3d3889" : "#6f62b8");
+      if (!c.rain) continue;
+      pen.globalAlpha = c.falls;
+      cover(c, c.wide, fill, "#3d3889");
+      pen.globalAlpha = 1;
+    }
+    for (const c of motion.thin) {
+      pen.globalAlpha = 1 - (time - c.time) / GATHERS;
+      cover(c, c.wide, c.rain ? "#5f5aa355" : null, "#3d3889");
+      pen.globalAlpha = 1;
     }
     for (const [key, one] of shades)
       if (one.used) one.used = false;
@@ -1004,6 +1072,8 @@ export async function create(canvas, map, density = 1) {
     // Everything that stands, from the back to the front.
     const stand = [];
     const put = (depth, draw) => stand.push({ depth, draw });
+    const brush = { pen, deep, dot, puff, stamp, put, sheets: !lightingPass?.surfaces };
+    const shines = (x, y, radius, colour, power) => lamp(x, y, radius, colour, power, 12);
     const seen = (p, room = 40) =>
       p.x > corner.x - room &&
       p.x < corner.x + size.w + room &&
@@ -1017,7 +1087,7 @@ export async function create(canvas, map, density = 1) {
       if (size === 0) continue;
       const k = part(size);
       put(x + y, () => stamp(name, p.x, p.y, { bend: sways ? gust(p, i) : 0, size }));
-      if (name === "lantern") lamp(p.x + 5, p.y - 21, 78, WARM, k);
+      if (name === "lantern") lamp(p.x + 4, p.y - 16, 78, WARM, k);
       if (name === "sunstone")
         lamp(p.x, p.y - 6, 84 + (still ? 0 : Math.sin(time * 1.3) * 4), [1, 0.66, 0.26], 1.1 * k, 10);
       if (name.startsWith("glow"))
@@ -1041,9 +1111,16 @@ export async function create(canvas, map, density = 1) {
     for (const f of state.fires) {
       const p = project(f.x, f.y);
       if (!seen(p)) continue;
-      fx.emit("burn", { ...p, y: p.y + 2, id: f.x * 31 + f.y, depth: f.x + f.y + 0.12 }, time);
+      fx.emit("burn", { ...p, y: p.y + 2, id: f.x * 64 + f.y, depth: f.x + f.y + 0.12, wet: m.wet(f) }, time);
     }
     const homes = [];
+    /** How much of what was built a moment ago is still in the ground. */
+    const sprouts = (t) => {
+      const { built } = motion;
+      if (still || !built || built.x !== t.x || built.y !== t.y) return 0;
+      const k = (time - built.time) / SPROUTS;
+      return k < 0 || k >= 1 ? 0 : 0.8 * (1 - k) ** 2;
+    };
     const shut = (t) =>
       film?.shut?.(t) ??
       state.dwellers.every(
@@ -1082,9 +1159,11 @@ export async function create(canvas, map, density = 1) {
           if (!shut(t)) lamp(p.x + door[0], p.y + door[1], 62, WARM, 0.95, 12);
           homes.push({ x: p.x + vent[0], y: p.y + vent[1] });
         }
-        put(depth, () => stamp(looks(t), p.x, p.y, { dark: !lived || shut(t) }));
-      } else if (t.kind !== "roof" || !t.rooms) put(depth, () => stamp(looks(t), p.x, p.y, { bend: gust(p, t.id) }));
-      else {
+        put(depth, () => stamp(looks(t), p.x, p.y, { dark: !lived || shut(t), under: sprouts(t) }));
+      } else if (t.kind !== "roof" || !t.rooms) {
+        const under = sprouts(t);
+        put(depth, () => stamp(looks(t), p.x, p.y, { bend: under ? 0 : gust(p, t.id), under }));
+      } else {
         // A light in each tower where someone is.
         if (lived)
           for (let i = 0; i < lived; i++)
@@ -1181,6 +1260,7 @@ export async function create(canvas, map, density = 1) {
       // They turn to the hand, those who worship and those who hate: nobody takes the eyes off it.
       if (close && !moves && Math.abs(hand.x - at.x) > 2) at.flip = hand.x < at.x;
       if (act && act.flip !== null && (!moves || act.x === null)) at.flip = act.flip; // society
+      at.young = d.parent !== undefined && state.now - d.comes < SEASON;
       Object.assign(at, { old: isOld(d, state.now), genes: d.genes, knows: Boolean(d.knows), clan: clan(state, d) });
       feet.set(d.family, at);
       const prays =
@@ -1253,29 +1333,23 @@ export async function create(canvas, map, density = 1) {
           map.water(Math.round(tile.x), Math.round(tile.y)) > 0 &&
           m.at(Math.round(tile.x), Math.round(tile.y))?.kind !== "road";
         // Who runs for their life leaves a line of dust, and not much grass.
-        if (!runs || wet || body.step % 3 === 0) fx.emit("step", { x: snap(at.x), y: snap(at.y), wet }, time);
+        if (!runs || wet || body.step % 3 === 0)
+          fx.emit("step", { x: snap(at.x), y: snap(at.y), wet, depth: (at.drawn ?? at.depth ?? 983) + 0.08 }, time);
         if (runs && !wet) at.trail = [...(at.trail ?? []).slice(-5), { x: at.x, y: at.y, time }];
       }
       at.step = body.step;
       if (isLit(d)) {
         at.lit ??= time;
-        const depth = to.held ? 998 : 989;
-        fx.emit(
-          "burn",
-          {
-            x: at.x,
-            y: at.y,
-            id: 9000 + d.family,
-            person: true,
-            since: at.lit,
-            age: Math.min(1, (time - at.lit) / 3),
-            depth,
-          },
-          time,
-        );
+        const [lift, tall] = [snap(body.lift), snap(body.tall)];
+        const fire = { x: at.x, y: at.y, id: 9000 + d.family, person: true, since: at.lit, lift, tall };
+        fire.age = Math.min(1, (time - at.lit) / 3);
+        // A fire behind the body, so that the face is seen, and small flames over everything: nothing may hide who burns.
+        fx.emit("burn", { ...fire, part: "behind", depth: to.held ? 996.9 : (at.drawn ?? 989) + 0.09 }, time);
+        fx.emit("burn", { ...fire, depth: to.held ? 998 : 989 }, time);
       } else if (at.lit !== undefined) {
         at.lit = undefined;
-        fx.emit("quench", { x: at.x, y: at.y }, time);
+        const spot = tileAt(at);
+        fx.emit("quench", { x: at.x, y: at.y, wet: !spot || map.water(spot.x, spot.y) > 0 || m.wet(spot) }, time);
       }
       if (to.held) {
         put(997, () => someone(d, at, snap(at.x), snap(at.y), body, true));
@@ -1314,6 +1388,7 @@ export async function create(canvas, map, density = 1) {
         act && (!d.path.length || act.x !== null) ? (depthAt(at.x, at.y) ?? at.depth) + (act.rank ?? 0) : undefined;
       if (ranked !== undefined) at.depth = ranked;
       const depth = ranked ?? Math.max(way ?? away?.depth ?? tile.x + tile.y, near ? map.home.x + map.home.y + 0.1 : 0);
+      at.drawn = depth;
       if (act || at.loot > time) acts.prop({ put, pen, deep, stamp, dot }, at, depth + 0.1, body, time); // society
       if (!motion.twin && acts.warns(d)) put(998, () => warning(x, y)); // society
       if (follows?.(d.family, d.life)) put(996, () => star(x, y - body.lift + body.tall, d.asks));
@@ -1329,7 +1404,7 @@ export async function create(canvas, map, density = 1) {
       chosen,
     });
     shaft(); // trials
-    signs();
+    attempt(signs);
     altar(!motion.twin && flock >= FLOCK && flock > foes);
     for (const r of rocks) {
       if (r.t >= 1) continue;
@@ -1350,13 +1425,26 @@ export async function create(canvas, map, density = 1) {
         );
         const under = tileAt(r.p);
         const depth = under ? under.x + under.y + 0.3 : undefined;
-        fx.emit("crash", { x: r.p.x, y: r.p.y, person: hitten, power: 1, depth }, time);
+        r.depth = depth;
+        // On free ground it stays there, as one of the marks.
+        r.stays = state.marks.some((k) => k.x === r.x && k.y === r.y && ruined(k) === "boulder");
+        r.broke = r.family !== undefined && !hitten;
+        fx.emit("crash", { x: r.p.x, y: r.p.y, person: hitten, power: 1, depth, breaks: !r.stays && !r.broke }, time);
       }
+    for (const r of rocks) {
+      if (r.t < 1 || r.stays || r.broke) continue;
+      // It is heavy: it goes into the ground a little, and lies there for a moment before it breaks.
+      if (r.t < LIES) put((r.depth ?? 995) + 0.02, () => stamp("boulder", r.p.x, r.p.y + (r.t < 1.2 ? 3 : 2)));
+      else {
+        r.broke = true;
+        fx.emit("crumble", { x: r.p.x, y: r.p.y, depth: r.depth && r.depth + 0.03 }, time);
+      }
+    }
     motion.rocks = rocks.filter((r) => r.t < 2);
     motion.gone = gone.filter((g) => time - g.time < LEAVING);
-    for (const g of motion.gone) if (!g.told) passing(g);
-    if (!film?.clean) spill();
-    for (const c of state.crows ?? []) crow(c);
+    for (const g of motion.gone) if (!g.told) attempt(() => passing(g));
+    if (!film?.clean) attempt(spill);
+    for (const c of state.crows ?? []) attempt(() => crow(c));
     for (const id of motion.crows.keys()) if (!state.crows?.some((c) => c.id === id)) motion.crows.delete(id);
     garden();
     motion.falls = motion.falls.filter((f) => time - f.time < 9);
@@ -1403,10 +1491,11 @@ export async function create(canvas, map, density = 1) {
     }
     const led = lead !== null && feet.get(lead);
     if (led) arrow(led.x, led.y - 30);
-    const brush = { pen, deep, dot, puff, stamp, put, sheets: !lightingPass?.surfaces };
-    alive.draw(brush, { time: still ? 0 : time, season, night: now.night, homes, wind: Math.max(1, wind) });
-    const shines = (x, y, radius, colour, power) => lamp(x, y, radius, colour, power, 12);
-    fx.draw({ ...brush, light: shines }, { time, season, night: now.night, wind: Math.max(1, wind), gore });
+    const airs = { time: still ? 0 : time, season, night: now.night, homes, wind: Math.max(1, wind) };
+    attempt(() => alive.draw(brush, airs));
+    attempt(() =>
+      fx.draw({ ...brush, light: shines }, { time, season, night: now.night, wind: Math.max(1, wind), gore }),
+    );
     /** The whole island again, smaller, with its first corner at x, y. */
     const again = (x, y, k) => {
       pen.drawImage(ground(season), x, y, WIDTH * k, HEIGHT * k);
@@ -1415,7 +1504,8 @@ export async function create(canvas, map, density = 1) {
     const lends = { lamp, figure, shadow, place, heap, island: again, emit: (kind, at) => fx.emit(kind, at, time) };
     film?.paint({ ...brush, ...lends, corner, size });
     stand.sort((a, b) => a.depth - b.depth);
-    for (const s of stand) s.draw();
+    for (const s of stand) attempt(s.draw);
+    pen.globalAlpha = deep.globalAlpha = 1;
 
     /**
      * How the body answers the hand, from the deeds that someone remembers, whatever they feel: over 0 they keep away from
@@ -1434,13 +1524,55 @@ export async function create(canvas, map, density = 1) {
     function clods(n, x, y, t, long) {
       trace.clods(dot, n, x, y, t, long);
     }
-    /** The same mark as the one over who a crow chose: here it says who strikes. */
+    /** The same mark over who a crow chose, over who strikes and over who was hurt. */
     function warning(x, y) {
-      const up = y - 28 - (still ? 0 : snap(Math.abs(Math.sin(time * 5)) * 2));
+      exclaims(x, y - 28 - (still ? 0 : snap(Math.abs(Math.sin(time * 5)) * 2)));
+    }
+    function exclaims(x, up) {
       if (density > 1) return sign("hurt", x - 1, up);
       mark("#fff4e2", x - 2, up - 2, 5, 11);
       mark("#a81c3a", x - 1, up - 1, 3, 6);
       mark("#a81c3a", x - 1, up + 6, 3, 2);
+    }
+    /** An apple falls from the hand to a head, jumps once, and is eaten there in three bites. */
+    function apple(f, p) {
+      const t = time - f.time;
+      if (!still && t > FALLS && !f.down) {
+        f.down = true;
+        if (p.dug === undefined) p.landed = time;
+      }
+      if (!still && t > EATEN) return;
+      const jump = (t - FALLS) / 0.2;
+      const high = still ? 8 : t < FALLS ? 46 * (1 - (t / FALLS) ** 2) : jump < 1 ? 16 * jump * (1 - jump) : 0;
+      const bites = still ? 0 : Math.max(0, Math.min(2, Math.floor((t - 0.66) / 0.24) + 1));
+      const [x, y] = [snap(p.x) - 3, snap(p.y) - 20 - snap(high)];
+      if (density > 1) {
+        const wide = signWide("apple");
+        const left = [wide, wide * 0.62, wide * 0.38][bites];
+        for (const to of [pen, deep]) {
+          to.save();
+          to.beginPath();
+          to.rect(x, y - 8, snap(left), 24);
+          to.clip();
+        }
+        sign("apple", x, y - 2);
+        for (const to of [pen, deep]) to.restore();
+        if (bites) mark("#fff4e2", x + snap(left) - pixel, y + 2, 2 * pixel, 3);
+        return crumbs(t, bites, x, y);
+      }
+      // The side that was eaten is gone, and the white of the apple is seen.
+      const wide = [5, 3, 2][bites];
+      mark(INK, x + 1, y, wide, 7);
+      mark(INK, x, y + 1, wide + 2, 5);
+      mark("#df4a58", x + 1, y + 1, wide, 5);
+      mark("#ffd0d0", x + 1, y + 1, Math.min(2, wide - 1), 1);
+      if (bites) mark("#fff4e2", x + wide, y + 2, 1, 3);
+      mark("#1f8f4d", x + 3 - bites, y - 2, 3, 2);
+      crumbs(t, bites, x, y);
+    }
+    function crumbs(t, bites, x, y) {
+      const crumb = ((t - 0.66) % 0.24) / 0.24;
+      if (bites) for (const side of [-1, 1]) dot("#fff4e2", x + 3 + side * (3 + crumb * 5), y + 5 + crumb * 9, 1, 1);
     }
     /** Over who the player goes along with: beside what they ask for. */
     function star(x, y, asks = false) {
@@ -1493,34 +1625,15 @@ export async function create(canvas, map, density = 1) {
       const on = feet.get(s.who);
       const { x, y } = on && state.dwellers[s.who]?.life === s.life ? on : project(s.x, s.y);
       if (!seen({ x, y }, 140)) return;
-      // It opens in the first part of its time, and closes in the last one.
-      const k = Math.min(1, (state.now - s.at + 6) / 24, (s.until - state.now) / 24);
-      const wide = 19 * k;
-      const high = 130;
-      put(999, () => {
-        for (const [part, alpha] of [
-          [1, 0.2],
-          [0.62, 0.26],
-          [0.26, 0.34],
-        ]) {
-          pen.globalAlpha = alpha * k;
-          pen.fillStyle = "#ffe9a3";
-          for (let row = 0; row < high; row += 2) {
-            const half = snap(wide * part * (0.35 + 0.65 * (row / high)));
-            pen.fillRect(snap(x) - half, snap(y) - high + row, 2 * half, 2);
-          }
-          pen.fillStyle = "#fff6cf";
-          shadeBelow(x, y - 6 * part, Math.max(1, wide * part), Math.max(2, 12 * part));
-        }
-        pen.globalAlpha = 1;
-        // Dust that goes up in it.
-        for (let i = 0; i < 9; i++) {
-          const t = still ? i / 9 : (time * 0.16 + i * 0.37) % 1;
-          const side = Math.sin(i * 2.4 + (still ? 0 : time * 0.7)) * wide * 0.7 * (1 - t * 0.5);
-          dot(i % 3 ? "#ffd35c" : "#ffffff", x + side, y - 4 - t * 90, 1 + (i % 2), 1 + (i % 2), "glows");
-        }
-      });
-      lamp(x, y - 10, 92 * k, GOLDEN, 1.4, 22);
+      // It opens in the time of the screen, so also when the one of the valley is stopped, and closes in its last part.
+      if (motion.beam?.at !== s.at)
+        motion.beam = { at: s.at, time: motion.began && state.now - s.at < 60 ? time : -99 };
+      const since = time - motion.beam.time;
+      const left = Math.min(1, (s.until - state.now) / 12);
+      const depth = on?.drawn ?? depthAt(x, y) ?? 400;
+      const lit = { ...brush, light: shines };
+      put(depth - 0.04, () => fx.floor(lit, x, y, since, left));
+      put(987, () => fx.beam(lit, x, y, since, left, time));
     }
     /** A thing that a rock has not reached yet. */
     function whole(t, p) {
@@ -1531,13 +1644,18 @@ export async function create(canvas, map, density = 1) {
     /** The moment when someone dies: what it does to the body, and what it leaves on the ground. */
     function passing(g) {
       const since = time - g.time;
+      if (g.cause === "fell" && g.edge === undefined) {
+        // Where the land begins below them, if they fall behind it.
+        g.edge = null;
+        for (let y = g.y + 2; y < g.y + 60 && g.edge === null; y += 2) if (tileAt({ x: g.x, y })) g.edge = y;
+      }
       if (since < ({ crushed: DROP, eaten: 0, fell: 0.1 }[g.cause] ?? 0)) return;
       g.told = true;
       const at = { x: g.x, y: g.y, cause: g.cause };
       if (g.cause === "drowned") {
         fx.emit("splash", at, time);
         fx.emit("drown", at, time);
-      } else if (g.cause === "fell") fx.emit("fall", at, time);
+      } else if (g.cause === "fell") fx.emit("fall", { ...at, behind: g.edge !== null }, time);
       else if (g.cause === "crushed") stain(g, 15);
       else if (g.cause === "murdered") {
         // society
@@ -1548,7 +1666,7 @@ export async function create(canvas, map, density = 1) {
         fx.emit("gore", { ...at, power: 1, dx: g.flip ? 1 : -1, dy: -0.5 }, time);
         stain(g, 13);
       } else if (g.cause === "burned") {
-        fx.emit("quench", at, time);
+        fx.emit("quench", { ...at, wet: false }, time);
         stain(g, 11, "burned");
       } else if (g.cause !== "left") fx.emit("pollen", { ...at, y: g.y - 8 }, time);
     }
@@ -1602,11 +1720,8 @@ export async function create(canvas, map, density = 1) {
         const wide = snap(6 + (1 - k) * 12);
         pen.fillStyle = k > 0.6 ? "#4a124199" : "#4a124155";
         shadeBelow(prey.x, prey.y - 2, wide, 6);
-        put(998, () => {
-          if (density > 1) return sign("hurt", prey.x - 1, prey.y - 28);
-          mark("#a81c3a", prey.x - 1, prey.y - 29, 3, 6);
-          mark("#a81c3a", prey.x - 1, prey.y - 21, 3, 3);
-        });
+        // When it comes down nobody needs the mark any more, and it would hang over the crow.
+        if (!dives) put(998, () => warning(prey.x, prey.y));
       }
       const at = motion.crows.get(c.id) ?? { x: bounds.left - 60, y: bounds.top - 40 };
       const k = still ? 1 : dives ? 0.35 : 0.06;
@@ -1657,17 +1772,36 @@ export async function create(canvas, map, density = 1) {
           y + 1,
           alpha,
         );
+      const faints = (k) => {
+        const low = Math.min(5, Math.floor(k * 8));
+        const shape = { ...pose({ n: 0 }, 0), tall: -low, wide: Math.round(low * 0.8), nod: low, sway: low ? 1 : 0 };
+        const face = { ...g.face, left: "shut", right: "shut", mouth: "flat", brows: ["", ""] };
+        figure({ ...g, mood: "AWAKE", face }, shape, g.x, g.y + 1, k > 0.8 ? (1 - k) * 5 : 1);
+      };
       let t = time - g.time;
-      const wait = { crushed: DROP, drowned: 0.8, fell: 0.9, murdered: 0.9 }[g.cause] ?? 0;
+      const wait =
+        { crushed: DROP, drowned: 0.8, fell: 0.9, murdered: 0.9, eaten: 0, burned: 0 }[g.cause] ?? (still ? 0 : FAINTS);
       if (g.cause === "left" || (g.cause === "murdered" && t < wait)) return;
       if (t < wait) {
         if (g.cause === "crushed") return body("HURT", g.x, g.y);
-        if (g.cause === "fell") return body("HURT", g.x + Math.sin(t * 14) * 2, g.y + t * t * 260);
+        if (g.cause === "fell") {
+          const x = g.x + Math.sin(t * 14) * 2;
+          const y = g.y + t * t * 260;
+          // Behind the island they go down behind its edge, and not over it.
+          return g.edge === null || y < g.edge
+            ? body("HURT", x, y)
+            : y < g.edge + 14 && body("HURT", x, g.edge, 14 - y + g.edge);
+        }
+        // Who dies of hunger, of cold or of years gets weak, and falls down first.
+        if (g.cause !== "drowned") return faints(t / wait);
         const k = t / wait;
         return body("HURT", g.x, g.y, Math.max(1, Math.round(14 - k * 13)));
       }
       if (g.cause === "fell") return;
-      t = (t - wait) / (LEAVING - wait);
+      // First one sees what happened, and then the soul goes.
+      const stays = SOUL[g.cause] ?? 0;
+      if (t < wait + stays) return;
+      t = (t - wait - stays) / (LEAVING - wait - stays);
       body("GHOST", g.x + (still ? 0 : Math.sin(t * 7) * 3), g.y - t * 34, 14, 0.9 * (1 - t));
     }
     function mill(t, p, depth) {
@@ -1895,11 +2029,18 @@ export async function create(canvas, map, density = 1) {
       }
     }
 
-    alive.birds(brush, { time: still ? 1e6 : time, night: now.night });
+    attempt(() => alive.birds(brush, { time: still ? 1e6 : time, night: now.night }));
+    for (const c of motion.thin) {
+      const k = (time - c.time) / GATHERS;
+      for (const to of [pen, deep]) to.globalAlpha = (1 - k) * (tool === "hand" ? 1 : 0.55);
+      stamp(c.name, c.px, c.py - snap(k * 9));
+      for (const to of [pen, deep]) to.globalAlpha = 1;
+    }
     for (const c of clouds) {
       if (c.rain) {
         const foot = c.py + CLOUD;
-        for (let i = 0; i < (c.storm ? 320 : 150); i++) {
+        const many = Math.round((c.storm ? 320 : 150) * c.falls);
+        for (let i = 0; i < many; i++) {
           const turn = scatter(i + c.id * 90) * Math.PI * 2;
           const far = Math.sqrt(scatter(i + 300)) * c.wide;
           const [dx, dy] = [Math.cos(turn) * far, Math.sin(turn) * far];
@@ -1931,9 +2072,17 @@ export async function create(canvas, map, density = 1) {
           }
         }
       }
-      for (const to of [pen, deep]) to.globalAlpha = tool === "hand" ? 1 : 0.55;
+      const thick = tool === "hand" ? 1 : 0.55;
       const sway = still ? 0 : snap(Math.sin(time * 1.3 + c.id) * 1.5);
-      stamp(c.name, c.px, c.py + sway);
+      for (const [name, part] of c.rain && c.falls < 1
+        ? [
+            ["cloud", 1],
+            [c.name, c.falls],
+          ]
+        : [[c.name, c.there]]) {
+        for (const to of [pen, deep]) to.globalAlpha = thick * part;
+        stamp(name, c.px, c.py + sway);
+      }
       for (const to of [pen, deep]) to.globalAlpha = 1;
       if (!c.rain) {
         const [x, y] = [Math.round(c.px) - 12, Math.round(c.top + c.h) + 2];
@@ -1947,7 +2096,7 @@ export async function create(canvas, map, density = 1) {
     const storm = clouds.find((c) => c.storm && c.rain);
     const beat = (time % 6.5) / 0.7;
     const flash = storm && !still && beat < 1 ? (1 - beat) ** 2 : 0;
-    if (flash > 0.35) bolt(storm, Math.floor(time / 6.5));
+    if (flash > 0.35) attempt(() => bolt(storm, Math.floor(time / 6.5)));
 
     function bolt(c, n) {
       const turn = (scatter(n) - 0.25) * Math.PI;
@@ -1979,22 +2128,8 @@ export async function create(canvas, map, density = 1) {
       // Nobody is afraid of a stone before it lands.
       if (p.scared > f.time) f.time = p.scared;
       if (f.time > time) continue;
-      const up = snap(still ? 8 : (time - f.time) * 12);
-      if (f.kind === "heart") {
-        sign("heart", p.x - 3, p.y - 20 - up);
-      } else if (density > 1) {
-        if (f.kind === "apple") sign("apple", p.x - 3, p.y - 22 - up);
-        else sign("hurt", p.x - 1, p.y - 26);
-      } else if (f.kind === "apple") {
-        const [x, y] = [Math.round(p.x) - 3, Math.round(p.y) - 20 - up];
-        mark(INK, x, y, 7, 7);
-        mark("#df4a58", x + 1, y + 1, 5, 5);
-        mark("#ffd0d0", x + 1, y + 1, 2, 2);
-        mark("#1f8f4d", x + 3, y - 2, 3, 2);
-      } else {
-        mark("#a81c3a", p.x - 1, p.y - 26, 3, 6);
-        mark("#a81c3a", p.x - 1, p.y - 18, 3, 3);
-      }
+      if (f.kind === "apple") attempt(() => apple(f, p));
+      else exclaims(p.x, p.y - 26 - (still || time - f.time > 0.16 ? 0 : snap((1 - (time - f.time) / 0.16) * 5)));
     }
 
     if (!shine) {
@@ -2087,7 +2222,16 @@ export async function create(canvas, map, density = 1) {
     gift(time) {
       if (!motion.twin) motion.gift = time;
     },
-    float: (family, kind, time) => motion.floats.push({ family, kind, time }),
+    float(family, kind, time) {
+      // A cure has a large heart of its own (see effects.js).
+      if (kind === "heart") return;
+      motion.floats.push({ family, kind, time });
+      // What an apple does begins when it arrives.
+      const { did } = motion;
+      if (kind === "apple" && did?.event && did.kind === "care" && did.family === family && !calmly)
+        did.event.time += FALLS;
+      motion.did = undefined;
+    },
     /** A rock comes down on a tile, on the `thing` that stood there, or on someone. */
     rock({ x, y, family, thing }, time) {
       const p = (family !== undefined && feet.get(family)) || project(x, y);
@@ -2101,14 +2245,16 @@ export async function create(canvas, map, density = 1) {
     whereIs: (family) => feet.get(family) ?? null,
     /** Something was built on a tile, or happened there. */
     burst(x, y, time, kind = "build") {
-      fx.emit(kind, project(x, y), time);
+      // In front of what was built, and behind what stands before it.
+      fx.emit(kind, { ...project(x, y), depth: x + y + 0.25 }, time);
+      if (kind === "build") motion.built = { x, y, time };
     },
     /** Something happened to someone. */
     effect(kind, family, time, more) {
       const p = feet.get(family);
       // A wound waits for the next picture, which knows if it was only the shell that broke.
       if (p && kind === "gore" && more?.cause === "hurt") p.wound = more;
-      else if (p) fx.emit(kind, { x: p.x, y: p.y, ...more }, time);
+      else if (p) motion.did = { kind, family, event: fx.emit(kind, { x: p.x, y: p.y, ...more }, time) };
     },
     /** The crow at a point of the picture. */
     crowAt(x, y, crows) {
@@ -2133,6 +2279,8 @@ export async function create(canvas, map, density = 1) {
       Object.assign(motion, { floats: [], rocks: [], gone: [], stains: [], falls: [], ship: null, began: false });
       Object.assign(motion, { gift: null, altar: undefined, gold: undefined, step: undefined });
       motion.crows.clear();
+      motion.skies?.clear();
+      motion.thin = [];
       motion.holes.clear();
       fx.clear();
     },
@@ -2152,8 +2300,8 @@ export async function create(canvas, map, density = 1) {
         things.find((t) => {
           if (t.kind in AGED) {
             const p = project(t.x, t.y);
-            const { half, high } = AGED[t.kind].box;
-            return Math.abs(x - p.x) < half - 2 && y > p.y - high + 4 && y < p.y + 2;
+            const [, , , , ax, ay] = ART[AGED[t.kind]];
+            return Math.abs(x - p.x) < ax - 2 && y > p.y - ay + 2 && y < p.y + 2;
           }
           if (t.kind !== "mill" && t.kind !== "boat") return false;
           const p = t.kind === "boat" && t.fixed && motion.ship ? motion.ship : project(t.x, t.y);
