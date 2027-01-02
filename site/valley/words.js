@@ -929,7 +929,9 @@ function changed(facts, name) {
  * this one hiding? */
 export function outcome(facts, name, { ran = [], hides = () => false } = {}) {
   const lost = facts.filter((f) => f.what === "lost");
-  const saw = new Set([...ran, ...facts.filter((f) => f.what === "saw").flatMap((f) => f.families)]);
+  // Who whispers against the god warns the others: those hide, and saw nothing.
+  const warned = facts.some((f) => f.what === "warned");
+  const saw = new Set([...(warned ? [] : ran), ...facts.filter((f) => f.what === "saw").flatMap((f) => f.families)]);
   const fell = facts.find((f) => f.what === "wrecked");
   const words = [];
   if (lost.length === 1) words.push(news(lost[0], name));
@@ -941,6 +943,13 @@ export function outcome(facts, name, { ran = [], hides = () => false } = {}) {
     words.push(
       `${saw.size} vivas viram${hid === saw.size ? " e foram se esconder" : hid ? `, e ${hid} ${hid === 1 ? "foi" : "foram"} se esconder` : ""}.`,
     );
+  if (warned && ran.length)
+    words.push(
+      ran.length === 1 ? "Outra foi avisada, e se escondeu." : `Outras ${ran.length} foram avisadas, e se esconderam.`,
+    );
+  const gone = facts.filter((f) => f.what === "leaves" && f.why === "knows");
+  if (gone.length === 1) words.push(news(gone[0], name));
+  if (gone.length > 1) words.push(`${gone.length} sabem o que você fez, e vão embora.`);
   const heard = facts.filter((f) => f.what === "answered");
   if (heard.length === 1) words.push(news(heard[0], name));
   if (heard.length > 1) words.push(`Você atendeu ${heard.length} pedidos.`);
