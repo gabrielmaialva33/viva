@@ -242,7 +242,7 @@ Object.assign(WORDS, {
     title: () => "Praga na macieira",
     text: (q) =>
       [
-        `${q.many === 1 ? "Uma macieira está doente" : `${q.many} macieiras estão doentes`}, de ${q.all}. Doente não dá maçã para a sua cesta, nem comida aos tetos dos espinhos.`,
+        `${q.all === 1 ? "A sua única macieira crescida está doente" : q.many === 1 ? `Uma das suas ${q.all} macieiras está doente` : `${q.many} das suas ${q.all} macieiras estão doentes`}. Doente não dá maçã para a cesta, nem comida aos tetos dos espinhos.`,
         q.next
           ? "No meio do verão e no outono, cada uma passa para a mais próxima. No inverno as doentes secam."
           : "Não há outra por perto para pegar. No inverno as doentes secam.",
