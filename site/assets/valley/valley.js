@@ -496,6 +496,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     asks.of.altar.dies(d, cause); // trials
     if (by) folk.wrath(d); // society
     // A murder has its own line, and who was old or left is not a loss of this kind.
+    if (cause === "left" && d.goes === "knows") folk.record("gone", d, null, { cause: "knows" });
     if (!["left", "murdered"].includes(cause)) folk.record("died", d, null, { cause, by, starved: more?.starved });
     takeBack(d);
     Object.assign(d, {
@@ -1859,6 +1860,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
       act(() => {
         flush(thing);
         unstone(x, y);
+        if (kind === "pantry") asks.of.winter.opened(); // trials
         // An apple tree on rich ground needs no rain.
         if (kind === "tree" && reap(thing)) change(thing.id, { rich: true });
         // A roof is for as many as will fit under it.

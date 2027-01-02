@@ -13,6 +13,8 @@ const set = (node, text) => {
 export function report({ mine, alone, track, ended, seed }) {
   const { state } = mine;
   const year = ended ? state.years.at(-1) : tally(state);
+  // The talk of the new season changes what they think, and the panel beside this window already shows it.
+  const { worship, hate } = tally(state);
   const other = ended ? alone.state.years.at(-1) : tally(alone.state);
   const count = date(state.now).year - (ended ? 1 : 0);
   set($("report-name"), ended ? `Fim do ano ${count}` : `Ano ${count} até agora`);
@@ -21,8 +23,8 @@ export function report({ mine, alone, track, ended, seed }) {
     `${RANK[state.rank]}: ${year.calm} de ${year.people} ${year.people === 1 ? "viva" : "vivas"} em paz. Sem você, ${other.calm} de ${other.people}.`,
   );
   const rows = [
-    ["Veneram você", year.worship ?? 0],
-    ["Odeiam você", year.hate ?? 0],
+    ["Veneram você", worship],
+    ["Odeiam você", hate],
     ["Chegaram", year.came],
     ["Nasceram", year.born],
     ["Perderam o medo", year.healed],

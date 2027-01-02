@@ -431,7 +431,7 @@ const SHUNNED = "Houve quem fosse embora sem nada no inverno. Por um tempo, ning
 const pantry = (t, m) => [
   t.stock ? `Guarda ${t.stock} de orvalho.` : "Está vazia.",
   m.puts()
-    ? "No inverno, quem não tem nada come daqui. Quem odeia você não quer."
+    ? "No inverno, quem não tem orvalho usa o daqui. Quem odeia você não quer. Comida é outra conta: vem do moinho e das macieiras."
     : `No inverno, quem não tem nada come daqui. ${t.stock ? "Por agora, dá para todas." : "Por agora, não falta a ninguém."}`,
 ];
 /** What the button of the window about a thing does, or null. */
@@ -610,7 +610,7 @@ const WORKS = {
   house: `Casa: custa ${COST.house} de orvalho. Cabem ${BEDS}, e vai morar quem quiser.`,
   roof: `Teto: custa ${COST.roof} de orvalho. Só nas amoreiras e nos espinhos. Pede chuva.`,
   tree: `Macieira: custa ${COST.tree} de orvalho. Dá comida aos tetos por perto.`,
-  pantry: `Despensa: custa ${COST.pantry} de orvalho. No inverno, quem não tem nada come o que você puser nela.`,
+  pantry: `Despensa: custa ${COST.pantry} de orvalho. No inverno, quem não tem orvalho usa o que você puser nela. Comida é outra conta: vem do moinho e das macieiras.`,
   altar: `Altar: custa ${COST.altar} de orvalho. No outono recebe presentes, e chama de volta quem morreu.`,
   road: `Caminho: custa ${COST.road} de orvalho, ou ${COST.bridge} sobre a água. Encurta a viagem.`,
 };
@@ -830,9 +830,9 @@ export const TOOLS = {
   roof: { name: "Teto", did: (t) => `Plantou um teto ${at(t.side)}.` },
   tree: { name: "Macieira", did: (t) => `Plantou uma macieira ${at(t.side)}.` },
   road: { name: "Caminho", did: (_, n) => (n === 1 ? "Abriu um caminho." : `Abriu um caminho de ${n} quadrados.`) },
-  /** trials: these come with an age, and have no key from 1 to 9. */
-  pantry: { name: "Despensa", age: "houses", one: true, did: () => "Construiu a despensa." },
-  altar: { name: "Altar", age: "altar", one: true, did: () => "Construiu o altar." },
+  /** trials: these come with an age, and have a key of their own. */
+  pantry: { name: "Despensa", age: "houses", one: true, key: "d", did: () => "Construiu a despensa." },
+  altar: { name: "Altar", age: "altar", one: true, key: "a", did: () => "Construiu o altar." },
   sign: {
     name: "Sinal",
     power: true,

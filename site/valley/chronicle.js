@@ -50,7 +50,7 @@ export const ROAD = { loved: "Chegaram aqui confiando em você.", feared: "Chega
 
 /** What was wrong with a way to share, for who got tired of it. */
 const WEARY = {
-  poor: "muitas chegaram ao inverno sem nada",
+  poor: "muitas chegaram ao inverno sem orvalho",
   theft: "roubaram muito",
   hungry: "o monte não deu para o inverno",
   carried: "umas carregam muito mais do que recebem",
@@ -95,6 +95,11 @@ const DIED = {
   ...{ eaten: "no bico de um corvo", murdered: "pela mão de outra viva", despair: "de desespero" },
 };
 export const died = (e) => (e.starved ? "de fome" : (DIED[e.cause] ?? "antes da hora"));
+/** The god asked, and nobody gave. */
+const asksNone = (e) =>
+  e.no
+    ? `Você pediu, e ${e.no === 1 ? "a única que tinha de sobra disse não" : `as ${e.no} que tinham de sobra disseram não`}.`
+    : "Você pediu, e ninguém tinha de sobra.";
 /** trials: what a winter came to. Each part is there only if it was so. */
 function wintered(e) {
   const learned = e.learned
@@ -105,8 +110,9 @@ function wintered(e) {
     e.pile && "O monte não dava para o inverno, e a despensa completou.",
     e.refused && count(e.refused, "não quis o que era seu.", "não quiseram o que era seu."),
     e.givers && `${count(e.givers, "dividiu o que tinha", "dividiram o que tinham")}, porque você pediu.`,
-    e.bare && count(e.bare, "passou o começo do inverno sem nada.", "começaram o inverno sem nada."),
-    e.left && count(e.left, "foi embora sem nada.", "foram embora sem nada."),
+    e.gave === 0 && !e.givers && asksNone(e),
+    e.bare && count(e.bare, "passou o começo do inverno sem orvalho.", "começaram o inverno sem orvalho."),
+    e.left && count(e.left, "foi embora por isso.", "foram embora por isso."),
     e.had && e.bare && `Você tinha ${e.had} de orvalho, e dava.`,
   ];
   return said.filter(Boolean).join(" ");
@@ -184,6 +190,8 @@ export function tells(e, name) {
       return `${who} nasceu de ${other} e ${name(e.other, e.otherLife)}.`;
     case "no room":
       return `${who} e ${other} podiam ter uma vivinha, mas falta casa ou comida.`;
+    case "gone":
+      return `${who} foi embora do jardim, porque sabe o que você fez.`;
     case "empty place":
       return `${other} ${e.cause === "left" ? "foi embora" : "morreu"}, e ${who} guardou o lugar.`;
     case "shut": {

@@ -129,6 +129,7 @@ export function chain(m, n) {
 const WEIGHT = {
   ...{ winter: 6, word: 7, called: 9, "stays gone": 6, spared: 7 }, // trials
   died: 3,
+  gone: 3,
   age: 9,
   murder: 8,
   ways: 7,
