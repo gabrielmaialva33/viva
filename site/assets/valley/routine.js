@@ -649,11 +649,11 @@ export function routine(m) {
   };
   /** trials: the light of the god. Someone with nothing to do goes there, for as long as it lasts. With no time it only
    * says if they could. */
-  function calls(d, { x, y }, long) {
+  function calls(d, { x, y }, long, why = "sign") {
     if (!["home", "out"].includes(d.state) || dayOf(d).does === "sleeps" || sleepy(d)) return false;
     const from = m.where(d);
     if (!same(from, { x, y }) && !m.way(from, { x, y })) return false;
-    if (long) go(d, { does: "follows", x, y, why: "sign" }, long);
+    if (long) go(d, { does: why === "picks" ? "picks" : "follows", x, y, why }, long);
     return true;
   }
   /** It went out: they think again about the day. Or they do not want to be near it, and go home. */

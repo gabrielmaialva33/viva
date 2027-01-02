@@ -364,5 +364,15 @@ export const WARNED = SEASONS;
 /** What the first one who is called back costs, and how much more each one after that. */
 export const CALL = 100;
 export const CALLS = 50;
+/** Those who hate the god, when they are this many and this part of all, whisper, and a season later they act. And how many
+ * leave together (revolt.js). */
+export const REVOLT = { least: 4, part: 1 / 3 };
+export const FLEES = 4;
+/** How many have to pick the apples of each sick tree, and how long each one is there (plague.js). */
+export const HANDS = 5;
+export const PICKS = Math.round(SEASON / 8);
+/** What a house makes of another one that got their tree, of one that they share it with, and of one that it was never
+ * settled with (feud.js). */
+export const FEUD = { taken: -0.8, shared: 1, left: -1.2 };
 /** What they thought that they had paid to the god with someone, and did not. */
 export const SPARES = 0.5;
