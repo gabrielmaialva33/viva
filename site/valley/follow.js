@@ -47,7 +47,8 @@ export function admit(kept, state) {
 /** Who comes from a life and is here: first the next life of the same soul, if it has one already, and then the children, the
  * youngest first. Last come the ones who are already in another life: these are of the same blood too. */
 export function children(state, [family, life]) {
-  const next = state.dwellers[family]?.life === life + 1 && lives(state, [family, life + 1]) ? [[family, life + 1]] : [];
+  const next =
+    state.dwellers[family]?.life === life + 1 && lives(state, [family, life + 1]) ? [[family, life + 1]] : [];
   const buds = state.dwellers
     .filter(
       (d) =>
@@ -87,7 +88,11 @@ export function happened(facts, has, name) {
   if (mine) return { text: news(mine, name), family: mine.family };
   for (const f of facts) {
     // A child of two has its own line, see `born` in bonds.js.
-    if (f.what === "bud" && has(f.parent, f.parentLife) && !facts.some((o) => o.what === "two" && o.family === f.family))
+    if (
+      f.what === "bud" &&
+      has(f.parent, f.parentLife) &&
+      !facts.some((o) => o.what === "two" && o.family === f.family)
+    )
       return { text: `${name(f.family, f.life)} brotou de ${name(f.parent, f.parentLife)}.`, family: f.family };
     if (!TOLD.includes(f.what) || (f.what === "forgave" && f.deep === false)) continue;
     const who = [
@@ -146,7 +151,9 @@ export function create({ $, name, reading, tell, say, changed, icon }) {
     const heirs = children(state, of).filter((p) => !has(...p));
     if (!heirs.length) return;
     asks = { of, until: performance.now() + OFFERS };
-    const end = state.facts.findLast((f) => ["lost", "died"].includes(f.what) && f.family === of[0] && f.life === of[1]);
+    const end = state.facts.findLast(
+      (f) => ["lost", "died"].includes(f.what) && f.family === of[0] && f.life === of[1],
+    );
     $("heirs-text").textContent = `${(end && news(end, name)) ?? WORDS.died(name(...of))} ${WORDS.asks}`;
     const row = heirs.slice(0, HEIRS).map((p) => {
       const b = Object.assign(document.createElement("button"), { type: "button", textContent: name(...p) });

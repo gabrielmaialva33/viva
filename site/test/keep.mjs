@@ -297,10 +297,17 @@ const packed = async (inside) =>
 const insideOf = ({ mine, alone, track, version }) => ({ seed: SEED, version, mine, alone, track });
 
 test("a valley that travels is the same one, and lives the same", async () => {
-  const text = await parcel.wrap(SEED, await copyAt(700));
+  // With who the player goes along with, without one who does not live there.
+  const { family, life } = (await copyAt(700)).mine.dwellers.find((d) => d.state === "home");
+  const follows = [
+    [family, life],
+    [family + 500, 1],
+  ];
+  const text = await parcel.wrap(SEED, { ...(await copyAt(700)), follows });
   assert.match(text, /^jardim-viva 1 · VIVA: O Jardim, ano 1/);
   const came = await parcel.unwrap(`\uFEFF${text.replaceAll("\n", "\r\n")}`);
   assert.equal(came.seed, SEED);
+  assert.deepEqual(came.follows, [[family, life]]);
   const { mine: stayed } = await keep.recall(SEED, shapes, same);
   const { random } = Math;
   try {

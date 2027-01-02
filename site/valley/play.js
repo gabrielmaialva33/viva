@@ -1520,7 +1520,8 @@ function words() {
         : "",
       many ? MOST_HATE : "",
     ];
-    const of = told.find((f) => f.what === "lost" && follow.about(f)) ?? told.find((f) => f.what === "lost") ?? turns[0];
+    const of =
+      told.find((f) => f.what === "lost" && follow.about(f)) ?? told.find((f) => f.what === "lost") ?? turns[0];
     if (text.some(Boolean)) inform(text.filter(Boolean).join(" "), of?.family, Boolean(of) && follow.about(of));
   }
   // society
