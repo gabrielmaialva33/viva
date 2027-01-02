@@ -1,4 +1,5 @@
 // Is a saved valley whole? One that is not would stop the game later, far from its cause, so it is never let in.
+import { FAITH } from "./rules.js";
 
 const number = (...all) => all.every(Number.isFinite);
 const whole = (n) => Number.isSafeInteger(n) && n >= 0;
@@ -23,13 +24,15 @@ export function broken(state) {
   if (!crows.every((c) => (c.prey ?? null) === null || dwellers[c.prey])) return "crows";
   // The places left under the apple tree, and when somebody last moved. An older save has neither.
   if (![state.places, state.moved].every((n) => (n ?? null) === null || whole(n))) return "places";
+  // The last apples from the hand. An older save has none.
+  if (!(state.gifts ?? []).every((g) => number(g.at, g.x, g.y))) return "gifts";
   const { society } = state;
   if (society && !Array.isArray(society.chronicle)) return "society";
   const wrong = dwellers.findIndex((d, i) => !fits(d, i, things));
   return wrong < 0 ? null : `dweller ${wrong}`;
 }
 function fits(d, i, things) {
-  if (!bonded(d)) return false;
+  if (!bonded(d) || !scarred(d)) return false;
   const is = (id, kind) => (id ?? null) === null || things[id]?.kind === kind;
   if (d.family !== i || !whole(d.life) || d.life < 1 || typeof d.state !== "string") return false;
   if (d.state === "dead") return true;
@@ -39,6 +42,14 @@ function fits(d, i, things) {
   if (!lived(d)) return false;
   if (d.state === "inside" && !d.path.length && (d.roof ?? null) === null) return false;
   return d.state !== "hiding" || Boolean(d.lair && number(d.lair.x, d.lair.y));
+}
+/** What the god did and they keep (scars.js). An older save has none of it. */
+function scarred({ scar }) {
+  const one = (n) => (n ?? null) === null || whole(n);
+  return (
+    (scar ?? null) === null ||
+    (scar.deep > 0 && scar.deep <= FAITH && [scar.family, scar.life, scar.many, scar.mended].every(one))
+  );
 }
 const GOES_ON = ["gathering", "bringing", "out"];
 /** Their day, and what they learned of gathering (routine.js). An older save has none of it. */

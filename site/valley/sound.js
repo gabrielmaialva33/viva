@@ -28,6 +28,7 @@ export const FOR = {
   rank: "rank",
   gift: "gift",
   answered: "heal",
+  "forgave you": "heal",
   refused: "no",
   golden: "rank",
 };
