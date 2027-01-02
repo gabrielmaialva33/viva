@@ -48,9 +48,9 @@ const set = (node, text) => {
 /**
  * `name(family, life)`. `go(family, card)`: the camera goes to someone, and their card opens if `card`. `look(x, y)`: it goes
  * to a tile. `on(family)`: where someone is on the screen, or null. `mark(family)`: the player puts a mark on someone.
- * `icon(name)`: a picture. `open()`: the window of the chronicle opens.
+ * `icon(name)`: a picture. `open()`: the window of the chronicle opens. `asked`: the questions (ask.js).
  */
-export function create({ $, name, go, look, on, mark, icon, open, hunted = () => {}, aged = () => {} }) {
+export function create({ $, name, go, look, on, mark, icon, open, hunted = () => {}, aged = () => {}, asked }) {
   let told = null; // the last number of the chronicle that was seen
   let line = null; // the news of now: { text, until, entry }
   let quiet = 0; // since when there is no news
@@ -99,8 +99,14 @@ export function create({ $, name, go, look, on, mark, icon, open, hunted = () =>
 
   // --- The goal ---
   function aims(m) {
+    // trials: a question takes its place, and so does what keeps the goal out of reach.
+    if (asked?.line(m)) {
+      shownGoal = "";
+      return;
+    }
     const g = goal(m);
-    const key = g ? `${g.age} ${g.road} ${g.have} ${Math.ceil(g.waits / SEASON)}` : "end";
+    const stuck = asked?.stuck(m);
+    const key = g ? `${g.age} ${g.road} ${g.have} ${Math.ceil(g.waits / SEASON)} ${stuck}` : "end";
     if (key === shownGoal) return;
     shownGoal = key;
     shownList = "";
@@ -117,7 +123,7 @@ export function create({ $, name, go, look, on, mark, icon, open, hunted = () =>
     const left = Math.ceil(g.waits / SEASON);
     // An age turns with the season.
     const soon = left ? `falta${left > 1 ? "m" : ""} ${plural(left, "estação", "estações")}` : "na próxima estação";
-    const text = done ? soon : ROADS[g.road][0](g.need);
+    const text = done ? soon : (stuck ?? ROADS[g.road][0](g.need));
     box.dataset.road = g.road;
     set(box.querySelector("b"), AGE[g.next][0]);
     set(box.querySelector("span"), text);

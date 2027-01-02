@@ -124,6 +124,7 @@ import {
 } from "./rules.js";
 import { society, societyOf, tieTo } from "./society.js";
 import { culture, VERSE } from "./song.js";
+import { trials } from "./trials.js";
 
 export const SIDES = [BRAMBLES, THORNS];
 /** Here someone can also fear the middle of the valley, which for a soul is the place with the flowers. */
@@ -1334,6 +1335,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     learn();
     folk.season(); // society
     days.season(); // routine: who was hungry learns from it
+    asks.season(); // trials: after the winter took what it takes
     tell({ what: "season", season: (state.now / SEASON) % SEASONS });
     dry();
   }
@@ -1373,6 +1375,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     fire();
     hunt();
     links.second(); // bonds
+    asks.second(); // trials
     if (state.now % LISTEN === 0) {
       for (const d of state.dwellers) plead(d);
       flower();
@@ -1556,8 +1559,29 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     way: (from, to) => ways.way(state.things, from, to),
   });
 
+  // trials: what each age asks of the player.
+  const asks = trials({
+    soul,
+    seed,
+    fate,
+    get state() {
+      return state;
+    },
+    tell,
+    isHere,
+    where,
+  });
+
   return {
     second,
+    /** trials: what the valley asks of the player now, and what each answer costs, or null. */
+    question: asks.question,
+    /** Answer it. It says why not, or null. */
+    answer(id) {
+      const why = asks.forbids(id);
+      if (!why) act(() => asks.answer(id));
+      return why;
+    },
     forbids,
     landing,
     burns,

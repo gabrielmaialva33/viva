@@ -25,6 +25,7 @@ export function broken(state) {
   if (![state.places, state.moved].every((n) => (n ?? null) === null || whole(n))) return "places";
   const { society } = state;
   if (society && !Array.isArray(society.chronicle)) return "society";
+  if (!asked(state.trials)) return "trials";
   const wrong = dwellers.findIndex((d, i) => !fits(d, i, things));
   return wrong < 0 ? null : `dweller ${wrong}`;
 }
@@ -55,6 +56,12 @@ function lived({ state, day, craft }) {
       number(craft.went) &&
       [craft.hungry, craft.caught].every((n) => (n ?? null) === null || whole(n)))
   );
+}
+/** What the valley asks of the player (trials.js). An older save has none of it. */
+function asked(trials) {
+  if (!trials) return true;
+  const { open } = trials;
+  return (open ?? null) === null || (typeof open.what === "string" && whole(open.turn));
 }
 /** What they are to each other (bonds.js). An older save has none of it. */
 function bonded({ heart, doors, otherParent }) {

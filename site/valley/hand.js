@@ -456,6 +456,18 @@ export const EFFECTS = {
       }
     },
   },
+  /** The valley has a question: somebody knocks twice on wood, and two notes go up and wait. */
+  asks: {
+    loud: -9,
+    rank: 3,
+    rest: 2,
+    make(s) {
+      s.thud(420, 260, 0, 0.09, 0.8, "triangle");
+      s.thud(420, 260, 0.17, 0.11, 1, "triangle");
+      s.note(D5, 0.4, 0.6, 0.4);
+      s.note(A5, 0.62, 1.2, 0.34);
+    },
+  },
 };
 const AGAIN = { within: 1.2, down: -2.2, most: -9 }; // who taps fast hears each one softer
 const MIDDLE = { pan: 0, loud: 1 };

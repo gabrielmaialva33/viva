@@ -2277,3 +2277,77 @@ input[type="range"] {
 #elsewhere button {
   min-height: 44px;
 }
+/* trials: the line of the goal when it is a question, and its window. */
+#goal.asks {
+  background: #ffe08a;
+  animation: asks 0.5s steps(4) 2;
+}
+#goal.asks em i {
+  background: var(--leaf);
+}
+@keyframes asks {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+#ask {
+  top: calc(80px + env(safe-area-inset-top));
+  left: calc(var(--gap) + env(safe-area-inset-left));
+}
+#ask .body > p:last-child {
+  margin-bottom: 0;
+}
+#ask-answers {
+  display: grid;
+  gap: 8px;
+}
+#ask-answers button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1px 8px;
+  min-height: 44px;
+  padding: 6px 10px 7px;
+  text-align: left;
+  line-height: 1.2;
+}
+#ask-answers small {
+  font-size: 0.9375rem;
+}
+#ask-answers span {
+  grid-column: 1 / -1;
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+#ask-answers [aria-disabled] {
+  opacity: 0.65;
+}
+#ask-said {
+  margin-top: 10px;
+}
+@media (max-width: 720px), (max-height: 620px) {
+  #ask {
+    top: calc(68px + env(safe-area-inset-top));
+  }
+}
+@media (max-width: 480px) {
+  #ask {
+    right: calc(var(--gap) + env(safe-area-inset-right));
+    width: auto;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #ask {
+    top: var(--gap);
+    left: var(--left);
+  }
+  #ask .body {
+    padding: 8px 10px;
+    font-size: 0.9375rem;
+    line-height: 1.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #goal.asks {
+    animation: none;
+  }
+}

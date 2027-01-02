@@ -6,6 +6,7 @@ import { COST, PEACE_SEEDS, PLUMES, SEASON, SOW, YEAR } from "../assets/valley/r
 import { begin, belief, calmOf, first, isLit, isOld, people, renew, SIDES, settle } from "../assets/valley/valley.js";
 import { mood } from "../assets/village/mood.js";
 import { FAMILIES } from "../assets/village/rules.js";
+import { create as ask } from "./ask.js"; // trials
 import { create as camera } from "./camera.js";
 import { raise } from "./cover.js";
 import { create as device, offline, stay, TABS } from "./device.js";
@@ -203,7 +204,7 @@ function only(id) {
   $("open-menu").setAttribute("aria-expanded", String(id === "menu"));
   $("open-asks").setAttribute("aria-expanded", String(id === "hearts")); // hearts
 }
-const WINDOWS = ["card", "chronicle", "diary", "hearts", "menu", "report"];
+const WINDOWS = ["ask", "card", "chronicle", "diary", "hearts", "menu", "report"];
 /** On a phone, going back closes the window that is open, and only then leaves the game. Asked on each frame, because windows
  * also open and close by themselves. */
 let guard = null;
@@ -270,6 +271,59 @@ const heart = hearts({
     $("card").querySelector("button").focus({ preventScroll: true });
   },
 });
+/** trials: the question of the valley, in the line of the goal. */
+const trials = ask({
+  $,
+  name: (family, life) => named(family, life),
+  icon: (name) => picture(ICONS[name]),
+  free: () =>
+    WINDOWS.every((id) => $(id).hidden) &&
+    layer !== "alone" &&
+    !held &&
+    !pan &&
+    !film.playing &&
+    $("intro").hidden &&
+    !danger(true),
+  open: () => only("ask"),
+  close: () => only(null),
+  look: (x, y) => story.look(x, y),
+  place: (family) => mine.spot(mine.state.dwellers[family]) ?? mine.where(mine.state.dwellers[family]),
+  say,
+  sound: (name) => sound.play(name),
+  /** Time waits for the first look at a question, if the player lets it stop. */
+  stops() {
+    if (!$("stop").checked || !speed) return false;
+    pace(0);
+    return true;
+  },
+  goes: () => !speed && pace(usual),
+  /** Without that, it only slows down, until the question was looked at. */
+  slow() {
+    if (speed <= SLOW) return;
+    const from = speed;
+    pace(SLOW);
+    rush = from;
+  },
+  pick,
+  thing(id) {
+    const { x, y } = mine.state.things[id];
+    story.look(x, y);
+    chosen = { thing: id };
+    only("card");
+  },
+  answer(id, text) {
+    const from = before();
+    const { told } = mine.state;
+    const why = mine.answer(id);
+    if (why) {
+      sound.play("no");
+      return REFUSAL[why];
+    }
+    hushed = told;
+    did(text, from);
+    return null;
+  },
+});
 /** society: the goal, the news between them, the chronicle and the ties. */
 const story = chronicles({
   $,
@@ -303,6 +357,7 @@ const story = chronicles({
     did(`Pôs a sua marca em ${called(family)}.`, from);
   },
   open: () => only("chronicle"),
+  asked: trials,
   hunted: (family) => sound.deeds.alarm(heardAt({ family, ...map.home })),
   aged: (dark) => sound.deeds.age(dark),
 });
@@ -346,6 +401,7 @@ function back(index) {
   moods.clear();
   stage.forget();
   story.forget(); // society
+  trials.forget();
   owed = 0;
   rush = 0;
   pace(0);
@@ -413,8 +469,9 @@ const most = (part = 2) => {
 
 const SLOW = 12;
 /** A crow over someone who is outside, or one that still flies away. */
-const danger = () =>
+const danger = (real) =>
   story.danger() || // society
+  (!real && trials.slows()) ||
   mine.state.crows.some((c) => c.gone !== null || c.prey !== null || mine.state.dwellers.some(mine.outside));
 /** A crow is quick. Time slows down while there is something to do about it, and then goes back to what it was. */
 function watch(came) {
@@ -1487,6 +1544,7 @@ function words() {
     d: open,
     hides: layer === "alone" || held !== null || !$("intro").hidden || film.playing,
   });
+  trials.update(mine);
   watch(fresh.some((f) => f.what === "crows"));
   seen = state.told;
   if (performance.now() > read || layer === "alone" || held) $("news").hidden = true;
