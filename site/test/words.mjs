@@ -84,8 +84,10 @@ test("they are called vivas, by age when it is known, and never people", () => {
     assert.deepEqual(text.match(/(?<![\p{L}])(pessoas?|gente|morador(es)?|habitantes?)(?![\p{L}])/giu), null, file);
   }
   const first = (more, young) => person(someone({ state: "home", ...more }), 0, name, young)[0];
-  assert.equal(first({}), "Viva. Em casa.");
-  assert.equal(first({}, true), "Vivinha. Em casa.");
-  assert.equal(first({ ends: 1 }), "Vivão. Em casa.");
+  assert.equal(first({ home: 3 }), "Viva. Em casa.");
+  assert.equal(first({ home: 3 }, true), "Vivinha. Em casa.");
+  assert.equal(first({ home: 3, ends: 1 }), "Vivão. Em casa.");
+  assert.equal(first({ home: null }), "Viva. Debaixo da macieira, onde mora.");
+  assert.equal(first({ home: 3, state: "back", moving: true }), "Viva. De mudança para uma casa.");
   assert.match(news({ what: "born", family: 1, life: 2 }, name), /^Nasceu uma vivinha sem medo: Maya 2\.$/);
 });

@@ -138,13 +138,15 @@ function check(m) {
     if (d.roof !== null) assert.equal(things[d.roof].kind, "roof", who);
     // Who is on the way has somewhere to go: without a way they would stand there for ever. Only who reached their
     // hiding place stands still, and not for ever: behind their own door, or alone in open ground.
-    const still = d.state === "home" || d.state === "inside" || m.buried(d);
+    const still = d.state === "home" || d.state === "inside" || m.buried(d) || (d.state === "out" && !d.path.length);
     assert.equal(d.path.length > 0, !still, `${who} has no way`);
     if (d.state !== "hiding") assert.equal(d.peeks ?? null, null, `${who} looks out of nowhere`);
     if (d.state === "hiding") {
       const { x, y } = d.lair;
       const burned = (d.fire ?? null) !== null;
-      assert.ok(burned || (d.peeks ?? d.hides) >= m.state.now, `${who} hides for ever`);
+      // The time counts from when they are in: a house may be far from where they ran.
+      const runs = d.path.length > 0;
+      assert.ok(burned || runs || (d.peeks ?? d.hides) >= m.state.now, `${who} hides for ever`);
       assert.ok(map.ground(x, y) && !map.water(x, y), who);
       const there = m.at(x, y);
       if (there) assert.equal(there.id, d.home, `${who} hides in ${there.kind}`);
@@ -415,7 +417,7 @@ test("a house is destroyed while someone who lives there passes by the apple tre
   // They saw it, so they hide first. Their home is the apple tree now.
   assert.deepEqual([m.state.dwellers[0].state, m.state.dwellers[0].home], ["hiding", null]);
   goesOn(m, 2 * HIDE + 900);
-  assert.equal(m.state.dwellers[0].state, "home");
+  assert.ok(["home", "out"].includes(m.state.dwellers[0].state), "they have their day again");
 });
 
 /** A valley with a planted roof, which has rooms. */

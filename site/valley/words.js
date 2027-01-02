@@ -1,5 +1,6 @@
 // The words of the valley. Nothing here decides anything.
 import { BRAMBLES, FLOWERS, THORNS } from "../assets/places.js";
+import { learnedOf } from "../assets/valley/routine.js";
 import {
   BEDS,
   BREAD,
@@ -157,6 +158,20 @@ export const drift = (from, to) =>
     .map(([part, by]) => `${part} ${by > 0 ? "mais" : "menos"}`);
 /** What one of them is called by age. `young`: born here not long ago. */
 const ageOf = (d, now, young) => (isOld(d, now) ? "Vivão" : young ? "Vivinha" : "Viva");
+/** What someone does who is out because of their own day (routine.js), and while they walk there. */
+const OUT = {
+  drinks: ["Bebe orvalho.", "Vai beber orvalho."],
+  eats: ["Come um pouco.", "Vai comer."],
+  naps: ["Descansa fora de casa.", "Vai descansar."],
+  roams: ["Passeia pela beira da água.", "Saiu para passear."],
+  looks: ["Olha o vale do alto.", "Vai olhar o vale do alto."],
+  visits: ["Visita alguém de quem gosta.", "Vai visitar alguém de quem gosta."],
+  sings: ["Canta na árvore.", "Vai cantar na árvore."],
+  warms: ["Descansa na pedra quente.", "Vai para a pedra quente."],
+  mourns: ["Foi ao lugar de quem morreu.", "Vai ao lugar de quem morreu."],
+  shelters: ["Espera a chuva passar debaixo das folhas.", "Espera a chuva passar."],
+};
+const outing = (d) => OUT[d.day?.does]?.[d.path.length ? 1 : 0] ?? "Está fora de casa.";
 /** The lines of the window about someone. hearts: what has a meter (body, mood, fear, faith) is not here, and what changes
  * little is in `roots`. */
 export function person(d, now, called, young = false) {
@@ -166,13 +181,16 @@ export function person(d, now, called, young = false) {
     gathering: `Saiu para colher ${AT[d.side]}.`,
     bringing: "Volta para casa com orvalho.",
     home: !d.fears
-      ? "Em casa."
+      ? d.home === null
+        ? "Debaixo da macieira, onde mora."
+        : "Em casa."
       : d.fears.place === FLOWERS
         ? "Em casa, com o medo do lado de fora da porta."
         : "Em casa. Vai sair quando houver lugar num teto e vontade.",
     going: `No caminho ${TO[d.side]}.`,
     inside: `Debaixo de um teto ${AT[d.side]}.`,
-    back: "Voltando para casa.",
+    back: d.moving ? "De mudança para uma casa." : "Voltando para casa.",
+    out: outing(d),
     leaving: "Vai embora do jardim. Foi escolha própria.",
     hiding: d.path.length
       ? "Corre para se esconder."
@@ -197,7 +215,21 @@ export function roots(d, now, called) {
   const mother = d.parent === undefined ? "" : `Brotou de ${called(d.parent, d.parentLife)}${other}.`;
   const knows = d.knows ? "Comeu o fruto, ou nasceu de quem comeu. Sabe quem você é." : "";
   const age = isOld(d, now) ? "O medo que sobrar fica para quem nascer depois." : "";
-  return [body(d) || "Corpo simples, sem nada de mais.", mother, knows, lived(d, now), age].filter(Boolean);
+  return [body(d) || "Corpo simples, sem nada de mais.", mother, knows, craft(d), lived(d, now), age].filter(Boolean);
+}
+/** What they learned of gathering, and from what (routine.js). The rain comes first: it is what may save them. */
+function craft(d) {
+  const learned = learnedOf(d);
+  if (learned && learned.caught !== null) return "Já viu de perto o que a chuva faz no caminho. Agora espera passar.";
+  if (!learned?.gathers) return "";
+  return (
+    {
+      hunger: "Passou fome, e agora sai antes para colher.",
+      trips: "Foi colhendo que pegou o costume.",
+      friend: "Viu quem gosta voltar com orvalho, e vai também.",
+      home: "Já começou a vida com vontade de colher.",
+    }[learned.why] ?? ""
+  );
 }
 /** How long this life has been here, in the years of the calendar. */
 const lived = (d, now) => {
@@ -378,6 +410,14 @@ export function news(fact, name) {
   switch (fact.what) {
     case "came":
       return fact.at > 0 ? `${who} chegou ao vale.` : null;
+    case "moved":
+      return fact.asked ? `${who} aceitou o convite, e agora mora numa casa.` : `${who} se mudou para uma casa.`;
+    case "gatherer":
+      return `${who} trouxe pelo menos metade do orvalho da casa neste ano.`;
+    case "gathers more": {
+      const [now, before] = [fact.many, fact.before].map((n) => String(n).replace(".", ","));
+      return `Depois da fome, a vila colhe mais: ${now} de orvalho por viva, e era ${before}.`;
+    }
     case "hurt":
       return fact.again ? `A chuva pegou ${who}, que agora sente medo.` : `A chuva feriu ${who} no caminho.`;
     case "healed":
@@ -465,7 +505,7 @@ const POWERS = {
 };
 /** What each work costs, what it is for and where it goes. */
 const WORKS = {
-  house: `Casa: custa ${COST.house} de orvalho. Dá lugar a ${BEDS} vivas, no meio do vale.`,
+  house: `Casa: custa ${COST.house} de orvalho. Cabem ${BEDS}, e vai morar quem quiser.`,
   roof: `Teto: custa ${COST.roof} de orvalho. Só nas amoreiras e nos espinhos. Pede chuva.`,
   tree: `Macieira: custa ${COST.tree} de orvalho. Dá comida aos tetos por perto.`,
   road: `Caminho: custa ${COST.road} de orvalho, ou ${COST.bridge} sobre a água. Encurta a viagem.`,
@@ -479,11 +519,14 @@ const NO = {
   hate: "odeia você",
   hunger: "tem fome",
   mood: "não era um bom dia",
+  rival: "não se dá com quem mora lá",
 };
 /** Someone said no to the player, and why. */
 function refused({ power, why }, who) {
   if (why === "room") return `${who} não brotou: falta casa ou comida. O orvalho voltou.`;
+  if (why === "full") return `A casa está cheia. ${who} ficou debaixo da macieira.`;
   const cause = NO[why] ? `: ${NO[why]}` : "";
+  if (power === "house") return `${who} não quis morar na casa${cause}.`;
   if (power === "sow") return `${who} não quis brotar${cause}. O orvalho voltou.`;
   if (power === "hand") return `${who} não quis ficar no teto${cause}.`;
   return `${who} comeu, mas não quis sair: ${why === "fear" ? "teme o que você fez" : NO[why]}.`;
@@ -655,6 +698,7 @@ export function leaving(d, what, there, water, side) {
     if (side !== d.side) return d.side in AT ? `Precisa de um teto ${AT[d.side]}` : "Esse medo passa em casa";
     return there.rooms ? "Teto lotado" : "Ainda é broto: falta chuva";
   }
+  if (what === "home" && there?.kind === "house" && d.home === null) return "Convidar para morar aqui";
   return LEAVE[what ?? "none"].will;
 }
 /** Who changed their mind about the player. */
@@ -686,7 +730,7 @@ export function outcome(facts, name, { ran = [], hides = () => false } = {}) {
   const heard = facts.filter((f) => f.what === "answered");
   if (heard.length === 1) words.push(news(heard[0], name));
   if (heard.length > 1) words.push(`Você atendeu ${heard.length} pedidos.`);
-  words.push(...facts.filter((f) => f.what === "refused" || f.what === "turned").map((f) => news(f, name)));
+  words.push(...facts.filter((f) => ["refused", "turned", "moved"].includes(f.what)).map((f) => news(f, name)));
   words.push(...changed(facts, name));
   return words.filter(Boolean).join(" ");
 }

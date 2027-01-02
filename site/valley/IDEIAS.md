@@ -75,27 +75,43 @@ provadas, levar apego, inveja e luto para o Gleam, com testes, e medir como nos 
 Quando chega um vale de fora no lugar de um daqui, o de antes continua guardado no navegador (`aside` em `keep.js`), mas nenhum
 botão o traz de volta. Falta a tela.
 
-## Cada uma com o seu dia (rotina e ritmo; em medida)
+## Cada uma com o seu dia (rotina, ritmo e aprender a colher)
 
 Cada uma acorda, come, bebe, colhe, passeia, visita quem gosta, canta junto no fim da tarde e dorme de noite. O que faz agora vem do
-que precisa, da hora, da distância, do costume e de quem está lá. Os relógios se puxam pelos laços, e a aldeia entra no mesmo passo.
-O código está pronto fora do jogo (`routine.js`, com os encaixes em `tools/routine-hooks.mjs`), e ainda sem testes dele.
+que precisa, da hora, da distância, do costume e de quem está lá. Os relógios se puxam pelos laços, sem virar um desfile.
 
-**O que as medidas disseram** (seis sementes, 6 anos, quem joga com cuidado, anos 4 a 6):
+**Ninguém manda colher: elas aprendem.** Cada uma nasce com uma vontade diferente de colher. Trazer orvalho, passar fome ou ver
+quem gosta voltar com orvalho aumenta a vontade. Dias sem ir e uma estação de fartura diminuem. Quem a chuva pegou no caminho, ou
+viu isso de perto, passa a esperar na beira da chuva, e quem mora na mesma casa aprende junto.
+
+**O que as medidas disseram** (6 anos, quem joga com cuidado, anos 4 a 6, com casais e luto nas duas):
 
 | | Em paz | Pior semente | Foram embora | Idas à colheita |
 |---|---|---|---|---|
-| sem rotina | 63% | 41% | 19 | 1605 |
-| com rotina | 61% | 47% | 53 | 1160 |
+| seis sementes do ajuste, sem rotina | 63% | 42% | 18 | 1653 |
+| seis sementes do ajuste, com rotina | 67% | 56% | 2 | 2410 |
+| seis sementes novas, sem rotina | 70% | 46% | 14 | 1834 |
+| seis sementes novas, com rotina | 75% | 59% | 2 | 2671 |
 
-- **Já dá para reconhecer cada uma pela hora.** Na mesma hora, em dias diferentes, a mesma está no mesmo lugar em 28% a 53% das
-  vezes. Duas diferentes, na mesma hora, em 1% a 2%.
-- **Por que ficou fora.** A paz quase empata, mas quase três vezes mais gente vai embora. O motivo mais provável é o orvalho: com o dia
-  cheio, colhem menos, e falta para o moinho. Falta medir quem cuida só de uma.
-- **Hora de dormir importa mais do que parece.** O corvo mergulha no começo da noite. Na primeira versão havia muita gente fora, em
-  grupo na árvore, e muitas viam a morte. Com quase todas em casa antes, menos gente perdeu a paz por ter visto: 54 vezes, e eram 132
-  (entre as duas medidas a trégua também mudou).
-- **O passo ficou igual demais** (0,82 a 0,94, onde 1 é todas juntas). O ritmo precisa de mais diferença entre quem acorda cedo e quem
-  acorda tarde, para os encontros serem pequenos e não um desfile.
-- **Próximo passo:** elas aprendem. Cada uma nasce com uma vontade diferente de colher, e colher, passar fome ou ver a casa vizinha com
-  comida muda essa vontade. Vai por cima dos casais e do luto, que já estão no jogo.
+- **Não é melhor em toda semente.** Das seis novas, três ficaram com mais paz e três com menos.
+- **Dá para reconhecer cada uma pela hora.** Na mesma hora, em dias diferentes, a mesma está no mesmo lugar em 29% a 47% das vezes.
+  Sem rotina, em 1% a 6%.
+- **Quem cuida só de uma tem um vale mais calmo:** 94% em paz no ano 4, e eram 74%. As brigas quase não mudam (55, e eram 61).
+- **Dar tudo a todas ainda cobra.** Com quatro anos de mão cheia, quase todas esperam, falta orvalho e muitas vão embora (24 em três
+  sementes). Quando a mão para, as que ficaram voltam a colher.
+
+## Uma casa para quem quiser
+
+**No jogo.** Quem mora debaixo da macieira se muda sozinha para uma casa com vaga, uma de cada vez e por vontade própria: para
+perto de quem gosta, ou então para a mais próxima. O lugar que ela deixou na macieira fica para quem chegar ou nascer, então o
+vale comporta as mesmas vivas de antes. Quem perdeu a casa procura outra primeiro. O jogador só convida: solta uma viva numa casa,
+e ela aceita ou recusa, porque odeia você, porque não se dá com quem mora lá, ou porque a casa está cheia.
+
+**O que as medidas disseram** (fim do sexto ano em 12 sementes de quem joga com cuidado, e seis sementes de quem tem uma favorita):
+
+| | em paz | pior semente | com favorita: brigas | com favorita: sementes com assassinato |
+|---|---|---|---|---|
+| sem mudança | 64% | 48% | 55 | 2 de 6 |
+| com mudança | 78% | 69% | 33 | 2 de 6 |
+
+Quem tem uma favorita vê menos brigas do que antes. Se o vale parecer calmo demais, é aqui que se começa a olhar.

@@ -257,9 +257,10 @@ test("people come only to a valley in peace, only when there is a house, and nev
   };
   assert.equal(came(start.dwellers, 2).length, 0);
   assert.equal(came(calm, 0).length, 0);
+  // Those of the apple tree move to the house too, and who comes takes the place that they left.
   const guests = came(calm, 1);
   assert.equal(guests.length, BEDS);
-  for (const d of guests) assert.ok((d.world || d.state === "coming") && d.home !== null);
+  for (const d of guests) assert.ok(d.world || d.state === "coming");
 });
 
 /** A valley with this many people in peace, and a house for each three of them. */

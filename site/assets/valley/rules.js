@@ -2,7 +2,7 @@
 import { LENGTH, OLD_AGE } from "../village/rules.js";
 
 /** Change it when a rule changes: a valley saved with other rules is not opened. */
-export const VERSION = 10;
+export const VERSION = 11;
 
 /** The valley never ends. A match of the village is a year here. */
 export const YEAR = LENGTH;
@@ -50,6 +50,11 @@ export const LATER = [SEEN, SEEN + 280];
 
 /** People who live in a house. */
 export const BEDS = 3;
+/** Who lives under the apple tree looks at the free houses once in so many seconds, and the will to go out is this much of a
+ * will to move. After someone moved, so many seconds pass before the next one does. */
+export const LOOKS = 30;
+export const MOVES_IN = 1;
+export const MOVED = 45;
 /** The apple tree in the middle has food for this many people, and the bread of the mill for this many more. */
 export const CROWD = 24;
 export const BREAD = 24;
