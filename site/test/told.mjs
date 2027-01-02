@@ -69,3 +69,46 @@ test("a stain too small to have a pixel does not stop the drawing", async () => 
   }
   delete globalThis.document;
 });
+
+test("a fire of any size, from its first moment to its last, has a picture that can be drawn", async () => {
+  const pen = {
+    fillRect(x, y, w, h) {
+      for (const n of [x, y, w, h]) assert.ok(Number.isFinite(n));
+    },
+    drawImage(drawing) {
+      assert.ok(drawing.width > 0 && drawing.height > 0);
+    },
+  };
+  globalThis.document = { createElement: () => ({ getContext: () => pen }) };
+  const { create } = await import("../valley/effects.js");
+  for (const density of [1, 2, 3]) {
+    const fx = create({ density });
+    const dot = (_, x, y, w = 1, h = 1) => pen.fillRect(x, y, w, h);
+    for (let i = 0; i < 200; i++) {
+      const time = 5 + i * 0.016;
+      // The second one begins in the same moment in which it is seen, and goes out later.
+      fx.emit("burn", { x: 5, y: 5, id: 1, depth: 1 }, time);
+      if (i > 20 && i < 90) fx.emit("burn", { x: 50, y: 5, id: 2, depth: 1 }, time);
+      for (const part of ["behind", "before"])
+        fx.emit("burn", { x: 9, y: 9, id: 3, person: true, since: 5, age: i / 200, lift: 1, tall: -2, part }, time);
+      for (const sheets of [true, false])
+        fx.draw({ pen, deep: pen, dot, sheets, put: (_, paint) => paint() }, { time, gore: true });
+    }
+  }
+  delete globalThis.document;
+});
+
+test("an effect that fails is left out, and told once", async () => {
+  const { attempt } = await import("../valley/effects.js");
+  const told = [];
+  const before = globalThis.reportError;
+  globalThis.reportError = (e) => told.push(e.message);
+  const fails = () => {
+    throw new Error("no picture");
+  };
+  for (let i = 0; i < 5; i++) attempt(fails);
+  let drawn = 0;
+  attempt(() => drawn++);
+  globalThis.reportError = before;
+  assert.deepEqual([told, drawn], [["no picture"], 1]);
+});
