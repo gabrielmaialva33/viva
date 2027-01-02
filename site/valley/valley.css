@@ -2427,11 +2427,17 @@ input[type="range"] {
   #works:not([hidden]):has(.late:not([hidden])) {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
+    row-gap: 8px;
     justify-self: stretch;
   }
   #works:has(.late:not([hidden])) button {
     width: auto;
-    height: 66px;
+    height: 82px;
+  }
+}
+@media (max-width: 340px) {
+  #works:has(.late:not([hidden])) button {
+    font-size: 0.75rem;
   }
 }
 @media (max-height: 480px) and (orientation: landscape) {
@@ -2491,6 +2497,10 @@ input[type="range"] {
   }
   #powers #palm [data-tool="sign"] > span {
     grid-area: 2 / 1 / auto / -1;
+  }
+  #powers #palm [data-tool="sign"] > canvas {
+    width: 24px;
+    height: 24px;
   }
   #powers #palm [data-tool="sign"] > small {
     position: static;
