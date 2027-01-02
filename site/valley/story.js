@@ -11,7 +11,7 @@ const ROADS = {
   housed: [(n) => `se ${n} tiverem casa`, (n) => `${n} vivas com casa.`],
   loved: [(n) => `se ${n} confiarem em você`, (n) => `${n} vivas que confiam em você.`],
   feared: [(n) => `se ${n} temerem você`, (n) => `${n} vivas que odeiam ou temem você.`],
-  peace: [(n) => `${n} estações sem assassinato`, (n) => `${n} estações seguidas sem que uma mate outra.`],
+  peace: [(n) => `${n} estações sem se matarem`, (n) => `${n} estações seguidas sem que uma mate outra.`],
 };
 /** Where a good tie began: it comes after "porque". The bad ones are in chronicle.js. */
 const BEGAN = {
@@ -272,23 +272,23 @@ export function create(page) {
       rows.push(element("li", { className: inside ? "one-of" : "" }, button, ...(opens ? [causes(m, e)] : [])));
     };
     for (const e of gathered(all)) {
-      if (!e.all) {
+      if (!e.rows) {
         single(e);
         continue;
       }
-      const opens = spread.has(e.key) || e.all.some((o) => o.n === unfolded);
+      const opens = spread.has(e.key) || e.rows.some((o) => o.n === unfolded);
       dated(e);
       const button = element("button", { type: "button", textContent: e.text, className: "many" });
       button.setAttribute("aria-expanded", String(opens));
       button.addEventListener("click", () => {
         if (opens) {
           spread.delete(e.key);
-          if (e.all.some((o) => o.n === unfolded)) unfolded = null;
+          if (e.rows.some((o) => o.n === unfolded)) unfolded = null;
         } else spread.add(e.key);
         list(m);
       });
       rows.push(element("li", {}, button));
-      if (opens) for (const o of e.all) single(o, true);
+      if (opens) for (const o of e.rows) single(o, true);
     }
     if (!rows.length)
       rows.push(element("li", { className: "none", textContent: "Ainda não aconteceu nada entre elas." }));

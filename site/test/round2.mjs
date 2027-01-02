@@ -246,7 +246,7 @@ test("the same quarrel all the year is one line, and the rest stays", () => {
     [5, 4, "5 brigas no ano pelo último lugar no teto.", 2],
   );
   assert.deepEqual(
-    rows[2].all.map((o) => o.n),
+    rows[2].rows.map((o) => o.n),
     [3, 1, 0],
   );
 });

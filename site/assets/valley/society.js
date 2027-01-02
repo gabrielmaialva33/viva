@@ -211,7 +211,8 @@ export function society(m) {
     }
     set({ told: told + 1, chronicle: all });
     const { n: story, at: _at, ...fact } = entry;
-    tell({ ...fact, story });
+    // valley.js told this death as "lost" already. As a fact, "died" is only who died of old age.
+    if (what !== "died") tell({ ...fact, story });
     return told;
   }
 
