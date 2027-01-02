@@ -155,6 +155,11 @@
         <button type="button" id="open-report">Balanço</button>
         <button type="button" id="open-film">O começo</button>
         <button type="button" id="carry" hidden>Levar o vale</button>
+        <button type="button" id="again">Outra ilha</button>
+      </div>
+      <div id="sail" role="alertdialog" aria-labelledby="sail-asks" hidden>
+        <p id="sail-asks"></p>
+        <div class="row"><button type="button" id="sail-yes">Ir para outra</button><button type="button" id="sail-no">Ficar aqui</button></div>
       </div>
       <label><input type="checkbox" id="sound"> Som</label>
       <div class="levels">
@@ -187,7 +192,7 @@
       <p id="drift"></p>
       <dl id="budget"></dl>
       <button type="button" id="go-on">Continuar</button>
-      <div class="row"><button type="button" id="rewind">Voltar a um gesto</button><button type="button" id="again">Outra ilha</button></div>
+      <div class="row"><button type="button" id="visit">Ver o vale sem você</button><button type="button" id="rewind">Voltar a um gesto</button></div>
     </div>
   </section>
 
@@ -202,7 +207,7 @@
       <button type="button" id="start" disabled>Chamando as almas</button>
       <p id="sure" role="alert" hidden></p>
       <button type="button" id="over" hidden>Apagar e começar de novo</button>
-      <div class="row"><button type="button" id="other">Outra ilha</button><button type="button" id="bring" hidden>Trazer um vale</button></div>
+      <div class="row"><button type="button" id="other">Outra ilha</button><button type="button" id="bring" hidden>Trazer um vale</button><button type="button" id="back-to" hidden></button></div>
       <div id="swap" role="alertdialog" aria-labelledby="swap-asks" hidden>
         <p id="swap-asks"></p>
         <div class="row"><button type="button" id="swap-yes">Trocar</button><button type="button" id="swap-no">Deixar como está</button></div>

@@ -278,6 +278,19 @@ export async function create(canvas, map, density = 1) {
     }
     return null;
   }
+  /** A point on the face of a step, where no tile is: the ground at its foot, or null at the edge of the island, where there
+   * is only air under the face. */
+  function footOf(p) {
+    const tall = 4 * LEVEL + LOW;
+    const to = (way) => {
+      for (let y = 1; y <= tall; y++) {
+        const t = tileAt({ x: p.x, y: p.y + way * y });
+        if (t) return t;
+      }
+      return null;
+    };
+    return to(-1) && to(1);
+  }
   /** society: how far in front a point of the ground is, or null over the water. */
   function depthAt(x, y) {
     const t = tileAt({ x, y });
@@ -1982,6 +1995,7 @@ export async function create(canvas, map, density = 1) {
     bounds,
     project,
     tileAt,
+    footOf,
     /** Someone saw something terrible. A stone that is still in the air has to land first. */
     startle(family, time) {
       const at = feet.get(family);
