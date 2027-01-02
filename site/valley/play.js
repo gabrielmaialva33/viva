@@ -1805,7 +1805,7 @@ function words() {
   // society
   const open = !$("card").hidden && chosen?.family !== undefined ? shown().state.dwellers[chosen.family] : null;
   const covered = layer === "alone" || held !== null || !$("intro").hidden || Boolean(film.playing) || scenes.on;
-  story.update(mine, { of: shown(), d: open, hides: covered, waits: scenes.on });
+  story.update(mine, { of: shown(), d: open, hides: covered, waits: scenes.on, says: performance.now() < said.until });
   trials.update(mine);
   follow.update(state, performance.now(), covered);
   follow.card(layer === "alone" ? null : open);

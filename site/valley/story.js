@@ -374,10 +374,10 @@ export function create(page) {
 
   return {
     /** Once in each picture. `m`: the valley of the player. `d`: whose card is open, in the valley `of`. */
-    update(m, { of = m, d = null, hides = false, waits = false }) {
+    update(m, { of = m, d = null, hides = false, waits = false, says = false }) {
       const now = performance.now();
-      // What is told waits while the camera is somewhere else.
-      if (waits && line) line.until += now - last;
+      // What is told waits while the camera is somewhere else, and while the page says what came of a gesture.
+      if ((waits || says) && line) line.until += now - last;
       last = now;
       hunts(m);
       if (m !== valley || now - looked > 200) {
@@ -396,7 +396,7 @@ export function create(page) {
       knots(of, d, of === m);
       points(hides);
       const urgent = Boolean(hunter);
-      const speaks = !hides && (urgent || (line && now < line.until));
+      const speaks = !hides && (urgent || (!says && Boolean(line) && now < line.until));
       if (line && now < line.until) quiet = now;
       else line = null;
       const box = $("told");
