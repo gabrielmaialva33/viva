@@ -12,6 +12,7 @@ import {
   LOAF,
   SEASON as QUARTER,
   RANK_SEEDS,
+  REACH,
   REST,
   ROOMS,
   SAIL,
@@ -216,7 +217,7 @@ export function person(d, now, called, young = false) {
           ? "Se escondeu na terra. Sai quando quiser."
           : "Se fechou em casa. Sai quando quiser.",
     seeking: d.aim ? SEEKS[d.aim.what](called(d.aim.who, d.aim.life)) : "Volta para casa.",
-    dead: DEATH[d.cause] ?? "Morreu.",
+    dead: d.starved ? "Morreu de fome." : (DEATH[d.cause] ?? "Morreu."),
   }[d.state];
   if (d.state === "dead") return [where, FAITH[belief(d)][1], body(d)].filter(Boolean);
   if (isLit(d)) return ["Está pegando fogo!", "Água rasa ou chuva apaga."];
@@ -458,7 +459,7 @@ export function news(fact, name) {
           murdered: `Outra viva matou ${who}.`, // society
           left: `${who} foi embora do jardim.`,
           despair: `${who} morreu de desespero.`,
-          body: `O corpo de ${who} não aguentou.`,
+          body: fact.starved ? `${who} morreu de fome.` : `O corpo de ${who} não aguentou.`,
         }[fact.cause] ?? `${who} não resistiu.`
       );
     case "answered":
@@ -572,6 +573,10 @@ export const LAYERS = {
   blows: "Onde a chuva feriu alguém neste ano.",
 };
 
+/** Is there an apple tree for who is under this roof? One that still grows is on the way. */
+const fedBy = (things, roof) =>
+  things.some((t) => t.kind === "tree" && Math.hypot(t.x - roof.x, t.y - roof.y) <= REACH);
+
 /** What the adviser says: the first thing that is missing. */
 export function advice(m, { held, tool, lifted, room }, name) {
   const { things, facts, now } = m.state;
@@ -619,6 +624,11 @@ export function advice(m, { held, tool, lifted, room }, name) {
         ? `${goes} O moinho parou: junte orvalho.`
         : goes;
   }
+  // The thorns have nothing to eat, and who goes back from there with hunger may not arrive.
+  const starved = facts.findLast((f) => f.what === "lost" && f.starved && f.side === THORNS);
+  const bare = (t) => t.kind === "roof" && m.map.side(t.x, t.y) === THORNS && !fedBy(things, t);
+  if (starved && now - starved.at < 300 && things.some(bare))
+    return `${name(starved.family, starved.life)} morreu de fome. Nos espinhos só há comida com uma Macieira perto do teto.`;
   const saw = facts.findLast((f) => f.what === "saw");
   if (saw && now - saw.at < 120)
     return "Quem viu tem medo desse lugar, e só a paz desfaz isso. Um carinho chama quem se escondeu.";
