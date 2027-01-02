@@ -169,7 +169,7 @@ const QUIET = 3000;
  * `reading(d)` is what the kernel says of someone, `name(family, life)` what they are called, `young(d, state)` if their life
  * is new, and `go(family)` takes the camera there and opens their window. `update(m)` and `card(m, d)` can be called on each frame.
  */
-export function create({ $, reading, name, young, go }) {
+export function create({ $, reading, name, young, go, follows = () => false }) {
   const [box, list, filters, groups] = ["hearts", "hearts-list", "hearts-filters", "hearts-asks"].map($);
   const rows = new Map();
   let [filter, group] = ["all", null];
@@ -304,6 +304,7 @@ export function create({ $, reading, name, young, go }) {
     for (const { d, row, icon, text } of all) {
       paint(row.face, state, d);
       set(row.who, name(d.family, d.life));
+      row.who.classList.toggle("star", follows(d.family, d.life));
       draw(row.icon, icon);
       set(row.text, text);
       const [eye, faith, more] = sees(d);
