@@ -170,3 +170,21 @@ test("the chronicle has the year of a death, also when the one who stays lives i
   assert.equal(now[i].at, i ? now[i - 1].at : 1);
   assert.ok(now.every((x, k) => k === i || x === chronicle[k]));
 });
+
+test("a body that gives out with nothing in it died of hunger, and with food it lives", () => {
+  const starved = (fed) => {
+    const m = begin(soul, 11);
+    const found = new Map();
+    for (let i = 0; i < 6000; i++) {
+      for (const d of fed ? m.state.dwellers : [])
+        if (d.world && d.state !== "dead" && soul.look(d.world).satiety < 0.35) d.world = soul.feed(d.world);
+      m.second();
+      for (const f of m.state.facts) if (f.what === "lost" && f.cause === "body") found.set(f.n, f);
+    }
+    return [...found.values()];
+  };
+  const all = starved(false);
+  assert.ok(all.length > 2);
+  assert.ok(all.every((f) => f.starved));
+  assert.equal(starved(true).length, 0);
+});

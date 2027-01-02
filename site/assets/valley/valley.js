@@ -1069,7 +1069,12 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     const dry = storm && d.genes.wax && luck(seed, "wax", d.family, state.now)() < RUNS_OFF * d.genes.wax;
     d.world = soul.second(d.world, true, !storm || dry);
     const view = soul.look(d.world);
-    if (view.dead) return lose(d, view.cause);
+    // A body that gives out with nothing in it died of hunger: with food, it lives.
+    if (view.dead) {
+      const starved = view.cause === "body" && view.satiety < HUNGRY;
+      if (starved) d.starved = true;
+      return lose(d, view.cause, false, starved ? { starved, side: d.side } : undefined);
+    }
     if (view.place === d.side) {
       const before = d.fears;
       d.fears = fearOf(soul, d.world);
@@ -1839,6 +1844,7 @@ export function tally(state) {
     buds: count("bud"),
     eaten: count("lost", (f) => f.cause === "eaten"),
     left: count("lost", (f) => f.cause === "left"),
+    starved: count("lost", (f) => f.starved),
     body: mean(people(state)),
     worship: people(state).filter((d) => belief(d) === "worships").length,
     hate: people(state).filter((d) => belief(d) === "hates").length,

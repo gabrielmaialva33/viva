@@ -111,3 +111,10 @@ test("who leaves is said to leave for the true reason, and a card has a word for
   assert.match(tells({ what: "theft", family: 0, with: 1, many: 0, empty: true, seen: true }, name), /não tinha nada/);
   assert.match(tells({ what: "theft", family: 0, with: 1, many: 0, seen: true }, name), /de guarda/);
 });
+
+test("who dies of hunger is said to, on the news and on the card", () => {
+  const fact = { what: "lost", cause: "body", family: 1, life: 1 };
+  assert.equal(news({ ...fact, starved: true, side: THORNS }, name), "Maya morreu de fome.");
+  assert.doesNotMatch(news(fact, name), /fome/);
+  assert.equal(person(someone({ state: "dead", cause: "body", starved: true }), 0, name)[0], "Morreu de fome.");
+});
