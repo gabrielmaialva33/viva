@@ -194,8 +194,11 @@ function wind({ air, out: speaker, done = () => {} }) {
       .connect(blows);
   }
   blows.connect(out);
-  loop.start();
-  blows.gain.setTargetAtTime(0.27, air.currentTime, 0.8); // under what happens, not over it
+  // A little later than now: what is asked for now begins late, when the wind is already blowing, and that is a click.
+  const first = air.currentTime + 0.1;
+  loop.start(first);
+  blows.gain.setValueAtTime(0, first);
+  blows.gain.setTargetAtTime(0.27, first, 0.8); // under what happens, not over it
   const note = (frequency, after, long, loud = 0.05, to = frequency) => {
     const at = air.currentTime + after;
     const tone = new OscillatorNode(air, { type: "sine", frequency });
