@@ -23,6 +23,7 @@ import {
   WIDE,
   YEAR,
 } from "../assets/valley/rules.js";
+import { left } from "../assets/valley/scars.js";
 import { belief, isLit, isOld, people } from "../assets/valley/valley.js";
 
 const AT = { [THORNS]: "nos espinhos", [BRAMBLES]: "nas amoreiras" };
@@ -110,19 +111,33 @@ const DEED = {
   "word go": [true, (who) => `a sua luz decidiu, e ${who} foi embora`],
   "word stay": [true, (who) => `a sua luz decidiu, e ${who} ficou`],
 };
+/** scars: what they can't forget, and what it takes to be forgiven. */
+function scar(d, called) {
+  const { told, family, life, many: dead } = d.scar;
+  const saw = dead
+    ? `viu você matar ${called(family, life)}${dead > 1 ? ` e mais ${dead - 1}` : ""}`
+    : "levou um golpe seu";
+  const text = told ? `quem veio antes ${saw}` : saw;
+  const first = d.faith > 0 ? `mas ${text}` : text;
+  const many = left(d);
+  const mends = many > 1 ? `Perdoa com carinho, em até ${many} estações.` : "Falta pouco para perdoar.";
+  return `${first[0].toUpperCase()}${first.slice(1)}. ${mends}`;
+}
 /** What someone makes of the player, and the last deed that they keep: two short texts. */
 export function creed(d, called) {
   // hearts: the bar of faith says the first, and its note the second
   const now = belief(d);
   const { what, family, life } = d.deed ?? {};
-  if (now === "unaware" && (!what || what === "told"))
+  if (now === "unaware" && !d.scar && (!what || what === "told"))
     return what ? ["Não conhece você", "Ouviu falar de você."] : ["Não sabe que você existe", ""];
   const says = now === "unaware" ? "Está em dúvida" : FAITH[now][0];
+  if (d.scar) return [says, scar(d, called)];
   const kind = d.faith > 0;
   if (what === "told") return [says, `Ouviu falar ${kind ? "bem" : "mal"} de você.`];
   if (!DEED[what]) return [says, ""];
   const [good, tells] = DEED[what];
-  const why = tells(family === undefined ? "alguém" : called(family, life));
+  const all = what === "care" && d.cared?.less === "all" ? `, e outras ${d.cared.near} ali perto também` : "";
+  const why = tells(family === undefined ? "alguém" : called(family, life)) + all;
   const text = now === "unaware" || good === kind ? why : `mas ${why}`;
   return [says, `${text[0].toUpperCase()}${text.slice(1)}.`];
 }
@@ -161,9 +176,16 @@ export function lack({ what, side }) {
   return side in AT ? `${LACK[what]} ${AT[side]}` : LACK[what];
 }
 
-/** What comes of a kind hand, in a few words. */
+/** What comes of a kind hand, in a few words, and why it was worth less to them. */
 export const answer = (d, who) => {
   const now = belief(d);
+  const { less, near } = d.cared ?? {};
+  if (less === "all") return `Para ${who} valeu menos: outras ${near} ali perto também ganharam.`;
+  // scars: it helps, once a season.
+  if (d.scar && d.cared)
+    return `${who} ainda lembra do que ${d.scar.told ? "ouviu" : "você fez"}${d.cared.mends ? ", um pouco menos" : ""}.`;
+  if (less === "waits") return `${who} já contava com a maçã: não é mais um presente.`;
+  if (less === "again") return `Para ${who} valeu menos: já ganhou carinho nesta estação.`;
   return now === "unaware"
     ? `${who} sentiu sua mão.`
     : `${who} ${now === "hates" ? "ainda " : ""}${FAITH[now][0].toLowerCase()}.`;
@@ -499,6 +521,11 @@ export function news(fact, name) {
       );
     case "answered":
       return `Você atendeu o pedido de ${who}.`;
+    case "forgave you": {
+      const blow = `pelo golpe que ${fact.told ? "quem veio antes " : ""}levou`;
+      const dead = fact.many > 1 ? `por ${fact.many} mortes` : `pela morte de ${name(fact.of, fact.ofLife)}`;
+      return `${who} perdoou você ${fact.many ? dead : blow}.`;
+    }
     case "golden":
       return fact.on === false
         ? "A estação dourada acabou."
@@ -559,7 +586,7 @@ export function news(fact, name) {
 
 /** What each power is, while it is chosen: the gesture, and a glimpse of its other side. What comes of it is theirs. */
 const POWERS = {
-  care: "Cuidar: ofereça maçã e companhia. Quem ganha sempre pode passar a esperar.",
+  care: "Cuidar: maçã e companhia. Para todas juntas vale menos. Quem ganha sempre passa a esperar.",
   sow: `Brotar: ofereça ${SOW} de orvalho. Cada viva decide. Quem nasce também come.`,
   rock: "Pedra: esmaga onde cai. Depois fica ali, e há quem se abrigue nela.",
   fire: "Fogo: queima o que toca. Com o tempo, a terra queimada dá mais.",
@@ -669,6 +696,10 @@ export function advice(m, { held, tool, lifted, room }, name) {
   const bare = (t) => t.kind === "roof" && m.map.side(t.x, t.y) === THORNS && !fedBy(things, t);
   if (starved && now - starved.at < 300 && things.some(bare))
     return `${name(starved.family, starved.life)} morreu de fome. Nos espinhos só há comida com uma Macieira perto do teto.`;
+  // A general tip right after a death sounds as if nobody had seen it.
+  const eaten = facts.findLast((f) => f.what === "lost" && f.cause === "eaten");
+  if (eaten && now - eaten.at < 90)
+    return `Um corvo comeu ${name(eaten.family, eaten.life)}. Quando o próximo mergulhar, jogue uma Pedra nele ou pegue a viva com a Mão.`;
   const saw = facts.findLast((f) => f.what === "saw");
   if (saw && now - saw.at < 120)
     return "Quem viu tem medo desse lugar, e só a paz desfaz isso. Um carinho chama quem se escondeu.";
@@ -840,7 +871,9 @@ export function outcome(facts, name, { ran = [], hides = () => false } = {}) {
   const heard = facts.filter((f) => f.what === "answered");
   if (heard.length === 1) words.push(news(heard[0], name));
   if (heard.length > 1) words.push(`Você atendeu ${heard.length} pedidos.`);
-  words.push(...facts.filter((f) => ["refused", "turned", "moved"].includes(f.what)).map((f) => news(f, name)));
+  words.push(
+    ...facts.filter((f) => ["refused", "turned", "moved", "forgave you"].includes(f.what)).map((f) => news(f, name)),
+  );
   words.push(...changed(facts, name));
   return words.filter(Boolean).join(" ");
 }

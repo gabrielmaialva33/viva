@@ -2,6 +2,7 @@
 // the same bodies, seen by a camera of their own. Nothing here changes a rule or a state. The film only gives the stage a
 // valley with nobody in it, and draws the seeds of the first day, or the stones of the last one, until the game goes on.
 import { belief, isOld, tally } from "../assets/valley/valley.js";
+import { create as goodbye } from "./farewell.js";
 import { dress } from "./ground.js";
 import { remember, setting } from "./keep.js";
 import { hour } from "./light.js";
@@ -65,6 +66,7 @@ export const LAST = {
   hated: "No fim, nenhuma olhava mais para cima.",
   absent: "Olharam para cima a vida inteira. Ninguém respondeu.",
   left: "Saíram pelo portão. Nenhuma olhou para trás.",
+  alone: "Depois que você foi, viveram sozinhas até o fim.",
 };
 /** What falls takes this long, and from how high in the apple tree. */
 const FALL = 0.5;
@@ -158,9 +160,15 @@ const STYLE = `
 #film div button { min-height: 52px; padding: 0 1.3rem; font-size: 1.125rem; color: #4a1241; }
 #film.last { --low: 2.3; }
 #film.last p { height: auto; bottom: calc(11vh * 0.3 + 66px); }
+#film.last small { position: absolute; left: 0; right: 0; bottom: calc(11vh * 0.3 + 56px); padding: 0 12px; text-align: center; font-size: 0.875rem; }
+#film.last:has(small) p { bottom: calc(11vh * 0.3 + 80px); }
+#film b.age { top: 5.5vh; left: 50%; transform: translate(-50%, -50%); font-size: clamp(1rem, 2vw, 1.625rem); color: #ffe08a; }
+#film b.feared { color: #ffb3ba; }
+#film b.red { color: #ff9a9d; }
+#film b.isle { font-size: clamp(0.9375rem, 1.5vw, 1.25rem); color: #ffe9a6; }
 #film b { position: absolute; left: 0; top: 0; font: 500 clamp(0.875rem, 1.5vw, 1.25rem) / 1 "Pixelify Sans", sans-serif; white-space: nowrap;
   text-shadow: 1px 1px 0 #2a0f3a, -1px 1px 0 #2a0f3a, 1px -1px 0 #2a0f3a, -1px -1px 0 #2a0f3a, 0 2px 0 #2a0f3a; transition: opacity 0.6s steps(5); pointer-events: none; }
-.film .panel, .film #goal, .film #age, .film #news, .film #tip, .film #toward, .film .window { visibility: hidden; opacity: 0; }
+.film .panel, .film #tools, .film #goal, .film #age, .film #news, .film #tip, .film #toward, .film .window { visibility: hidden; opacity: 0; }
 .filmed .panel, .filmed #goal { transition: opacity 0.6s steps(6), visibility 0.6s; }
 @media (max-aspect-ratio: 1/1) { #film { --low: 2; } #film p { height: 22vh; } #film.last { --low: 2.75; } }
 @media (max-height: 480px) { #film p { font-size: 1.5rem; } }
@@ -228,6 +236,16 @@ function wind({ air, out: speaker, done = () => {} }) {
     },
     looks: () => [294, 440, 587, 740].forEach((f, i) => note(f, i * 0.12, 2.8, 0.035)),
     stone: () => note(196, 0, 0.3, 0.07, 110),
+    // The goodbye. The wind makes room for the song. Who looks away, a ring for each age, what was built, and the light that goes.
+    away: (i) => note([587, 494, 440, 370, 294][i % 5], 0, 0.9, 0.022, [587, 494, 440, 370, 294][i % 5] * 0.94),
+    ring: (i) =>
+      [147, 220, 294, 370].forEach((f, n) => note(f * [1, 1.122, 1.26, 1.498, 1.682][i % 5], n * 0.12, 2.4, 0.03)),
+    dark: (i) =>
+      [147, 175, 220].forEach((f, n) => note(f * [1, 0.944, 0.891, 0.794, 0.75][i % 5], n * 0.16, 2.6, 0.035)),
+    hides: (i) => note(165, 0, 0.18, 0.05 / (1 + (i % 4) * 0.2), 82),
+    builds: (i) => note([294, 330, 370, 440, 494][i % 5], 0, 0.14, 0.018),
+    song: (few) => blows.gain.setTargetAtTime(few ? 0.22 : 0.11, air.currentTime, 1.2),
+    leaves: () => [1175, 880, 740, 587, 440, 294].forEach((f, i) => note(f, i * 0.28, 2.4, 0.026)),
     last: () => [294, 349, 440].forEach((f, i) => note(f, i * 0.4, 4, 0.035)),
   };
   return {
@@ -246,10 +264,21 @@ function wind({ air, out: speaker, done = () => {} }) {
  * `stage`: gives the stage of now. `name(family, life)`. `sounds()`: where it sounds, or null. `cue(name, n)`: told of each
  * moment, for other sounds: light, lands, push, falls, opens, looks, stone, last.
  */
-export function create({ canvas, stage, map, still, name, sounds = () => null, cue = () => {} }) {
+export function create({
+  canvas,
+  stage,
+  map,
+  island = 0,
+  still,
+  name,
+  sounds = () => null,
+  cue = () => {},
+  reading = () => null,
+  sings = () => {},
+}) {
   const T = still ? CALM : LIVELY;
   const dpr = () => window.devicePixelRatio || 1;
-  let scene = null; // "opening" or "ending", or "dark" while the first window waits over it
+  let scene = null; // "opening", "ending" or "farewell", or "dark" while the first window waits over it
   let began = null;
   let t = 0;
   let cast = [];
@@ -277,11 +306,44 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
     cue(what, n);
   };
 
+  /** The goodbye to a valley that does not look up any more (farewell.js), with what it needs from here. */
+  const parts = goodbye({
+    ...{ still, map, stage, name, seed: island, hour, between, dim, dpr, reading, sings },
+    fits: (w, h, whole) => fits(w, h, whole),
+    room: () => free(),
+    around: (state) => around(state),
+    say: (text) => say(text),
+    tells: (what, n) => tells(what, n),
+    label(text, kind) {
+      const b = Object.assign(document.createElement("b"), { textContent: text, className: kind });
+      box?.append(b);
+      return b;
+    },
+  });
+  const leaves = () => scene === "farewell";
+
+  /** How much higher the lower bar is at the end of the goodbye: the sentence, the note and the buttons are all in it. */
+  const under = { size: "", more: 0 };
+  function rises() {
+    const size = `${innerWidth} ${innerHeight}`;
+    if (!box?.classList.contains("last")) return under.more;
+    if (under.size !== size) {
+      const low = (innerHeight - box.querySelector("p").getBoundingClientRect().top + 10) / (0.11 * innerHeight);
+      box.style.setProperty("--low", low);
+      Object.assign(under, { size, more: low - (innerHeight > innerWidth ? 2 : 1.55) });
+    }
+    return under.more;
+  }
   /** The part of the screen that the two bars leave free, in screen pixels. */
   function free() {
     const tall = innerHeight > innerWidth;
     // At the end the lower bar grows, to have room for the last choice.
-    const grows = scene === "ending" ? part(t, chooses(), chooses() + 0.6) * 0.75 : 0;
+    const grows =
+      scene === "ending"
+        ? part(t, chooses(), chooses() + 0.6) * 0.75
+        : leaves()
+          ? part(t, parts.asks, parts.asks + 0.6) * rises()
+          : 0;
     const low = (tall ? 2 : 1.55) + grows;
     const [top, bottom] = [0.11 * innerHeight, 0.11 * low * innerHeight];
     return { w: innerWidth, h: innerHeight - top - bottom, middle: top + (innerHeight - top - bottom) / 2 };
@@ -406,6 +468,7 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
 
   /** What the light is at a moment: where, how far it goes and how strong. */
   function ember() {
+    if (leaves()) return parts.ember(pointer);
     if (scene !== "opening" || t < T.light) return [0, 0, 1, 0];
     if (t > T.looks) {
       // The same light is over them again when they look up, and it goes where the hand goes: it was the player all the time.
@@ -493,9 +556,8 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
   }
 
   // The end.
-  /** The best places for the stones: open ground around the apple tree, from near to far. */
-  function graves(state) {
-    const gone = state.dwellers.filter((d) => d.state === "dead" && d.cause !== "left").slice(-MOST_STONES);
+  /** Open ground around the apple tree, from near to far. */
+  function around(state) {
     const taken = new Set([...dress(map), ...state.things, ...state.marks].map((s) => s.tile ?? `${s.x} ${s.y}`));
     const open = [];
     for (let y = map.home.y - 12; y <= map.home.y + 12; y++)
@@ -506,7 +568,12 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
         const behind = x + y < map.home.x + map.home.y && Math.abs(x - map.home.x - y + map.home.y) < 3;
         open.push({ x, y, far: far + (behind ? 3 : 0) });
       }
-    open.sort((a, b) => a.far - b.far);
+    return open.sort((a, b) => a.far - b.far);
+  }
+  /** The best places for the stones. */
+  function graves(state) {
+    const gone = state.dwellers.filter((d) => d.state === "dead" && d.cause !== "left").slice(-MOST_STONES);
+    const open = around(state);
     const gap = clamp(5.5 / gone.length, 0.09, 0.45);
     return gone.slice(0, open.length).map((d, i) => {
       const p = stage().project(open[i].x, open[i].y);
@@ -583,6 +650,7 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
 
   /** The light of the film. `now` is the one of the game, and the opening ends in it. */
   function sky(now) {
+    if (leaves()) return parts.sky(now);
     if (scene === "ending") {
       const dusk = between(now, hour(0.72), part(t, 1, 5));
       const wet = 1 - 0.3 * pours();
@@ -610,6 +678,7 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
     return between(dim(sun(day), land, air), now, part(t, T.others + 0.6, T.asks - 1));
   }
   function veil() {
+    if (leaves()) return [home.x, home.y, 900, 0];
     if (scene === "ending") {
       // Nobody answered: the mist comes back.
       const k = how === "absent" ? part(t, goes() + 2, goes() + 9) : 0;
@@ -622,7 +691,7 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
   }
 
   // What is on the screen and is not the valley: two bars, one line of text and a way out.
-  function show(label, out) {
+  function show(label, out, skip = () => leave(null)) {
     if (!document.getElementById("film-style"))
       document.head.append(Object.assign(document.createElement("style"), { id: "film-style", textContent: STYLE }));
     box = Object.assign(document.createElement("section"), { id: "film", tabIndex: -1 });
@@ -634,7 +703,7 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
       const b = Object.assign(document.createElement("button"), { type: "button", textContent: out });
       b.addEventListener("click", (e) => {
         e.stopPropagation();
-        leave(null);
+        skip();
       });
       b.addEventListener("pointerdown", (e) => e.stopPropagation());
       box.append(b);
@@ -695,10 +764,11 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
     return all.filter((o) => o.far < reach).sort((a, b) => a.far - b.far)[0]?.a ?? null;
   }
   function look(e) {
-    if (e.pointerType !== "touch") pointer = point(e);
+    if (e.pointerType !== "touch" || leaves()) pointer = point(e);
     if (scene === "opening") box.style.cursor = near(point(e)) ? "pointer" : "default";
   }
   function touch(e) {
+    if (leaves()) pointer = point(e);
     if (e.button || scene !== "opening" || handed !== null) return;
     const who = near(point(e));
     if (who) return choose(who);
@@ -709,6 +779,11 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
   function keyed(e) {
     if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
     if (scene === "ending") return e.stopPropagation();
+    if (leaves()) {
+      e.stopPropagation();
+      if (e.key === "Escape") passes();
+      return;
+    }
     if (e.key === "Tab") return;
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -718,6 +793,10 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
     leave(null);
   }
 
+  /** Who does not want to see the goodbye goes straight to its question: it is never answered by accident. */
+  function passes() {
+    if (began !== null && t < parts.asks) began -= (parts.asks - t) * 1000;
+  }
   /** The first gesture. From here on everyone is of the game again, and only the camera still has to arrive. */
   function choose(a) {
     handed = t;
@@ -748,7 +827,7 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
     stones = [];
     places();
     try {
-      const where = sounds();
+      const where = sounds(what === "farewell" ? what : undefined);
       noise = where ? wind(where) : null;
     } catch {
       noise = null; // a browser without sound still has the picture
@@ -803,11 +882,11 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
       });
     },
     /** The last image. The promise ends with "again" or "stay". */
-    close({ cam, state }) {
+    close({ cam, state, left = false }) {
       begin("ending");
       film.state = null;
       film.cam = { ...cam };
-      how = verdict(state);
+      how = left ? "alone" : verdict(state);
       stones = graves(state);
       keys = closing(cam);
       show("O fim", null);
@@ -817,13 +896,54 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
           box.classList.add("shut");
           setTimeout(
             () => {
-              if (what === "stay") over_();
+              if (what === "stay") {
+                box.classList.remove("shut");
+                over_();
+              }
               gone(what);
             },
             still ? 60 : 320,
           );
         };
       });
+    },
+
+    /**
+     * The goodbye: `state` and `alone`, the valley with the player and without, and `where(d)` for who is in that one. The
+     * promise ends with "go" or "stay".
+     */
+    part({ cam, state, alone, where }) {
+      begin("farewell");
+      film.state = null;
+      film.cam = { ...cam };
+      Object.assign(under, { size: "", more: 0 });
+      parts.begin({ state, alone, where, done: (what) => finish?.(what) });
+      keys = parts.keys;
+      show("O adeus", "Pular", passes);
+      box.classList.add("shut");
+      setTimeout(() => box?.classList.remove("shut"), still ? 60 : 340);
+      return new Promise((gone) => {
+        finish = (what) => {
+          finish = null;
+          box.classList.add("shut");
+          setTimeout(
+            () => {
+              parts.clear();
+              box.classList.remove("shut");
+              over_();
+              gone(what);
+            },
+            still ? 60 : 320,
+          );
+        };
+      });
+    },
+    /** What the goodbye says of this valley, for the tests. */
+    get told() {
+      return leaves() ? parts.told : null;
+    },
+    get shut() {
+      return leaves() ? parts.shut : undefined;
     },
 
     // What the stage asks for while it draws.
@@ -844,6 +964,7 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
     },
     paint(b) {
       if (scene === "ending") return ends(b);
+      if (leaves()) return parts.paint(b, t, { zoom: last?.zoom ?? 1, pointer });
       if (scene !== "opening") return;
       if (!cast.length) {
         gather(b.place, film.first);
@@ -880,13 +1001,20 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
       last = { view, zoom };
       labels();
       const people = handed !== null && handed !== Infinity;
-      const state = film.state ?? m.state;
+      const state = leaves() ? parts.state(m.state) : (film.state ?? m.state);
       const empty = {
         ...m,
         sky: [],
         state: { ...state, fires: [], crows: [], dwellers: people ? state.dwellers : [] },
       };
-      const scene_ = { ...shot, view, size, zoom, focus: scene === "ending" ? 0.6 : 0.9, film };
+      const scene_ = {
+        ...shot,
+        view,
+        size,
+        zoom,
+        focus: leaves() ? parts.focus : scene === "ending" ? 0.6 : 0.9,
+        film,
+      };
       for (const key of ["held", "hover", "hand", "layer", "chosen", "aim", "lead"]) scene_[key] = null;
       return [empty, { ...scene_, tool: "hand", power: false, refusal: null, hints: [] }];
     },
@@ -898,27 +1026,52 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
     },
   };
 
+  function asks(note, choices, chosen) {
+    once("choice", () => {
+      box.classList.add("last");
+      const row = document.createElement("div");
+      for (const [what, text] of choices) {
+        const b = Object.assign(document.createElement("button"), { type: "button", textContent: text });
+        b.addEventListener("click", () => chosen(what));
+        row.append(b);
+      }
+      if (note) box.querySelector(":scope > button")?.remove();
+      if (note) box.append(Object.assign(document.createElement("small"), { textContent: note }));
+      box.append(row);
+      row.firstChild.focus({ preventScroll: true });
+    });
+  }
   function words() {
+    if (leaves()) {
+      if (t > parts.asks)
+        asks(
+          "Se for, você só olha. Pode voltar quando quiser.",
+          [
+            ["go", "Ir embora"],
+            ["stay", "Ficar"],
+          ],
+          (what) => {
+            parts.choose(what);
+            for (const old of box.querySelectorAll("div, small")) old.remove();
+            box.focus({ preventScroll: true });
+          },
+        );
+      return;
+    }
     if (scene === "ending") {
       if (t > speaks()) {
         say(LAST[how]);
         once("last", () => tells("last"));
       }
       if (t > chooses())
-        once("choice", () => {
-          box.classList.add("last");
-          const row = document.createElement("div");
-          for (const [what, text] of [
+        asks(
+          null,
+          [
             ["again", "Começar de novo"],
             ["stay", "Ficar aqui"],
-          ]) {
-            const b = Object.assign(document.createElement("button"), { type: "button", textContent: text });
-            b.addEventListener("click", () => finish?.(what));
-            row.append(b);
-          }
-          box.append(row);
-          row.firstChild.focus({ preventScroll: true });
-        });
+          ],
+          (what) => finish?.(what),
+        );
       return;
     }
     if (scene !== "opening" || handed !== null) return;
@@ -927,6 +1080,7 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
   }
   /** The names over the stones. They stay while the stones are near enough to read them. */
   function labels() {
+    if (leaves()) return parts.read(t, screen);
     const far = !still && t > goes() + 0.3;
     for (const s of stones) {
       if (!s.label) continue;
@@ -998,7 +1152,7 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
     pen.fillRect(0, 0, w, h);
     pen.globalCompositeOperation = "source-over";
     const dark = 1 - part(t, T.lands, T.lands + 1.5);
-    if (scene !== "ending" && dark > 0) {
+    if (scene !== "ending" && !leaves() && dark > 0) {
       const unit = Math.max(2, Math.round(last.zoom / 2));
       pen.fillStyle = "#d9ccff";
       for (let i = 0; i < 90; i++) {
@@ -1024,13 +1178,19 @@ export function create({ canvas, stage, map, still, name, sounds = () => null, c
       pen.globalCompositeOperation = "source-over";
       const unit = last.zoom;
       pen.fillStyle = "#fff6d8";
-      if (t < T.lands) {
+      if (t < T.lands && !leaves()) {
         pen.fillRect(px - unit, py - unit * 4, unit * 2, unit * 8);
         pen.fillRect(px - unit * 4, py - unit, unit * 8, unit * 2);
         pen.fillRect(px - unit * 2, py - unit * 2, unit * 4, unit * 4);
       }
     }
     pen.globalCompositeOperation = "source-over";
+    if (!leaves()) return;
+    for (const [colour, x, y, w = 1, h = 1] of parts.shine) {
+      const [px, py] = spot([Math.round(x), Math.round(y)]);
+      pen.fillStyle = colour;
+      pen.fillRect(px, py, w * last.zoom, h * last.zoom);
+    }
   }
   return film;
 }

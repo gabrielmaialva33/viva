@@ -11,7 +11,9 @@ import {
   BROOD,
   CHRONICLE,
   CIRCLE,
+  DARLING,
   DEAR,
+  DOTES,
   EASES,
   ENOUGH_OF_IT,
   ENVIOUS,
@@ -235,10 +237,10 @@ export function society(m) {
     d.ties = ties;
   }
   /** Envy is told once, when it gets its name. */
-  function envies(d, o, cause, by, more) {
+  function envies(d, o, cause, by, more, most = ENVIOUS) {
     const was = worthOf(d, o);
     // Who is a friend is glad. And two who cannot bear it are enough: the others look at those two.
-    if (was >= FRIEND || (was > RIVAL && here().filter((w) => worthOf(w, o) <= RIVAL).length >= ENVIOUS)) return;
+    if (was >= FRIEND || (was > RIVAL && here().filter((w) => worthOf(w, o) <= RIVAL).length >= most)) return;
     feel(d, o, by, cause, { least: GRUDGE });
     const is = tieTo(d, o);
     if (was > RIVAL && is && is.worth <= RIVAL) {
@@ -259,8 +261,11 @@ export function society(m) {
     // When they no longer look up, they do not compare either.
     if (AGES[own().age] === "grown") return;
     for (const o of m.watching(m.where(d))) {
-      if (o === d || belief(o) === "hates" || favours(d) - favours(o) < FAVOURITE) continue;
-      if (bad(view(o))) envies(o, d, "favour", WORTH.favour * (o.gave ? GAVE : 1), { gift: what });
+      const more = favours(d) - favours(o);
+      if (o === d || belief(o) === "hates" || more < FAVOURITE) continue;
+      const dotes = more >= DARLING ? DOTES : 1;
+      const hurts = (o.gave ? GAVE : 1) * dotes;
+      if (bad(view(o))) envies(o, d, "favour", WORTH.favour * hurts, { gift: what }, ENVIOUS + dotes - 1);
     }
   }
   /** A kind hand makes each grudge a little smaller, once a season. */

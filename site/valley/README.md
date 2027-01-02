@@ -28,6 +28,8 @@ changes what they think of you, and a second valley with the same luck goes on w
 | `words.js`, `names.js`, `report.js`, `icons.js` | sentences, names, the yearly report and icons |
 | `hearts.js` | what the god knows of each one: the list with everybody, and the meters of one |
 | `story.js`, `chronicle.js`, `drama.js` | what they do to each other: the news and the goal, the chronicle with its causes, and the scenes |
+| `scenes.js`, `crowd.js` | the great stories on the stage: when the camera goes to see one, and the crowd that it finds there |
+| `follow.js` | the three vivas that the player goes along with: a star, news of them, and who comes after them |
 | `sound.js`, `hand.js`, `voice.js`, `choir.js`, `score.js`, `mixer.js`, `score/` | the sound: what happens and what the hand does, the voice of each seed, the songs they make up, the music, and how loud each one is |
 | `genesis.js` | the film at the beginning and the last image |
 | `stage.js`, `camera.js`, `light.js`, `pen.js`, `effects.js` | the picture: what goes where, the camera, the light and what bursts or burns |

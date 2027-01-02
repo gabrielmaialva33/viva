@@ -67,6 +67,8 @@ obssssssosdddddo osssssssssdsdddo osssdssssdddddko .osdddssddddddko .odddddddddd
 ................ ...ooo..ooo..... ..ollgoollgo.... ..olllgollgo.... ...ooogogoo..... .....ogo........ ....oooooo...... ...obbbbbbo.....
 ..obbbbbbbbo.oo. ..obkbbbkbbooyo. ..obkbbbkbboyyyo ..obbbkbbbbooyo. ...obbbbbbo..oo. ....oooooo...... ................ ................`),
   seed: grid(".oooo. obybbo obbbbo obbbbo obbybo .oooo."),
+  /** Who the player goes along with. Only the player sees it. */
+  star: grid("....o.... ...oyo... ...oyo... ooooyoooo oywyyyyyo .oyyyyyo. ..oyyyo.. .oyyoyyo. .oyo.oyo. .oo...oo."),
   /** Who worships the player, and who hates. */
   worship: grid("..oooo.. .oyyyyo. oyyooyyo oyo..oyo oyyooyyo .oyyyyo. ..oooo.."),
   hate: grid("o......o oro..oro orrrrrro orkrrkro orrrrrro .orrrro. ..oooo.."),

@@ -8,6 +8,7 @@ import { chronicle, societyOf, tieTo } from "../assets/valley/society.js";
 import { begin, first } from "../assets/valley/valley.js";
 import * as soul from "../live/build/dev/javascript/viva_live/viva_live.mjs";
 import { tells } from "../valley/chronicle.js";
+import { weigh } from "../valley/farewell.js";
 
 const SEED = 52;
 const { home } = island(SEED);
@@ -122,6 +123,12 @@ test("who comes back is the next life, with half of the ties and half of the fai
   assert.ok(Math.abs(tieTo(m.state.dwellers[0], d).worth - 1.2) < 1e-9);
   assert.equal(m.state.seeds, seeds + 2 - CALL, "the gift pays a part");
   assert.equal(broken(m.save()), null);
+  // The goodbye counts the life that ended once, and it was not the hand.
+  const lives = weigh(m.state, m.state).lives.filter((l) => l.family === 2);
+  assert.deepEqual(
+    lives.map((l) => [l.life, l.by]),
+    [[1, false]],
+  );
   const e = last(m, "called");
   assert.deepEqual([e.family, e.of], [2, 3]);
   const grudge = tieTo(m.state.dwellers[1], d);
@@ -167,6 +174,7 @@ test("who died by the hand, or hating the god, never comes, and the dew comes ba
     }
     assert.equal(m.state.dwellers[2].state, "dead", how);
     assert.equal(m.state.dwellers[2].gone.no, "hand");
+    assert.deepEqual([m.state.fallen.at(-1).family, m.state.fallen.at(-1).life], [2, 1]);
     assert.equal(m.state.dwellers[2].gone.world, undefined);
     pass(m, 40);
     const { seeds } = m.state;

@@ -35,13 +35,16 @@ export function altar(m, { own, set, turn }) {
   const living = ({ who, life }) => settled().find((d) => d.family === who && d.life === life);
   const missed = ({ gone }) => gone.by.reduce((sum, w) => sum + w.worth, 0);
 
+  /** Did this life of theirs end by the hand? The valley keeps it for the goodbye too. */
+  const slain = (d) => (m.state.fallen ?? []).some((f) => f.family === d.family && f.life === d.life);
+
   /** Someone died, and this is asked before the others let them go. What is kept: who misses them, and their soul. */
-  function dies(d, cause, hand) {
+  function dies(d, cause) {
     if (age() < AGE - 1 || cause === "left") return;
     const by = m.state.dwellers
       .filter((w) => w !== d && m.isHere(w) && (tieTo(w, d)?.worth ?? 0) >= FRIEND)
       .map((w) => ({ who: w.family, life: w.life, worth: tieTo(w, d).worth }));
-    const no = hand ? "hand" : (d.faith ?? 0) <= -DEVOUT ? "hate" : undefined;
+    const no = slain(d) ? "hand" : (d.faith ?? 0) <= -DEVOUT ? "hate" : undefined;
     d.gone = { at: now(), by, ties: d.ties ?? [], ...(no ? { no } : { world: d.world }) };
     const souls = m.state.dwellers.filter((o) => o === d || (o.state === "dead" && o.gone?.world));
     for (const o of souls

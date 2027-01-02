@@ -115,3 +115,93 @@ e ela aceita ou recusa, porque odeia você, porque não se dá com quem mora lá
 | com mudança | 78% | 69% | 33 | 2 de 6 |
 
 Quem tem uma favorita vê menos brigas do que antes. Se o vale parecer calmo demais, é aqui que se começa a olhar.
+
+## O que elas não esquecem, e a maçã que não escolhe ninguém
+
+**Por que o ódio sumia.** Depois de oito pedras, com um jogador cuidadoso, quase todo o ódio ia embora em duas ou três estações. Três
+coisas apagavam, nesta ordem: as boas ações, o esquecimento de cada estação e a conversa com quem não viu nada. A troca de vivas pesava
+menos: na primeira estação, só de 1 a 8 das que odiavam morriam, iam embora ou mudavam de vida. E quase toda testemunha tinha visto só uma ou duas
+mortes, que é bem o limite do ódio.
+
+**A cicatriz** (`scars.js`). Quem vê você matar, ou leva um golpe seu, guarda uma cicatriz com o nome de quem morreu. Enquanto ela dura:
+
+- o que pensa de você não passa de um teto, mais baixo quanto mais funda ela é, e nada abaixo dela se esquece;
+- a conversa dos outros não a convence, mas ela conta o que viu;
+- uma vez por estação, um gesto seu para ela (cuidar, salvar, dar um teto, atender um pedido) fecha um pedaço. A ficha diz quanto
+  falta, e um dia ela diz que perdoou, e de quê.
+
+Quem nasce dela, e a próxima vida dela, ouve contar: metade, e só se ainda for fundo. Um acidente se perdoa em menos de um ano de
+carinho. Quatro mortes vistas pedem mais de um ano. Sem carinho, quem viu três ainda odeia um ano depois.
+
+**A maçã para todas.** Na mesma hora, as três primeiras que ganham ali perto se sentem escolhidas. Da quarta em diante vale cada vez
+menos para elas, não fecha cicatriz, e a página diz por quê. Quem tem fome, se esconde ou pediu recebe tudo. Quem joga devagar não perde
+nada: uma de cada vez, a cada dois minutos do vale, deu exatamente o mesmo vale de antes.
+
+**A queridinha.** Com oito presentes a mais do que quem olha, a favorita incomoda em dobro, e a três em vez de duas.
+
+**O que as medidas disseram** (seis sementes, seis anos, antes e depois):
+
+| | em paz no ano 6 | brigas em 4 anos | assassinatos | orvalho no ano 6 |
+|---|---|---|---|---|
+| cuidadoso | 76% e 79% | 38 e 42 | 0 e 0 | 28 e 30 |
+| com uma favorita | 88% e 82% | 33 e 57 | 2 e 3 | 59 e 53 |
+| cruel | 34% e 42% | 7 e 8 | 0 e 0 | 140 e 151 |
+| ausente | 97% e 97% | 23 e 23 | 2 e 2 | 551 e 551 |
+| maçã para todas, uma vez por ano | 90% e 84% | 1 e 2 | 0 e 0 | 76 e 77 |
+| maçã para todas, toda estação | 79% e 76% | 5 e 5 | 0 e 0 | 43 e 35 |
+
+Quantas odeiam, em média, a cada estação depois de oito pedras e de volta ao cuidado: antes 7,8, 4,8, 2, 0,3 e nenhuma; agora 8, 8, 6,8,
+5,8, 4,7, 2,8, 1,2 e 0,2. Com o deus cruel, as que odeiam no ano 6 foram de 16 para 20, e o vale continua do mesmo tamanho.
+
+- **Ainda é fácil ser acreditado.** Maçã para todas, toda estação, ainda dá a confiança de quase todo o vale: o que caiu foram os
+  presentes de orvalho (de 670 para 235 nas seis sementes).
+- **O vale de quem sempre foi cruel muda pouco,** porque testemunhas fogem (49 foram embora em seis sementes, e eram 51). A cicatriz pesa mais em quem mata uma vez e depois
+  quer ser amado.
+
+## O adeus, quando o vale não olha mais para cima
+
+**No jogo.** O caminho bom tem um final à altura do final em que todas morrem. Uma vez por vale, no primeiro momento calmo da Idade
+sem Céu, a luz do começo desce até a macieira. Quem confia em você olha para ela por um fio de luz. Uma por uma, elas soltam o fio,
+se viram para quem gostam e cantam a música que este vale aprendeu, com cada nota subindo na tela. Depois o vale é contado de novo
+desde o primeiro dia: as casas voltam na ordem certa, cada idade é um anel do tamanho do tempo que durou, e cada uma que já viveu
+aqui vira uma luz com nome. As que a sua mão matou ficam no chão, vermelhas (um vale
+de antes desta versão sabe quantas foram, mas não quem). No fim aparece a ilha sem você ao lado da sua.
+
+**A regra.** Nada é inventado para a cena, e quem chegou por medo vê outra:
+
+- **Amor:** nenhuma idade veio por medo, e a mão matou menos de três.
+- **Pedras:** chegaram confiando, mas a mão matou três ou mais, ou uma idade veio por medo. O canto é o mesmo, e a última frase não.
+- **Medo:** a última idade veio por medo e ainda há quem odeie ou duvide, ou essas são mais do que as que confiam. Ninguém canta para
+  você: elas se enterram, as casas se apagam, e só saem quando a sua luz vai embora.
+
+**A escolha.** "Ir embora" deixa o vale viver sem a mão: dá para olhar, voltar quando quiser ou começar outra ilha, que mostra o
+caminho de volta. "Ficar" não muda nada. O vale guardado continua lá nos dois casos, e o adeus pode ser visto de novo no menu.
+
+**O que as medidas disseram:** quem joga com carinho chega em 5 anos, e quem é cruel também chega, em 5,5 a 7,5 anos. Quem só constrói, sem
+dar carinho a ninguém, não chegou em nove anos nas duas sementes medidas. O momento calmo vem em 2 a 15 segundos.
+
+**Para depois.** Um vale deixado só continua quando alguém abre a página dele. Ele poderia viver também enquanto você cuida do outro.
+
+## As grandes histórias vão ao palco, e três vivas para acompanhar
+
+**No jogo: o palco.** Quando acontece algo grande (festa para você, vivas que não querem mais viver assim, oferenda, expulsão,
+vingança, assassinato, perdão), a câmera vai até lá, o tempo para por uns três segundos, uma linha diz o que é, e tudo volta para
+onde estava. Festa tem roda, lanternas e bandeirinhas. Quem reclama bate o pé com placas. Quem vai embora fica no meio, e cada uma
+se vira conforme o que sente por ela. É só imagem: o estado do vale não muda.
+
+- **Raro.** Depois de uma cena, a próxima grande espera 4 minutos de relógio, uma menor espera 8, e a mesma história espera 15. Das
+  que esperam juntas, vai a maior. Com menos de 6 vivas não há multidão, e a história fica na linha de notícias.
+- **Nunca** com a mão ocupada, uma janela aberta, o jogo parado ou alguém em perigo. Se a mão não fica livre em 20 segundos, passou.
+- **Sempre dá para pular** com um toque, uma tecla ou a roda do mouse. Dá para desligar no menu. Com menos movimento, a tela escurece
+  e troca, sem voo.
+- **A linha só diz o que a regra prova.** Numa vingança ela diz quem a vítima já tinha matado, e não que foi por isso.
+
+**No jogo: acompanhar.** No cartão de uma viva, "Acompanhar" põe uma estrela nela: no vale, no mapa pequeno e no alto da lista de
+corações. São três no máximo. Fogo, corvo, caçada, fome, casal, filha e morte delas viram notícia na frente das outras. Quando uma
+morre, o jogo oferece quem veio dela: a próxima vida da mesma alma e as filhas. As vivas não sabem de nada, e nenhuma regra lê a
+estrela. Não é "Marcar", que o vale inteiro vê.
+
+**O que as medidas disseram.** Em 9 anos de 4 sementes, uma grande história acontece de zero a duas vezes por ano. Na virada da
+estação, quase metade das vivas está fora colhendo, então quem aparece na cena foi chamado só para a imagem.
+
+**A câmera começa mais perto,** até onde uma vila de 48 vivas ainda cabe. No telefone deitado ela quase não muda.

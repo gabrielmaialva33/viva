@@ -357,7 +357,7 @@ export function create(page, words = WORDS) {
     /** A few times in a second, with the valley of the player. */
     update(m) {
       valley = m;
-      q = m.question();
+      q = page.watches() ? null : m.question();
       const word = m.state.facts.findLast((f) => f.what === "word")?.n ?? -1;
       if (heard !== null && word > heard) page.sound("word");
       heard = word;

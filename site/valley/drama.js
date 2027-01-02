@@ -4,6 +4,7 @@
 // stage.js calls it at a few places, marked "society".
 import { feelings } from "../assets/valley/feelings.js";
 import { bond, intent } from "../assets/valley/society.js";
+import { create as crowds } from "./crowd.js";
 import { pencil } from "./light.js";
 import { still as REST } from "./pose.js";
 
@@ -44,6 +45,7 @@ const SCENES = {
   blamed: { long: 2.8, wait: 1.6 },
   exile: { long: Number.POSITIVE_INFINITY },
   offering: { long: Number.POSITIVE_INFINITY },
+  pushed: { long: Number.POSITIVE_INFINITY },
   pardon: { long: 3.2 },
   marked: { long: 2 },
   refused: { long: 2 },
@@ -127,7 +129,7 @@ const [LONG, HIGH] = [48, 24];
  * `middle` and `gate`: where these are in the picture. `place(thing)`: where a thing is. `paint(to, up, who, body, x, y)`: a body on two canvases, in colours
  * and in relief. `bare(m, x, y)`: is there nothing in front of this place?
  */
-export function create({ density, still, lost, dust, glow, middle, gate, place, paint, bare, hear = () => {} }) {
+export function create({ density, still, lost, dust, glow, middle, gate, place, paint, bare, under, hear = () => {} }) {
   /** Who is in a scene: family -> { what, a, b, time, met, ... }. Two of them share the same one. */
   const scenes = new Map();
   /** Who was killed by another one, from the blow until the earth takes them. */
@@ -150,6 +152,7 @@ export function create({ density, still, lost, dust, glow, middle, gate, place, 
   let feast = Number.NEGATIVE_INFINITY;
   let age = null; // { time, road }
   let paired = Number.NEGATIVE_INFINITY;
+  let played = false; // is the camera here to see the crowd? See `plays`
   let out = 0; // of how many the valley has just said if they stay
   let hunts = 0; // how many stand beside someone with a stone
   let rock = null;
@@ -239,7 +242,7 @@ export function create({ density, still, lost, dust, glow, middle, gate, place, 
       return;
     }
     if (what === "blamed") s.wait = Math.max(0.3, lands() - now + 1.2);
-    if (what === "exile" || what === "offering" || what === "pardon") {
+    if (what === "exile" || what === "offering" || what === "pushed" || what === "pardon") {
       // Each one turns to them or away from them, as they already were to each other.
       s.minds = new Map();
       for (const d of state.dwellers) {
@@ -282,6 +285,7 @@ export function create({ density, still, lost, dust, glow, middle, gate, place, 
         if (f.what === "feast") {
           feast = time;
           hear("feast");
+          comes(f, m, feet, time, look);
         } else if (f.what === "age") age = { time, road: f.road };
         else start(f, m, feet);
       }
@@ -319,6 +323,7 @@ export function create({ density, still, lost, dust, glow, middle, gate, place, 
     }
     if (walkers.length && time - walkers[0].time > 3) walkers.shift();
     if (age && time - age.time > AGE) age = null;
+    crowd.step(time);
     if (time - paired > MEETS) {
       paired = time;
       pair(m, feet);
@@ -437,6 +442,19 @@ export function create({ density, still, lost, dust, glow, middle, gate, place, 
     act.gx = 0;
   };
   const gaze = (gx, gy) => Object.assign(act, { eyes: null, gaze: true, gx, gy });
+  const crowd = crowds({
+    ...{ middle, gate, still, dust, glow, pose: { hop, face, back, gaze } },
+    bare: (m, x, y) => bare(m, x, y) && !under(m, x, y),
+  });
+  /** They come together for what has happened, if they are awake and on their feet. */
+  function comes(e, m, feet, time, look) {
+    const away = ["coming", "dead", "hiding", "inside", "leaving"];
+    return crowd.begin(e, m, feet, time, (d) => {
+      const at = feet.get(d.family);
+      if (!at || at.dug !== undefined || away.includes(d.state) || d.fire || inside.has(d.family)) return false;
+      return look(d).activity !== "sleeping";
+    });
+  }
 
   /**
    * What someone does now because of another one, or null. It is always the same object, so read it at once:
@@ -453,17 +471,28 @@ export function create({ density, still, lost, dust, glow, middle, gate, place, 
     const mood = felt.size ? felt.get(d.family) : undefined;
     const guards = d.doors?.watch?.until > m.state.now; // the same as `keepsDoor` of bonds.js
     const waits = d.offer || d.waits || mood || guards;
-    const busy = scene || d.aim || waits || age || out || hunts || time - feast < FEAST || pairs.size;
+    const busy = scene || d.aim || waits || age || out || hunts || crowd.on || time - feast < FEAST || pairs.size;
     if (!busy) return null;
     Object.assign(act, { x: null, y: null, speed: 90, stays: false, flip: null, body: null, eyes: null, gaze: false });
     Object.assign(act, { carries: null, stone: 0, drop: 0, rank: null });
     act.still = false;
+    act.far = false;
+    act.mouth = null;
     if (held) {
       if (scene && !scene.victim) scenes.delete(d.family);
       return null;
     }
+    // While the camera is here for it, this comes first: the time of the valley is stopped.
+    if (played && crowd.on && calm && !asleep && !crowd.about(d.family))
+      return crowd.of(act, d, at, time, d.state === "home" && !d.path.length) ? act : null;
     if (scene && (scene.met !== null || scene.near)) {
       play(scene, d, at, time, feet, asleep);
+      if (played && crowd.about(d.family) && !asleep) crowd.leads(act, at, time);
+      return act;
+    }
+    // Their gesture is over, and the player asked to see it again.
+    if (played && crowd.about(d.family) && calm && !asleep) {
+      crowd.leads(act, at, time);
       return act;
     }
     if (d.aim && mind(d, at, m, time, feet, asleep)) return act;
@@ -481,6 +510,7 @@ export function create({ density, still, lost, dust, glow, middle, gate, place, 
     if (age && wave(d, at, time)) return act;
     if (out && parts(d, at, time, feet)) return act;
     if (d.state !== "home" || d.path.length) return null;
+    if (crowd.has(d.family) && crowd.of(act, d, at, time, true)) return act;
     if (time - feast < FEAST) return dance(d, at, time);
     if (d.offer) return thinks(d, time);
     if (d.waits) return begs(d, at, time);
@@ -797,7 +827,7 @@ export function create({ density, still, lost, dust, glow, middle, gate, place, 
         scenes.delete(d.family);
         return;
       }
-      if (t < 2.2) {
+      if (t < 2.2 || (played && crowd.about(d.family))) {
         act.flip = beat(t, 0.75) === 0;
         gaze(beat(t, 0.75) === 0 ? -1 : 1, 0);
         act.body = P({ tall: -1, wide: 1, nod: 2 });
@@ -817,6 +847,7 @@ export function create({ density, still, lost, dust, glow, middle, gate, place, 
       gaze(0, 1);
     },
     offering: (...all) => DOES.exile(...all),
+    pushed: (...all) => DOES.exile(...all),
     pardon(t) {
       act.body = P(
         t < 0.4 || t > 2.2 ? { tall: -1, lean: 1, wide: 1 } : { tall: -2, lean: 3, wide: 2, sway: 2, nod: 3 },
@@ -1319,6 +1350,19 @@ export function create({ density, still, lost, dust, glow, middle, gate, place, 
     read,
     of,
     lands,
+    /** The camera comes to see this: the crowd is here again for as long as it looks. Gives the middle of it. */
+    plays(e, m, feet, time, look) {
+      played = true;
+      if (e.what === "feast") hear("feast");
+      return comes(e, m, feet, time, look);
+    },
+    /** The camera goes back. */
+    rests() {
+      if (!played) return;
+      played = false;
+      feast = Number.NEGATIVE_INFINITY;
+      crowd.end();
+    },
     /** Did someone with a shell get the blow already? Until then nothing flies. */
     early(family) {
       const s = scenes.size ? scenes.get(family) : undefined;
@@ -1343,6 +1387,7 @@ export function create({ density, still, lost, dust, glow, middle, gate, place, 
     },
     /** What is in front of someone or on their head, and how they look at things. */
     eyes(face_, at, body) {
+      if (act.mouth && face_.left !== "rest" && face_.left !== "squeeze") face_ = { ...face_, mouth: act.mouth };
       if (!act.eyes && !act.gaze) return face_;
       if (face_.left === "rest" || face_.left === "squeeze") return face_;
       let [gx, gy] = [act.gx ?? 0, act.gy ?? 0];
@@ -1354,8 +1399,9 @@ export function create({ density, still, lost, dust, glow, middle, gate, place, 
       return { ...face_, gx: Boolean(at.flip) !== Boolean(body.turn) ? -gx : gx, gy };
     },
     /** The thing that someone has with them. */
-    prop({ put, pen, deep, stamp }, at, depth, body, time) {
-      if (act.carries === "stone") {
+    prop({ put, pen, deep, stamp, dot }, at, depth, body, time) {
+      if (act.carries === "board") crowd.board({ put, dot }, at, depth, body.lift - body.tall);
+      else if (act.carries === "stone") {
         rock ??= stones(density);
         const way = at.flip ? -1 : 1;
         const moved = Math.abs(at.x - (at.was ?? at.x)) + Math.abs(at.y - (at.wasY ?? at.y));
@@ -1404,8 +1450,10 @@ export function create({ density, still, lost, dust, glow, middle, gate, place, 
     },
     /** Who stole goes home with it on their head, although nothing else is played. */
     /** What is there without being someone: the dead, who went out, and the lines of `bonds`. */
-    draw({ put, pen, deep, mark, figure, heap, clods, seen: inSight }, time, { state, feet, bonds, chosen }) {
+    draw(brush, time, { state, feet, bonds, chosen }) {
+      const { put, pen, deep, mark, figure, heap, clods, seen: inSight } = brush;
       sees = inSight;
+      crowd.draw(brush, time);
       for (const o of bodies) {
         if (!inSight(o)) continue;
         const { x, y } = o;
@@ -1485,6 +1533,8 @@ export function create({ density, still, lost, dust, glow, middle, gate, place, 
     warns: (d) => d.aim?.what === "kill" && (d.state === "seeking" || Boolean(d.aim.strikes)),
     forget() {
       scenes.clear();
+      crowd.end();
+      played = false;
       pairs.clear();
       felt.clear();
       inside.clear();
