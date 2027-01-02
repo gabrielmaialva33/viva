@@ -197,7 +197,7 @@ export function tells(e, name) {
     case "word":
       return said(e, who, other);
     case "called":
-      return `Você chamou, e ${who} voltou${e.of === undefined ? "" : `, e não ${name(e.of, e.ofLife)}`}. É a vida seguinte, com metade dos laços e da fé.`;
+      return `Você chamou ${name(e.family, e.before)}${e.of === undefined ? "" : `, e não ${name(e.of, e.ofLife)}`}. Voltou ${who}, na vida seguinte, com metade dos laços e da fé.`;
     case "stays gone":
       return `Você chamou ${who}, que não quis voltar: ${STAYS[e.cause]}. O orvalho voltou.`;
     case "spared":

@@ -246,6 +246,8 @@ const costs = (n) => (n ? `${n} de orvalho` : "sem orvalho");
 /** Real time that the clock goes slowly for a question that nobody has looked at yet. At the fastest speed a season is 15
  * seconds, so without it nobody could read one. */
 const SLOWLY = 30_000;
+/** And how long the next question waits after an answer: they may sing first, and that is a story to see (scenes.js). */
+const RESTS = 4000;
 
 const set = (node, text) => {
   if (node.textContent !== text) node.textContent = text;
@@ -260,6 +262,7 @@ export function create(page, words = WORDS) {
   const { $, name } = page;
   let seen = null; // the question that was already opened on the stage, as "what turn"
   let since = 0; // and when
+  let given = Number.NEGATIVE_INFINITY; // when the last answer was given
   let looked = null; // the one that the player has opened, answered or closed
   let stopped = false; // time stopped for it, and goes on after it
   let q = null;
@@ -306,6 +309,7 @@ export function create(page, words = WORDS) {
     const why = page.answer(a.id, w.did(q, name, of), of);
     if (why) return refuse(why);
     drawn = "";
+    given = performance.now();
     q = valley.question();
     // Someone said no, and it can still be answered: time waits.
     if (q?.what === was.what && q.answer === null) return draw();
@@ -364,7 +368,7 @@ export function create(page, words = WORDS) {
       if (q && !words[q.what]) q = null;
       block = q ? null : blocked(m);
       if (!$("ask").hidden) draw();
-      if (!q || key() === seen || !page.free()) return;
+      if (!q || key() === seen || !page.free() || performance.now() - given < RESTS) return;
       [seen, since] = [key(), performance.now()];
       // What the valley already knows how to answer stops nobody.
       if (words[q.what].quiet?.(q)) return;
