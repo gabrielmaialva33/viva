@@ -25,7 +25,7 @@ import {
   YEAR,
 } from "../assets/valley/rules.js";
 import { left } from "../assets/valley/scars.js";
-import { belief, isLit, isOld, people } from "../assets/valley/valley.js";
+import { belief, calmOf, isLit, isOld, people } from "../assets/valley/valley.js";
 
 const AT = { [THORNS]: "nos espinhos", [BRAMBLES]: "nas amoreiras" };
 const TO = { [THORNS]: "para os espinhos", [BRAMBLES]: "para as amoreiras" };
@@ -658,7 +658,10 @@ const fedBy = (things, roof) =>
   things.some((t) => t.kind === "tree" && Math.hypot(t.x - roof.x, t.y - roof.y) <= REACH);
 
 /** What the adviser says: the first thing that is missing. */
-export function advice(m, { held, tool, lifted, room }, name) {
+export function advice(m, { held, tool, lifted, room, tip = (_, text) => text }, name) {
+  // What is still missing rests between two times, and a general tip ends after some of them (tips.js).
+  const still = (key, text) => tip(key, text, Number.POSITIVE_INFINITY);
+  let says = null;
   const { things, facts, now } = m.state;
   const planted = things.filter((t) => t.kind === "roof" && !t.stone);
   const mine = (side) => planted.filter((t) => m.map.side(t.x, t.y) === side);
@@ -709,13 +712,27 @@ export function advice(m, { held, tool, lifted, room }, name) {
   const bare = (t) => t.kind === "roof" && m.map.side(t.x, t.y) === THORNS && !fedBy(things, t);
   if (starved && now - starved.at < 300 && things.some(bare))
     return `${name(starved.family, starved.life)} morreu de fome. Nos espinhos só há comida com uma Macieira perto do teto.`;
+  // Before it happens: who goes to a roof of the thorns with no apple tree finds nothing to eat there.
+  const bound = m.state.dwellers.find(
+    (d) => (d.state === "going" || d.state === "inside") && things[d.roof] && bare(things[d.roof]),
+  );
+  if (bound) {
+    const who = name(bound.family, bound.life);
+    says = still(
+      "thorns",
+      `${who} ${bound.state === "going" ? "vai para" : "está em"} um teto dos espinhos, e lá não há comida. Plante uma Macieira perto.`,
+    );
+    if (says) return says;
+  }
   // A general tip right after a death sounds as if nobody had seen it.
   const eaten = facts.findLast((f) => f.what === "lost" && f.cause === "eaten");
   if (eaten && now - eaten.at < 90)
     return `Um corvo comeu ${name(eaten.family, eaten.life)}. Quando o próximo mergulhar, jogue uma Pedra nele ou pegue a viva com a Mão.`;
   const saw = facts.findLast((f) => f.what === "saw");
-  if (saw && now - saw.at < 120)
-    return "Quem viu tem medo desse lugar, e só a paz desfaz isso. Um carinho chama quem se escondeu.";
+  if (saw && now - saw.at < 120) {
+    says = tip("saw", "Quem viu tem medo desse lugar, e só a paz desfaz isso. Um carinho chama quem se escondeu.");
+    if (says) return says;
+  }
   // Who did not try it by then has something else to do.
   if (!lifted && tool === "hand" && now < QUARTER / 2 && people(m.state).length)
     return "Arraste uma viva da vila. Você decide onde soltar.";
@@ -723,8 +740,10 @@ export function advice(m, { held, tool, lifted, room }, name) {
     return "O fruto do saber amadureceu na macieira. Quem quiser vai comer. Você pode colher antes.";
   if (m.state.fires.length) return "O vale está queimando. Chuva apaga, e o fogo não atravessa o rio.";
   const hurt = facts.findLast((f) => f.what === "hurt");
-  if (hurt && now - hurt.at < 120)
-    return `A chuva feriu ${name(hurt.family, hurt.life)} no caminho. Puxe a nuvem para longe.`;
+  if (hurt && now - hurt.at < 120) {
+    says = tip("hurt", `A chuva feriu ${name(hurt.family, hurt.life)} no caminho. Puxe a nuvem para longe.`);
+    if (says) return says;
+  }
   // trials: the light can bring back who is led to the gate
   const goat = m.state.dwellers.find((d) => d.state === "leaving" && d.goes === "offering");
   if (goat && !m.forbids("sign", { family: goat.family }))
@@ -741,39 +760,72 @@ export function advice(m, { held, tool, lifted, room }, name) {
   const here = people(m.state);
   if (now % 240 < 120 && here.filter((d) => belief(d) === "hates").length * 2 > here.length)
     return "A maioria odeia você e não traz orvalho. Cuide, plante tetos e salve do fogo e do corvo.";
+  for (const [key, text, ends] of needs(m, mine, planted)) {
+    says = ends ? tip(key, text) : still(key, text);
+    if (says) return says;
+  }
+  return "";
+}
+/** What the valley still lacks, the first thing first, and then what is good to know: [key, text, does it end?]. */
+function* needs(m, mine, planted) {
+  const { things } = m.state;
   if (!planted.length && [THORNS, BRAMBLES].some((side) => m.waiting(side) > 0))
-    return "Há vivas com medo e sem teto. Escolha Teto e plante um.";
+    yield ["roof", "Há vivas com medo e sem teto. Escolha Teto e plante um."];
   const dry = things.find(
     (t) =>
       (t.rooms === 0 || (t.grown === false && !m.map.moist(t.x, t.y))) &&
       m.sky.every((c) => Math.hypot(c.x - t.x, c.y - t.y) > WIDE),
   );
   if (dry && m.sky.some((c) => !c.moved))
-    return "O que você plantou só nasce com chuva. Com a Mão, puxe uma nuvem para cima.";
+    yield ["dry", "O que você plantou só nasce com chuva. Com a Mão, puxe uma nuvem para cima."];
   if (mine(THORNS).length && !things.some((t) => t.kind === "tree"))
-    return "Nos espinhos não há comida. Com uma macieira perto do teto, quem mora lá pode ficar.";
-  for (const side of [THORNS, BRAMBLES]) if (m.waiting(side) > 1) return `Há vivas esperando teto ${AT[side]}.`;
+    yield ["tree", "Nos espinhos não há comida. Com uma macieira perto do teto, quem mora lá pode ficar."];
+  for (const side of [THORNS, BRAMBLES])
+    if (m.waiting(side) > 1) yield [`waiting ${side}`, `Há vivas esperando teto ${AT[side]}.`];
   const [ruin, ship] = ["mill", "boat"].map((kind) => things.find((t) => t.kind === kind));
   if (m.wants() && m.living() >= m.food()) {
-    if (ruin.fixed && !ruin.on) return "O moinho está parado, e falta comida para mais vivas. Toque nele para ligar.";
-    if (ruin.fixed && !m.grinds()) return "O moinho parou por falta de orvalho. Junte mais para ele voltar.";
-    if (!ruin.fixed)
-      return m.state.seeds < COST.mill
-        ? `A comida só dá para ${CROWD} vivas. Junte ${COST.mill} de orvalho para consertar o moinho.`
-        : `A comida só dá para ${CROWD} vivas. Toque no moinho com a Mão e conserte.`;
+    if (ruin.fixed && !ruin.on)
+      yield ["mill on", "O moinho está parado, e falta comida para mais vivas. Toque nele para ligar."];
+    else if (ruin.fixed && !m.grinds())
+      yield ["mill dew", "O moinho parou por falta de orvalho. Junte mais para ele voltar."];
+    else if (!ruin.fixed)
+      yield [
+        "mill",
+        m.state.seeds < COST.mill
+          ? `A comida só dá para ${CROWD} vivas. Junte ${COST.mill} de orvalho para consertar o moinho.`
+          : `A comida só dá para ${CROWD} vivas. Toque no moinho com a Mão e conserte.`,
+      ];
   }
-  if (m.wants() && m.living() < m.food() && !m.beds()) {
-    return m.state.seeds < COST.house
-      ? "Há vivas querendo morar aqui. Junte orvalho para uma Casa."
-      : "Há vivas querendo morar aqui. Construa uma Casa no meio do vale.";
-  }
-  if (dry) return "Espere uma nuvem aparecer para regar o que você plantou.";
+  const fits = m.food() - m.living();
+  if (fits > 0 && fits <= 3 && !ruin.fixed)
+    yield [
+      "food",
+      `Só há comida para mais ${fits === 1 ? "uma viva" : `${fits} vivas`}. O moinho consertado alimenta mais ${BREAD}.`,
+    ];
+  if (m.wants() && m.living() < m.food() && !m.beds())
+    yield [
+      "house",
+      m.state.seeds < COST.house
+        ? "Há vivas querendo morar aqui. Junte orvalho para uma Casa."
+        : "Há vivas querendo morar aqui. Construa uma Casa no meio do vale.",
+    ];
+  if (dry) yield ["cloud", "Espere uma nuvem aparecer para regar o que você plantou.", true];
   if (!things.some((t) => t.kind === "road" && m.map.water(t.x, t.y)))
-    return "O rio atrasa quem atravessa pelo raso. Use Caminho sobre a água para fazer uma ponte.";
-  if (!ship.fixed && m.wants()) return "Há um barco velho no rio. Consertado, ele busca vivas nas outras ilhas.";
-  if (m.shunned()) return SHUNNED; // trials
-  if (!m.wants()) return "Quando mais vivas perderem o medo, outras vão querer morar aqui.";
-  return "O vale está cuidando de si. Fique de olho nas nuvens.";
+    yield ["bridge", "O rio atrasa quem atravessa pelo raso. Use Caminho sobre a água para fazer uma ponte.", true];
+  if (!ship.fixed && m.wants())
+    yield ["boat", "Há um barco velho no rio. Consertado, ele busca vivas nas outras ilhas.", true];
+  if (m.shunned())
+    yield ["shunned", SHUNNED]; // trials
+  else if (!m.wants()) yield ["calm", "Quando mais vivas perderem o medo, outras vão querer morar aqui.", true];
+  yield ["rest", "O vale está cuidando de si. Fique de olho nas nuvens.", true];
+}
+/** What the numbers over the valley mean, in the window that opens with a touch on them. */
+export function meanings(m, twin) {
+  const fits = m.food() - m.living();
+  const { length } = people(twin.state);
+  const room = fits > 0 ? `cabem mais ${fits}` : fits === 0 ? "não cabe mais nenhuma" : `falta para ${-fits}`;
+  const food = `Comida para ${m.food()} vivas, e são ${m.living()}: ${room}.`;
+  return [food, `Sem você: ${calmOf(twin.state)} de ${length} em paz. É este vale sem nenhum gesto seu.`];
 }
 
 export const REFUSAL = {

@@ -1091,6 +1091,9 @@ export async function create(canvas, map, density = 1) {
             lamp(p.x, p.y - 8 - i * FLOOR, i ? 30 : 56, WARM, t.stone ? 0.5 : i ? 0.6 : 0.85, 12);
         put(depth, () => floors(t, p.x, p.y));
         put(depth + 0.2, () => front(t, p.x, p.y));
+        // Who goes there finds nothing to eat. It is seen before somebody does.
+        if (!film && layer !== "alone" && m.barren(t))
+          put(988, () => bubble("apple", p.x - 6, p.y - 30 - t.rooms * FLOOR));
       }
     }
     let [flock, foes] = [0, 0];

@@ -26,6 +26,7 @@ import { YOUNG } from "./sheet.js";
 import * as sound from "./sound.js";
 import { CLOUD, create, light } from "./stage.js";
 import { create as chronicles } from "./story.js"; // society
+import { tips } from "./tips.js";
 import { hearing, murmur } from "./voice.js";
 import {
   action,
@@ -39,6 +40,7 @@ import {
   LEAVE,
   leaving,
   MOST_HATE,
+  meanings,
   moved,
   news,
   offered,
@@ -131,7 +133,7 @@ let hushed = 0; // the facts before this one were told by the gesture
 let said = { text: "", until: 0 }; // what the last gesture did, for a moment
 let stroke = null; // what this press has built so far: { before, count, side }
 let pan = null; // { x, y, moved, only, road } since the press began. `only`: it moves the map, and nothing else
-let gestures = []; // { at, text, mine, alone, track }: everything as it was just before each gesture
+let gestures = []; // { at, text, mine, alone, track }: everything as it was just before each gesture, until it is sealed
 let track = []; // [when, in peace, in peace without the player, people]
 let seen = 0;
 let blows = new Map();
@@ -385,6 +387,7 @@ const trials = ask({
   answer(id, text, of) {
     const from = before();
     const { told } = mine.state;
+    const asked = mine.question();
     const why = mine.answer(id, of);
     if (why) {
       sound.play("no");
@@ -392,6 +395,8 @@ const trials = ask({
     }
     hushed = told;
     did(text, from);
+    // What the altar was told is told for good.
+    if (asked.what === "altar" && asked.stone) seal("O que foi dito no Altar fica dito.");
     return null;
   },
 });
@@ -453,9 +458,20 @@ function did(text, from, side) {
   if (tool === "roof") hints = places();
   list();
 }
+/** Nobody comes back from death by an undo. What was done before it stays in the list, and can't be taken back any more. */
+function seal(why) {
+  if (!gestures.at(-1)?.mine) return;
+  gestures = gestures.map(({ at, text, side }) => ({ at, text, side }));
+  gestures.at(-1).sealed = why;
+  list();
+}
+const DEAD = "Quem morreu não volta.";
+/** How many times each general tip was given in this browser. */
+const rarely = tips({ read: () => setting("valley-tips"), write: (text) => remember("valley-tips", text) });
 function back(index) {
   twin();
   const to = gestures[index];
+  if (!to.mine) return;
   mine.load(to.mine);
   alone.load(to.alone);
   track = to.track;
@@ -493,6 +509,11 @@ function list() {
   const rows = gestures.map((g, i) => {
     const li = document.createElement("li");
     li.append(Object.assign(document.createElement("span"), { textContent: `${stamp(g.at)}. ${g.text}` }));
+    if (g.sealed)
+      li.append(
+        Object.assign(document.createElement("small"), { textContent: `${g.sealed} Daqui para trás, nada se desfaz.` }),
+      );
+    if (!g.mine) return li;
     const b = Object.assign(document.createElement("button"), { type: "button", textContent: "Voltar para antes" });
     b.addEventListener("click", () => back(i));
     li.append(b);
@@ -506,6 +527,7 @@ function list() {
     );
   $("gestures").replaceChildren(...rows.reverse());
   $("undo").disabled = !gestures.length;
+  $("undo").setAttribute("aria-disabled", String(!gestures.at(-1)?.mine));
   for (const side of SIDES_OF_BAR) dress(side);
 }
 /** The branch of each side opens a flower, or an ember, as the player uses it. What is undone closes again. */
@@ -1295,13 +1317,16 @@ function undo() {
   if (bye?.left) return;
   // Only what has been painted so far, if the press goes on.
   endStroke();
-  if (gestures.length) back(gestures.length - 1);
+  const last = gestures.at(-1);
+  if (last?.mine) back(gestures.length - 1);
+  else if (last) say(`${last.sealed} Só dá para desfazer o que vier depois.`);
 }
 $("undo").prepend(picture(ICONS.undo));
 $("undo").addEventListener("click", undo);
 $("open-menu").append(picture(ICONS.menu));
 $("toward").append(picture(ICONS.toward));
-$("open-asks").addEventListener("click", () => census($("hearts").hidden)); // hearts
+for (const id of ["open-asks", "open-food", "open-twin"])
+  $(id).addEventListener("click", () => census($("hearts").hidden)); // hearts
 /** The whole screen, only where the browser can give it and only when it is asked for. The way the phone is held stays free,
  * and going back leaves it before it closes a window: the browser sees to that. */
 const root = document.documentElement;
@@ -1646,9 +1671,21 @@ function words() {
     b.title = key === undefined ? label : `${label} (${key})`;
   }
   const [here, food] = [mine.living(), mine.food()];
-  set($("living"), here);
-  set($("food"), food);
-  $("living").classList.toggle("poor", here >= food);
+  set($("food"), Math.abs(food - here));
+  set($("food-label"), food >= here ? "Cabem mais" : "Sem comida");
+  $("food").classList.toggle("poor", here >= food);
+  if (!$("hearts").hidden) {
+    const lines = meanings(mine, alone);
+    if ($("meanings").dataset.key !== lines.join()) {
+      $("meanings").dataset.key = lines.join();
+      $("meanings").replaceChildren(
+        ...lines.map((textContent) => Object.assign(document.createElement("p"), { textContent })),
+      );
+    }
+  }
+  const [foods, twins] = meanings(mine, alone);
+  if ($("open-food").title !== foods) $("open-food").title = foods;
+  if ($("open-twin").title !== twins) $("open-twin").title = twins;
   // How many are missing, on the button that gives them.
   const missing = {
     roof: SIDES.reduce((sum, side) => sum + Math.max(0, mine.waiting(side)), 0),
@@ -1706,6 +1743,8 @@ function words() {
     const said = f.what === "healed" && !f.wronged ? `${text} +${PEACE_SEEDS} de orvalho` : text;
     if (text) inform(said, f.family, follow.about(f));
   }
+  if (fresh.some((f) => f.what === "lost" && f.cause !== "left")) seal(DEAD);
+  mine.follows(follow.kept);
   if (fresh.length) {
     // A death, who saw it and what they make of it are one piece of news.
     const told = fresh.filter((f) => f.n >= hushed && f.what !== "belief");
@@ -1741,7 +1780,7 @@ function words() {
         ? "O vale segue sem a sua mão."
         : speaks
           ? said.text
-          : advice(mine, { held, tool, lifted, room: hints.length > 0 }, name),
+          : advice(mine, { held, tool, lifted, room: hints.length > 0, tip: rarely }, name),
   );
 
   heart.update(shown()); // hearts

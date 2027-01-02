@@ -35,8 +35,8 @@
   <div id="stats" class="panel">
     <button type="button" id="open-asks" aria-expanded="false" aria-controls="hearts" title="O coração de cada uma"><canvas id="adviser" width="14" height="14" aria-hidden="true"></canvas><b><span id="mine">0</span><small>/<span id="people">0</span></small></b><span class="label">Em paz</span><span id="bloom" role="img" hidden><i></i></span></button>
     <p><b id="seeds">0</b><span class="label">Orvalho</span></p>
-    <p class="more"><b><span id="living">0</span><small>/<span id="food">0</span></small></b><span class="label">Comida</span></p>
-    <p class="more"><b><span id="twin">0</span><small>/<span id="twins">0</span></small></b><span class="label">Sem você</span></p>
+    <button type="button" class="more" id="open-food"><b id="food">0</b><span class="label" id="food-label">Cabem mais</span></button>
+    <button type="button" class="more" id="open-twin"><b><span id="twin">0</span><small>/<span id="twins">0</span></small></b><span class="label">Sem você</span></button>
     <p class="more"><b id="creeds"><span id="worship" role="img">0</span><span id="hate" role="img">0</span></b><span class="label">Fé</span></p>
   </div>
   <div id="clock">
@@ -108,6 +108,7 @@
   <!-- hearts -->
   <section id="hearts" class="window" aria-label="Corações" hidden>
     <header><h2>Corações</h2><button type="button" data-close="hearts" aria-label="Fechar">×</button></header>
+    <div id="meanings"></div>
     <div id="hearts-filters" role="group" aria-label="Mostrar"></div>
     <ul id="hearts-asks" aria-label="O que o jardim pede" hidden></ul>
     <ul id="hearts-list" aria-label="Vivas"></ul>
@@ -198,6 +199,7 @@
     <header><h2 id="report-name">Ano 1</h2><button type="button" data-close="report" aria-label="Fechar">×</button></header>
     <div class="body">
       <p id="result"></p>
+      <p id="deeds" hidden></p>
       <div id="lines">
         <canvas id="graph" width="280" height="90" role="img" aria-label="Vivas no vale e vivas em paz, ano a ano"></canvas>
         <p class="legend"><span class="you">Em paz</span><span class="all">Vivas</span><span class="none">Em paz sem você</span></p>

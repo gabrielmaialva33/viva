@@ -217,7 +217,7 @@ resposta custa e quem paga. Não há resposta certa, e não responder também é
 - **A palavra (Idade da Palavra, na primavera).** Alguém sem nada roubou, e alguém viu. O vale decide se ela vai ou fica, pelo que cada
   uma viveu. O **Sinal** (10 de orvalho) é uma luz numa viva: quem não tem lado e confia em você vai até lá. A palavra dada vale para
   os próximos roubos, e só a sua luz faz o vale pensar de novo.
-- **O altar (Idade do Altar, no outono).** O altar custa 80 de orvalho. Quem confia em você deixa uma gota nele. Dá para ficar com o
+- **O altar (Idade do Altar, no outono).** O altar custa 50 de orvalho. Quem confia em você deixa uma gota nele. Dá para ficar com o
   presente, devolver, deixar secar, ou **chamar de volta** quem morreu antes da hora naquele ano.
 - **No vale que tem medo de você,** elas levam ao portão a mais malquista, para acalmar você. O Sinal sobre ela traz de volta, e aí
   ninguém fica mais calma.
@@ -257,3 +257,16 @@ mesmas perguntas e ninguém responde.
   mesmas vivas.
 - **Não dá para dizer ainda** se quem chora fica melhor quando a amiga volta: só três casos em seis sementes. A inveja também foi rara,
   porque quase nunca morrem no mesmo ano duas que fazem falta.
+
+## O segundo gamer, primeira leva: o vale se explica
+
+- **"Comida" diz quantas ainda cabem,** e não mais 45/48. Um toque em "Comida", "Sem você" ou "Em paz" abre os Corações, que agora começam
+  com uma frase sobre cada número. No celular é o mesmo toque em "Em paz".
+- **A fome nos espinhos é avisada antes.** Todo teto dos espinhos sem macieira crescida por perto mostra uma maçã, e uma frase conta quem está
+  indo para lá.
+- **O Altar chama primeiro quem você acompanha,** e diz "Você acompanhava". Isso não muda o que elas sentem nem quem aceita voltar.
+  Ele ficou mais barato: 50 de orvalho, e não 80.
+- **O fim do ano fala com quem matou:** quantas você matou, quantas viram e quantas temem ou odeiam você. Quem não matou não lê nada disso.
+- **Uma dica geral aparece no máximo três vezes** e some depois de 16 segundos. O que ainda falta no vale só descansa. Aviso urgente não tem limite.
+- **Morte não se desfaz.** Depois de uma morte, ou de uma resposta ao Altar, os gestos de antes ficam na lista sem o "Voltar". O que
+  você fizer depois dela ainda pode ser desfeito.

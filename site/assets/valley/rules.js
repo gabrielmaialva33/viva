@@ -10,7 +10,7 @@ export const SEASONS = 4;
 export const SEASON = Math.ceil(YEAR / SEASONS);
 
 /** What the player can build, in seeds, and what brings seeds. */
-export const COST = { roof: 30, tree: 15, road: 2, bridge: 10, house: 25, mill: 80, boat: 60, pantry: 60, altar: 80 };
+export const COST = { roof: 30, tree: 15, road: 2, bridge: 10, house: 25, mill: 80, boat: 60, pantry: 60, altar: 50 };
 export const FIRST_SEEDS = 50;
 export const SEASON_SEEDS = 15;
 /** Calm lived under the roofs brings a seed each time it adds up to this many seconds. */
