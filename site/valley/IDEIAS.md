@@ -135,7 +135,7 @@ de antes desta versão sabe quantas foram, mas não quem). No fim aparece a ilha
 **A escolha.** "Ir embora" deixa o vale viver sem a mão: dá para olhar, voltar quando quiser ou começar outra ilha, que mostra o
 caminho de volta. "Ficar" não muda nada. O vale guardado continua lá nos dois casos, e o adeus pode ser visto de novo no menu.
 
-**O que as medidas disseram:** quem joga com carinho chega no ano 5, e quem é cruel também chega, entre os anos 5 e 7. Quem só constrói, sem
+**O que as medidas disseram:** quem joga com carinho chega em 5 anos, e quem é cruel também chega, em 5,5 a 7,5 anos. Quem só constrói, sem
 dar carinho a ninguém, não chegou em nove anos nas duas sementes medidas. O momento calmo vem em 2 a 15 segundos.
 
 **Para depois.** Um vale deixado só continua quando alguém abre a página dele. Ele poderia viver também enquanto você cuida do outro.
