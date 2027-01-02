@@ -19,6 +19,8 @@ export function broken(state) {
   if (["mill", "boat"].some((kind) => things.filter((t) => t.kind === kind).length !== 1)) return "ruins";
   if (!clouds.length || !clouds.every((c) => number(c.id, c.x, c.y, c.from, c.to, c.wide))) return "clouds";
   if (![...fires, ...marks].every((t) => number(t.x, t.y, t.at))) return "marks";
+  const { fallen = [] } = state;
+  if (!Array.isArray(fallen) || !fallen.every((f) => number(f?.family, f?.life, f?.at))) return "fallen";
   if (!deeds.every((t) => (t.what === "fire" ? Array.isArray(t.tiles) : number(t.x, t.y)))) return "deeds";
   if (!crows.every((c) => (c.prey ?? null) === null || dwellers[c.prey])) return "crows";
   // The places left under the apple tree, and when somebody last moved. An older save has neither.

@@ -674,6 +674,20 @@ button.poor > canvas {
 .twin #tools {
   display: none;
 }
+/* Who left the valley only watches it. */
+#leave-twin:not([hidden]) ~ button {
+  display: none;
+}
+#come-back,
+#go-on-island {
+  flex: none;
+  white-space: nowrap;
+}
+.left #ties .mark,
+.left #open-diary,
+.left #rewind {
+  display: none;
+}
 
 #toward {
   position: fixed;
@@ -1228,11 +1242,11 @@ h3:first-child {
 #intro .row {
   flex-wrap: wrap;
 }
-#intro .row #back-to {
+#intro .row .back {
   flex-basis: 100%;
 }
 @media (orientation: landscape) and (max-height: 30rem) {
-  #intro .row #back-to {
+  #intro .row .back {
     flex-basis: 0;
   }
 }
