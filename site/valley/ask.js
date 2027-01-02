@@ -60,7 +60,7 @@ const WORDS = {
           ]
             .filter(Boolean)
             .join(" ")
-        : "Todo outono, quem confia em você deixa uma gota nele. E uma vez por ano você pode chamar uma que morreu antes da hora.",
+        : `Todo outono, quem confia em você deixa uma gota nele. E uma vez por ano você pode chamar uma que morreu antes da hora.${q.answers[0].no && q.bread ? ` Acima de ${q.bread} vivas, o pão do moinho gasta orvalho todo dia.` : ""}`,
     said(q, name) {
       const last = q.refused.at(-1);
       return last ? `${name(last.who, last.life)} não quis voltar: ${STAYS[last.why]}. Seu orvalho voltou.` : "";

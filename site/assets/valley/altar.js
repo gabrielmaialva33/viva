@@ -7,6 +7,7 @@ import {
   CALL,
   CALLS,
   COST,
+  CROWD,
   DEVOUT,
   FRIEND,
   SEASONS,
@@ -148,6 +149,8 @@ export function altar(m, { own, set, turn }) {
         price: price(),
         food: m.food() - m.living(),
         sings: age() === AGE,
+        // Bread is made of dew, and the apple tree feeds this many without it.
+        bread: m.grinds() ? CROWD : null,
         names: left(open).map((d) => {
           const by = d.gone.by.filter(living).map(({ who, life }) => ({ who, life }));
           return { who: d.family, life: d.life, cause: d.cause, starved: d.starved, hand: d.gone.no === "hand", by };

@@ -684,7 +684,7 @@ export function advice(m, { held, tool, lifted, room }, name) {
   // trials: the light can bring back who is led to the gate
   const goat = m.state.dwellers.find((d) => d.state === "leaving" && d.goes === "offering");
   if (goat && !m.forbids("sign", { family: goat.family }))
-    return `Levam ${name(goat.family, goat.life)} ao portão para acalmar você. O seu Sinal sobre ela traz de volta.`;
+    return `Levam ${name(goat.family, goat.life)} ao portão para acalmar você. Ponha o Sinal sobre ela, e ela volta.`;
   const pray = m.state.dwellers.filter((d) => d.state !== "dead" && prayer(d));
   if (pray.length) {
     const wish = prayer(pray[0]);

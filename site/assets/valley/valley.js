@@ -1607,6 +1607,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     food,
     living,
     store: folk.store,
+    grinds,
     /** Who died is here again, in the next life of the same soul. */
     returns(d, world) {
       // Their own house if there is room, or another one. Who lived under the apple tree still has the place there.
