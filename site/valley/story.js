@@ -116,7 +116,7 @@ export function create({ $, name, go, look, on, mark, icon, open, hunted = () =>
     const done = g.have >= g.need;
     const left = Math.ceil(g.waits / SEASON);
     // An age turns with the season.
-    const soon = left ? `falta${left > 1 ? "m" : ""} ${plural(left, "estação", "estações")}` : "na próxima estação";
+    const soon = left ? `falta${left > 1 ? "m" : ""} ${plural(left, "estação", "estações")}` : "se seguirem assim";
     const text = done ? soon : ROADS[g.road][0](g.need);
     box.dataset.road = g.road;
     set(box.querySelector("b"), AGE[g.next][0]);

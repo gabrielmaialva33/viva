@@ -6,7 +6,7 @@ import { broken } from "../assets/valley/check.js";
 import { BEDS, DEEDS, LOOKS, MOVED } from "../assets/valley/rules.js";
 import { begin, belief, people } from "../assets/valley/valley.js";
 import * as soul from "../live/build/dev/javascript/viva_live/viva_live.mjs";
-import { leaving, news, person } from "../valley/words.js";
+import { advice, leaving, news, person } from "../valley/words.js";
 
 const name = () => "Maya";
 /** A valley with dew, and the `n` places for a house that are the nearest to the apple tree. */
@@ -187,4 +187,13 @@ test("a body that gives out with nothing in it died of hunger, and with food it 
   assert.ok(all.length > 2);
   assert.ok(all.every((f) => f.starved));
   assert.equal(starved(true).length, 0);
+});
+
+test("after a crow has eaten somebody the advice is about the crow", () => {
+  const m = begin(soul, 52);
+  m.state.facts = [{ n: 0, at: m.state.now, what: "lost", cause: "eaten", family: 1, life: 1 }];
+  const say = () => advice(m, { held: null, tool: "hand", lifted: true, room: true }, (f) => ["Gil", "Maya"][f]);
+  if (m.living() <= m.food()) assert.match(say(), /^Um corvo comeu Maya/);
+  m.state.facts[0].at -= 100;
+  assert.doesNotMatch(say(), /corvo comeu/);
 });

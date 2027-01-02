@@ -1224,6 +1224,18 @@ h3:first-child {
   width: auto;
   margin-top: 0;
 }
+/* The way back to the other island has its own line upright, and stands beside the others when the phone lies. */
+#intro .row {
+  flex-wrap: wrap;
+}
+#intro .row #back-to {
+  flex-basis: 100%;
+}
+@media (orientation: landscape) and (max-height: 30rem) {
+  #intro .row #back-to {
+    flex-basis: 0;
+  }
+}
 #intro header small {
   padding-right: 8px;
   font-size: 0.875rem;

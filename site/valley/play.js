@@ -49,7 +49,7 @@ import {
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("view");
-const seed = Number(new URLSearchParams(location.search).get("seed") ?? 52) || 52;
+const seed = Number(new URLSearchParams(location.search).get("seed") ?? setting("valley-last")) || 52;
 const map = island(seed);
 /** 1 for everybody. Who has a good card can ask for two or three times the pixels in each thing. */
 const QUALITIES = [1, 2, 3];
@@ -63,7 +63,7 @@ try {
   stage = await create(canvas, map, 1);
 }
 const project = (x, y) => stage.project(x, y);
-const tileAt = (p) => stage.tileAt(p);
+const tileAt = (p) => stage.tileAt(p) ?? stage.footOf(p);
 /** The tile that is meant by who points there. A house is larger than its tile: its roof is the house, and not the water
  * behind it. Who builds means the ground. */
 const meant = (p) => {
@@ -1201,7 +1201,11 @@ function look(to) {
   say(LAYERS[layer]);
 }
 $("layers").addEventListener("click", (e) => e.target.dataset.layer && look(e.target.dataset.layer));
-$("leave-twin").addEventListener("click", () => look("alone"));
+$("leave-twin").addEventListener("click", () => {
+  look("alone");
+  if (visits) $("report").hidden = false;
+  visits = false;
+});
 
 /** Draw everything with more pixels, or with less. The game goes on from where it is. */
 let changing = false;
@@ -1304,9 +1308,32 @@ $("rewind").addEventListener("click", () => {
   $("report").hidden = true;
   $("diary").hidden = false;
 });
-$("again").addEventListener("click", async () => {
+/** To another island. This one stays as it was saved, and the first window has the way back. */
+function sail(to, played) {
+  if (played && to !== seed) remember("valley-before", `${seed} ${date(played.now).year}`);
+  remember("valley-last", String(to));
+  location.search = `?seed=${to}`;
+}
+$("again").addEventListener("click", () => {
+  set($("sail-asks"), `Esta ilha fica guardada no ano ${date(mine.state.now).year}, e você pode voltar a ela.`);
+  $("sail").hidden = false;
+  $("sail-no").focus();
+  $("sail").scrollIntoView({ block: "nearest" });
+});
+$("sail-no").addEventListener("click", () => {
+  $("sail").hidden = true;
+  $("again").focus();
+});
+$("sail-yes").addEventListener("click", async () => {
   await save();
-  location.search = `?seed=${seed + 1}`;
+  sail(seed + 1, mine.state);
+});
+/** The same valley without the hand, from the window of the year and back to it. */
+let visits = false;
+$("visit").addEventListener("click", () => {
+  $("report").hidden = true;
+  visits = true;
+  look("alone");
 });
 for (const b of document.querySelectorAll("[data-close]"))
   b.addEventListener("click", () => {
@@ -1838,7 +1865,7 @@ async function finale() {
   only(null);
   if (layer === "alone") look("alone");
   const next = await film.close({ cam, state: mine.state });
-  if (next === "again") location.search = `?seed=${seed + 1}`;
+  if (next === "again") sail(seed + 1);
 }
 $("open-film").addEventListener("click", async () => {
   const was = speed;
@@ -1892,15 +1919,19 @@ const swap = ({ year, there }) =>
 $("bring").addEventListener("click", async () => {
   $("sure").hidden = true;
   const { seed: came, why } = await parcel.bring(swap);
-  if (came !== undefined) location.search = `?seed=${came}`;
+  if (came !== undefined) sail(came, old?.mine);
   else if (why) {
     set($("sure"), why);
     $("sure").hidden = false;
   }
 });
-$("other").addEventListener("click", () => {
-  location.search = `?seed=${seed + 1}`;
-});
+$("other").addEventListener("click", () => sail(seed + 1, old?.mine));
+const [isle, isleYear] = (setting("valley-before") ?? "").split(" ").map(Number);
+if (isle && isle !== seed) {
+  set($("back-to"), `Voltar à ilha do ano ${isleYear}`);
+  $("back-to").hidden = false;
+  $("back-to").addEventListener("click", () => sail(isle, old?.mine));
+}
 eyes.fit();
 pick("hand");
 list();
@@ -1969,6 +2000,8 @@ window.valley = {
     const p = project(x, y);
     return eyes.onScreen({ x: p.x, y: p.y - up });
   },
+  /** The tile that a point of the screen means, or null for the air. */
+  under: (clientX, clientY) => tileAt(point({ clientX, clientY })),
   /** What is in the middle of the screen, in pixels of the drawing. */
   centre: () => ({ x: cam.x, y: cam.y, zoom: cam.to ?? cam.zoom }),
   /** The middle of someone on the screen, or null. */
