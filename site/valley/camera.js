@@ -18,7 +18,9 @@ export function create(canvas, { bounds, still, opening }) {
     const [w, h] = [innerWidth * dpr(), (innerHeight - 110) * dpr()];
     const whole = Math.floor(Math.min(w / (bounds.right - bounds.left), h / (bounds.bottom - bounds.top + 60)));
     cam.to = null;
-    cam.zoom = Math.max(whole, Math.ceil(1.35 * dpr()), 1);
+    // Near enough to see who is who, and a grown village still fits: on a small screen that is from farther away.
+    const near = Math.min(2.2, innerWidth / 180, innerHeight / 175);
+    cam.zoom = Math.max(whole, Math.ceil(near * dpr()), 1);
     resize();
   }
   /** The whole island, in the part of the screen that the first window leaves free. */

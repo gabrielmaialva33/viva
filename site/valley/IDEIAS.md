@@ -115,3 +115,27 @@ e ela aceita ou recusa, porque odeia você, porque não se dá com quem mora lá
 | com mudança | 78% | 69% | 33 | 2 de 6 |
 
 Quem tem uma favorita vê menos brigas do que antes. Se o vale parecer calmo demais, é aqui que se começa a olhar.
+
+## As grandes histórias vão ao palco, e três vivas para acompanhar
+
+**No jogo: o palco.** Quando acontece algo grande (festa para você, vivas que não querem mais viver assim, oferenda, expulsão,
+vingança, assassinato, perdão), a câmera vai até lá, o tempo para por uns três segundos, uma linha diz o que é, e tudo volta para
+onde estava. Festa tem roda, lanternas e bandeirinhas. Quem reclama bate o pé com placas. Quem vai embora fica no meio, e cada uma
+se vira conforme o que sente por ela. É só imagem: o estado do vale não muda.
+
+- **Raro.** Depois de uma cena, a próxima grande espera 4 minutos de relógio, uma menor espera 8, e a mesma história espera 15. Das
+  que esperam juntas, vai a maior. Com menos de 6 vivas não há multidão, e a história fica na linha de notícias.
+- **Nunca** com a mão ocupada, uma janela aberta, o jogo parado ou alguém em perigo. Se a mão não fica livre em 20 segundos, passou.
+- **Sempre dá para pular** com um toque, uma tecla ou a roda do mouse. Dá para desligar no menu. Com menos movimento, a tela escurece
+  e troca, sem voo.
+- **A linha só diz o que a regra prova.** Numa vingança ela diz quem a vítima já tinha matado, e não que foi por isso.
+
+**No jogo: acompanhar.** No cartão de uma viva, "Acompanhar" põe uma estrela nela: no vale, no mapa pequeno e no alto da lista de
+corações. São três no máximo. Fogo, corvo, caçada, fome, casal, filha e morte delas viram notícia na frente das outras. Quando uma
+morre, o jogo oferece quem veio dela: a próxima vida da mesma alma e as filhas. As vivas não sabem de nada, e nenhuma regra lê a
+estrela. Não é "Marcar", que o vale inteiro vê.
+
+**O que as medidas disseram.** Em 9 anos de 4 sementes, uma grande história acontece de zero a duas vezes por ano. Na virada da
+estação, quase metade das vivas está fora colhendo, então quem aparece na cena foi chamado só para a imagem.
+
+**A câmera começa mais perto,** até onde uma vila de 48 vivas ainda cabe. No telefone deitado ela quase não muda.
