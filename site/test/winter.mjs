@@ -76,15 +76,18 @@ test("the pantry is one, comes with the age of houses, and holds only what is mi
   build(m);
   assert.equal(m.state.seeds, seeds - COST.pantry);
   assert.equal(m.refusal("pantry", home.x + 6, home.y + 6), "one");
-  assert.equal(m.puts(), NEED);
-  const kept = m.state.things;
-  assert.equal(m.answer("fill"), null);
-  assert.equal(pantryOf(m).stock, NEED);
-  assert.equal(kept.find((t) => t.kind === "pantry").stock, 0, "what was kept stays as it was");
-  assert.equal(m.state.seeds, seeds - COST.pantry - NEED);
+  assert.equal(pantryOf(m).stock, NEED, "who paid for an answer does not find it empty");
   assert.equal(m.stock(), false, "nothing is missing any more");
   assert.equal(m.question(), null);
   assert.equal(broken(m.save()), null);
+  // Someone new comes with nothing: now there is something to put there.
+  const kept = m.state.things;
+  m.load({ ...m.save(), dwellers: m.save().dwellers.map((d) => ({ ...d, has: 0 })) });
+  assert.equal(m.puts(), NEED);
+  assert.equal(m.answer("fill"), null);
+  assert.equal(pantryOf(m).stock, 2 * NEED);
+  assert.equal(kept.find((t) => t.kind === "pantry").stock, NEED, "what was kept stays as it was");
+  assert.equal(m.state.seeds, seeds - COST.pantry - NEED);
 });
 
 test("who eats is not hungry, learns nothing from it, and thinks better of the god; who hates the god does not eat", () => {

@@ -63,6 +63,15 @@ export function winter(m, { own, set, turn }) {
     return many;
   }
 
+  /** The pantry was just built. When it is the answer to the winter it already has what is missing now: who paid for an answer
+   * does not find it empty. */
+  function opened() {
+    const { open } = own();
+    if (open?.what !== "winter") return;
+    m.change(pantry().id, { stock: wants() });
+    set({ open: { ...open, answer: "fill" } });
+  }
+
   /** The winter takes `lacks` from someone who does not have it. Do they eat from the pantry? Who hates the god does not. */
   function feeds(d, lacks) {
     const t = pantry();
@@ -202,6 +211,7 @@ export function winter(m, { own, set, turn }) {
         hate: lacking().length - all.length,
         way: way(),
         stock: pantry()?.stock ?? null,
+        spare: people.filter((d) => spare(d) > 0).length,
         puts: puts(),
         wants: wants(),
       };
@@ -228,5 +238,5 @@ export function winter(m, { own, set, turn }) {
       keep({ gave: gave.reduce((sum, s) => sum + s.gave, 0), givers: gave.length, no: open.said.length - gave.length });
     },
   };
-  return { ...question, feeds, fills, quits, shunned, season, puts, put };
+  return { ...question, feeds, fills, quits, shunned, season, puts, put, opened };
 }

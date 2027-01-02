@@ -118,6 +118,8 @@ let tool = "hand";
 let layer = null;
 let chosen = null; // { family } or { thing }
 let hover = null;
+let keyed = false; // the keyboard points, and not a hand
+let marked = null; // who the light was promised to: an arrow shows them
 let pointer = null; // the last event of a pointer that is over the valley
 let pointed = 0; // when the tip was last looked at again
 let held = null; // in the hand, a cloud { id, x, y, px, py } or someone { family, x, y, px, py, what }
@@ -154,6 +156,7 @@ function face(d) {
   return "AWAKE";
 }
 
+let halted = Number.NEGATIVE_INFINITY; // when time stopped by itself: who was about to press the pause wanted the same
 function pace(to) {
   if (!tab.here) to = 0; // another page plays this valley
   speed = to;
@@ -187,7 +190,9 @@ function pick(to) {
   endStroke();
   grab = null;
   if (pan) Object.assign(pan, { road: null, moved: true });
-  tool = to;
+  [tool, marked] = [to, null];
+  if (keyed) $("tip").hidden = true;
+  keyed = false;
   // Another tool never lets go of who is in the hand.
   if (held && to !== "hand") {
     empty();
@@ -222,12 +227,15 @@ function places() {
 
 /** One window at a time. */
 function only(id) {
+  const from = document.activeElement?.matches(":focus-visible") && document.activeElement.closest(".window");
   for (const other of WINDOWS) {
     // A window that opens is read from its beginning.
     if (other === id && $(id).hidden)
       for (const box of [$(id), ...$(id).children]) queueMicrotask(() => box.scrollTo(0, 0));
     $(other).hidden = other !== id;
   }
+  // The keyboard goes on in the window that took the place of its own, or in the valley.
+  if (from?.hidden) (id ? $(id).querySelector("button") : canvas)?.focus({ preventScroll: true });
   $("open-menu").setAttribute("aria-expanded", String(id === "menu"));
   $("open-asks").setAttribute("aria-expanded", String(id === "hearts")); // hearts
 }
@@ -346,6 +354,7 @@ const trials = ask({
   stops() {
     if (!$("stop").checked || !speed) return false;
     pace(0);
+    halted = performance.now();
     return true;
   },
   /** And while it is read. */
@@ -363,7 +372,10 @@ const trials = ask({
     pace(SLOW);
     rush = from;
   },
-  pick,
+  pick(to, family) {
+    pick(to);
+    marked = family ?? null;
+  },
   thing(id) {
     const { x, y } = mine.state.things[id];
     turnTo(x, y);
@@ -823,10 +835,16 @@ function endStroke() {
   const done = stroke;
   stroke = null;
   if (!done?.count) return;
-  const text = TOOLS[done.tool].did(done, done.count);
+  const { stock } = mine.state.things.at(-1);
+  const has =
+    done.tool !== "pantry" ? "" : stock ? ` Já vem com ${stock} de orvalho.` : " Está vazia: toque nela para encher.";
+  const text = TOOLS[done.tool].did(done, done.count) + has;
   did(text, done.before);
   // Without this the next price would read as a refusal of what was just built.
-  if (mine.price(done.tool, map.home.x, map.home.y) > mine.state.seeds || TOOLS[done.tool].one) say(text);
+  const { one } = TOOLS[done.tool];
+  if (one || mine.price(done.tool, map.home.x, map.home.y) > mine.state.seeds) say(text);
+  // There is no second one to build.
+  if (one) pick("hand");
 }
 function inspect(tile, p, e) {
   const family = e ? whom(p, e) : stage.someoneAt(p.x, p.y);
@@ -1018,9 +1036,21 @@ function hint(e, p = point(e), tile = meant(p)) {
 }
 /** The valley moves under a pointer that is still: who was there may be gone. */
 function again(now) {
+  if (now - pointed > 150 && keyed) {
+    if (pointer) keyed = false;
+    pointed = now;
+    return label();
+  }
   if (now - pointed < 150 || !pointer || pointer.pointerType === "touch" || held || pan || !$("intro").hidden) return;
   pointed = now;
   if (over(pointer)) hint(pointer);
+}
+/** The keyboard has the label of the mouse: what is there, and who. */
+function label() {
+  if (!keyed || !hover || held || pointer) return;
+  const p = project(hover.x, hover.y);
+  const on = eyes.onScreen(p);
+  hint({ clientX: on.x, clientY: on.y }, p, hover);
 }
 /** Is this over the valley, and not over a window? */
 const over = (e) => document.elementFromPoint(e.clientX, e.clientY) === canvas;
@@ -1046,6 +1076,8 @@ function lift(e, done) {
     const on = over(e);
     if (held.family !== undefined) carry(p);
     if (on || held.family === undefined) drop();
+    // What would come of it is not news any more.
+    if (e.pointerType === "touch") tip(e, "");
   } else if (!held && done && pan && !pan.moved && (!pan.aims || over(e))) {
     if (pan.road && layer !== "alone") {
       const why = build(pan.road);
@@ -1187,6 +1219,9 @@ addEventListener("keydown", (e) => {
     else if (held) Object.assign(held, hover, { px: p.x, py: p.y - CLOUD });
     if (Math.abs(p.x - cam.x) > eyes.size.w * 0.35) cam.x = p.x;
     if (Math.abs(p.y - cam.y) > eyes.size.h * 0.3) cam.y = p.y;
+    // The label of the mouse, for the keys too: what is there, and who.
+    keyed = true;
+    label();
   }
   if (e.key === "Enter" && hover && bye?.left) return inspect(hover, project(hover.x, hover.y));
   if (e.key === "Enter" && hover && layer !== "alone") {
@@ -1248,10 +1283,13 @@ const fits = new ResizeObserver((all) => {
 });
 for (const side of SIDES_OF_BAR) fits.observe($(side));
 $("open-works").prepend(picture(ICONS.works));
-$("open-works").addEventListener("click", () => {
+$("open-works").addEventListener("click", (e) => {
   // Closing the works puts down what was chosen there.
-  if ($("works").hidden) works(true);
-  else pick("hand");
+  if ($("works").hidden) {
+    works(true);
+    // For the keyboard only: a click gives the focus back to the valley.
+    if (e.detail === 0) $("works").querySelector("button:not([hidden])")?.focus({ preventScroll: true });
+  } else pick("hand");
 });
 function undo() {
   if (bye?.left) return;
@@ -1296,10 +1334,18 @@ $("open-menu").addEventListener("click", async () => {
   $("open-farewell").hidden = !bye || !grown(mine.state);
   only($("menu").hidden ? "menu" : null);
   if ($("menu").hidden) return;
-  // The file is made before it is asked for: Safari sends one only right after a touch.
+  // The file is made before it is asked for: Safari sends one only right after a touch. Until then the button waits in its
+  // place: the file of the last time is of an older valley.
+  const own = ++files;
+  $("carry").hidden = false;
+  $("carry").disabled = true;
   await save();
-  $("carry").hidden = !(await parcel.prepare(seed));
+  const made = await parcel.prepare(seed);
+  if (own !== files) return;
+  $("carry").hidden = !made;
+  $("carry").disabled = false;
 });
+let files = 0; // how many times the file was asked for
 // On an iPhone, to take the valley along is the first step to the home screen.
 if (!$("home-screen").hidden) $("home-screen").querySelector("ol").before($("carry"));
 $("carry").addEventListener("click", async () => {
@@ -1321,7 +1367,7 @@ for (const b of $("pace").children) {
     if (to) rush = 0;
     const list = [...$("pace").children].map((o) => Number(o.dataset.speed)).filter(Boolean);
     const shared = [...$("pace").children].filter((o) => o.checkVisibility()).length === 2;
-    if (!to) pace(speed ? 0 : usual);
+    if (!to) pace(speed || performance.now() - halted < 900 ? 0 : usual);
     else pace(shared && speed === to ? list[(list.indexOf(to) + 1) % list.length] : to);
   });
 }
@@ -1387,7 +1433,9 @@ $("quality").addEventListener("click", (e) => {
 });
 /** An arrow over the nearest place that the hand points at, or at the edge of the screen when it is out of sight. */
 function lead() {
-  const at = layer === "alone" ? [] : hints.map((h) => eyes.onScreen(stage.project(h.x, h.y)));
+  // The cursor of the keyboard may be behind a house: the arrow is over everything.
+  const all = keyed && hover ? [hover] : layer === "alone" ? [] : hints;
+  const at = all.map((h) => eyes.onScreen(stage.project(h.x, h.y)));
   $("toward").hidden = !at.length;
   if (!at.length) return;
   const [middle, high] = [innerWidth / 2, innerHeight / 2];
@@ -1574,7 +1622,8 @@ function words() {
   set($("season"), now.season);
   set($("today"), `Ano ${now.year}, ${now.season.toLowerCase()}`);
   $("year").firstElementChild.style.width = `${((state.now % SEASON) / SEASON) * 100}%`;
-  set($("seeds"), state.seeds);
+  // Nobody gathers dew for a god in the other valley.
+  set($("seeds"), layer === "alone" ? "–" : state.seeds);
   set($("mine"), calmOf(shown().state));
   set($("people"), people(shown().state).length);
   set($("twin"), calmOf(alone.state));
@@ -1583,7 +1632,7 @@ function words() {
     ["worship", "worships"],
     ["hate", "hates"],
   ]) {
-    const n = people(state).filter((d) => belief(d) === now).length;
+    const n = people(shown().state).filter((d) => belief(d) === now).length;
     set($(id).lastChild, n);
     $(id).setAttribute("aria-label", id === "worship" ? `Veneram você: ${n}.` : `Odeiam você: ${n}.`);
   }
@@ -1760,6 +1809,7 @@ function words() {
 function yearEnds() {
   if (!$("stop").checked || bye?.left) return;
   pace(0);
+  halted = performance.now();
   empty();
   endStroke();
   twin();
@@ -1955,9 +2005,10 @@ function frame(now) {
     refusal: why,
     hints,
     lead:
-      !lifted && $("intro").hidden && !held && tool === "hand" && !handless()
+      (tool === "sign" && layer !== "alone" ? marked : null) ??
+      (!lifted && $("intro").hidden && !held && tool === "hand" && !handless()
         ? (mine.state.dwellers.find((d) => stage.someoneIs(d.family))?.family ?? null)
-        : null,
+        : null),
     layer,
     still,
     blows,

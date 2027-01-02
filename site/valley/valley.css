@@ -653,7 +653,7 @@ button.poor > canvas {
   padding: 5px 14px 8px;
 }
 #advice {
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 #news {
   position: fixed;
@@ -2648,5 +2648,16 @@ body:has(#heirs:not([hidden])) #news {
   body:has(.window:not([hidden], #intro)) #heirs {
     left: calc((100vw + min(21rem, 44vw)) / 2);
     width: calc(50vw - 2 * var(--gap));
+  }
+}
+
+/* The boxes and the levels of the sound have the room of a finger. */
+@media (pointer: coarse) {
+  #menu input[type="checkbox"] {
+    width: 26px;
+    height: 26px;
+  }
+  #menu input[type="range"] {
+    height: 44px;
   }
 }

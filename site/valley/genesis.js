@@ -158,7 +158,6 @@ const STYLE = `
 #film > button:hover, #film > button:focus-visible { opacity: 1; background: #4a1241; }
 #film div { position: absolute; left: 0; right: 0; bottom: calc(11vh * 0.3); display: flex; justify-content: center; gap: 14px; padding: 0 12px; }
 #film div button { min-height: 52px; padding: 0 1.3rem; font-size: 1.125rem; color: #4a1241; }
-@media (max-width: 340px) and (orientation: portrait) { #film p { font-size: 1.3rem; } #film b.age { margin-top: 26px; } #film.last:has(small) p { bottom: calc(11vh * 0.3 + 100px); } }
 #film.last { --low: 2.3; }
 #film.last p { height: auto; bottom: calc(11vh * 0.3 + 66px); }
 #film.last small { position: absolute; left: 0; right: 0; bottom: calc(11vh * 0.3 + 56px); padding: 0 12px; text-align: center; font-size: 0.875rem; }
@@ -172,7 +171,9 @@ const STYLE = `
 .film .panel, .film #tools, .film #goal, .film #age, .film #news, .film #tip, .film #toward, .film .window { visibility: hidden; opacity: 0; }
 .filmed .panel, .filmed #goal { transition: opacity 0.6s steps(6), visibility 0.6s; }
 @media (max-aspect-ratio: 1/1) { #film { --low: 2; } #film p { height: 22vh; } #film.last { --low: 2.75; } }
-@media (max-height: 480px) { #film p { font-size: 1.5rem; } }
+@media (min-aspect-ratio: 1/1) { #film.last p { font-size: clamp(1.4rem, 2.3vw, 2.4rem); } }
+@media (max-height: 480px) { #film p { font-size: 1.5rem; } #film.last p { font-size: 1.3rem; } }
+@media (max-width: 340px) and (orientation: portrait) { #film p { font-size: 1.3rem; } #film b.age { margin-top: 26px; } #film.last:has(small) p { bottom: calc(11vh * 0.3 + 100px); } }
 @media (prefers-reduced-motion: reduce) { #film i { transition: none; } #film.shut i { opacity: 1; } }`;
 
 /** The wind, and a few notes in D major. `speaker`: { air, out, done() }, where the whole valley sounds. */
@@ -326,8 +327,9 @@ export function create({
   /** How much higher the lower bar is at the end of the goodbye: the sentence, the note and the buttons are all in it. */
   const under = { size: "", more: 0 };
   function rises() {
-    const size = `${innerWidth} ${innerHeight}`;
     if (!box?.classList.contains("last")) return under.more;
+    // A new sentence is there a moment after it is said, and may have one line more.
+    const size = `${innerWidth} ${innerHeight} ${box.querySelector("p").textContent}`;
     if (under.size !== size) {
       const low = (innerHeight - box.querySelector("p").getBoundingClientRect().top + 10) / (0.11 * innerHeight);
       box.style.setProperty("--low", low);

@@ -203,9 +203,11 @@ const WORDS = {
       fill: {
         says: (q) => (q.stock === null ? "Construir a despensa" : "Encher a despensa"),
         pays: (q) =>
-          q.stock !== null && q.puts < q.wants
-            ? `Você paga. Seu orvalho não dá para todas: faltam ${q.wants - q.puts}.`
-            : "Você paga. Quem não passa fome demora mais a aprender a guardar.",
+          q.stock === null
+            ? "Você paga, e ela já vem com o que falta hoje. Quem não passa fome demora mais a aprender a guardar."
+            : q.puts < q.wants
+              ? `Você paga. Seu orvalho não dá para todas: faltam ${q.wants - q.puts}.`
+              : "Você paga. Quem não passa fome demora mais a aprender a guardar.",
         did: (q) => `Pôs ${q.puts} de orvalho na despensa.`,
         no: { poor: "falta orvalho" },
         sound: "fills",
@@ -213,8 +215,10 @@ const WORDS = {
       },
       ask: {
         says: () => "Pedir a quem tem",
-        pays: () =>
-          "Quem dá é que paga. Só dá quem tem de sobra, confia em você e está num bom dia. E nunca a uma rival.",
+        pays: (q) =>
+          q.way === "own" && !q.spare
+            ? "Hoje ninguém tem de sobra. Quem colher mais até o inverno pode dar."
+            : `Quem dá é que paga.${q.way === "own" ? ` Hoje, ${q.spare} ${q.spare === 1 ? "tem" : "têm"} de sobra.` : ""} Só dá quem confia em você e está num bom dia, e nunca a uma rival.`,
         did: () => "Pediu a quem tem que divida.",
         no: { band: "já está tudo no monte", asked: "você já pediu" },
         sound: "offer",
@@ -304,6 +308,7 @@ export function create(page, words = WORDS) {
     stopped = page.holds() || stopped;
     page.open();
     draw();
+    $("ask-answers").querySelector("button")?.focus({ preventScroll: true });
   });
   $("ask").addEventListener("click", (e) => {
     if (e.target.closest("[data-close]")) goes();
@@ -316,13 +321,15 @@ export function create(page, words = WORDS) {
 
   function give(a, of) {
     const w = words[q.what].answers[a.id];
-    if (a.no) return refuse(w.no?.[a.no] ?? "");
+    if (a.no) return refuse(lacks(a, w));
     if (a.tool) {
       // The hand does the rest, and time waits for it.
       reach = a.tool;
       page.close();
-      if (w.aims) stageIt(page.place(w.aims(q)), w.did(q, name));
-      return page.pick(a.tool);
+      const [who, text] = [w.aims?.(q), w.did(q, name)];
+      page.pick(a.tool, who);
+      if (who !== undefined) stageIt(page.place(who), text);
+      return;
     }
     const was = q;
     const why = page.answer(a.id, w.did(q, name, of), of);
@@ -335,11 +342,18 @@ export function create(page, words = WORDS) {
     if (w.sound) page.sound(w.sound);
     if (w.closes || q?.what !== was.what) page.close();
     if (w.comes) stageIt(page.place(of.who), w.comes(was, name, of));
+    else page.say(w.did(was, name, of));
     goes();
   }
   function refuse(text) {
     $("ask-said").hidden = !text;
     set($("ask-said"), text);
+  }
+  /** Why an answer can't be given, and how much dew is missing. */
+  function lacks(a, w) {
+    const many = a.cost - valley.state.seeds;
+    if (a.no === "poor" && many > 0) return `custa ${a.cost}, ${many === 1 ? "falta 1" : `faltam ${many}`}`;
+    return w.no?.[a.no] ?? "";
   }
   /** Each answer, and one for each of those that it can be about. */
   const buttons = (w) => q.answers.flatMap((a) => w.answers[a.id].each?.(q).map((of) => [a, of]) ?? [[a]]);
@@ -362,7 +376,7 @@ export function create(page, words = WORDS) {
           "button",
           { type: "button" },
           element("b", { textContent: says(q, name, of) }),
-          element("small", { textContent: a.no ? (w.answers[a.id].no?.[a.no] ?? cost) : cost }),
+          element("small", { textContent: a.no ? lacks(a, w.answers[a.id]) || cost : cost }),
           element("span", { textContent: pays(q, name, of) }),
         );
         b.dataset.answer = a.id;
