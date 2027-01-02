@@ -127,6 +127,7 @@ function road(arms, density) {
   return [asCanvas(sand), asCanvas(relief)];
 }
 
+const bowl = ([x, y, , , ax], density) => [x + ax - 8 * density, y, 16 * density, 8 * density];
 export const HOUSES = Object.keys(original.ART).filter((name) => name.startsWith("house")).length;
 
 export async function sheet(density, first) {
@@ -152,13 +153,11 @@ export async function sheet(density, first) {
   if (density > 1) await rest();
   const sheets = [];
   const season = (i) =>
-    (sheets[i] ??= tint(
-      colours,
-      heights,
-      LEAVES,
-      i,
-      ["nest", "dew", "sunstone", "floorBack", "stoneBack", "pantry", "compost"].map((n) => ART[n]),
-    ));
+    (sheets[i] ??= tint(colours, heights, LEAVES, i, [
+      ...["nest", "dew", "sunstone", "floorBack", "stoneBack", "pantry", "compost"].map((n) => ART[n]),
+      // On the altar there is snow, but not in its bowl.
+      ...["shrine", "shrineFull"].map((n) => bowl(ART[n], density)),
+    ]));
   season(first);
   return {
     ART,
