@@ -296,3 +296,24 @@ mesmas perguntas e ninguém responde.
 - **Na primeira vez que o vale julga alguém, o tempo para** até você ler, mesmo com "Parar" desligado. Depois volta a ser a sua escolha.
 - **Quem volta pelo Altar tem a sua cena,** com quem sentia falta em volta.
 - **Mudar o jeito de dividir ganhou título na tela,** como as idades: "Tudo de todas" ou "Cada casa por si", e o motivo. Eram 4 segundos numa faixa.
+
+## O segundo gamer, quarta leva: o meio do jogo, e o povo contra o tirano
+
+**Do ano 4 em diante, problemas que orvalho não compra.** Cada um tem a sua estação, e tem como não fazer nada:
+
+| Problema | Quando | O que dá para fazer | O que acontece se ninguém fizer |
+|---|---|---|---|
+| Praga na macieira | verão, no máximo um ano sim, outro não | arrancar a árvore, ou pedir a 5 vivas que catem | passa para a mais próxima, e no inverno as doentes secam e voltam a ser muda |
+| Rixa por uma macieira | inverno, uma vez por árvore | dar a uma das casas, ou 2 maçãs da cesta para dividirem | as duas casas viram rivais |
+
+Macieira doente não dá maçã para a cesta nem comida aos tetos dos espinhos, e tem um sinal em cima.
+Só cata quem confia em você e está num bom dia. Só divide se as duas quiserem. A rixa nasce de uma coisa do mapa: as duas casas têm a mesma
+macieira como a mais próxima.
+
+**O povo contra o tirano.** Quando pelo menos 4 vivas, e um terço do vale, odeiam você:
+
+1. Elas cochicham, e a notícia diz o que querem fazer. É o aviso, e dura uma estação.
+2. Enquanto cochicham, uma morte pela sua mão faz todas elas e as amigas se esconderem.
+3. Se o ódio continuar, derrubam o Altar. Sem Altar, até 4 vão embora juntas.
+
+Perdoar conta: se sobrarem menos, os cochichos param. Recusar casa de quem odeiam já existia. O vale "Sem você" não tem a quem odiar.

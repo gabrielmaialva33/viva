@@ -497,6 +497,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     // Who died by the hand, for the day when the valley says goodbye to it.
     if (by) state.fallen = [...(state.fallen ?? []), { family: d.family, life: d.life, at: state.now }];
     asks.of.altar.dies(d, cause); // trials
+    asks.of.revolt.dies(d, by);
     if (by) folk.wrath(d); // society
     // A murder has its own line, and who was old or left is not a loss of this kind.
     if (cause === "left" && d.goes === "knows") folk.record("gone", d, null, { cause: "knows" });
@@ -1157,7 +1158,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
 
   /** Apples in the hand of the god in this season: how many there were, and how many are left. */
   const apples = () => {
-    const grown = state.things.filter((t) => t.kind === "tree" && t.grown).length;
+    const grown = state.things.filter((t) => t.kind === "tree" && t.grown && !t.sick).length;
     const all = Math.min(BASKETS, BASKET + grown);
     return { all, left: Math.max(0, all - (state.given?.season === turn() ? state.given.many : 0)) };
   };
@@ -1166,7 +1167,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
   const barren = (t) =>
     t.kind === "roof" &&
     map.side(t.x, t.y) === THORNS &&
-    !state.things.some((o) => o.kind === "tree" && o.grown && far(o, t) <= REACH);
+    !state.things.some((o) => o.kind === "tree" && o.grown && !o.sick && far(o, t) <= REACH);
 
   /** What is left of a rain that was moved counts as one when it is as long as the shortest one. */
   const full = (c) => !c.cut || c.to - c.from >= RAIN[0];
@@ -1673,6 +1674,19 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     stays(d) {
       d.goes = undefined;
       walk(d, "back", where(d), homeOf(d), null);
+    },
+    at,
+    apples,
+    /** So many apples of the basket go to someone without the hand. */
+    gives(many) {
+      state.given = { season: turn(), many: (state.given?.season === turn() ? state.given.many : 0) + many };
+    },
+    hides: (d, p) => hide(d, p),
+    /** They take it down themselves, or the god pulls it out with no rock and no fire: nobody is hurt. */
+    fells(id) {
+      const t = state.things.find((t) => t.id === id);
+      change(id, { kind: "gone", x: -9, y: -9, sick: undefined });
+      flush(t);
     },
     watching,
     calls: (...a) => days.calls(...a),

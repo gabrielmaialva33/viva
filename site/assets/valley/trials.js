@@ -4,6 +4,9 @@
 // valley.js calls it at a few places, marked "trials".
 
 import { altar } from "./altar.js";
+import { feud } from "./feud.js";
+import { plague } from "./plague.js";
+import { revolt } from "./revolt.js";
 import { AGES, GOALS, LISTEN, SEASON, SEASONS } from "./rules.js";
 import { goal, societyOf } from "./society.js";
 import { winter } from "./winter.js";
@@ -20,9 +23,10 @@ export const trialsOf = (state) => state.trials ?? NEW;
  * - `tells(open)`: the same with the numbers of now, or null when it is solved.
  * - `answers`: id -> { cost(open), forbids(open), tool(open), does(open) }. `does` gives more to keep.
  * - `goes(open)`: once in LISTEN seconds while it is open. `ends(open)`: its season is over.
+ * - `in: null`: it never asks anything, and only looks at each season.
  * - `once`: it is over with its answer, or after half of the season, and then another one may open.
  * - `second()`: each second, open or not. `season()`: at each season, after the last question ended and before the next one. */
-const KINDS = { altar, winter, word };
+const KINDS = { altar, winter, word, plague, feud, revolt };
 
 export function trials(m, kinds = KINDS) {
   const own = () => trialsOf(m.state);

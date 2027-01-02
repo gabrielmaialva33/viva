@@ -1096,6 +1096,10 @@ export async function create(canvas, map, density = 1) {
           put(988, () => bubble("apple", p.x - 6, p.y - 30 - t.rooms * FLOOR));
       }
     }
+    // A sick tree is seen from far away.
+    if (!film && layer !== "alone")
+      for (const t of state.things)
+        if (t.sick) put(988, () => bubble("sick", project(t.x, t.y).x - 6, project(t.x, t.y).y - 44));
     let [flock, foes] = [0, 0];
     const sights = acts.read(m, time, feet, look); // society
     spirits.see(time, [
@@ -1783,6 +1787,16 @@ export async function create(canvas, map, density = 1) {
       }
     }
     function bubble(icon, left, top) {
+      if (icon === "sick") {
+        bubble("apple", left, top);
+        for (const [x, y] of [
+          [4, 6],
+          [7, 5],
+          [6, 8],
+        ])
+          mark(INK, left + x, top + y, 2, 2);
+        return;
+      }
       if (density > 1) {
         sign("bubble", left, top);
         return sign(icon, left + (icon === "apple" ? 3 : 2), top + 2);

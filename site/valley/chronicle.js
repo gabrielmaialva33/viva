@@ -36,6 +36,7 @@ export const why = (cause, other) =>
     idle: `${other} comia do monte e não carregava`,
     creed: `${other} não pensa o mesmo de você`,
     quarrel: "já tinham brigado",
+    claim: `a macieira era das duas casas, e ${other} também queria`,
     side: `${other} brigou com alguém do seu lado`,
     theft: `${other} roubou`,
     suspect: `desconfiava de ${other}`,
@@ -260,6 +261,31 @@ export function tells(e, name) {
       return `Você chamou ${who}, que não quis voltar: ${STAYS[e.cause]}. O orvalho voltou.`;
     case "spared":
       return `A sua luz segurou ${who} no vale.${e.many ? ` ${e.many} continuam com medo de você.` : ""}`;
+    case "plots":
+      return `${e.many} vivas odeiam você e cochicham juntas. ${e.altar ? "Querem derrubar o Altar" : "Querem ir embora"}. Têm até a próxima estação para mudar de ideia.`;
+    case "calmed":
+      return `Os cochichos pararam: ${e.many ? `agora só ${e.many} ${e.many === 1 ? "odeia" : "odeiam"} você` : "ninguém mais odeia você"}.`;
+    case "torn":
+      return `${e.many} vivas que odeiam você derrubaram o Altar. ${who} foi na frente.`;
+    case "fled":
+      return e.many === 1
+        ? `${who} odeia você, e foi embora do vale.`
+        : `${who} e mais ${e.many - 1} odeiam você, e foram embora juntas.`;
+    case "warned":
+      return `${e.many} vivas avisaram umas às outras, e se esconderam da sua mão.`;
+    case "plague": {
+      const trees = count(e.many, "macieira", "macieiras");
+      if (e.how === "cut")
+        return `Você arrancou ${e.many === 1 ? "a macieira doente" : `${e.many} macieiras doentes`}, e a praga parou.`;
+      if (e.how === "hands") return `${e.hands} vivas cataram as maçãs doentes, e a praga passou.`;
+      return `O frio acabou com a praga. ${trees} ${e.many === 1 ? "secou e voltou" : "secaram e voltaram"} a ser muda.`;
+    }
+    case "feud":
+      if (e.says === "gave")
+        return `Duas casas queriam a mesma macieira. Você deu para a casa de ${e.to === e.family ? who : other}.`;
+      if (e.says === "shared")
+        return `As casas de ${who} e ${other} dividem a macieira, com uma maçã sua para cada uma.`;
+      return `As casas de ${who} e ${other} queriam a mesma macieira, e ninguém resolveu. Agora são rivais.`;
     case "murmur":
       return `${e.many} vivas não querem mais viver assim: ${WEARY[e.cause]}.`;
     case "ways":

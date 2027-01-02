@@ -82,13 +82,22 @@ const missed = (gone) => !gone || (number(gone.at) && [gone.by, gone.ties].every
 /** What the valley asks of the player (trials.js). An older save has none of it. */
 function asked(trials) {
   if (!trials) return true;
-  const { open, winter, shunned, sign, law, calls } = trials;
+  const { open, winter, shunned, sign, law, calls, plots, feuds, ill } = trials;
   if ((shunned ?? null) !== null && !number(shunned)) return false;
   if (winter && !(whole(winter.turn) && Array.isArray(winter.ate))) return false;
   if (sign && !(number(sign.x, sign.y, sign.at, sign.until) && Array.isArray(sign.saw))) return false;
   if (law && !(["go", "stay"].includes(law.says) && whole(law.at))) return false;
   if (calls && !(whole(calls.many) && Number.isInteger(calls.year))) return false;
+  if ((plots ?? null) !== null && !whole(plots)) return false;
+  if ((ill ?? null) !== null && !whole(ill)) return false;
+  if (feuds && !(Array.isArray(feuds) && feuds.every(whole))) return false;
   if ((open ?? null) === null) return true;
+  if (open.what === "plague" && !(number(open.x, open.y) && Array.isArray(open.said))) return false;
+  if (
+    open.what === "feud" &&
+    !(number(open.x, open.y) && whole(open.who) && whole(open.with) && Array.isArray(open.refused))
+  )
+    return false;
   if (open.what === "altar" && ![open.givers, open.refused].every(Array.isArray)) return false;
   if (open.what === "word" && !(Array.isArray(open.saw) && whole(open.who) && whole(open.with))) return false;
   return typeof open.what === "string" && whole(open.turn) && (open.what !== "winter" || Array.isArray(open.said));

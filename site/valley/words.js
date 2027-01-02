@@ -42,6 +42,7 @@ const GOES = {
   pushed: [": o vale mandou", (who) => `O vale mandou ${who} embora.`],
   // trials
   winter: [": o inverno chegou sem nada", (who) => `${who} não tinha nada no inverno, nem amizade aqui, e vai embora.`],
+  revolt: [": odeia você, e não vai sozinha", (who) => `${who} odeia você, e vai embora com outras.`],
   word: [": o vale deu a palavra sobre quem rouba", (who) => `O vale deu a palavra, e ${who} vai embora.`],
   offering: [": o vale mandou, para acalmar você", (who) => `O vale mandou ${who} embora, para acalmar você.`],
 };
@@ -109,6 +110,8 @@ const DEED = {
   "gift back": [false, () => "você devolveu o presente"],
   "gift dry": [false, () => "você deixou o presente secar"],
   spared: [false, (who) => `você segurou ${who}, e a conta ficou aberta`],
+  "tree given": [true, (who) => `ganhou de você a macieira que era também de ${who}`],
+  "tree taken": [true, (who) => `perdeu a macieira, porque você deu para ${who}`],
   "word go": [true, (who) => `a sua luz decidiu, e ${who} foi embora`],
   "word stay": [true, (who) => `a sua luz decidiu, e ${who} ficou`],
 };
@@ -221,6 +224,7 @@ const OUT = {
   warms: ["Descansa na pedra quente.", "Vai para a pedra quente."],
   mourns: ["Foi ao lugar de quem se foi.", "Vai ao lugar de quem se foi."],
   follows: ["Está na sua luz.", "Vai até a sua luz."], // trials
+  picks: ["Cata as maçãs doentes.", "Vai catar as maçãs doentes."],
   shelters: ["Espera a chuva passar debaixo das folhas.", "Espera a chuva passar."],
 };
 const outing = (d) => OUT[d.day?.does]?.[d.path.length ? 1 : 0] ?? "Está fora de casa.";
@@ -479,11 +483,13 @@ export function thing(t, m) {
     return [
       "Macieira",
       [
-        t.grown
-          ? "Dá comida aos tetos por perto."
-          : moist
-            ? "Ainda é muda. Bebe do rio e cresce sem chuva."
-            : "Ainda é muda. Cresce na primeira chuva inteira.",
+        t.sick
+          ? "Está doente: não dá maçã, e passa para a mais próxima. O frio acaba com a praga, e ela seca."
+          : t.grown
+            ? "Dá comida aos tetos por perto."
+            : moist
+              ? "Ainda é muda. Bebe do rio e cresce sem chuva."
+              : "Ainda é muda. Cresce na primeira chuva inteira.",
       ],
     ];
   if (t.stone) return ["Teto antigo", [`Fica ${side}. Cabe 1, e não cresce.`, guests ? "Ocupado." : "Vazio."]];
@@ -599,7 +605,7 @@ export function news(fact, name) {
 
 /** What each power is, while it is chosen: the gesture, and a glimpse of its other side. What comes of it is theirs. */
 const POWERS = {
-  care: "Cuidar: uma maçã da sua cesta. Ela enche a cada estação, e cada macieira crescida dá mais uma.",
+  care: "Cuidar: uma maçã da cesta. Vale menos se muitas ganharem juntas.",
   sow: `Brotar: ofereça ${SOW} de orvalho. Cada viva decide. Quem nasce também come.`,
   rock: "Pedra: esmaga onde cai. Depois fica ali, e há quem se abrigue nela.",
   fire: "Fogo: queima o que toca. Com o tempo, a terra queimada dá mais.",

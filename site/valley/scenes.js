@@ -6,7 +6,7 @@ import { tells, why } from "./chronicle.js";
 /** How great each story is. What is not here stays on the line of news. */
 export const GREAT = {
   ...{ feast: 9, murmur: 9, offering: 9, revenge: 9, exile: 8, pushed: 7, murder: 7, pardon: 6 },
-  ...{ word: 10, called: 10, theft: 6 }, // trials
+  ...{ word: 10, called: 10, theft: 6, fled: 10 }, // trials
 };
 /** With less than this, there is no crowd to see. */
 const CROWD = 6;
@@ -72,6 +72,10 @@ export function says(e, name, mark = null) {
       if (e.says === "go") return `O vale dá a palavra: quem rouba vai embora. ${sum}.`;
       return `O vale dá a palavra: ${who} fica. ${e.go === e.stay ? "Deu empate" : sum}.`;
     }
+    case "fled":
+      return e.many > 1
+        ? `${who} e mais ${e.many - 1} vão embora juntas. Odeiam você.`
+        : `${who} vai embora. Odeia você.`;
     case "called":
       return `${who} volta do lugar de onde ninguém volta.`;
     case "pardon":
@@ -159,7 +163,7 @@ export function create({ canvas, still, name, stage, cam, map, reading, on, foll
     if (!at) return false;
     // A crowd around the tree stands where there is room: the camera sees the two of them.
     // Around who the valley judges, and around who came back, they stand as around who is sent away or may stay.
-    const like = { word: e.says === "go" ? "exile" : "pardon", called: "pardon" }[e.what];
+    const like = { word: e.says === "go" ? "exile" : "pardon", called: "pardon", fled: "exile" }[e.what];
     const crowd = blow(e) ? null : stage().plays(like ? { ...e, what: like } : e, m, now / 1000, reading);
     const k = e.family === undefined ? 0.6 : 1;
     if (crowd) Object.assign(at, { x: at.x + (crowd.x - at.x) * k, y: at.y + (crowd.y - at.y) * k });
