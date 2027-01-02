@@ -20,6 +20,7 @@ import { abed, routine } from "./routine.js";
 import {
   ABLAZE,
   AGAIN,
+  AGES,
   ANSWERED,
   AWAY,
   BEDS,
@@ -122,6 +123,7 @@ import {
   WILTS,
   YEAR,
 } from "./rules.js";
+import { lightOf } from "./sign.js";
 import { society, societyOf, tieTo } from "./society.js";
 import { culture, VERSE } from "./song.js";
 import { trials } from "./trials.js";
@@ -269,7 +271,7 @@ export function renew(state, seed) {
 
 /** What the player can build, and do. */
 const BUILDS = ["roof", "tree", "road", "house", "pantry"];
-const POWERS = ["rock", "fire", "care", "sow", "mark"];
+const POWERS = ["rock", "fire", "care", "sow", "mark", "sign"];
 
 /** The same valley, where everyone has a name. */
 function called(state) {
@@ -1441,6 +1443,12 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     const d = family === null ? null : state.dwellers[family];
     if (family !== null && !(d && isHere(d))) return "nobody";
     if (power === "mark") return folk.canMark(d); // society
+    // trials
+    if (power === "sign") {
+      if (societyOf(state).age < AGES.indexOf("word")) return "age";
+      if (!d && !map.ground(x, y)) return "outside";
+      return asks.of.word.sign.forbids();
+    }
     if (power === "sow") {
       if (!d) return "nobody";
       if (isLit(d) || d.state === "leaving" || d.offer) return "busy";
@@ -1521,6 +1529,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     // trials
     feeds: (d, lacks) => asks.of.winter.feeds(d, lacks),
     fills: (missing) => asks.of.winter.fills(missing),
+    warned: (d) => asks.of.word.warned(d),
     // bonds
     saw: (...deed) => links.saw(...deed),
     keeps: (d, o) => links.keeps(d, o),
@@ -1584,6 +1593,10 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     change,
     record: folk.record,
     feel: folk.feel,
+    watching,
+    calls: (...a) => days.calls(...a),
+    frees: (d) => days.frees(d),
+    avoids: (d) => days.avoids(d),
   });
 
   return {
@@ -1665,6 +1678,11 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
       act(() => {
         const d = family === null ? null : state.dwellers[family];
         if (power === "mark") return folk.mark(d); // society
+        if (power === "sign") {
+          // trials: over who killed, it is the mark of the god
+          if (d && !folk.canMark(d)) folk.mark(d);
+          return asks.of.word.sign.put(d ? where(d) : { x, y }, d);
+        }
         if (power === "sow") {
           // The dew is with them while they think. It is spent if they say yes, and comes back whole if they do not.
           state.seeds -= SOW;
@@ -1813,6 +1831,8 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     },
     /** trials: does nobody want to come, because some left hungry? */
     shunned: () => asks.of.winter.shunned(),
+    /** trials: the light of the god that is on now, or null. */
+    light: () => lightOf(state),
     /** Repair the mill or the boat. */
     fix(id) {
       const thing = state.things[id];

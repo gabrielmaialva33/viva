@@ -329,3 +329,14 @@ export const FED = 0.25;
 /** How many of those who have nothing and no friend leave in a winter, and how long nobody new wants to come after that. */
 export const QUIT = 3;
 export const SHUNNED = 2 * SEASON;
+
+/** The light of the god: what it costs and how long it lasts. What those who stood in it together feel, each time and at
+ * most. */
+export const SIGN = 10;
+export const SHINES = SEASON / 4;
+export const MET = 0.3;
+export const MET_MOST = 1.2;
+/** What someone makes of the god whose light turned the word of the valley for them, or against them. And for how many
+ * seasons who sent a thief away does not steal. */
+export const AGREES = 1;
+export const WARNED = SEASONS;

@@ -18,6 +18,7 @@ import {
   SAIL,
   SEASONS,
   SEATS,
+  SIGN,
   SOW,
   WIDE,
   YEAR,
@@ -39,6 +40,7 @@ const GOES = {
   pushed: [": o vale mandou", (who) => `O vale mandou ${who} embora.`],
   // trials
   winter: [": o inverno chegou sem nada", (who) => `${who} não tinha nada no inverno, nem amizade aqui, e vai embora.`],
+  word: [": o vale deu a palavra sobre quem rouba", (who) => `O vale deu a palavra, e ${who} vai embora.`],
   offering: [": o vale mandou, para acalmar você", (who) => `O vale mandou ${who} embora, para acalmar você.`],
 };
 
@@ -101,6 +103,8 @@ const DEED = {
   paid: [true, (who) => `acha que pagou a você com ${who}`],
   // trials
   pantry: [true, () => "comeu da despensa no inverno"],
+  "word go": [true, (who) => `a sua luz decidiu, e ${who} foi embora`],
+  "word stay": [true, (who) => `a sua luz decidiu, e ${who} ficou`],
 };
 /** What someone makes of the player, and the last deed that they keep: two short texts. */
 export function creed(d, called) {
@@ -186,6 +190,7 @@ const OUT = {
   sings: ["Canta na árvore.", "Vai cantar na árvore."],
   warms: ["Descansa na pedra quente.", "Vai para a pedra quente."],
   mourns: ["Foi ao lugar de quem se foi.", "Vai ao lugar de quem se foi."],
+  follows: ["Está na sua luz.", "Vai até a sua luz."], // trials
   shelters: ["Espera a chuva passar debaixo das folhas.", "Espera a chuva passar."],
 };
 const outing = (d) => OUT[d.day?.does]?.[d.path.length ? 1 : 0] ?? "Está fora de casa.";
@@ -546,6 +551,7 @@ const POWERS = {
   sow: `Brotar: ofereça ${SOW} de orvalho. Cada viva decide. Quem nasce também come.`,
   rock: "Pedra: esmaga onde cai. Depois fica ali, e há quem se abrigue nela.",
   fire: "Fogo: queima o que toca. Com o tempo, a terra queimada dá mais.",
+  sign: `Sinal: uma luz, por ${SIGN} de orvalho. Quem confia em você pode vir. Quem desconfia se afasta.`,
 };
 /** What each work costs, what it is for and where it goes. */
 const WORKS = {
@@ -626,7 +632,7 @@ export function advice(m, { held, tool, lifted, room }, name) {
       ? `O corvo escolheu ${who}! Acerte o corvo com uma Pedra.`
       : `O corvo escolheu ${who}! Leve para casa, ou acerte o corvo com uma Pedra.`;
   }
-  const cost = tool === "sow" ? SOW : COST[tool];
+  const cost = { sow: SOW, sign: SIGN }[tool] ?? COST[tool];
   if (cost > m.state.seeds) return `${TOOLS[tool].name} ${costs(cost, m.state.seeds)}. Quem colhe traz mais.`;
   if (POWERS[tool] ?? WORKS[tool]) return POWERS[tool] ?? WORKS[tool];
   // Nothing that follows makes sense without anybody.
@@ -765,6 +771,14 @@ export const TOOLS = {
   road: { name: "Caminho", did: (_, n) => (n === 1 ? "Abriu um caminho." : `Abriu um caminho de ${n} quadrados.`) },
   /** trials: these come with an age, and have no key from 1 to 9. */
   pantry: { name: "Despensa", age: "houses", one: true, did: () => "Construiu a despensa." },
+  sign: {
+    name: "Sinal",
+    power: true,
+    age: "word",
+    side: "palm",
+    key: 0,
+    did: (who) => (who ? `Pôs a luz em ${who}.` : "Pôs a luz no vale."),
+  },
 };
 /** What the hand says before it lets someone go: `what` comes of it, on a tile with `there` and this kind of `water`. */
 export function leaving(d, what, there, water, side) {

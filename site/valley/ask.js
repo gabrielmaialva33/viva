@@ -1,6 +1,6 @@
 // The question of the valley: the line of the goal becomes it, and pressing that line opens the count and the answers. The
 // rules are in trials.js, and nothing here decides anything. play.js gives what the page can do, and story.js asks for the line.
-import { NEEDS, QUIT } from "../assets/valley/rules.js";
+import { NEEDS, QUIT, WARNED } from "../assets/valley/rules.js";
 import { blocked } from "../assets/valley/trials.js";
 
 const WINTER = NEEDS[3];
@@ -16,6 +16,52 @@ const NO = {
 /** For each question: who it is about and what is said when it opens (`opens`), the line (`line`), the window (`title`,
  * `text`), and each answer: its name, who pays, and the gesture as the diary tells it. `q` is what question() gives. */
 const WORDS = {
+  word: {
+    opens: (q, name) => ({
+      who: q.who,
+      line: `${name(q.who, q.life)} roubou ${name(q.with, q.withLife)}, e alguém viu. O vale vai dar a palavra.`,
+    }),
+    quiet: (q) => Boolean(q.law),
+    line: (q) => [
+      "Palavra",
+      q.law && !q.light ? `quem rouba ${q.law === "go" ? "vai embora" : "fica"}` : `vai ${q.go}, fica ${q.stay}`,
+      q.go / Math.max(1, q.go + q.stay),
+    ],
+    title: () => "A palavra do vale",
+    text: (q, name) =>
+      [
+        `${name(q.who, q.life)} não tinha nada no inverno e roubou ${name(q.with, q.withLife)}. Alguém viu.`,
+        q.law && !q.light
+          ? `A palavra já dada: quem rouba ${q.law === "go" ? "vai embora" : "fica"}. Só a sua luz faz o vale pensar de novo.`
+          : `O vale decide no fim da primavera. Hoje, ${q.go} querem que vá embora, ${q.stay} que fique, e ${q.none} não têm lado.`,
+        q.light
+          ? `A sua luz está com ${q.light === "stay" ? name(q.who, q.life) : name(q.with, q.withLife)}, e levou ${q.moved} sem lado.`
+          : "A luz só leva quem não tem lado e confia em você.",
+      ].join(" "),
+    answers: {
+      stay: {
+        says: (q, name) => `Luz em ${name(q.who, q.life)}`,
+        pays: () => "Para que fique. Quem já foi roubada se fecha em casa e, se a luz decidir, culpa você.",
+        did: (q, name) => `Toque em ${name(q.who, q.life)} para pôr a luz.`,
+        no: { poor: "falta orvalho" },
+        aims: (q) => q.who,
+      },
+      go: {
+        says: (q, name) => `Luz em ${name(q.with, q.withLife)}`,
+        pays: (q, name) =>
+          `Para que ${name(q.who, q.life)} vá embora. Quem mandar não rouba por ${WARNED === 4 ? "um ano" : `${WARNED} estações`}. Quem perder culpa você, se a luz decidir.`,
+        did: (q, name) => `Toque em ${name(q.with, q.withLife)} para pôr a luz.`,
+        no: { poor: "falta orvalho" },
+        aims: (q) => q.with,
+      },
+      none: {
+        says: () => "Não fazer nada",
+        pays: () => "O vale decide pelo que cada uma viveu. Ninguém culpa você.",
+        did: () => "Deixou a palavra com o vale.",
+        closes: true,
+      },
+    },
+  },
   winter: {
     opens: (q, name) => ({
       who: q.who,
@@ -146,6 +192,7 @@ export function create(page, words = WORDS) {
     if (a.tool) {
       // The hand does the rest, and time waits for it.
       page.close();
+      if (w.aims) stageIt(page.place(w.aims(q)), w.did(q, name));
       return page.pick(a.tool);
     }
     const why = page.answer(a.id, w.did(q));
@@ -190,15 +237,21 @@ export function create(page, words = WORDS) {
     if (on) $("ask-answers").querySelector(`[data-answer="${on}"]`)?.focus({ preventScroll: true });
   }
 
+  let heard = null; // the last word of the valley that was told
   return {
     /** A few times in a second, with the valley of the player. */
     update(m) {
       q = m.question();
+      const word = m.state.facts.findLast((f) => f.what === "word")?.n ?? -1;
+      if (heard !== null && word > heard) page.sound("word");
+      heard = word;
       if (q && !words[q.what]) q = null;
       block = q ? null : blocked(m);
       if (!$("ask").hidden) draw();
       if (!q || key() === seen || !page.free()) return;
       [seen, since] = [key(), performance.now()];
+      // What the valley already knows how to answer stops nobody.
+      if (words[q.what].quiet?.(q)) return;
       const { who, line } = words[q.what].opens(q, name);
       page.sound("asks");
       stopped = page.stops();
@@ -226,7 +279,7 @@ export function create(page, words = WORDS) {
     slows: () => Boolean(q) && key() === seen && looked !== key() && !q.answer && performance.now() - since < SLOWLY,
     /** Time went back. */
     forget() {
-      [seen, looked, stopped, q, block, drawn] = [null, null, false, null, null, ""];
+      [seen, looked, stopped, q, block, drawn, heard] = [null, null, false, null, null, "", null];
       $("ask").hidden = true;
     },
   };

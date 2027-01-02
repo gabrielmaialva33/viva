@@ -21,12 +21,13 @@ const BEGAN = {
   fed: "uma dividiu o que tinha",
   feast: "cantaram na mesma festa",
   forgave: "fizeram as pazes",
+  sign: "ficaram juntas na sua luz", // trials
 };
 /** How much each thing matters as news. From 7 on it is always told. The others wait, so that it is never a flood. */
 const MATTERS = {
   ...{ age: 9, murder: 9, stopped: 8, swears: 7, exile: 7, offering: 7, pushed: 7, attack: 7, blamed: 6, pardon: 6 },
   ...{ marked: 6, ways: 6, forgave: 5, "let go": 5, feast: 5, hungry: 5, suspects: 4, murmur: 4 },
-  ...{ winter: 7 }, // trials
+  ...{ winter: 7, word: 8 }, // trials
   ...{ envy: 3, quarrel: 3, theft: 3, fed: 3 },
   ...{ two: 6, couple: 5, "empty place": 5, shut: 3, opened: 3, misread: 3, "sat beside": 3, no: 3, "no room": 3 },
 };
@@ -322,7 +323,8 @@ export function create({ $, name, go, look, on, mark, icon, open, hunted = () =>
       const row = element("p", { className: t.bond }, `${capital(BOND[t.bond])} `, to, because ? `: ${because}.` : ".");
       box.append(row);
     }
-    if (mine && m.forbids("mark", { family: d.family }) === null) {
+    // trials: from the age of the word on, it is the light that does it
+    if (mine && m.forbids("mark", { family: d.family }) === null && m.forbids("sign", { family: d.family }) === "age") {
       const b = element("button", { type: "button", textContent: "Marcar: que ninguém encoste", className: "mark" });
       b.addEventListener("click", () => mark(d.family));
       box.append(b);

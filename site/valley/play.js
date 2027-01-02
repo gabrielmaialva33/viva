@@ -2,7 +2,7 @@
 
 import * as soul from "../assets/soul.js";
 import { island, SIZE } from "../assets/valley/map.js";
-import { AGES, COST, PEACE_SEEDS, PLUMES, SEASON, SOW, YEAR } from "../assets/valley/rules.js";
+import { AGES, COST, PEACE_SEEDS, PLUMES, SEASON, SIGN, SOW, YEAR } from "../assets/valley/rules.js";
 import { societyOf } from "../assets/valley/society.js";
 import { begin, belief, calmOf, first, isLit, isOld, people, renew, SIDES, settle } from "../assets/valley/valley.js";
 import { mood } from "../assets/village/mood.js";
@@ -1090,6 +1090,8 @@ addEventListener("keydown", (e) => {
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key >= "1" && e.key <= "9") pick(Object.keys(TOOLS)[e.key - 1]);
+  const more = late.find((b) => !b.hidden && String(TOOLS[b.dataset.tool].key) === e.key); // trials
+  if (more) pick(more.dataset.tool);
   if (e.key === "Escape") {
     empty();
     only(null);
@@ -1155,7 +1157,7 @@ for (const [i, [key, { name: text, side }]] of Object.entries(TOOLS).entries()) 
   b.title = press === undefined ? text : `${text} (${press})`;
   if (press !== undefined) b.setAttribute("aria-keyshortcuts", press);
   b.append(picture(ICONS[key]), Object.assign(document.createElement("span"), { textContent: text }));
-  const cost = key === "sow" ? SOW : COST[key];
+  const cost = { sow: SOW, sign: SIGN }[key] ?? COST[key];
   if (cost) {
     // The same drop as the one of the counter. It is empty when there is not enough dew.
     const price = document.createElement("small");

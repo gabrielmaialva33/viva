@@ -125,7 +125,7 @@ export function chain(m, n) {
 
 /** What the chronicle forgets last. */
 const WEIGHT = {
-  winter: 6, // trials
+  ...{ winter: 6, word: 7 }, // trials
   age: 9,
   murder: 8,
   ways: 7,
@@ -366,7 +366,7 @@ export function society(m) {
   }
   /** Who has nothing for this season takes it from who has the most, on a bad day. */
   function steals(d) {
-    if (!d.bare || d.stole === turn() || own().way !== "own") return false;
+    if (!d.bare || d.stole === turn() || own().way !== "own" || m.warned(d)) return false;
     const rich = here()
       .filter((o) => o !== d && o.state === "home" && (o.has ?? 0) >= 2 && worthOf(d, o) < FRIEND)
       .sort((a, b) => b.has - a.has || a.family - b.family)[0];
@@ -476,6 +476,7 @@ export function society(m) {
     o.has = (o.has ?? 0) - many;
     d.has = (d.has ?? 0) + many;
     if (many) d.bare = false;
+    if (many) o.robbed = turn(); // trials: what they lived is their side when the valley gives its word
     const more = { cause: a.root ?? "hunger", because: a.n, many, empty, seen: saw.length > 0, x: p.x, y: p.y };
     const n = record("theft", d, o, more);
     tire(o, "theft");
@@ -579,6 +580,7 @@ export function society(m) {
         const lacks = need - (d.has ?? 0);
         const eats = lacks > 0 && !d.fears && m.feeds(d, lacks); // trials: from the pantry
         d.bare = !d.fears && lacks > 0 && !eats;
+        if (d.bare) d.lean = turn(); // trials
         if (lacks > 0 && !eats) tire(d, "poor");
         d.has = Math.max(0, (d.has ?? 0) - need);
       }

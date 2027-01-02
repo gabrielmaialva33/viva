@@ -62,10 +62,13 @@ function lived({ state, day, craft }) {
 /** What the valley asks of the player (trials.js). An older save has none of it. */
 function asked(trials) {
   if (!trials) return true;
-  const { open, winter, shunned } = trials;
+  const { open, winter, shunned, sign, law } = trials;
   if ((shunned ?? null) !== null && !number(shunned)) return false;
   if (winter && !(whole(winter.turn) && Array.isArray(winter.ate))) return false;
+  if (sign && !(number(sign.x, sign.y, sign.at, sign.until) && Array.isArray(sign.saw))) return false;
+  if (law && !(["go", "stay"].includes(law.says) && whole(law.at))) return false;
   if ((open ?? null) === null) return true;
+  if (open.what === "word" && !(Array.isArray(open.saw) && whole(open.who) && whole(open.with))) return false;
   return typeof open.what === "string" && whole(open.turn) && (open.what !== "winter" || Array.isArray(open.said));
 }
 /** What they are to each other (bonds.js). An older save has none of it. */

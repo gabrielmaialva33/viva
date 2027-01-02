@@ -5,6 +5,7 @@
 import { AGES, GOALS, LISTEN, SEASON, SEASONS } from "./rules.js";
 import { goal, societyOf } from "./society.js";
 import { winter } from "./winter.js";
+import { word } from "./word.js";
 
 /** A valley that was never asked anything. An older save opens with this. */
 const NEW = { open: null };
@@ -17,8 +18,8 @@ export const trialsOf = (state) => state.trials ?? NEW;
  * - `tells(open)`: the same with the numbers of now, or null when it is solved.
  * - `answers`: id -> { cost(open), forbids(open), tool(open), does(open) }. `does` gives more to keep.
  * - `goes(open)`: once in LISTEN seconds while it is open. `ends(open)`: its season is over.
- * - `season()`: at each season, after the last question ended and before the next one. */
-const KINDS = { winter };
+ * - `second()`: each second, open or not. `season()`: at each season, after the last question ended and before the next one. */
+const KINDS = { winter, word };
 
 export function trials(m, kinds = KINDS) {
   const own = () => trialsOf(m.state);
@@ -44,6 +45,7 @@ export function trials(m, kinds = KINDS) {
     }
   }
   function second() {
+    for (const kind of Object.values(all)) kind.second?.();
     const { open } = own();
     if (open && m.state.now % LISTEN === 0) all[open.what]?.goes?.(open);
   }

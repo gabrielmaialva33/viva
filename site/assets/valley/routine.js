@@ -647,5 +647,17 @@ export function routine(m) {
     d.day = undefined;
     d.craft = undefined;
   };
-  return { beat, live, arrive, hurt, heir, brings, season, lacks, holds };
+  /** trials: the light of the god. Someone with nothing to do goes there, for as long as it lasts. With no time it only
+   * says if they could. */
+  function calls(d, { x, y }, long) {
+    if (!["home", "out"].includes(d.state) || dayOf(d).does === "sleeps" || sleepy(d)) return false;
+    const from = m.where(d);
+    if (!same(from, { x, y }) && !m.way(from, { x, y })) return false;
+    if (long) go(d, { does: "follows", x, y, why: "sign" }, long);
+    return true;
+  }
+  /** It went out: they think again about the day. Or they do not want to be near it, and go home. */
+  const frees = (d) => set(d, { until: now() });
+  const avoids = (d) => d.state === "out" && !d.fears && home(d, "rests", "sign", IDLE[1]);
+  return { beat, live, arrive, hurt, heir, brings, season, lacks, holds, calls, frees, avoids };
 }

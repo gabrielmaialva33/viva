@@ -456,6 +456,31 @@ export const EFFECTS = {
       }
     },
   },
+  /** The light of the god: one breath of air, and a bright chord that opens from the top. */
+  sign: {
+    loud: -9,
+    rank: 2,
+    rest: 0.3,
+    make(s) {
+      s.glide(880, 1320, 0, 0.5, 0.18);
+      s.note(FS5 * 2, 0.05, 1.6, 0.22);
+      s.note(D5 * 1.5, 0.16, 1.5, 0.28);
+      if (!s.few) s.note(FS5, 0.28, 1.5, 0.3);
+      s.note(D5, 0.4, 1.8, 0.34);
+    },
+  },
+  /** The valley gives its word: two knocks of wood, as a hand on a table, and a low chord that closes. */
+  word: {
+    loud: -7.5,
+    rank: 3,
+    rest: 1,
+    make(s) {
+      for (const at of [0, 0.2]) s.thud(150, 90, at, 0.2, 0.6);
+      s.note(A4 / 2, 0.46, 1.5, 0.45);
+      s.note(D5 / 2, 0.48, 1.6, 0.45);
+      if (!s.few) s.note(FS5 / 2, 0.5, 1.7, 0.4);
+    },
+  },
   /** Dew goes into the pantry: drops in a hollow, each one higher, because it fills. */
   fills: {
     loud: -7,

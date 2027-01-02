@@ -69,6 +69,18 @@ const NOT = {
   "bad day": "o dia não estava bom",
 };
 const count = (n, one, many) => `${n === 1 ? "Uma" : n} ${n === 1 ? one : many}`;
+/** trials: what the valley said about a theft. The light is there only when it was the light that turned it. */
+function said(e, who, other) {
+  const goes = e.says === "go";
+  if (e.old)
+    return goes
+      ? `${who} roubou ${other}. A palavra do vale já estava dada, e ${who} vai embora.`
+      : `${who} roubou ${other}. A palavra do vale já estava dada, e ${who} fica.`;
+  const [won, lost] = goes ? [e.go, e.stay] : [e.stay, e.go];
+  const sum = won === lost ? `Deu ${won} a ${lost}, e no empate ninguém vai embora` : `Foram ${won} contra ${lost}`;
+  const text = `O vale deu a palavra: ${goes ? `quem rouba vai embora. ${who} roubou ${other}` : `quem rouba por fome fica. ${who} fica`}.`;
+  return `${text} ${sum}.${e.turned ? " Foi a sua luz que virou a conta." : ""}`;
+}
 /** trials: what a winter came to. Each part is there only if it was so. */
 function wintered(e) {
   const learned = e.learned
@@ -172,6 +184,8 @@ export function tells(e, name) {
         : "O monte acabou antes da estação. Faltou para todas.";
     case "winter":
       return wintered(e);
+    case "word":
+      return said(e, who, other);
     case "murmur":
       return `${e.many} vivas não querem mais viver assim: ${WEARY[e.cause]}.`;
     case "ways":

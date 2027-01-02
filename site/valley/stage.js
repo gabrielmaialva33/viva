@@ -4,6 +4,7 @@ import { BRAMBLES, THORNS } from "../assets/places.js";
 import * as art from "../assets/sprites.js";
 import { inside, SIZE } from "../assets/valley/map.js";
 import { COST, DIVE, LEAVES, PANTRY, REACH, SAIL, SEASON, SEASONS, SEEN } from "../assets/valley/rules.js";
+import { lightOf } from "../assets/valley/sign.js"; // trials
 import { belief, isLit, isOld } from "../assets/valley/valley.js";
 import { ART } from "./art.js";
 import { wardrobe, dress as wear } from "./coat.js";
@@ -1270,6 +1271,7 @@ export async function create(canvas, map, density = 1) {
     motion.began = true;
     // society: the dead, who has just left, and the lines between two of them.
     acts.draw({ put, pen, deep, mark, figure, heap, clods, seen }, time, { state, feet, bonds, chosen });
+    shaft(); // trials
     signs();
     altar(!motion.twin && flock >= FLOCK && flock > foes);
     for (const r of rocks) {
@@ -1412,6 +1414,42 @@ export async function create(canvas, map, density = 1) {
         trace.halo(dot, x, y - 27 + float, still ? 1 : time);
       });
       lamp(x, y - 26, 58, GOLDEN, 1.1, 14);
+    }
+    /** trials: the light of the god, from the sky to the ground, while it lasts. */
+    function shaft() {
+      const s = lightOf(state);
+      if (!s) return;
+      const on = feet.get(s.who);
+      const { x, y } = on && state.dwellers[s.who]?.life === s.life ? on : project(s.x, s.y);
+      if (!seen({ x, y }, 140)) return;
+      // It opens in the first part of its time, and closes in the last one.
+      const k = Math.min(1, (state.now - s.at + 6) / 24, (s.until - state.now) / 24);
+      const wide = 19 * k;
+      const high = 130;
+      put(999, () => {
+        for (const [part, alpha] of [
+          [1, 0.2],
+          [0.62, 0.26],
+          [0.26, 0.34],
+        ]) {
+          pen.globalAlpha = alpha * k;
+          pen.fillStyle = "#ffe9a3";
+          for (let row = 0; row < high; row += 2) {
+            const half = snap(wide * part * (0.35 + 0.65 * (row / high)));
+            pen.fillRect(snap(x) - half, snap(y) - high + row, 2 * half, 2);
+          }
+          pen.fillStyle = "#fff6cf";
+          shadeBelow(x, y - 6 * part, Math.max(1, wide * part), Math.max(2, 12 * part));
+        }
+        pen.globalAlpha = 1;
+        // Dust that goes up in it.
+        for (let i = 0; i < 9; i++) {
+          const t = still ? i / 9 : (time * 0.16 + i * 0.37) % 1;
+          const side = Math.sin(i * 2.4 + (still ? 0 : time * 0.7)) * wide * 0.7 * (1 - t * 0.5);
+          dot(i % 3 ? "#ffd35c" : "#ffffff", x + side, y - 4 - t * 90, 1 + (i % 2), 1 + (i % 2), "glows");
+        }
+      });
+      lamp(x, y - 10, 92 * k, GOLDEN, 1.4, 22);
     }
     /** A thing that a rock has not reached yet. */
     function whole(t, p) {
