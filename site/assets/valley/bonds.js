@@ -212,7 +212,8 @@ export function bonds(m) {
     const known = t?.worth >= FRIEND || is(mine?.partner, o) || (d.home !== null && d.home === o.home);
     const sure = roll < clear * (known ? KNOWN : word === "afraid" ? ALARM : STRANGE);
     const envy = t?.worth < 0 && ["favour", "more", "room"].includes(t.root);
-    const at = m.where(o);
+    const { x, y } = m.where(o);
+    const at = { x, y };
     if (!sure) {
       // Who is afraid, or envies them, sees what they have in themselves.
       if (!(d.fears || envy) || roll < 1 - PROJECTS) return;

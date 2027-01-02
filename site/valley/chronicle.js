@@ -5,12 +5,12 @@ import { SEASON, YEAR } from "../assets/valley/rules.js";
 const SEASONS = ["primavera", "verão", "outono", "inverno"];
 export const when = (at) => `Ano ${Math.floor(at / YEAR) + 1}, ${SEASONS[Math.floor(at / SEASON) % 4]}`;
 
-/** The names of the ages, and what is new in each one. */
+/** The names of the ages, what is new in each one, and what it gives to the god. */
 export const AGE = {
   garden: ["Idade do Jardim", "Tudo vem da macieira, e nada é de ninguém."],
-  houses: ["Idade das Casas", "O que alguém colhe agora tem dono, ou é de todas. Você pode construir a Despensa."],
-  word: ["Idade da Palavra", "O vale decide o que fazer com quem rouba ou mata. Você ganhou o Sinal."],
-  altar: ["Idade do Altar", "Uma vez por ano, o vale faz algo por sua causa. Você pode construir o Altar."],
+  houses: ["Idade das Casas", "O que alguém colhe agora tem dono, ou é de todas.", "Você pode construir a Despensa."],
+  word: ["Idade da Palavra", "O vale decide o que fazer com quem rouba ou mata.", "Você ganhou o Sinal."],
+  altar: ["Idade do Altar", "Uma vez por ano, o vale faz algo por sua causa.", "Você pode construir o Altar."],
   grown: ["Idade sem Céu", "Ninguém mais compara o que você dá. O vale anda sem olhar para cima."],
 };
 /** The two ways to share. */
@@ -89,6 +89,12 @@ function said(e, who, other) {
   const text = `O vale deu a palavra: ${goes ? `quem rouba vai embora. ${who} roubou ${other}` : `quem rouba por fome fica. ${who} fica`}.`;
   return `${text} ${sum}.${e.turned ? " Foi a sua luz que virou a conta." : ""}`;
 }
+/** How someone died, in the middle of a sentence. */
+const DIED = {
+  ...{ crushed: "debaixo de uma pedra", burned: "no fogo", drowned: "na água", fell: "caindo da ilha" },
+  ...{ eaten: "no bico de um corvo", murdered: "pela mão de outra viva", despair: "de desespero" },
+};
+export const died = (e) => (e.starved ? "de fome" : (DIED[e.cause] ?? "antes da hora"));
 /** trials: what a winter came to. Each part is there only if it was so. */
 function wintered(e) {
   const learned = e.learned
@@ -145,6 +151,8 @@ export function tells(e, name) {
       const seen = e.seen ? (e.seen === 1 ? " Uma viva viu." : ` ${e.seen} vivas viram.`) : " Ninguém viu. Só você.";
       return `${who} matou ${other}${as}.${seen}`;
     }
+    case "died":
+      return `${who} morreu ${died(e)}${e.by ? ", pela sua mão" : ""}.`;
     case "blamed":
       if (e.many > 1) return `${who} e mais ${e.many - 1} culpam você pela morte de ${other}.`;
       return `${who} culpa você pela morte de ${other}.`;
@@ -188,10 +196,9 @@ export function tells(e, name) {
       return `${how ?? `Depois de encontrar ${other} em paz${like}`}, ${who} voltou a abrir a porta para quem mora ${SIDE[e.side]}.`;
     }
     case "hungry":
-      // trials: the pantry was for some of them
-      return e.fed
-        ? `O monte acabou antes da estação. ${e.fed} comeram da despensa, e faltou para ${e.many}.`
-        : "O monte acabou antes da estação. Faltou para todas.";
+      // trials: older valleys say who ate from the pantry, and not how many they were
+      if (e.fed) return `O monte acabou antes da estação. ${e.fed} comeram da despensa, e faltou para ${e.many}.`;
+      return `O monte acabou antes da estação. Faltou para ${e.all && e.many < e.all ? `${e.many} de ${e.all}` : "todas"}.`;
     case "winter":
       return wintered(e);
     case "word":
@@ -207,7 +214,7 @@ export function tells(e, name) {
     case "ways":
       return `Agora ${WAY[e.way]}${WEARY[e.cause] ? `: ${WEARY[e.cause]}` : ""}.`;
     case "age":
-      return [`Começa a ${AGE[e.age][0]}.`, AGE[e.age][1], ROAD[e.road]].filter(Boolean).join(" ");
+      return [`Começa a ${AGE[e.age][0]}.`, ...AGE[e.age].slice(1), ROAD[e.road]].filter(Boolean).join(" ");
     default:
       return "";
   }

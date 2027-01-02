@@ -2,7 +2,7 @@
 // rules are in trials.js, and nothing here decides anything. play.js gives what the page can do, and story.js asks for the line.
 import { NEEDS, QUIT, WARNED } from "../assets/valley/rules.js";
 import { blocked } from "../assets/valley/trials.js";
-import { STAYS } from "./chronicle.js";
+import { died, STAYS } from "./chronicle.js";
 
 const WINTER = NEEDS[3];
 const faltam = (n) => (n === 1 ? "Falta para 1" : `Falta para ${n}`);
@@ -14,12 +14,6 @@ const NO = {
   rival: (other) => `não se dá com ${other}`,
 };
 
-/** How someone died, in the middle of a sentence. */
-const DIED = {
-  ...{ crushed: "debaixo de uma pedra", burned: "no fogo", drowned: "na água", fell: "caindo da ilha" },
-  ...{ eaten: "no bico de um corvo", murdered: "pela mão de outra viva", despair: "de desespero" },
-};
-const died = (n) => `Morreu ${n.starved ? "de fome" : (DIED[n.cause] ?? "antes da hora")}`;
 const drops = (n) => `${n} ${n === 1 ? "gota" : "gotas"}`;
 
 /** For each question: who it is about (or `at`, a place) and what is said when it opens (`opens`), the line (`line`), the
@@ -93,7 +87,7 @@ const WORDS = {
         pays: (q, name, n) => {
           const [other, by] = [q.names.find((o) => o !== n && o.by.length), n.by.length];
           return [
-            `${n.hand ? "Morreu pela sua mão" : died(n)}${by ? `, e faz falta para ${by === 1 ? name(n.by[0].who, n.by[0].life) : `${by} vivas`}` : ""}.`,
+            `${n.hand ? "Morreu pela sua mão" : `Morreu ${died(n)}`}${by ? `, e faz falta para ${by === 1 ? name(n.by[0].who, n.by[0].life) : `${by} vivas`}` : ""}.`,
             other ? `Quem sente falta de ${name(other.who, other.life)} terá inveja.` : "",
           ]
             .filter(Boolean)
@@ -241,6 +235,27 @@ const STUCK = {
   grinds: "falta comida: ligue o moinho",
   house: "falta casa para mais vivas",
 };
+/** Why who saw the light did not come: one, and more than one. */
+const AWAY = {
+  ...{
+    doubt: ["se afastou", "se afastaram"],
+    hate: ["virou a cara", "viraram a cara"],
+    fear: ["tem medo", "têm medo"],
+  },
+  ...{ unaware: ["ainda não conhece você", "ainda não conhecem você"], will: ["não quis ir", "não quiseram ir"] },
+  ...{ busy: ["estava ocupada", "estavam ocupadas"], room: ["não teve lugar", "não tiveram lugar"] },
+};
+export function lights({ saw, who }) {
+  const all = saw.filter((w) => w.who !== who);
+  if (!all.length) return "A luz se apagou. Ninguém estava acordada por perto para ver.";
+  const came = all.filter((w) => w.to).length;
+  const parts = [came ? `${came} ${came === 1 ? "foi" : "foram"} até ela` : "ninguém foi até ela"];
+  for (const [why, [one, many]] of Object.entries(AWAY)) {
+    const n = all.filter((w) => w.no === why).length;
+    if (n) parts.push(`${n} ${n === 1 ? one : many}`);
+  }
+  return `A luz se apagou. ${all.length === 1 ? "Uma viu" : `${all.length} viram`}: ${parts.join(", ")}.`;
+}
 const costs = (n) => (n ? `${n} de orvalho` : "sem orvalho");
 
 /** Real time that the clock goes slowly for a question that nobody has looked at yet. At the fastest speed a season is 15
@@ -265,6 +280,7 @@ export function create(page, words = WORDS) {
   let given = Number.NEGATIVE_INFINITY; // when the last answer was given
   let looked = null; // the one that the player has opened, answered or closed
   let stopped = false; // time stopped for it, and goes on after it
+  let reach = null; // the tool that an answer put in the hand
   let q = null;
   let valley = null;
   let block = null;
@@ -284,6 +300,8 @@ export function create(page, words = WORDS) {
     if (!q) return page.thing(block.thing);
     looked = key();
     drawn = "";
+    // Time waits while the answers are read: a question never turns into another one under the finger.
+    stopped = page.holds() || stopped;
     page.open();
     draw();
   });
@@ -293,7 +311,7 @@ export function create(page, words = WORDS) {
   /** The time that stopped for the question goes on. */
   function goes() {
     if (stopped) page.goes();
-    stopped = false;
+    [stopped, reach] = [false, null];
   }
 
   function give(a, of) {
@@ -301,6 +319,7 @@ export function create(page, words = WORDS) {
     if (a.no) return refuse(w.no?.[a.no] ?? "");
     if (a.tool) {
       // The hand does the rest, and time waits for it.
+      reach = a.tool;
       page.close();
       if (w.aims) stageIt(page.place(w.aims(q)), w.did(q, name));
       return page.pick(a.tool);
@@ -357,17 +376,29 @@ export function create(page, words = WORDS) {
   }
 
   let heard = null; // the last word of the valley that was told
+  let lit = null; // the light whose end was not told yet
+  /** What came of a light when it goes out: who came, and why the others did not. */
+  function dims(m) {
+    const { sign } = m.state.trials ?? {};
+    if (sign && !sign.out) lit = sign.at;
+    if (!sign?.out || sign.at !== lit) return;
+    lit = null;
+    page.say(lights(sign));
+  }
   return {
     /** A few times in a second, with the valley of the player. */
     update(m) {
       valley = m;
       q = page.watches() ? null : m.question();
+      dims(m);
       const word = m.state.facts.findLast((f) => f.what === "word")?.n ?? -1;
       if (heard !== null && word > heard) page.sound("word");
       heard = word;
       if (q && !words[q.what]) q = null;
       block = q ? null : blocked(m);
       if (!$("ask").hidden) draw();
+      // The window was closed in some other way, or the hand did what it had to do, or has something else now.
+      else if (stopped && looked && (!q || looked === key()) && !(reach && !q?.answer && page.tool() === reach)) goes();
       if (!q || key() === seen || !page.free() || performance.now() - given < RESTS) return;
       [seen, since] = [key(), performance.now()];
       // What the valley already knows how to answer stops nobody.
@@ -399,7 +430,7 @@ export function create(page, words = WORDS) {
     slows: () => Boolean(q) && key() === seen && looked !== key() && !q.answer && performance.now() - since < SLOWLY,
     /** Time went back. */
     forget() {
-      [seen, looked, stopped, q, block, drawn, heard] = [null, null, false, null, null, "", null];
+      [seen, looked, stopped, reach, q, block, drawn, heard] = [null, null, false, null, null, null, "", null];
       $("ask").hidden = true;
     },
   };

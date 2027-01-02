@@ -20,6 +20,7 @@ import {
   SEATS,
   SIGN,
   SOW,
+  TRUSTS,
   WIDE,
   YEAR,
 } from "../assets/valley/rules.js";
@@ -191,10 +192,13 @@ export const answer = (d, who) => {
     : `${who} ${now === "hates" ? "ainda " : ""}${FAITH[now][0].toLowerCase()}.`;
 };
 
-const PARTS = { shell: "casca", wax: "cera", feet: "pés", cork: "boia", shoot: "broto" };
+const PARTS = {
+  ...{ shell: "casca dura", wax: "cera contra a chuva", feet: "pés ligeiros" },
+  ...{ cork: "corpo que boia", shoot: "broto alto" },
+};
 /** What grew in a body, as steps. */
 const body = ({ genes }) => {
-  const grown = GENES.filter((g) => genes[g]).map((g) => `${PARTS[g]} ${genes[g]}`);
+  const grown = GENES.filter((g) => genes[g]).map((g) => `${PARTS[g]}${genes[g] > 1 ? ` (${genes[g]})` : ""}`);
   return grown.length ? `Corpo: ${grown.join(", ")}.` : "";
 };
 /** What the valley has chosen: the parts that there are more of, and less, than when it began. */
@@ -202,7 +206,7 @@ export const drift = (from, to) =>
   GENES.map((g) => [PARTS[g], to[g] - from[g]])
     .filter(([, by]) => Math.abs(by) >= 0.15)
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
-    .map(([part, by]) => `${part} ${by > 0 ? "mais" : "menos"}`);
+    .map(([part, by]) => `${by > 0 ? "mais" : "menos"} ${part}`);
 /** What one of them is called by age. `young`: born here not long ago. */
 const ageOf = (d, now, young) => (isOld(d, now) ? "Vivão" : young ? "Vivinha" : "Viva");
 /** What someone does who is out because of their own day (routine.js), and while they walk there. */
@@ -445,6 +449,12 @@ export function action(t, m) {
     : { text: "Ligar o moinho", cost: 0, did: "Ligou o moinho." };
 }
 
+/** trials: in a valley with more fear than trust nobody leaves anything on the altar. */
+const shunsAltar = (m) => {
+  const part = (side) => people(m.state).filter((d) => (d.faith ?? 0) * side >= TRUSTS).length;
+  return part(1) <= part(-1);
+};
+const EMPTY = "Hoje, quem confia em você não é a maioria. Enquanto for assim, ele fica vazio, e ninguém volta.";
 export function thing(t, m) {
   const { map } = m;
   if (t.kind === "mill") return [t.fixed ? "Moinho" : "Moinho velho", mill(t, m)];
@@ -453,7 +463,10 @@ export function thing(t, m) {
   if (t.kind === "altar")
     return [
       "Altar",
-      ["No outono, quem confia em você deixa orvalho aqui. E você pode chamar uma que morreu antes da hora."],
+      [
+        "No outono, quem confia em você deixa orvalho aqui. E você pode chamar uma que morreu antes da hora.",
+        ...(shunsAltar(m) ? [EMPTY] : []),
+      ],
     ];
   const guests = t.kind === "house" ? m.residents(t) : m.guests(t);
   const side = at(map.side(t.x, t.y));

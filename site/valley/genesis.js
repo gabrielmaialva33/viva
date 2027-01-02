@@ -149,15 +149,16 @@ const STYLE = `
 #film.open { --bar: 0vh; }
 #film.shut i, #film.shut i + i { height: 50.5vh; transition-duration: 0.26s; }
 #film p { position: absolute; left: 0; right: 0; bottom: 0; height: calc(11vh * 1.55); display: grid; place-content: center; margin: 0;
-  padding: 0 5vw env(safe-area-inset-bottom); text-align: center; text-wrap: balance; font: 500 clamp(1.7rem, 3.6vw, 3.4rem) / 1.1 "Pixelify Sans", sans-serif;
+  padding: 0 5vw env(safe-area-inset-bottom); text-align: center; text-wrap: balance; font: 500 clamp(1.7rem, 3.6vw, 3.4rem) / 1.1 "Pixelify Sans", "Bricolage Grotesque", sans-serif;
   text-shadow: 0 3px 0 #4a1241; opacity: 0; transition: opacity 0.45s steps(6); }
 #film p.on { opacity: 1; }
 #film p.asks { color: #ffd35c; }
 #film > button { position: absolute; right: calc(14px + env(safe-area-inset-right)); top: calc(5.5vh - 22px); min-height: 44px; padding: 0 1rem;
-  border: 0; background: none; box-shadow: none; color: #fff4e2; font: 500 1.125rem / 1 "Pixelify Sans", sans-serif; opacity: 0.75; }
+  border: 0; background: none; box-shadow: none; color: #fff4e2; font: 500 1.125rem / 1 "Pixelify Sans", "Bricolage Grotesque", sans-serif; opacity: 0.75; }
 #film > button:hover, #film > button:focus-visible { opacity: 1; background: #4a1241; }
 #film div { position: absolute; left: 0; right: 0; bottom: calc(11vh * 0.3); display: flex; justify-content: center; gap: 14px; padding: 0 12px; }
 #film div button { min-height: 52px; padding: 0 1.3rem; font-size: 1.125rem; color: #4a1241; }
+@media (max-width: 340px) and (orientation: portrait) { #film p { font-size: 1.3rem; } #film b.age { margin-top: 26px; } #film.last:has(small) p { bottom: calc(11vh * 0.3 + 100px); } }
 #film.last { --low: 2.3; }
 #film.last p { height: auto; bottom: calc(11vh * 0.3 + 66px); }
 #film.last small { position: absolute; left: 0; right: 0; bottom: calc(11vh * 0.3 + 56px); padding: 0 12px; text-align: center; font-size: 0.875rem; }
@@ -166,7 +167,7 @@ const STYLE = `
 #film b.feared { color: #ffb3ba; }
 #film b.red { color: #ff9a9d; }
 #film b.isle { font-size: clamp(0.9375rem, 1.5vw, 1.25rem); color: #ffe9a6; }
-#film b { position: absolute; left: 0; top: 0; font: 500 clamp(0.875rem, 1.5vw, 1.25rem) / 1 "Pixelify Sans", sans-serif; white-space: nowrap;
+#film b { position: absolute; left: 0; top: 0; font: 500 clamp(0.875rem, 1.5vw, 1.25rem) / 1 "Pixelify Sans", "Bricolage Grotesque", sans-serif; white-space: nowrap;
   text-shadow: 1px 1px 0 #2a0f3a, -1px 1px 0 #2a0f3a, 1px -1px 0 #2a0f3a, -1px -1px 0 #2a0f3a, 0 2px 0 #2a0f3a; transition: opacity 0.6s steps(5); pointer-events: none; }
 .film .panel, .film #tools, .film #goal, .film #age, .film #news, .film #tip, .film #toward, .film .window { visibility: hidden; opacity: 0; }
 .filmed .panel, .filmed #goal { transition: opacity 0.6s steps(6), visibility 0.6s; }

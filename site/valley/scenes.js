@@ -84,7 +84,7 @@ const STYLE = `
 #scene.on > i { height: clamp(28px, 8vh, 80px); }
 #scene.on > i + i { height: calc(var(--low) + env(safe-area-inset-bottom)); }
 #scene p { position: absolute; left: 0; right: 0; bottom: env(safe-area-inset-bottom); height: var(--low); display: grid; place-content: center;
-  margin: 0; padding: 0 max(5vw, 12px); text-align: center; text-wrap: balance; font: 500 clamp(1.25rem, 3.2vmin + 0.5rem, 2.25rem) / 1.12 "Pixelify Sans", sans-serif;
+  margin: 0; padding: 0 max(5vw, 12px); text-align: center; text-wrap: balance; font: 500 clamp(1.25rem, 3.2vmin + 0.5rem, 2.25rem) / 1.12 "Pixelify Sans", "Bricolage Grotesque", sans-serif;
   opacity: 0; transition: opacity 0.25s steps(5); font-variant-ligatures: none; }
 #scene.on p { opacity: 1; }
 #scene b { position: absolute; inset: 0; background: #12061c; opacity: 0; transition: opacity ${DARK / 2}ms linear; }

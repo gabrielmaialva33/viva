@@ -118,12 +118,15 @@ export function create({ density = 1, still = false } = {}) {
       const [left, top] = [Math.round(x * density), Math.round(y * density)];
       boxes.push([left, top, left + Math.round(w * density), top + Math.round(h * density), colour, kind]);
     });
+    // The smallest stain has nothing to paint, and it is still a picture: without this the valley went on with a still screen.
+    if (!boxes.length) boxes.push([0, 0, 1, 1, "#0000", "none"]);
     const edge = (side, far) => boxes.reduce((most, box) => far(most, box[side]), boxes[0][side]);
     const [left, top] = [edge(0, Math.min), edge(1, Math.min)];
     const size = { width: edge(2, Math.max) - left, height: edge(3, Math.max) - top };
     [drawing, relief] = [drawing, relief].map((c) => Object.assign(c ?? document.createElement("canvas"), size));
     const [pen, deep] = [pencil(drawing), pencil(relief)];
     for (const [x, y, right, bottom, colour, kind] of boxes) {
+      if (kind === "none") continue;
       pen.fillStyle = colour;
       deep.fillStyle = kind === "glows" ? LIT : GROUND_UP;
       for (const to of [pen, deep]) to.fillRect(x - left, y - top, right - x, bottom - y);

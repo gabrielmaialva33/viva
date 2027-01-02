@@ -51,7 +51,7 @@ export function report({ mine, alone, track, ended, seed }) {
   // What the valley has made of the bodies that came to it.
   const came = Array.from({ length: 12 }, (_, family) => ({ genes: found(seed, family) }));
   const changes = year.body ? drift(mean(came), year.body) : [];
-  set($("drift"), changes.length ? `O jardim mudou os corpos: ${changes.join(", ")}.` : "");
+  set($("drift"), changes.length ? `As que nasceram aqui têm ${changes.join(", ")}.` : "");
   // One point is not a line yet.
   $("lines").hidden = track.length < 2;
   graph(track, state.now);

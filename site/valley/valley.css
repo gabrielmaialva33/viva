@@ -1,6 +1,8 @@
 @font-face {
   font-family: "Pixelify Sans";
   src: url("../assets/fonts/pixelify-sans.woff2") format("woff2");
+  /* In it a 5 reads as an S: the numbers come from the other one. */
+  unicode-range: U+0-2F, U+3A-FFFF;
 }
 @font-face {
   font-family: "Bricolage Grotesque";
@@ -53,7 +55,7 @@ dl {
 }
 h2,
 .label {
-  font-family: "Pixelify Sans", sans-serif;
+  font-family: "Pixelify Sans", "Bricolage Grotesque", sans-serif;
   font-weight: 500;
 }
 .unseen {
@@ -741,7 +743,10 @@ button.poor > canvas {
     0 4px var(--ink);
   font-weight: 650;
   pointer-events: none;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  text-align: center;
+  text-wrap: balance;
 }
 .window {
   z-index: 4;
@@ -1137,7 +1142,7 @@ h3:first-child {
   overflow: hidden;
   background: #41257e;
   color: #fff4e2;
-  font-family: "Pixelify Sans", sans-serif;
+  font-family: "Pixelify Sans", "Bricolage Grotesque", sans-serif;
   text-shadow:
     0.06em 0 #2a0c33,
     -0.06em 0 #2a0c33,
@@ -1934,12 +1939,22 @@ input[type="range"] {
   inset: -5px 0 -9px;
 }
 #goal b {
-  font-family: "Pixelify Sans", sans-serif;
+  font-family: "Pixelify Sans", "Bricolage Grotesque", sans-serif;
   font-weight: 500;
 }
+#goal span {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#goal b {
+  flex: none;
+}
 #goal small {
+  flex: none;
   margin-left: auto;
-  font-family: "Pixelify Sans", sans-serif;
+  font-family: "Pixelify Sans", "Bricolage Grotesque", sans-serif;
   font-size: 1em;
 }
 #goal em {
@@ -2099,7 +2114,7 @@ input[type="range"] {
 }
 #chronicle h3 {
   margin: 0;
-  font-family: "Pixelify Sans", sans-serif;
+  font-family: "Pixelify Sans", "Bricolage Grotesque", sans-serif;
   font-weight: 500;
   font-size: 1.125rem;
 }
@@ -2124,7 +2139,7 @@ input[type="range"] {
 #chronicle-list > .season {
   padding: 10px 0 2px;
   border: 0;
-  font-family: "Pixelify Sans", sans-serif;
+  font-family: "Pixelify Sans", "Bricolage Grotesque", sans-serif;
   color: #7a4a72;
 }
 #chronicle-list > .none {

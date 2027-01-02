@@ -113,9 +113,32 @@ test("in one pile the pantry pays what the pile does not have, for all of them",
   const q = m.question();
   assert.equal(q.way, "band");
   assert.equal(q.answers.find((a) => a.id === "ask").no, "band");
-  const short = valley(all, { way: "band", store: 0, age: "houses" });
-  pass(short, SEASON + 1);
-  assert.ok(short.state.dwellers.every((d) => d.bare));
+});
+
+test("when the pile is short, it is short for as many as it can't pay for, and who paid is not told that there was enough", () => {
+  const all = Array.from({ length: 6 }, (_, i) => viva(i, { ends: 1e9 }));
+  const made = (more) => {
+    const m = valley(all, { way: "band", store: 6 * NEED - 1, age: "houses" });
+    while (!m.question()) m.second();
+    more?.(m);
+    // Just before the winter, what they have is known: one of them is missing something.
+    while ((m.state.now + 1) % SEASON) m.second();
+    const s = m.save();
+    m.load({ ...s, society: { ...s.society, store: 6 * NEED - 1 } });
+    m.second();
+    return m;
+  };
+  const m = made();
+  assert.equal(m.state.dwellers.filter((d) => d.bare).length, 1);
+  const told = chronicle(m).find((e) => e.what === "hungry");
+  assert.deepEqual([told.many, told.all], [1, 6]);
+  assert.ok(m.state.trials.winter.had > 0);
+  const paid = made((m) => {
+    const s = m.save();
+    m.load({ ...s, trials: { ...s.trials, open: { ...s.trials.open, answer: "fill" } } });
+  });
+  assert.equal(paid.state.trials.winter.had, undefined);
+  assert.equal(paid.state.trials.winter.bare, 1);
 });
 
 test("when the god asks, each one answers for a reason of their own", () => {

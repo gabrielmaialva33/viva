@@ -31,11 +31,12 @@ export function sign(m, { own, set }) {
     if (d.aim || d.offer || d.waits || !m.calls(d, s, null)) return "busy";
     return luck(m.seed, "sign", m.fate, d.family, s.at)() < Math.min(0.9, faith / DEVOUT) ? null : "will";
   }
-  /** Those who see it now and were not there before. Each one answers once. */
+  /** Those who see it now and were not there before. Each one answers once, and who was busy when they have time. */
   function seen(s) {
-    const fresh = m.watching(s).filter((d) => !s.saw.some((w) => w.who === d.family && w.life === d.life));
+    const done = (d) => s.saw.find((w) => w.who === d.family && w.life === d.life && w.no !== "busy");
+    const fresh = m.watching(s).filter((d) => !done(d));
     if (!fresh.length) return;
-    const saw = [...s.saw];
+    const saw = s.saw.filter((w) => w.no !== "busy" || !fresh.some((d) => d.family === w.who && d.life === w.life));
     const taken = (x, y) => saw.filter((w) => w.to?.x === x && w.to.y === y).length;
     const answers = (d) => {
       const one = { who: d.family, life: d.life };
