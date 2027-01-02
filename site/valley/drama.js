@@ -223,6 +223,8 @@ export function create({ density, still, lost, dust, glow, middle, gate, place, 
   }
 
   function start(f, m, feet) {
+    // trials: who leaves by the word of the valley goes as one who was sent away for a death
+    if (f.what === "word") f = { ...f, what: f.says === "go" ? "exile" : "pardon" };
     const { state } = m;
     const plan = SCENES[f.what];
     if (!plan) return;

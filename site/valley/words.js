@@ -18,6 +18,7 @@ import {
   SAIL,
   SEASONS,
   SEATS,
+  SIGN,
   SOW,
   WIDE,
   YEAR,
@@ -38,6 +39,9 @@ const GOES = {
   hunger: [": faltou comida por tempo demais", (who) => `Faltou comida para ${who}, que vai embora.`],
   exile: [": o vale mandou, por causa de uma morte", (who) => `O vale mandou ${who} embora, por causa de uma morte.`],
   pushed: [": o vale mandou", (who) => `O vale mandou ${who} embora.`],
+  // trials
+  winter: [": o inverno chegou sem nada", (who) => `${who} não tinha nada no inverno, nem amizade aqui, e vai embora.`],
+  word: [": o vale deu a palavra sobre quem rouba", (who) => `O vale deu a palavra, e ${who} vai embora.`],
   offering: [": o vale mandou, para acalmar você", (who) => `O vale mandou ${who} embora, para acalmar você.`],
 };
 
@@ -98,6 +102,14 @@ const DEED = {
   // society
   blamed: [false, (who) => `culpa você pela morte de ${who}`],
   paid: [true, (who) => `acha que pagou a você com ${who}`],
+  // trials
+  pantry: [true, () => "comeu da despensa no inverno"],
+  "not called": [false, (who) => `você ficou com o presente e não chamou ${who}`],
+  "gift back": [false, () => "você devolveu o presente"],
+  "gift dry": [false, () => "você deixou o presente secar"],
+  spared: [false, (who) => `você segurou ${who}, e a conta ficou aberta`],
+  "word go": [true, (who) => `a sua luz decidiu, e ${who} foi embora`],
+  "word stay": [true, (who) => `a sua luz decidiu, e ${who} ficou`],
 };
 /** scars: what they can't forget, and what it takes to be forgiven. */
 function scar(d, called) {
@@ -204,12 +216,15 @@ const OUT = {
   sings: ["Canta na árvore.", "Vai cantar na árvore."],
   warms: ["Descansa na pedra quente.", "Vai para a pedra quente."],
   mourns: ["Foi ao lugar de quem se foi.", "Vai ao lugar de quem se foi."],
+  follows: ["Está na sua luz.", "Vai até a sua luz."], // trials
   shelters: ["Espera a chuva passar debaixo das folhas.", "Espera a chuva passar."],
 };
 const outing = (d) => OUT[d.day?.does]?.[d.path.length ? 1 : 0] ?? "Está fora de casa.";
 /** The lines of the window about someone. hearts: what has a meter (body, mood, fear, faith) is not here, and what changes
  * little is in `roots`. */
 export function person(d, now, called, young = false) {
+  // altar: nobody who comes back is the same
+  const back = d.called?.life === d.life ? "Você chamou, e ela voltou: metade dos laços e metade da fé de antes." : "";
   const where = {
     coming: d.boat ? "Vem de barco." : "Vem pela estrada.",
     arriving: "Chegando ao vale.",
@@ -249,7 +264,7 @@ export function person(d, now, called, young = false) {
       : "";
   const offer = d.offer ? "Pensa se quer brotar." : d.waits ? "Não colhe. Espera a maçã da sua mão." : "";
   const asks = prayer(d) ? `Pede a você: ${prayer(d)}.` : "";
-  return [`${ageOf(d, now, young)}. ${where}`, bread, asks, offer].filter(Boolean);
+  return [`${ageOf(d, now, young)}. ${where}`, back, bread, asks, offer].filter(Boolean);
 }
 /** hearts: what someone is made of and where they come from. Who is gone says it above, and who burns has no time for it. */
 export function roots(d, now, called) {
@@ -400,13 +415,27 @@ const boat = (t, m) => {
   const gone = t.left === null ? Infinity : m.state.now - t.left;
   if (gone < SAIL) return ["Foi buscar vivas.", `Volta em ${some(days(SAIL - gone))}.`];
   if (gone < SAIL + REST) return ["Descansa no rio.", `Pode sair de novo em ${some(days(SAIL + REST - gone))}.`];
+  if (m.shunned()) return ["Espera no rio.", SHUNNED]; // trials
   if (!m.wants()) return ["Espera no rio.", "Ninguém quer vir enquanto tantas vivas aqui tiverem medo."];
   if (m.living() >= m.food()) return ["Espera no rio.", "Não há comida para mais vivas."];
   if (m.beds() > 0) return ["Pronto para sair.", "Há vivas nas outras ilhas querendo vir."];
   return ["Espera no rio.", "Falta casa com lugar para quem vier."];
 };
+/** trials: why nobody comes for a while. */
+const SHUNNED = "Houve quem fosse embora sem nada no inverno. Por um tempo, ninguém quer vir.";
+/** trials: what is in the pantry, and who it is for. */
+const pantry = (t, m) => [
+  t.stock ? `Guarda ${t.stock} de orvalho.` : "Está vazia.",
+  m.puts()
+    ? "No inverno, quem não tem nada come daqui. Quem odeia você não quer."
+    : `No inverno, quem não tem nada come daqui. ${t.stock ? "Por agora, dá para todas." : "Por agora, não falta a ninguém."}`,
+];
 /** What the button of the window about a thing does, or null. */
-export function action(t) {
+export function action(t, m) {
+  if (t.kind === "pantry") {
+    const many = m?.puts() ?? 0;
+    return many ? { text: `Pôr ${many} de orvalho`, cost: many, did: `Pôs ${many} de orvalho na despensa.` } : null;
+  }
   const the = { mill: "o moinho", boat: "o barco" }[t.kind];
   if (!the) return null;
   if (!t.fixed) return { text: `Consertar: ${COST[t.kind]} de orvalho`, cost: COST[t.kind], did: `Consertou ${the}.` };
@@ -420,6 +449,12 @@ export function thing(t, m) {
   const { map } = m;
   if (t.kind === "mill") return [t.fixed ? "Moinho" : "Moinho velho", mill(t, m)];
   if (t.kind === "boat") return [t.fixed ? "Barco de noz" : "Barco de noz velho", boat(t, m)];
+  if (t.kind === "pantry") return ["Despensa", pantry(t, m)]; // trials
+  if (t.kind === "altar")
+    return [
+      "Altar",
+      ["No outono, quem confia em você deixa orvalho aqui. E você pode chamar uma que morreu antes da hora."],
+    ];
   const guests = t.kind === "house" ? m.residents(t) : m.guests(t);
   const side = at(map.side(t.x, t.y));
   const moist = map.moist(t.x, t.y);
@@ -508,6 +543,8 @@ export function news(fact, name) {
         tree: "Uma macieira caiu.",
         mill: "O moinho quebrou.",
         boat: "O barco furou.",
+        pantry: "A despensa caiu, com o que tinha.",
+        altar: "O altar caiu.",
       }[fact.kind];
     case "bud":
       return `${name(fact.parent, fact.parentLife)} brotou: nasceu uma vivinha, ${who}.`;
@@ -553,12 +590,15 @@ const POWERS = {
   sow: `Brotar: ofereça ${SOW} de orvalho. Cada viva decide. Quem nasce também come.`,
   rock: "Pedra: esmaga onde cai. Depois fica ali, e há quem se abrigue nela.",
   fire: "Fogo: queima o que toca. Com o tempo, a terra queimada dá mais.",
+  sign: `Sinal: uma luz, por ${SIGN} de orvalho. Quem confia em você pode vir. Quem desconfia se afasta.`,
 };
 /** What each work costs, what it is for and where it goes. */
 const WORKS = {
   house: `Casa: custa ${COST.house} de orvalho. Cabem ${BEDS}, e vai morar quem quiser.`,
   roof: `Teto: custa ${COST.roof} de orvalho. Só nas amoreiras e nos espinhos. Pede chuva.`,
   tree: `Macieira: custa ${COST.tree} de orvalho. Dá comida aos tetos por perto.`,
+  pantry: `Despensa: custa ${COST.pantry} de orvalho. No inverno, quem não tem nada come o que você puser nela.`,
+  altar: `Altar: custa ${COST.altar} de orvalho. No outono recebe presentes, e chama de volta quem morreu.`,
   road: `Caminho: custa ${COST.road} de orvalho, ou ${COST.bridge} sobre a água. Encurta a viagem.`,
 };
 /** What someone did with an offer. */
@@ -632,7 +672,7 @@ export function advice(m, { held, tool, lifted, room }, name) {
       ? `O corvo escolheu ${who}! Acerte o corvo com uma Pedra.`
       : `O corvo escolheu ${who}! Leve para casa, ou acerte o corvo com uma Pedra.`;
   }
-  const cost = tool === "sow" ? SOW : COST[tool];
+  const cost = { sow: SOW, sign: SIGN }[tool] ?? COST[tool];
   if (cost > m.state.seeds) return `${TOOLS[tool].name} ${costs(cost, m.state.seeds)}. Quem colhe traz mais.`;
   if (POWERS[tool] ?? WORKS[tool]) return POWERS[tool] ?? WORKS[tool];
   // Nothing that follows makes sense without anybody.
@@ -672,6 +712,10 @@ export function advice(m, { held, tool, lifted, room }, name) {
   const hurt = facts.findLast((f) => f.what === "hurt");
   if (hurt && now - hurt.at < 120)
     return `A chuva feriu ${name(hurt.family, hurt.life)} no caminho. Puxe a nuvem para longe.`;
+  // trials: the light can bring back who is led to the gate
+  const goat = m.state.dwellers.find((d) => d.state === "leaving" && d.goes === "offering");
+  if (goat && !m.forbids("sign", { family: goat.family }))
+    return `Levam ${name(goat.family, goat.life)} ao portão para acalmar você. Ponha o Sinal sobre ela, e ela volta.`;
   const pray = m.state.dwellers.filter((d) => d.state !== "dead" && prayer(d));
   if (pray.length) {
     const wish = prayer(pray[0]);
@@ -714,6 +758,7 @@ export function advice(m, { held, tool, lifted, room }, name) {
   if (!things.some((t) => t.kind === "road" && m.map.water(t.x, t.y)))
     return "O rio atrasa quem atravessa pelo raso. Use Caminho sobre a água para fazer uma ponte.";
   if (!ship.fixed && m.wants()) return "Há um barco velho no rio. Consertado, ele busca vivas nas outras ilhas.";
+  if (m.shunned()) return SHUNNED; // trials
   if (!m.wants()) return "Quando mais vivas perderem o medo, outras vão querer morar aqui.";
   return "O vale está cuidando de si. Fique de olho nas nuvens.";
 }
@@ -723,7 +768,9 @@ export const REFUSAL = {
   taken: "Já tem algo aqui.",
   last: "É o último lugar para uma casa.",
   middle: "Só nas amoreiras ou nos espinhos.",
-  side: "Casa, só no meio do vale.",
+  side: "Só no meio do vale.",
+  age: "Ainda não é a idade disso.",
+  one: "Já existe no vale.",
   water: "Na água só dá para fazer ponte, com Caminho.",
   lost: "Ninguém chega aqui a pé.",
   poor: "Falta orvalho.",
@@ -770,6 +817,17 @@ export const TOOLS = {
   roof: { name: "Teto", did: (t) => `Plantou um teto ${at(t.side)}.` },
   tree: { name: "Macieira", did: (t) => `Plantou uma macieira ${at(t.side)}.` },
   road: { name: "Caminho", did: (_, n) => (n === 1 ? "Abriu um caminho." : `Abriu um caminho de ${n} quadrados.`) },
+  /** trials: these come with an age, and have no key from 1 to 9. */
+  pantry: { name: "Despensa", age: "houses", one: true, did: () => "Construiu a despensa." },
+  altar: { name: "Altar", age: "altar", one: true, did: () => "Construiu o altar." },
+  sign: {
+    name: "Sinal",
+    power: true,
+    age: "word",
+    side: "palm",
+    key: 0,
+    did: (who) => (who ? `Pôs a luz em ${who}.` : "Pôs a luz no vale."),
+  },
 };
 /** What the hand says before it lets someone go: `what` comes of it, on a tile with `there` and this kind of `water`. */
 export function leaving(d, what, there, water, side) {

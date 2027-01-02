@@ -33,6 +33,15 @@ orrrryryyyrrrro. orrryyyyyyyrrro. orrryybbyyyrrro. .orryybbbyyrro.. .orryybbbyyr
   rock: grid(`
 ................ .....ooooo...... ...oobbbbsoo.... ..obbbbssssso... .obbbssssssddo.. .obbsssossssddo. obbsssosssssdddo obsssssosssdsddo
 obssssssosdddddo osssssssssdsdddo osssdssssdddddko .osdddssddddddko .oddddddddddkko. ..oodddddddkoo.. ....oooooooo.... ................`),
+  sign: grid(`
+.......oo....... ......oyyo...... ..oooyywwyyooo.. ..oyywwwwwwyyo.. ...oywwwwwwyo... ....oywwwwyo.... ...oywwyywwyo... ...oyyooooyyo...
+....oo.yy.oo.... ......yyyy...... .....yyyyyy..... ....yyyyyyyy.... ..ooyyyyyyyyoo.. .ollloyyyyolllo. ..oogllllllgoo.. ....oooooooo....`),
+  pantry: grid(`
+.......oo....... ......oaao...... .....ogllgo..... ...oollgllloo... ..ollglllgllgo.. .ollgllllgllggo. .oggogggoggoggo. ..ooooooooooooo.
+..obtoooooootno. ..obowaaaaaotno. ..ottoaaaaootno. ..obtoaawaotnno. ..ottooaaoottno. ...onttttttnno.. ...oonnnnnnoo... ...oo......oo...`),
+  altar: grid(`
+.......oo....... ......oaao...... .....oawaao..... .....oaaaao..... ......oaao...... ..oooooooooooo.. .ossssssssssddo. .osslssssslsddo.
+.oolloddddlloo.. ...oossssddoo... ....ossoosdo.... ....ossoosdo.... ...oosssssdoo... ..osssssssssddo. ..osssssssssddo. ..ooooooooooooo.`),
   works: grid(`
 ................ ....ooooooo..... ...osssssssoo... ..osbbbbbbbsdo.. ..osbbbbbbbsddo. ..oddddddddddo.. ...oooonnooooo.. ......onno......
 ......onno...... ......onno...... ......onno...... ......onno...... ......onno...... ......onno...... ......oooo...... ................`),

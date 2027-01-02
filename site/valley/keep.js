@@ -114,7 +114,12 @@ const quiet = () =>
     globalThis.requestIdleCallback ? requestIdleCallback(done, { timeout: 60 }) : setTimeout(done),
   );
 /** A state with its souls as text. */
-const text = (d, shapes) => ({ ...d, world: d.world && write(d.world, shapes) });
+const text = (d, shapes) => souls(d, (world) => write(world, shapes));
+/** Each soul that someone has: their own, or the one that is kept of who died (altar.js). */
+const souls = ({ gone, ...d }, as) => ({
+  ...{ ...d, world: d.world && as(d.world) },
+  ...(gone && { gone: { ...gone, world: gone.world && as(gone.world) } }),
+});
 const pack = (state, shapes) => ({ ...state, dwellers: state.dwellers.map((d) => text(d, shapes)) });
 /** The same, and it stops between two souls, so that the picture never does. */
 async function packSlowly(state, shapes) {
@@ -127,7 +132,7 @@ async function packSlowly(state, shapes) {
 }
 const unpack = (state, shapes) => ({
   ...state,
-  dwellers: state.dwellers.map((d) => ({ ...d, world: d.world && read(d.world, shapes) })),
+  dwellers: state.dwellers.map((d) => souls(d, (world) => read(world, shapes))),
 });
 
 /** A copy as the game uses it. It throws when the copy is not whole, with `fell` when the reason is its age. */

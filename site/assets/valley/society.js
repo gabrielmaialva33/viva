@@ -127,6 +127,7 @@ export function chain(m, n) {
 
 /** What the chronicle forgets last. */
 const WEIGHT = {
+  ...{ winter: 6, word: 7, called: 9, "stays gone": 6, spared: 7 }, // trials
   age: 9,
   murder: 8,
   ways: 7,
@@ -370,7 +371,7 @@ export function society(m) {
   }
   /** Who has nothing for this season takes it from who has the most, on a bad day. */
   function steals(d) {
-    if (!d.bare || d.stole === turn() || own().way !== "own") return false;
+    if (!d.bare || d.stole === turn() || own().way !== "own" || m.warned(d)) return false;
     const rich = here()
       .filter((o) => o !== d && o.state === "home" && (o.has ?? 0) >= 2 && worthOf(d, o) < FRIEND)
       .sort((a, b) => b.has - a.has || a.family - b.family)[0];
@@ -480,6 +481,7 @@ export function society(m) {
     o.has = (o.has ?? 0) - many;
     d.has = (d.has ?? 0) + many;
     if (many) d.bare = false;
+    if (many) o.robbed = turn(); // trials: what they lived is their side when the valley gives its word
     const more = { cause: a.root ?? "hunger", because: a.n, many, empty, seen: saw.length > 0, x: p.x, y: p.y };
     const n = record("theft", d, o, more);
     tire(o, "theft");
@@ -580,18 +582,23 @@ export function society(m) {
     }
     if (way === "own")
       for (const d of all) {
-        d.bare = !d.fears && (d.has ?? 0) < need;
-        if ((d.has ?? 0) < need) tire(d, "poor");
+        const lacks = need - (d.has ?? 0);
+        const eats = lacks > 0 && !d.fears && m.feeds(d, lacks); // trials: from the pantry
+        d.bare = !d.fears && lacks > 0 && !eats;
+        if (d.bare) d.lean = turn(); // trials
+        if (lacks > 0 && !eats) tire(d, "poor");
         d.has = Math.max(0, (d.has ?? 0) - need);
       }
     if (way !== "band") return;
-    const short = store < need * all.length;
+    const lacks = need * all.length - store;
+    const short = lacks > 0 && !m.fills(lacks); // trials: the pantry fills the pile
     set({ store: Math.max(0, store - need * all.length), short });
-    if (short) record("hungry", null, null, { many: all.length });
+    const fed = new Set(short ? all.filter((d) => !d.fears && m.feeds(d, need)) : []); // trials
+    if (short) record("hungry", null, null, { many: all.length - fed.size, ...(fed.size && { fed: fed.size }) });
     for (const d of all) {
-      d.bare = short && !d.fears;
+      d.bare = short && !d.fears && !fed.has(d);
       // The store takes the same from everyone, and some carried much more than they get.
-      if (short) tire(d, "hungry");
+      if (short && !fed.has(d)) tire(d, "hungry");
       else if (broughtOf(d) > need) tire(d, "carried");
     }
   }
@@ -710,12 +717,7 @@ export function society(m) {
     if (own().age !== AGES.indexOf("altar") || turn() % SEASONS !== 2) return;
     const [loved, feared] = [1, -1].map((way) => all.filter((d) => (d.faith ?? 0) * way >= 0.5).length);
     if (loved > feared) {
-      const homes = Map.groupBy(all, (d) => d.home);
-      for (const d of all) {
-        const mate = homes.get(d.home).find((o) => o !== d && worthOf(d, o) < DEAR);
-        if (mate) feel(d, mate, WORTH.feast, "feast");
-      }
-      record("feast", null, null, { many: loved });
+      if (!m.waits()) feast(all); // trials: at the altar they sing after the answer
     } else if (feared) {
       const goat = against(all).find((c) => settled(c.o))?.o;
       if (!goat) return;
@@ -726,6 +728,14 @@ export function society(m) {
         if ((d.faith ?? 0) < 0) m.judge(d, 0.5, { what: "paid", family: goat.family, life: goat.life });
       m.leave(goat, "offering");
     }
+  }
+  function feast(all = here().filter(settled)) {
+    const homes = Map.groupBy(all, (d) => d.home);
+    for (const d of all) {
+      const mate = homes.get(d.home).find((o) => o !== d && worthOf(d, o) < DEAR);
+      if (mate) feel(d, mate, WORTH.feast, "feast");
+    }
+    record("feast", null, null, { many: all.filter((d) => (d.faith ?? 0) >= 0.5).length });
   }
   function ages(all) {
     const next = goal(m);
@@ -776,7 +786,27 @@ export function society(m) {
       o.ties = o.ties.map((t) => (t.who === d.family ? { ...t, ...passed(t), life: d.life } : t));
     }
   }
-  return { act, arrive, favour, wrath, shut, held, canMark, mark, toil, brings, bare, season, born, heir, record };
+  return {
+    act,
+    arrive,
+    favour,
+    wrath,
+    shut,
+    held,
+    canMark,
+    mark,
+    toil,
+    brings,
+    bare,
+    season,
+    born,
+    heir,
+    record,
+    feel,
+    feast,
+    envies,
+    store: (by) => set({ store: own().store + by }),
+  };
 }
 /** The most of a house that someone gets nearer to in a season. */
 const BEDMATES = 2;

@@ -3,7 +3,8 @@
 import { BRAMBLES, THORNS } from "../assets/places.js";
 import * as art from "../assets/sprites.js";
 import { inside, SIZE } from "../assets/valley/map.js";
-import { COST, DIVE, LEAVES, REACH, SAIL, SEASON, SEASONS, SEEN } from "../assets/valley/rules.js";
+import { COST, DIVE, LEAVES, PANTRY, REACH, SAIL, SEASON, SEASONS, SEEN } from "../assets/valley/rules.js";
+import { lightOf } from "../assets/valley/sign.js"; // trials
 import { belief, isLit, isOld } from "../assets/valley/valley.js";
 import { ART } from "./art.js";
 import { wardrobe, dress as wear } from "./coat.js";
@@ -13,6 +14,7 @@ import { create as faces, stand as poise } from "./face.js";
 import { dress, HALF, HEIGHT, LEVEL, LOW, pixels, spotOf, terrain, WIDTH } from "./ground.js";
 import { FILLS, create as life, puffs, SHATTERS, STEPS, traces } from "./life.js";
 import { hour, LAMPS, create as lighting, pencil } from "./light.js";
+import { pantry, BOX as SHELF, SLAB, shrine } from "./pantry.js"; // trials
 import { BOWS, DIG, pose, RISE, STARTLE } from "./pose.js";
 import { asCanvas, FLAT, GROUND_UP, HOUSES, LIT, NEXT, scatter, sheet } from "./sheet.js";
 
@@ -398,6 +400,26 @@ export async function create(canvas, map, density = 1) {
     pen.drawImage(icon, snap(x), snap(y), w, h);
     deep.drawImage(flat[name], snap(x), snap(y), w, h);
   };
+  /** trials: the pantry and the altar, with the dew that is in them. */
+  const AGED = {
+    pantry: { box: SHELF, of: (t) => pantry(Math.min(1, ((t.stock ?? 0) * 2) / PANTRY), density, GROUND_UP) },
+    altar: { box: SLAB, of: (t) => shrine(t.gift ?? 0, density, GROUND_UP) },
+  };
+  function aged(t, x, y) {
+    const { canvas, shape } = AGED[t.kind].of(t);
+    const { half, high } = AGED[t.kind].box;
+    const [left, top] = [snap(x) - half, snap(y) + 2 - high];
+    shadeUnder(x, y);
+    for (const [to, from] of [
+      [pen, canvas],
+      [deep, shape],
+    ])
+      to.drawImage(from, left, top, canvas.width / density, canvas.height / density);
+  }
+  function shadeUnder(x, y) {
+    pen.fillStyle = "#4a124140";
+    shadeBelow(x, y - 2, 13, 5);
+  }
   const puff = (x, y, size, alpha) => {
     const drawing = smoke[Math.min(smoke.length, Math.max(1, raster(size))) - 1];
     pen.globalAlpha = Math.max(0, alpha);
@@ -1041,6 +1063,13 @@ export async function create(canvas, map, density = 1) {
         continue;
       }
       if (!seen(p, Math.max(90, (t.rooms ?? 0) * FLOOR + 22))) continue;
+      if (t.kind in AGED) {
+        const { open } = state.trials ?? {};
+        const gift = t.kind === "altar" && open?.what === "altar" ? open.givers.length : 0;
+        if (t.stock || gift) lamp(p.x, p.y - 12, 34, [0.55, 0.9, 1], 0.7, 12);
+        put(depth, () => aged({ ...t, gift }, p.x, p.y));
+        continue;
+      }
       if (t.kind === "mill") {
         mill(t, p, depth);
         continue;
@@ -1296,6 +1325,7 @@ export async function create(canvas, map, density = 1) {
       bonds,
       chosen,
     });
+    shaft(); // trials
     signs();
     altar(!motion.twin && flock >= FLOCK && flock > foes);
     for (const r of rocks) {
@@ -1340,13 +1370,14 @@ export async function create(canvas, map, density = 1) {
         put(k < 1 ? 995 : f.depth, () => stamp(k < 1 ? "crowDive" : "crowDead", f.x, f.y + (f.to - f.y) * k));
     }
     for (const g of motion.gone) put(g.cause === "fell" && time - g.time < 0.9 ? 995 : 990, () => farewell(g));
-    if (hover && !refusal && ["roof", "tree", "house", "road"].includes(tool)) {
+    if (hover && !refusal && ["roof", "tree", "house", "road", "pantry", "altar"].includes(tool)) {
       const p = project(hover.x, hover.y);
       put(hover.x + hover.y + 0.05, () => {
         pen.globalAlpha = 0.7;
         if (tool === "tree") stamp("orchard", p.x, p.y);
         else if (tool === "house") stamp(`house${state.things.length % HOUSES}`, p.x, p.y);
         else if (tool === "road") road(hover, m);
+        else if (tool in AGED) aged({ kind: tool }, p.x, p.y);
         else {
           floors({ rooms: 1 }, p.x, p.y);
           front({ rooms: 1 }, p.x, p.y);
@@ -1451,6 +1482,42 @@ export async function create(canvas, map, density = 1) {
         trace.halo(dot, x, y - 27 + float, still ? 1 : time);
       });
       lamp(x, y - 26, 58, GOLDEN, 1.1, 14);
+    }
+    /** trials: the light of the god, from the sky to the ground, while it lasts. */
+    function shaft() {
+      const s = lightOf(state);
+      if (!s) return;
+      const on = feet.get(s.who);
+      const { x, y } = on && state.dwellers[s.who]?.life === s.life ? on : project(s.x, s.y);
+      if (!seen({ x, y }, 140)) return;
+      // It opens in the first part of its time, and closes in the last one.
+      const k = Math.min(1, (state.now - s.at + 6) / 24, (s.until - state.now) / 24);
+      const wide = 19 * k;
+      const high = 130;
+      put(999, () => {
+        for (const [part, alpha] of [
+          [1, 0.2],
+          [0.62, 0.26],
+          [0.26, 0.34],
+        ]) {
+          pen.globalAlpha = alpha * k;
+          pen.fillStyle = "#ffe9a3";
+          for (let row = 0; row < high; row += 2) {
+            const half = snap(wide * part * (0.35 + 0.65 * (row / high)));
+            pen.fillRect(snap(x) - half, snap(y) - high + row, 2 * half, 2);
+          }
+          pen.fillStyle = "#fff6cf";
+          shadeBelow(x, y - 6 * part, Math.max(1, wide * part), Math.max(2, 12 * part));
+        }
+        pen.globalAlpha = 1;
+        // Dust that goes up in it.
+        for (let i = 0; i < 9; i++) {
+          const t = still ? i / 9 : (time * 0.16 + i * 0.37) % 1;
+          const side = Math.sin(i * 2.4 + (still ? 0 : time * 0.7)) * wide * 0.7 * (1 - t * 0.5);
+          dot(i % 3 ? "#ffd35c" : "#ffffff", x + side, y - 4 - t * 90, 1 + (i % 2), 1 + (i % 2), "glows");
+        }
+      });
+      lamp(x, y - 10, 92 * k, GOLDEN, 1.4, 22);
     }
     /** A thing that a rock has not reached yet. */
     function whole(t, p) {
@@ -2080,6 +2147,11 @@ export async function create(canvas, map, density = 1) {
       };
       return (
         things.find((t) => {
+          if (t.kind in AGED) {
+            const p = project(t.x, t.y);
+            const { half, high } = AGED[t.kind].box;
+            return Math.abs(x - p.x) < half - 2 && y > p.y - high + 4 && y < p.y + 2;
+          }
           if (t.kind !== "mill" && t.kind !== "boat") return false;
           const p = t.kind === "boat" && t.fixed && motion.ship ? motion.ship : project(t.x, t.y);
           return on(t.kind === "mill" ? "mill" : t.fixed ? "ship0" : "boatOld", p);
@@ -2132,8 +2204,15 @@ export async function create(canvas, map, density = 1) {
       for (const t of m.state.things)
         dot(
           project(t.x, t.y),
-          { road: "#fff4dc", house: "#b8283f", tree: "#136b48", mill: "#f0b23c", boat: "#f0b23c" }[t.kind] ??
-            (t.stone ? "#76588a" : "#1f8f4d"),
+          {
+            road: "#fff4dc",
+            house: "#b8283f",
+            tree: "#136b48",
+            mill: "#f0b23c",
+            boat: "#f0b23c",
+            pantry: "#4fb8d8",
+            altar: "#dccbd6",
+          }[t.kind] ?? (t.stone ? "#76588a" : "#1f8f4d"),
           t.kind === "road" ? 2 : 3,
         );
       for (const c of m.sky) {

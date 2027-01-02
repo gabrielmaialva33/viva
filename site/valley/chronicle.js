@@ -8,9 +8,9 @@ export const when = (at) => `Ano ${Math.floor(at / YEAR) + 1}, ${SEASONS[Math.fl
 /** The names of the ages, and what is new in each one. */
 export const AGE = {
   garden: ["Idade do Jardim", "Tudo vem da macieira, e nada é de ninguém."],
-  houses: ["Idade das Casas", "O que alguém colhe agora tem dono, ou é de todas."],
-  word: ["Idade da Palavra", "Quem mata diante das outras ouve o que o vale decide."],
-  altar: ["Idade do Altar", "Uma vez por ano, o vale faz algo por sua causa."],
+  houses: ["Idade das Casas", "O que alguém colhe agora tem dono, ou é de todas. Você pode construir a Despensa."],
+  word: ["Idade da Palavra", "O vale decide o que fazer com quem rouba ou mata. Você ganhou o Sinal."],
+  altar: ["Idade do Altar", "Uma vez por ano, o vale faz algo por sua causa. Você pode construir o Altar."],
   grown: ["Idade sem Céu", "Ninguém mais compara o que você dá. O vale anda sem olhar para cima."],
 };
 /** The two ways to share. */
@@ -42,6 +42,7 @@ export const why = (cause, other) =>
     saw: `viu ${other} matar`,
     blood: `${other} matou alguém que era do seu lado`,
     hunger: "não tinha nada para a estação",
+    called: `você chamou ${other} de volta, e não quem fazia falta`, // trials
   })[cause];
 
 /** How they came to a new age. The title on the screen does not say it, and the news says only this (see story.js). */
@@ -68,6 +69,42 @@ const NOT = {
   tired: "queria descansar",
   "bad day": "o dia não estava bom",
 };
+const count = (n, one, many) => `${n === 1 ? "Uma" : n} ${n === 1 ? one : many}`;
+/** trials: why someone who died does not come when the god calls. */
+export const STAYS = {
+  hand: "morreu pela sua mão",
+  hate: "odiava você",
+  doubt: "não confiava em você",
+  nobody: "não há mais ninguém aqui por quem voltar",
+};
+/** trials: what the valley said about a theft. The light is there only when it was the light that turned it. */
+function said(e, who, other) {
+  const goes = e.says === "go";
+  if (e.old)
+    return goes
+      ? `${who} roubou ${other}. A palavra do vale já estava dada, e ${who} vai embora.`
+      : `${who} roubou ${other}. A palavra do vale já estava dada, e ${who} fica.`;
+  const [won, lost] = goes ? [e.go, e.stay] : [e.stay, e.go];
+  const sum = won === lost ? `Deu ${won} a ${lost}, e no empate ninguém vai embora` : `Foram ${won} contra ${lost}`;
+  const text = `O vale deu a palavra: ${goes ? `quem rouba vai embora. ${who} roubou ${other}` : `quem rouba por fome fica. ${who} fica`}.`;
+  return `${text} ${sum}.${e.turned ? " Foi a sua luz que virou a conta." : ""}`;
+}
+/** trials: what a winter came to. Each part is there only if it was so. */
+function wintered(e) {
+  const learned = e.learned
+    ? count(e.learned, "delas agora sai antes para colher.", "delas agora saem antes para colher.")
+    : "Nenhuma aprendeu a guardar.";
+  const said = [
+    e.fed && `${count(e.fed, "comeu da despensa.", "comeram da despensa.")} ${learned}`,
+    e.pile && "O monte não dava para o inverno, e a despensa completou.",
+    e.refused && count(e.refused, "não quis o que era seu.", "não quiseram o que era seu."),
+    e.givers && `${count(e.givers, "dividiu o que tinha", "dividiram o que tinham")}, porque você pediu.`,
+    e.bare && count(e.bare, "passou o começo do inverno sem nada.", "começaram o inverno sem nada."),
+    e.left && count(e.left, "foi embora sem nada.", "foram embora sem nada."),
+    e.had && e.bare && `Você tinha ${e.had} de orvalho, e dava.`,
+  ];
+  return said.filter(Boolean).join(" ");
+}
 /** One thing of the chronicle as a sentence. `name(family, life)` is what the page calls them. */
 export function tells(e, name) {
   const who = e.family === undefined ? "" : name(e.family, e.life);
@@ -80,6 +117,8 @@ export function tells(e, name) {
     case "envy":
       if (e.cause === "favour")
         return `${who} viu ${GIFT[e.gift] ?? "a sua mão"} ir de novo para ${other}, e ficou sem.`;
+      // trials: someone else was missed
+      if (e.cause === "called") return `${who} viu quem voltou: ${other}, e não ${name(e.of, e.ofLife)}.`;
       return `${who} passou a olhar torto para ${other}${as}.`;
     case "quarrel":
       return `${who} empurrou ${other}${e.times > 1 ? ` ${e.times} vezes` : ""}${as}.`;
@@ -149,7 +188,20 @@ export function tells(e, name) {
       return `${how ?? `Depois de encontrar ${other} em paz${like}`}, ${who} voltou a abrir a porta para quem mora ${SIDE[e.side]}.`;
     }
     case "hungry":
-      return "O monte acabou antes da estação. Faltou para todas.";
+      // trials: the pantry was for some of them
+      return e.fed
+        ? `O monte acabou antes da estação. ${e.fed} comeram da despensa, e faltou para ${e.many}.`
+        : "O monte acabou antes da estação. Faltou para todas.";
+    case "winter":
+      return wintered(e);
+    case "word":
+      return said(e, who, other);
+    case "called":
+      return `Você chamou ${name(e.family, e.before)}${e.of === undefined ? "" : `, e não ${name(e.of, e.ofLife)}`}. Voltou ${who}, com metade dos laços e da fé.`;
+    case "stays gone":
+      return `Você chamou ${who}, que não quis voltar: ${STAYS[e.cause]}. O orvalho voltou.`;
+    case "spared":
+      return `A sua luz segurou ${who} no vale.${e.many ? ` ${e.many} continuam com medo de você.` : ""}`;
     case "murmur":
       return `${e.many} vivas não querem mais viver assim: ${WEARY[e.cause]}.`;
     case "ways":

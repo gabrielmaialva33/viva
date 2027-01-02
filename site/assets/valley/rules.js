@@ -10,7 +10,7 @@ export const SEASONS = 4;
 export const SEASON = Math.ceil(YEAR / SEASONS);
 
 /** What the player can build, in seeds, and what brings seeds. */
-export const COST = { roof: 30, tree: 15, road: 2, bridge: 10, house: 25, mill: 80, boat: 60 };
+export const COST = { roof: 30, tree: 15, road: 2, bridge: 10, house: 25, mill: 80, boat: 60, pantry: 60, altar: 80 };
 export const FIRST_SEEDS = 50;
 export const SEASON_SEEDS = 15;
 /** Calm lived under the roofs brings a seed each time it adds up to this many seconds. */
@@ -334,3 +334,31 @@ export const CONTACT = 0.2;
 export const LISTENS = 0.3;
 /** How long a door is shut. Life goes on inside: they still go out for dew. */
 export const SHUTS = 3 * VISITS;
+
+// v0.0.1, what each age asks of the god (trials.js).
+
+/** From here on someone trusts the god, and for as much below nothing they do not. */
+export const TRUSTS = 0.5;
+/** The most dew that the pantry holds, and what someone who had nothing makes of the god after eating from it. */
+export const PANTRY = 96;
+export const FED = 0.25;
+/** How many of those who have nothing and no friend leave in a winter, and how long nobody new wants to come after that. */
+export const QUIT = 3;
+export const SHUNNED = 2 * SEASON;
+
+/** The light of the god: what it costs and how long it lasts. What those who stood in it together feel, each time and at
+ * most. */
+export const SIGN = 10;
+export const SHINES = SEASON / 4;
+export const MET = 0.3;
+export const MET_MOST = 1.2;
+/** What someone makes of the god whose light turned the word of the valley for them, or against them. And for how many
+ * seasons who sent a thief away does not steal. */
+export const AGREES = 1;
+export const WARNED = SEASONS;
+
+/** What the first one who is called back costs, and how much more each one after that. */
+export const CALL = 100;
+export const CALLS = 50;
+/** What they thought that they had paid to the god with someone, and did not. */
+export const SPARES = 0.5;

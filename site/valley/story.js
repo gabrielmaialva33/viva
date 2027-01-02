@@ -21,11 +21,15 @@ const BEGAN = {
   fed: "uma dividiu o que tinha",
   feast: "cantaram na mesma festa",
   forgave: "fizeram as pazes",
+  // trials
+  sign: "ficaram juntas na sua luz",
+  again: "sobrou da outra vida",
 };
 /** How much each thing matters as news. From 7 on it is always told. The others wait, so that it is never a flood. */
 const MATTERS = {
   ...{ age: 9, murder: 9, stopped: 8, swears: 7, exile: 7, offering: 7, pushed: 7, attack: 7, blamed: 6, pardon: 6 },
   ...{ marked: 6, ways: 6, forgave: 5, "let go": 5, feast: 7, hungry: 5, suspects: 4, murmur: 7 },
+  ...{ winter: 7, word: 8, called: 9, "stays gone": 7, spared: 8 }, // trials
   ...{ envy: 3, quarrel: 3, theft: 3, fed: 3 },
   ...{ two: 6, couple: 5, "empty place": 5, shut: 3, opened: 3, misread: 3, "sat beside": 3, no: 3, "no room": 3 },
 };
@@ -49,11 +53,11 @@ const set = (node, text) => {
  * `name(family, life)`. `go(family, card)`: the camera goes to someone, and their card opens if `card`. `look(x, y)`: it goes
  * to a tile. `on(family)`: where someone is on the screen, or null. `mark(family)`: the player puts a mark on someone.
  * `icon(name)`: a picture. `open()`: the window of the chronicle opens. `shows(e)`: the camera goes to see it, if there is
- * something to see. `tree()`: it goes to the apple tree, where what is of all of them happens.
+ * something to see. `tree()`: it goes to the apple tree, where what is of all of them happens. `asked`: the questions (ask.js).
  */
 export function create(page) {
   const { $, name, go, look, on, mark, icon, open, shows = () => false, tree = open } = page;
-  const { hunted = () => {}, aged = () => {} } = page;
+  const { hunted = () => {}, aged = () => {}, asked } = page;
   let told = null; // the last number of the chronicle that was seen
   let line = null; // the news of now: { text, until, entry }
   let quiet = 0; // since when there is no news
@@ -107,8 +111,14 @@ export function create(page) {
 
   // --- The goal ---
   function aims(m) {
+    // trials: a question takes its place, and so does what keeps the goal out of reach.
+    if (asked?.line(m)) {
+      shownGoal = "";
+      return;
+    }
     const g = goal(m);
-    const key = g ? `${g.age} ${g.road} ${g.have} ${Math.ceil(g.waits / SEASON)}` : "end";
+    const stuck = asked?.stuck(m);
+    const key = g ? `${g.age} ${g.road} ${g.have} ${Math.ceil(g.waits / SEASON)} ${stuck}` : "end";
     if (key === shownGoal) return;
     shownGoal = key;
     shownList = "";
@@ -125,7 +135,7 @@ export function create(page) {
     const left = Math.ceil(g.waits / SEASON);
     // An age turns with the season.
     const soon = left ? `falta${left > 1 ? "m" : ""} ${plural(left, "estação", "estações")}` : "se seguirem assim";
-    const text = done ? soon : ROADS[g.road][0](g.need);
+    const text = done ? soon : (stuck ?? ROADS[g.road][0](g.need));
     box.dataset.road = g.road;
     set(box.querySelector("b"), AGE[g.next][0]);
     set(box.querySelector("span"), text);
@@ -323,7 +333,8 @@ export function create(page) {
       const row = element("p", { className: t.bond }, `${capital(BOND[t.bond])} `, to, because ? `: ${because}.` : ".");
       box.append(row);
     }
-    if (mine && m.forbids("mark", { family: d.family }) === null) {
+    // trials: from the age of the word on, it is the light that does it
+    if (mine && m.forbids("mark", { family: d.family }) === null && m.forbids("sign", { family: d.family }) === "age") {
       const b = element("button", { type: "button", textContent: "Marcar: que ninguém encoste", className: "mark" });
       b.addEventListener("click", () => mark(d.family));
       box.append(b);

@@ -1,0 +1,406 @@
+// The question of the valley: the line of the goal becomes it, and pressing that line opens the count and the answers. The
+// rules are in trials.js, and nothing here decides anything. play.js gives what the page can do, and story.js asks for the line.
+import { NEEDS, QUIT, WARNED } from "../assets/valley/rules.js";
+import { blocked } from "../assets/valley/trials.js";
+import { STAYS } from "./chronicle.js";
+
+const WINTER = NEEDS[3];
+const faltam = (n) => (n === 1 ? "Falta para 1" : `Falta para ${n}`);
+/** Why someone who has more than enough does not give. */
+const NO = {
+  hate: () => "odeia você",
+  trust: () => "não confia em você",
+  mood: () => "não era um bom dia",
+  rival: (other) => `não se dá com ${other}`,
+};
+
+/** How someone died, in the middle of a sentence. */
+const DIED = {
+  ...{ crushed: "debaixo de uma pedra", burned: "no fogo", drowned: "na água", fell: "caindo da ilha" },
+  ...{ eaten: "no bico de um corvo", murdered: "pela mão de outra viva", despair: "de desespero" },
+};
+const died = (n) => `Morreu ${n.starved ? "de fome" : (DIED[n.cause] ?? "antes da hora")}`;
+const drops = (n) => `${n} ${n === 1 ? "gota" : "gotas"}`;
+
+/** For each question: who it is about (or `at`, a place) and what is said when it opens (`opens`), the line (`line`), the
+ * window (`title`, `text`), and each answer: its name, who pays, and the gesture as the diary tells it. An answer with `each`
+ * has a button for each one of them, and `of` is that one. `q` is what question() gives. */
+const WORDS = {
+  altar: {
+    opens: (q, name) => ({
+      at: q.at,
+      line: !q.stone
+        ? "Nesta idade o vale pode ter um altar."
+        : q.many
+          ? `Quem confia em você deixou ${drops(q.many)} no altar.`
+          : `Você pode chamar ${name(q.names[0].who, q.names[0].life)} de volta.`,
+    }),
+    line: (q, name) => [
+      "Altar",
+      !q.stone
+        ? "ainda não há um no vale"
+        : q.many
+          ? `${drops(q.many)} para você`
+          : q.names.length
+            ? `chamar ${name(q.names[0].who, q.names[0].life)}?`
+            : "ninguém vai voltar",
+      1,
+    ],
+    title: (q) => (q.many ? "O presente de outono" : "O altar"),
+    text: (q) =>
+      q.stone
+        ? [
+            q.many === 1
+              ? "Uma viva deixou uma gota na pedra, antes do inverno."
+              : q.many
+                ? `${q.many} vivas deixaram uma gota cada, antes do inverno.`
+                : "Quem confia em você não tinha orvalho para deixar.",
+            q.names.length ? "Quem você chamar decide. Se vier, é a vida seguinte, com metade dos laços e da fé." : "",
+            q.names.length && q.food <= 0 ? "Não há comida para mais uma." : "",
+          ]
+            .filter(Boolean)
+            .join(" ")
+        : `Todo outono, quem confia em você deixa uma gota nele. E uma vez por ano você pode chamar uma que morreu antes da hora.${q.answers[0].no && q.bread ? ` Acima de ${q.bread} vivas, o pão do moinho gasta orvalho todo dia.` : ""}`,
+    said(q, name) {
+      const last = q.refused.at(-1);
+      return last ? `${name(last.who, last.life)} não quis voltar: ${STAYS[last.why]}. Seu orvalho voltou.` : "";
+    },
+    answers: {
+      build: {
+        says: () => "Construir o altar",
+        pays: () => "Você paga. O primeiro presente vem no próximo outono.",
+        did: () => "Escolha onde pôr o altar, no meio do vale.",
+        no: { poor: "falta orvalho" },
+      },
+      keep: {
+        says: () => "Ficar com o presente",
+        price: (q) => `+${q.many} de orvalho`,
+        pays: (q, name) =>
+          `Quem deu passa o inverno com menos.${q.names[0]?.by.length ? ` Quem sente falta de ${name(q.names[0].who, q.names[0].life)} confia menos em você.` : ""}`,
+        did: (q) => `Ficou com o presente do altar: ${drops(q.many)}.`,
+        sound: "offer",
+      },
+      back: {
+        says: () => "Devolver",
+        pays: (q) => `Quem deu confia um pouco menos em você${q.sings ? ", e não há festa" : ""}.`,
+        did: () => "Devolveu o presente do altar.",
+        sound: "no",
+      },
+      call: {
+        each: (q) => q.names,
+        says: (_, name, n) => `Chamar ${name(n.who, n.life)}`,
+        price: (q) => (q.many ? `${q.price - q.many} e o presente` : costs(q.price)),
+        pays: (q, name, n) => {
+          const [other, by] = [q.names.find((o) => o !== n && o.by.length), n.by.length];
+          return [
+            `${n.hand ? "Morreu pela sua mão" : died(n)}${by ? `, e faz falta para ${by === 1 ? name(n.by[0].who, n.by[0].life) : `${by} vivas`}` : ""}.`,
+            other ? `Quem sente falta de ${name(other.who, other.life)} terá inveja.` : "",
+          ]
+            .filter(Boolean)
+            .join(" ");
+        },
+        did: (_, name, n) => `Chamou ${name(n.who, n.life)} de volta.`,
+        no: { poor: "falta orvalho" },
+        sound: "called",
+        /** She is here: the camera goes to her. */
+        comes: (_, name, n) => `${name(n.who, n.life + 1)} voltou, e não é a mesma.`,
+      },
+      none: {
+        says: (q) => (q.stone ? "Não fazer nada" : "Agora não"),
+        pays: (q) =>
+          !q.stone
+            ? "Ninguém culpa você. O altar fica com as construções."
+            : q.many
+              ? "O orvalho seca na pedra, e quem deu confia menos em você."
+              : "Ninguém culpa você.",
+        did: (q) =>
+          !q.stone
+            ? "Deixou o altar para depois."
+            : q.many
+              ? "Deixou o presente secar no altar."
+              : "Não chamou ninguém.",
+      },
+    },
+  },
+  word: {
+    opens: (q, name) => ({
+      who: q.who,
+      line: `${name(q.who, q.life)} roubou ${name(q.with, q.withLife)}, e alguém viu. O vale vai dar a palavra.`,
+    }),
+    quiet: (q) => Boolean(q.law),
+    line: (q) => [
+      "Palavra",
+      q.law && !q.light ? `quem rouba ${q.law === "go" ? "vai embora" : "fica"}` : `vai ${q.go}, fica ${q.stay}`,
+      q.go / Math.max(1, q.go + q.stay),
+    ],
+    title: () => "A palavra do vale",
+    text: (q, name) =>
+      [
+        `${name(q.who, q.life)} não tinha nada no inverno e roubou ${name(q.with, q.withLife)}. Alguém viu.`,
+        q.law && !q.light
+          ? `A palavra já dada: quem rouba ${q.law === "go" ? "vai embora" : "fica"}. Só a sua luz faz o vale pensar de novo.`
+          : `O vale decide no fim da primavera. Hoje, ${q.go} querem que vá embora, ${q.stay} que fique, e ${q.none} não têm lado.`,
+        q.light
+          ? `A sua luz está com ${q.light === "stay" ? name(q.who, q.life) : name(q.with, q.withLife)}, e levou ${q.moved} sem lado.`
+          : "A luz só leva quem não tem lado e confia em você.",
+      ].join(" "),
+    answers: {
+      stay: {
+        says: (q, name) => `Luz em ${name(q.who, q.life)}`,
+        pays: () => "Para que fique. Quem já foi roubada se fecha em casa e, se a luz decidir, culpa você.",
+        did: (q, name) => `Toque em ${name(q.who, q.life)} para pôr a luz.`,
+        no: { poor: "falta orvalho" },
+        aims: (q) => q.who,
+      },
+      go: {
+        says: (q, name) => `Luz em ${name(q.with, q.withLife)}`,
+        pays: (q, name) =>
+          `Para que ${name(q.who, q.life)} vá embora. Quem mandar não rouba por ${WARNED === 4 ? "um ano" : `${WARNED} estações`}. Quem perder culpa você, se a luz decidir.`,
+        did: (q, name) => `Toque em ${name(q.with, q.withLife)} para pôr a luz.`,
+        no: { poor: "falta orvalho" },
+        aims: (q) => q.with,
+      },
+      none: {
+        says: () => "Não fazer nada",
+        pays: () => "O vale decide pelo que cada uma viveu. Ninguém culpa você.",
+        did: () => "Deixou a palavra com o vale.",
+        closes: true,
+      },
+    },
+  },
+  winter: {
+    opens: (q, name) => ({
+      who: q.who,
+      line:
+        q.way === "band"
+          ? `O monte não dá para o inverno. ${faltam(q.many)}.`
+          : `${name(q.who, q.life)} não tem as ${WINTER} gotas que o inverno vai cobrar.`,
+    }),
+    line: (q) => ["Inverno", q.way === "band" ? faltam(q.many) : `${q.many} sem orvalho`, 1 - q.many / q.all],
+    title: () => "O inverno vai cobrar",
+    text: (q, name) =>
+      [
+        q.way === "band"
+          ? `O inverno tira do monte ${WINTER} gotas por viva. Hoje ele não dá para ${q.many} de ${q.all}.`
+          : `O inverno cobra ${WINTER} gotas de cada viva. Hoje, ${q.many} de ${q.all} não têm. Uma delas é ${name(q.who, q.life)}.`,
+        q.way === "own" && q.hate
+          ? `${q.hate === 1 ? "Outra odeia" : `Outras ${q.hate} odeiam`} você, e hoje não ${q.hate === 1 ? "comeria" : "comeriam"} do que é seu.`
+          : "",
+        q.stock ? `A despensa já tem ${q.stock}.` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    /** What came of asking, so far: how many gave, and the last yes and the last no. */
+    said(q, name) {
+      if (!q.asked) return "";
+      const gave = q.said.filter((s) => s.gave);
+      const [yes, no] = [gave.at(-1), q.said.findLast((s) => s.no)];
+      return [
+        q.said.length
+          ? `Até agora, ${gave.length} ${gave.length === 1 ? "deu" : "deram"}.`
+          : "Cada uma responde quando acordar.",
+        yes ? `${name(yes.who, yes.life)} deu ${yes.gave}.` : "",
+        no ? `${name(no.who, no.life)} disse não: ${NO[no.no](name(no.for, no.forLife))}.` : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+    },
+    answers: {
+      fill: {
+        says: (q) => (q.stock === null ? "Construir a despensa" : "Encher a despensa"),
+        pays: (q) =>
+          q.stock !== null && q.puts < q.wants
+            ? `Você paga. Seu orvalho não dá para todas: faltam ${q.wants - q.puts}.`
+            : "Você paga. Quem não passa fome demora mais a aprender a guardar.",
+        did: (q) => `Pôs ${q.puts} de orvalho na despensa.`,
+        no: { poor: "falta orvalho" },
+        sound: "fills",
+        closes: true,
+      },
+      ask: {
+        says: () => "Pedir a quem tem",
+        pays: () =>
+          "Quem dá é que paga. Só dá quem tem de sobra, confia em você e está num bom dia. E nunca a uma rival.",
+        did: () => "Pediu a quem tem que divida.",
+        no: { band: "já está tudo no monte", asked: "você já pediu" },
+        sound: "offer",
+      },
+      none: {
+        says: () => "Não fazer nada",
+        pays: () =>
+          `Quem não tem nada pode roubar. Até ${QUIT} sem amizade aqui podem ir embora, e aí ninguém novo vem por duas estações.`,
+        did: () => "Deixou o inverno com elas.",
+        closes: true,
+      },
+    },
+  },
+};
+/** What to do about what keeps the goal out of reach: it takes the place of the goal. */
+const STUCK = {
+  mill: "falta comida: conserte o moinho",
+  grinds: "falta comida: ligue o moinho",
+  house: "falta casa para mais vivas",
+};
+const costs = (n) => (n ? `${n} de orvalho` : "sem orvalho");
+
+/** Real time that the clock goes slowly for a question that nobody has looked at yet. At the fastest speed a season is 15
+ * seconds, so without it nobody could read one. */
+const SLOWLY = 30_000;
+/** And how long the next question waits after an answer: they may sing first, and that is a story to see (scenes.js). */
+const RESTS = 4000;
+
+const set = (node, text) => {
+  if (node.textContent !== text) node.textContent = text;
+};
+function element(name, more = {}, ...children) {
+  const made = Object.assign(document.createElement(name), more);
+  made.append(...children);
+  return made;
+}
+
+export function create(page, words = WORDS) {
+  const { $, name } = page;
+  let seen = null; // the question that was already opened on the stage, as "what turn"
+  let since = 0; // and when
+  let given = Number.NEGATIVE_INFINITY; // when the last answer was given
+  let looked = null; // the one that the player has opened, answered or closed
+  let stopped = false; // time stopped for it, and goes on after it
+  let q = null;
+  let valley = null;
+  let block = null;
+  let drawn = "";
+  const key = () => (q ? `${q.what} ${q.turn}` : null);
+
+  /** One moment of a question: a place of the valley and a line about it. For now it only brings the place to the middle. */
+  function stageIt(place, line) {
+    page.look(place.x, place.y);
+    page.say(line);
+  }
+
+  $("goal").addEventListener("click", (e) => {
+    if (!q && block?.thing === undefined) return;
+    // The chronicle is not what is asked for now.
+    e.stopImmediatePropagation();
+    if (!q) return page.thing(block.thing);
+    looked = key();
+    drawn = "";
+    page.open();
+    draw();
+  });
+  $("ask").addEventListener("click", (e) => {
+    if (e.target.closest("[data-close]")) goes();
+  });
+  /** The time that stopped for the question goes on. */
+  function goes() {
+    if (stopped) page.goes();
+    stopped = false;
+  }
+
+  function give(a, of) {
+    const w = words[q.what].answers[a.id];
+    if (a.no) return refuse(w.no?.[a.no] ?? "");
+    if (a.tool) {
+      // The hand does the rest, and time waits for it.
+      page.close();
+      if (w.aims) stageIt(page.place(w.aims(q)), w.did(q, name));
+      return page.pick(a.tool);
+    }
+    const was = q;
+    const why = page.answer(a.id, w.did(q, name, of), of);
+    if (why) return refuse(why);
+    drawn = "";
+    given = performance.now();
+    q = valley.question();
+    // Someone said no, and it can still be answered: time waits.
+    if (q?.what === was.what && q.answer === null) return draw();
+    if (w.sound) page.sound(w.sound);
+    if (w.closes || q?.what !== was.what) page.close();
+    if (w.comes) stageIt(page.place(of.who), w.comes(was, name, of));
+    goes();
+  }
+  function refuse(text) {
+    $("ask-said").hidden = !text;
+    set($("ask-said"), text);
+  }
+  /** Each answer, and one for each of those that it can be about. */
+  const buttons = (w) => q.answers.flatMap((a) => w.answers[a.id].each?.(q).map((of) => [a, of]) ?? [[a]]);
+  function draw() {
+    if (!q) return page.close();
+    const w = words[q.what];
+    const texts = [w.title(q, name), w.text(q, name), w.said?.(q, name) ?? ""];
+    const now = JSON.stringify([texts, q.answers, q.answer]);
+    if (now === drawn) return;
+    drawn = now;
+    set($("ask-name"), texts[0]);
+    set($("ask-text"), texts[1]);
+    refuse(texts[2]);
+    const on = document.activeElement?.dataset?.answer;
+    $("ask-answers").replaceChildren(
+      ...buttons(w).map(([a, of]) => {
+        const { says, pays, price } = w.answers[a.id];
+        const cost = price?.(q) ?? costs(a.cost);
+        const b = element(
+          "button",
+          { type: "button" },
+          element("b", { textContent: says(q, name, of) }),
+          element("small", { textContent: a.no ? (w.answers[a.id].no?.[a.no] ?? cost) : cost }),
+          element("span", { textContent: pays(q, name, of) }),
+        );
+        b.dataset.answer = a.id;
+        b.setAttribute("aria-pressed", String(q.answer === a.id));
+        if (a.no) b.setAttribute("aria-disabled", "true");
+        b.addEventListener("click", () => give(a, of));
+        return b;
+      }),
+    );
+    if (on) $("ask-answers").querySelector(`[data-answer="${on}"]`)?.focus({ preventScroll: true });
+  }
+
+  let heard = null; // the last word of the valley that was told
+  return {
+    /** A few times in a second, with the valley of the player. */
+    update(m) {
+      valley = m;
+      q = page.watches() ? null : m.question();
+      const word = m.state.facts.findLast((f) => f.what === "word")?.n ?? -1;
+      if (heard !== null && word > heard) page.sound("word");
+      heard = word;
+      if (q && !words[q.what]) q = null;
+      block = q ? null : blocked(m);
+      if (!$("ask").hidden) draw();
+      if (!q || key() === seen || !page.free() || performance.now() - given < RESTS) return;
+      [seen, since] = [key(), performance.now()];
+      // What the valley already knows how to answer stops nobody.
+      if (words[q.what].quiet?.(q)) return;
+      const { who, at, line } = words[q.what].opens(q, name);
+      page.sound("asks");
+      stopped = page.stops();
+      if (stopped) return stageIt(at ?? page.place(who), line);
+      page.slow();
+      page.say(line);
+    },
+    /** The line of the goal, when a question takes its place. Did it? */
+    line() {
+      const box = $("goal");
+      const asks = Boolean(q);
+      box.classList.toggle("asks", asks);
+      if (!asks) return false;
+      const [title, text, part] = words[q.what].line(q, name);
+      set(box.querySelector("b"), title);
+      set(box.querySelector("span"), text);
+      set(box.querySelector("small"), q.answer ? "" : "Decidir");
+      box.querySelector("i").style.width = `${part * 100}%`;
+      box.setAttribute("aria-label", `${title}: ${text}. Abrir a pergunta.`);
+      return true;
+    },
+    /** What to do about what keeps the goal out of reach, or null. */
+    stuck: () => (block ? STUCK[block.what] : null),
+    /** Does the clock wait for a look at it? */
+    slows: () => Boolean(q) && key() === seen && looked !== key() && !q.answer && performance.now() - since < SLOWLY,
+    /** Time went back. */
+    forget() {
+      [seen, looked, stopped, q, block, drawn, heard] = [null, null, false, null, null, "", null];
+      $("ask").hidden = true;
+    },
+  };
+}

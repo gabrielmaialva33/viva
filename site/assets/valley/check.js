@@ -17,6 +17,8 @@ export function broken(state) {
   if (!whole(now) || now + 1e9 > Number.MAX_SAFE_INTEGER) return "now";
   if (!number(seeds, told) || seeds < 0) return "seeds";
   if (!things.every((t, i) => t.id === i && typeof t.kind === "string" && number(t.x, t.y))) return "things";
+  const pantries = things.filter((t) => t.kind === "pantry"); // trials
+  if (pantries.length > 1 || !pantries.every((t) => whole(t.stock))) return "pantry";
   if (["mill", "boat"].some((kind) => things.filter((t) => t.kind === kind).length !== 1)) return "ruins";
   if (!clouds.length || !clouds.every((c) => number(c.id, c.x, c.y, c.from, c.to, c.wide))) return "clouds";
   if (![...fires, ...marks].every((t) => number(t.x, t.y, t.at))) return "marks";
@@ -30,6 +32,7 @@ export function broken(state) {
   if (!(state.gifts ?? []).every((g) => number(g.at, g.x, g.y))) return "gifts";
   const { society } = state;
   if (society && !Array.isArray(society.chronicle)) return "society";
+  if (!asked(state.trials)) return "trials";
   const wrong = dwellers.findIndex((d, i) => !fits(d, i, things));
   return wrong < 0 ? null : `dweller ${wrong}`;
 }
@@ -37,7 +40,7 @@ function fits(d, i, things) {
   if (!bonded(d) || !scarred(d)) return false;
   const is = (id, kind) => (id ?? null) === null || things[id]?.kind === kind;
   if (d.family !== i || !whole(d.life) || d.life < 1 || typeof d.state !== "string") return false;
-  if (d.state === "dead") return true;
+  if (d.state === "dead") return missed(d.gone);
   if (!is(d.home, "house") || !is(d.roof, "roof") || !Array.isArray(d.path) || !d.path.every((p) => number(p.x, p.y)))
     return false;
   if (!AWAY.includes(d.state) && (!d.world || !d.genes)) return false;
@@ -68,6 +71,22 @@ function lived({ state, day, craft }) {
       number(craft.went) &&
       [craft.hungry, craft.caught].every((n) => (n ?? null) === null || whole(n)))
   );
+}
+/** What is kept of who died, for the altar (altar.js). An older save has none of it. */
+const missed = (gone) => !gone || (number(gone.at) && [gone.by, gone.ties].every(Array.isArray));
+/** What the valley asks of the player (trials.js). An older save has none of it. */
+function asked(trials) {
+  if (!trials) return true;
+  const { open, winter, shunned, sign, law, calls } = trials;
+  if ((shunned ?? null) !== null && !number(shunned)) return false;
+  if (winter && !(whole(winter.turn) && Array.isArray(winter.ate))) return false;
+  if (sign && !(number(sign.x, sign.y, sign.at, sign.until) && Array.isArray(sign.saw))) return false;
+  if (law && !(["go", "stay"].includes(law.says) && whole(law.at))) return false;
+  if (calls && !(whole(calls.many) && Number.isInteger(calls.year))) return false;
+  if ((open ?? null) === null) return true;
+  if (open.what === "altar" && ![open.givers, open.refused].every(Array.isArray)) return false;
+  if (open.what === "word" && !(Array.isArray(open.saw) && whole(open.who) && whole(open.with))) return false;
+  return typeof open.what === "string" && whole(open.turn) && (open.what !== "winter" || Array.isArray(open.said));
 }
 /** What they are to each other (bonds.js). An older save has none of it. */
 function bonded({ heart, doors, otherParent }) {

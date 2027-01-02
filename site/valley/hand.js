@@ -456,6 +456,73 @@ export const EFFECTS = {
       }
     },
   },
+  /** The light of the god: one breath of air, and a bright chord that opens from the top. */
+  sign: {
+    loud: -9,
+    rank: 2,
+    rest: 0.3,
+    make(s) {
+      s.glide(880, 1320, 0, 0.5, 0.18);
+      s.note(FS5 * 2, 0.05, 1.6, 0.22);
+      s.note(D5 * 1.5, 0.16, 1.5, 0.28);
+      if (!s.few) s.note(FS5, 0.28, 1.5, 0.3);
+      s.note(D5, 0.4, 1.8, 0.34);
+    },
+  },
+  /** The valley gives its word: two knocks of wood, as a hand on a table, and a low chord that closes. */
+  word: {
+    loud: -7.5,
+    rank: 3,
+    rest: 1,
+    make(s) {
+      for (const at of [0, 0.2]) s.thud(150, 90, at, 0.2, 0.6);
+      s.note(A4 / 2, 0.46, 1.5, 0.45);
+      s.note(D5 / 2, 0.48, 1.6, 0.45);
+      if (!s.few) s.note(FS5 / 2, 0.5, 1.7, 0.4);
+    },
+  },
+  /** Someone is called back: the same four notes as a goodbye, from the bottom to the top, and a breath at the end. */
+  called: {
+    loud: -7,
+    rank: 3,
+    rest: 1,
+    make(s) {
+      [D4, FS4, A4, D5].forEach((note, i) => {
+        s.note(note, 0.24 * i, 1.6 - 0.2 * i, 0.4);
+        if (!s.few) s.note(note * 2, 0.24 * i + 0.05, 1.1, 0.14);
+      });
+      s.glide(587, 880, 1, 0.9, 0.16);
+      s.note(FS5, 1.15, 1.8, 0.3);
+    },
+  },
+  /** Dew goes into the pantry: drops in a hollow, each one higher, because it fills. */
+  fills: {
+    loud: -7,
+    rank: 2,
+    rest: 0.2,
+    make(s) {
+      s.thud(190, 120, 0, 0.16, 0.5);
+      let at = 0.04;
+      for (let i = 0; i < (s.few ? 6 : 9); i++) {
+        s.drop(420 + 85 * i, at, 0.55, 0.08);
+        s.glide(260 + 40 * i, 300 + 48 * i, at + 0.01, 0.07, 0.2);
+        at += 0.075 * s.about(0.8);
+      }
+      s.note(D5, at, 0.8, 0.3);
+    },
+  },
+  /** The valley has a question: somebody knocks twice on wood, and two notes go up and wait. */
+  asks: {
+    loud: -9,
+    rank: 3,
+    rest: 2,
+    make(s) {
+      s.thud(420, 260, 0, 0.09, 0.8, "triangle");
+      s.thud(420, 260, 0.17, 0.11, 1, "triangle");
+      s.note(D5, 0.4, 0.6, 0.4);
+      s.note(A5, 0.62, 1.2, 0.34);
+    },
+  },
 };
 const AGAIN = { within: 1.2, down: -2.2, most: -9 }; // who taps fast hears each one softer
 const MIDDLE = { pan: 0, loud: 1 };

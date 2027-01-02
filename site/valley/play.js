@@ -2,10 +2,12 @@
 
 import * as soul from "../assets/soul.js";
 import { island, SIZE } from "../assets/valley/map.js";
-import { COST, PEACE_SEEDS, PLUMES, SEASON, SOW, YEAR } from "../assets/valley/rules.js";
+import { AGES, COST, PEACE_SEEDS, PLUMES, SEASON, SIGN, SOW, YEAR } from "../assets/valley/rules.js";
+import { societyOf } from "../assets/valley/society.js";
 import { begin, belief, calmOf, first, isLit, isOld, people, renew, SIDES, settle } from "../assets/valley/valley.js";
 import { mood } from "../assets/village/mood.js";
 import { FAMILIES } from "../assets/village/rules.js";
+import { create as ask } from "./ask.js"; // trials
 import { create as camera } from "./camera.js";
 import { raise } from "./cover.js";
 import { create as device, offline, stay, TABS } from "./device.js";
@@ -224,7 +226,7 @@ function only(id) {
   $("open-menu").setAttribute("aria-expanded", String(id === "menu"));
   $("open-asks").setAttribute("aria-expanded", String(id === "hearts")); // hearts
 }
-const WINDOWS = ["card", "chronicle", "diary", "hearts", "menu", "report"];
+const WINDOWS = ["ask", "card", "chronicle", "diary", "hearts", "menu", "report"];
 /** On a phone, going back closes the window that is open, and only then leaves the game. Asked on each frame, because windows
  * also open and close by themselves. */
 let guard = null;
@@ -306,6 +308,69 @@ const heart = hearts({
     $("card").querySelector("button").focus({ preventScroll: true });
   },
 });
+/** A tile goes to the middle of the screen, with no window over it. */
+function turnTo(x, y) {
+  Object.assign(cam, project(x, y));
+  keep();
+  eyes.rest();
+  only(null);
+}
+/** trials: the question of the valley, in the line of the goal. */
+const trials = ask({
+  $,
+  name: (family, life) => named(family, life),
+  icon: (name) => picture(ICONS[name]),
+  /** Who only watches is asked nothing. */
+  watches: () => bye?.left === true,
+  free: () =>
+    !scenes.on &&
+    WINDOWS.every((id) => $(id).hidden) &&
+    layer !== "alone" &&
+    !held &&
+    !pan &&
+    !film.playing &&
+    $("intro").hidden &&
+    !danger(true),
+  open: () => only("ask"),
+  close: () => only(null),
+  look: turnTo,
+  place: (family) => mine.spot(mine.state.dwellers[family]) ?? mine.where(mine.state.dwellers[family]),
+  say,
+  sound: (name) => sound.play(name),
+  /** Time waits for the first look at a question, if the player lets it stop. */
+  stops() {
+    if (!$("stop").checked || !speed) return false;
+    pace(0);
+    return true;
+  },
+  goes: () => !speed && pace(usual),
+  /** Without that, it only slows down, until the question was looked at. */
+  slow() {
+    if (speed <= SLOW) return;
+    const from = speed;
+    pace(SLOW);
+    rush = from;
+  },
+  pick,
+  thing(id) {
+    const { x, y } = mine.state.things[id];
+    turnTo(x, y);
+    chosen = { thing: id };
+    only("card");
+  },
+  answer(id, text, of) {
+    const from = before();
+    const { told } = mine.state;
+    const why = mine.answer(id, of);
+    if (why) {
+      sound.play("no");
+      return REFUSAL[why];
+    }
+    hushed = told;
+    did(text, from);
+    return null;
+  },
+});
 /** society: the goal, the news between them, the chronicle and the ties. */
 const story = chronicles({
   $,
@@ -326,19 +391,9 @@ const story = chronicles({
     only(card ? "card" : null);
     if (card) uncover();
   },
-  look(x, y) {
-    Object.assign(cam, project(x, y));
-    keep();
-    eyes.rest();
-    only(null);
-  },
+  look: turnTo,
   shows: (e) => layer !== "alone" && scenes.play(e, mine),
-  tree() {
-    Object.assign(cam, project(map.home.x, map.home.y));
-    keep();
-    eyes.rest();
-    only(null);
-  },
+  tree: () => turnTo(map.home.x, map.home.y),
   mark(family) {
     const from = before();
     if (bye?.left || mine.forbids("mark", { family })) return;
@@ -346,6 +401,7 @@ const story = chronicles({
     did(`Pôs a sua marca em ${called(family)}.`, from);
   },
   open: () => only("chronicle"),
+  asked: trials,
   hunted: (family) => sound.deeds.alarm(heardAt({ family, ...map.home })),
   aged: (dark) => sound.deeds.age(dark),
 });
@@ -389,6 +445,7 @@ function back(index) {
   moods.clear();
   stage.forget();
   story.forget(); // society
+  trials.forget();
   scenes.forget();
   follow.forget();
   owed = 0;
@@ -458,8 +515,9 @@ const most = (part = 2) => {
 
 const SLOW = 12;
 /** A crow over someone who is outside, or one that still flies away. */
-const danger = () =>
+const danger = (real) =>
   story.danger() || // society
+  (!real && trials.slows()) ||
   mine.state.crows.some((c) => c.gone !== null || c.prey !== null || mine.state.dwellers.some(mine.outside));
 /** A crow is quick. Time slows down while there is something to do about it, and then goes back to what it was. */
 function watch(came) {
@@ -1076,6 +1134,8 @@ addEventListener("keydown", (e) => {
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key >= "1" && e.key <= "9") pick(Object.keys(TOOLS)[e.key - 1]);
+  const more = late.find((b) => !b.hidden && String(TOOLS[b.dataset.tool].key) === e.key); // trials
+  if (more) pick(more.dataset.tool);
   if (e.key === "Escape") {
     empty();
     only(null);
@@ -1131,16 +1191,18 @@ addEventListener("keydown", (e) => {
   }
 });
 
-/** The buttons that cost dew. */
+/** The buttons that cost dew, and those that an age brings. */
 const priced = [];
+const late = [];
 for (const [i, [key, { name: text, side }]] of Object.entries(TOOLS).entries()) {
   const b = document.createElement("button");
   b.type = "button";
   b.dataset.tool = key;
-  b.title = `${text} (${i + 1})`;
-  b.setAttribute("aria-keyshortcuts", i + 1);
+  const press = i < 9 ? i + 1 : TOOLS[key].key; // trials: what an age brings comes after the nine keys
+  b.title = press === undefined ? text : `${text} (${press})`;
+  if (press !== undefined) b.setAttribute("aria-keyshortcuts", press);
   b.append(picture(ICONS[key]), Object.assign(document.createElement("span"), { textContent: text }));
-  const cost = key === "sow" ? SOW : COST[key];
+  const cost = { sow: SOW, sign: SIGN }[key] ?? COST[key];
   if (cost) {
     // The same drop as the one of the counter. It is empty when there is not enough dew.
     const price = document.createElement("small");
@@ -1148,9 +1210,14 @@ for (const [i, [key, { name: text, side }]] of Object.entries(TOOLS).entries()) 
     empty.className = "empty";
     price.append(picture(ICONS.dew), empty, document.createElement("span"));
     b.append(price);
-    priced.push({ b, text, cost, number: price.lastChild, key: i + 1 });
+    priced.push({ b, text, cost, number: price.lastChild, key: press });
   }
   b.addEventListener("click", () => pick(key));
+  if (TOOLS[key].age) {
+    b.hidden = true;
+    b.classList.add("late");
+    late.push(b);
+  }
   $(side ?? (key === "hand" ? "palm" : "works")).append(b);
 }
 const fits = new ResizeObserver((all) => {
@@ -1419,9 +1486,15 @@ $("card-do").addEventListener("click", () => {
     return;
   }
   const found = mine.state.things[chosen?.thing];
-  const offer = found && action(found);
+  const offer = found && action(found, mine);
   if (!offer) return;
   const from = before();
+  if (found.kind === "pantry") {
+    // trials
+    if (!mine.stock()) return;
+    did(offer.did, from);
+    return sound.play("fills", heardAt(found));
+  }
   if (!(found.fixed ? mine.turn(found.id) : mine.fix(found.id))) return;
   did(offer.did, from);
   sound.play(found.fixed ? "road" : "grow", heardAt(found));
@@ -1495,7 +1568,7 @@ function words() {
     if (b.getAttribute("aria-label") === label) continue;
     b.classList.toggle("poor", poor);
     b.setAttribute("aria-label", label);
-    b.title = `${label} (${key})`;
+    b.title = key === undefined ? label : `${label} (${key})`;
   }
   const [here, food] = [mine.living(), mine.food()];
   set($("living"), here);
@@ -1507,6 +1580,12 @@ function words() {
     house: Math.max(0, Math.min(mine.wants(), food - here) - mine.beds()),
   };
   for (const b of $("works").children) badge(b, missing[b.dataset.tool]);
+  // trials: a tool comes with its age, and what there is only one of goes when it is there.
+  for (const b of late) {
+    const { age, one } = TOOLS[b.dataset.tool];
+    b.hidden =
+      societyOf(state).age < AGES.indexOf(age) || Boolean(one && state.things.some((t) => t.kind === b.dataset.tool));
+  }
   badge($("open-works"), $("works").hidden ? missing.roof + missing.house : 0);
   const gold = state.golden > state.now;
   $("bloom").hidden = state.bloom === undefined;
@@ -1570,6 +1649,7 @@ function words() {
   const open = !$("card").hidden && chosen?.family !== undefined ? shown().state.dwellers[chosen.family] : null;
   const covered = layer === "alone" || held !== null || !$("intro").hidden || Boolean(film.playing) || scenes.on;
   story.update(mine, { of: shown(), d: open, hides: covered, waits: scenes.on });
+  trials.update(mine);
   follow.update(state, performance.now(), covered);
   follow.card(layer === "alone" ? null : open);
   watch(fresh.some((f) => f.what === "crows"));
@@ -1612,7 +1692,7 @@ function words() {
     set($("card-name"), title);
     lines = text;
     pen.drawImage(picture(ICONS[t.kind]), 0, 0);
-    offers = handless() ? null : action(t);
+    offers = handless() ? null : action(t, mine);
   } else {
     const d = shown().state.dwellers[chosen.family];
     if (!d) {
@@ -1786,7 +1866,7 @@ function free() {
   if (held || grab !== null || pan || pinch || stroke || fingers.size || tool !== "hand" || !$("works").hidden)
     return false;
   if (now - pressed < 1500 || now - touched < 400 || story.titles() || !$("heirs").hidden) return false;
-  if (danger() || mine.state.dwellers.some(isLit)) return false;
+  if (trials.slows() || danger() || mine.state.dwellers.some(isLit)) return false;
   return WINDOWS.every((id) => $(id).hidden) && !document.querySelector("dialog[open]");
 }
 /** On a phone, the least time between two pictures: a screen of 120 Hz gets 60 in a second, and the battery lasts. */
@@ -1963,6 +2043,7 @@ function calls(passed) {
     performance.now() - died > 4000 &&
     !WINDOWS.some((id) => !$(id).hidden) &&
     !story.danger() &&
+    !trials.slows() &&
     quiet(mine.state);
   waited = free ? waited + passed : 0;
   return waited > 2.5;
