@@ -205,3 +205,55 @@ estrela. Não é "Marcar", que o vale inteiro vê.
 estação, quase metade das vivas está fora colhendo, então quem aparece na cena foi chamado só para a imagem.
 
 **A câmera começa mais perto,** até onde uma vila de 48 vivas ainda cabe. No telefone deitado ela quase não muda.
+
+## O que cada idade pede a você: o inverno, a palavra e o altar
+
+**No jogo.** Cada idade traz um problema só dela, sempre na mesma estação. A linha da meta vira a pergunta, e a janela diz o que cada
+resposta custa e quem paga. Não há resposta certa, e não responder também é uma resposta. Se nada falta naquele ano, nada é perguntado.
+
+- **O inverno (Idade das Casas, no outono).** O inverno cobra duas gotas de cada viva. Você pode encher a Despensa (60 de orvalho), pedir
+  a quem tem, ou não fazer nada. Quem tem de sobra responde por conta própria, e quem diz não diz o motivo. Quem odeia você não come
+  do que é seu. Quem passa o inverno sem nada pode roubar, e até três sem nenhuma amizade vão embora. Aí ninguém novo vem por duas estações.
+- **A palavra (Idade da Palavra, na primavera).** Alguém sem nada roubou, e alguém viu. O vale decide se ela vai ou fica, pelo que cada
+  uma viveu. O **Sinal** (10 de orvalho) é uma luz numa viva: quem não tem lado e confia em você vai até lá. A palavra dada vale para
+  os próximos roubos, e só a sua luz faz o vale pensar de novo.
+- **O altar (Idade do Altar, no outono).** O altar custa 80 de orvalho. Quem confia em você deixa uma gota nele. Dá para ficar com o
+  presente, devolver, deixar secar, ou **chamar de volta** quem morreu antes da hora naquele ano.
+- **No vale que tem medo de você,** elas levam ao portão a mais malquista, para acalmar você. O Sinal sobre ela traz de volta, e aí
+  ninguém fica mais calma.
+
+**As regras de quem volta.**
+
+- O deus só chama. Quem morreu pela sua mão ou odiando você sempre recusa. Quem não confia em você recusa também, e quem não deixou
+  nenhuma amizade só volta se confiar. Na recusa o orvalho volta, e dá para chamar outra.
+- Ela não volta igual: é a vida seguinte daquela alma, com metade dos laços e metade da fé.
+- Uma por ano, no máximo. Quem morreu de velhice descansa e não aparece na lista. O preço é 100, depois 150, depois 200.
+- Quem sentia falta de outra, que não foi chamada, tem inveja de quem voltou, e a crônica diz por quê.
+
+**Nada aqui manda em ninguém.** O relógio vai devagar por até 30 segundos quando a pergunta chega, ou para, se "Parar" estiver ligado. A
+pergunta fica na linha a estação toda (a do altar, meia estação). Ela espera uma grande história acabar. O vale "Sem você" tem as
+mesmas perguntas e ninguém responde.
+
+**O que as medidas disseram** (seis sementes, seis anos; "antes" já tem as cicatrizes, e quem joga "agora" varia as respostas):
+
+| | em paz no ano 6 | pior semente | roubos nos anos 2 a 6 | orvalho no ano 6 |
+|---|---|---|---|---|
+| cuidadoso | 79% e 77% | 72% e 60% | 41 e 36 | 30 e 33 |
+| com uma favorita | 80% e 81% | 62% e 70% | 43 e 32 | 56 e 40 |
+| vale pequeno (até 24) | 29% e 45% | 10% e 26% | 31 e 25 | 994 e 926 |
+| quem para no ano 3 | 75% e 76% | 69% e 67% | 28 e 23 | 83 e 73 |
+| cruel | 0% e 0% | 0% e 0% | 0 e 0 | 41 e 41 |
+| ausente | 97% e 97% | 67% e 67% | 0 e 0 | 551 e 551 |
+
+- **Nenhuma resposta é a melhor em tudo.** Encher a despensa quase acaba com a falta e com os roubos, mas elas demoram mais a aprender
+  a guardar. Pedir é aceito por pouco mais da metade de quem tem.
+- **"Até três vão embora" custa umas seis vivas no ano 2** (41 em vez de 47), e no ano 3 o vale já está cheio de novo.
+- **A palavra pesa pouco na paz.** Com a luz sempre por mandar embora são 30 roubos em vez de 36, e três vivas expulsas em seis anos.
+- **O altar não cabe num vale cheio.** Com 48 vivas, o pão gasta quase tudo que elas trazem, sobram de 15 a 60 gotas, e quase ninguém é
+  chamado. Com 33 vivas ele gasta o que estava parado: no ano 6 sobram 138 de orvalho em vez de 487, com quase três chamadas.
+- **O altar não chega ao vale pequeno.** Com até 24 vivas ele nunca alcança a idade. A linha da meta diz o que falta, que é o moinho.
+- **Chamar não compra paz.** No vale de 33 vivas, a paz no ano 6 ficou em 54%, e era 62% sem altar: a gota do presente faz falta no inverno.
+- **Matar não ficou mais barato.** Quem mata uma querida por verão não conseguiu chamar ninguém em seis anos, com a mesma paz (5%) e as
+  mesmas vivas.
+- **Não dá para dizer ainda** se quem chora fica melhor quando a amiga volta: só três casos em seis sementes. A inveja também foi rara,
+  porque quase nunca morrem no mesmo ano duas que fazem falta.
