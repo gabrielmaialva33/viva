@@ -674,6 +674,17 @@ button.poor > canvas {
 .twin #tools {
   display: none;
 }
+/* Who left the valley only watches it. */
+#come-back,
+#go-on-island {
+  flex: none;
+  white-space: nowrap;
+}
+.left #ties .mark,
+.left #open-diary,
+.left #rewind {
+  display: none;
+}
 
 #toward {
   position: fixed;

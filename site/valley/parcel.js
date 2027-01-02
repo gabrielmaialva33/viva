@@ -49,8 +49,8 @@ const base64 = (blob) =>
   });
 
 /** A copy of keep.js as the text of a file. */
-export async function wrap(seed, { mine, alone, track = [], version }) {
-  const plain = JSON.stringify({ seed, version, mine, alone, track });
+export async function wrap(seed, { mine, alone, track = [], bye = null, version }) {
+  const plain = JSON.stringify({ seed, version, mine, alone, track, bye });
   const zipped = new Blob([plain]).stream().pipeThrough(new CompressionStream("gzip"));
   const body = await base64(await new Response(zipped).blob());
   return `${MARK} · VIVA: O Jardim, ano ${yearOf(mine.now)}. Abra este arquivo no jogo, em “Trazer um vale”.\n${body}\n`;
@@ -102,7 +102,7 @@ export async function unwrap(text) {
   }
   const inside = await inflate(bytes);
   try {
-    const { seed, version, mine, alone, track } = plain(inside);
+    const { seed, version, mine, alone, track, bye } = plain(inside);
     if (!Number.isSafeInteger(seed) || seed === 0) refuse("strange");
     if (Number.isFinite(version) && version > VERSION) refuse("newer");
     for (const state of [mine, alone]) for (const d of state.dwellers) if (d.world) rows(d.world);
@@ -110,11 +110,13 @@ export async function unwrap(text) {
     const valley = opened({ version, mine, alone }, seed, soul.SHAPES, renew);
     rehearse(valley.mine, seed);
     rehearse(valley.alone, seed);
-    return { seed, mine: valley.mine, alone: valley.alone, track: good ? track : [] };
+    return { seed, mine: valley.mine, alone: valley.alone, track: good ? track : [], bye: farewell(bye) };
   } catch (error) {
     throw Object.assign(error, { why: error.why ?? error.fell?.replace("damaged", "hurt") ?? "hurt" });
   }
 }
+/** What was decided in the goodbye, if there was one: { at, left }. */
+const farewell = (bye) => (Number.isFinite(bye?.at) ? { at: bye.at, left: bye.left === true } : null);
 /** What only looks right stops here, and not in the hands of the player. */
 function rehearse(state, seed) {
   const m = begin(soul, seed, { start: state });

@@ -301,6 +301,10 @@ test("a valley that travels is the same one, and lives the same", async () => {
   assert.match(text, /^jardim-viva 1 · VIVA: O Jardim, ano 1/);
   const came = await parcel.unwrap(`\uFEFF${text.replaceAll("\n", "\r\n")}`);
   assert.equal(came.seed, SEED);
+  // The goodbye was not said yet, and what was decided in it travels too.
+  assert.equal(came.bye, null);
+  const bye = { at: 400, left: true };
+  assert.deepEqual((await parcel.unwrap(await parcel.wrap(SEED, { ...(await copyAt(700)), bye }))).bye, bye);
   const { mine: stayed } = await keep.recall(SEED, shapes, same);
   const { random } = Math;
   try {

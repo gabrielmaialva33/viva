@@ -9,10 +9,11 @@ import { FAMILIES } from "../assets/village/rules.js";
 import { create as camera } from "./camera.js";
 import { raise } from "./cover.js";
 import { create as device, offline, stay, TABS } from "./device.js";
+import { grown, quiet } from "./farewell.js";
 import * as genesis from "./genesis.js";
 import { create as hearts } from "./hearts.js"; // hearts
 import { branch, ICONS, OUTSIDE, picture } from "./icons.js";
-import { recall, remember, setting, TELLS } from "./keep.js";
+import { newest, recall, remember, setting, TELLS } from "./keep.js";
 import { beforeReload } from "./light.js";
 import { naming } from "./names.js";
 import * as parcel from "./parcel.js";
@@ -75,9 +76,17 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const eyes = camera(canvas, { bounds: stage.bounds, still, opening: $("intro") });
 const { cam, point, corner, keep, zoom } = eyes;
 /** The opening and the last image. Who was never here finds the dark behind the first window. */
-const film = genesis.create({ canvas, map, still, name, stage: () => stage, sounds: sound.screen });
+const film = genesis.create({
+  ...{ canvas, map, island: seed, still, name, stage: () => stage, sounds: sound.screen },
+  reading: (d) => reading(d),
+  sings: (d, tone, wait, near) => sound.chant({ ...throat(d), feels: "even", near }, tone, wait),
+});
 if (!genesis.seen()) film.wait();
 let ended = false; // has the last image of this valley been shown?
+/** The goodbye, once in a valley: { at, left }, and `left` when the player went away and only watches. */
+let bye = null;
+/** Is there no hand here? So it is in the valley without the player, and in one that the player left. */
+const handless = () => layer === "alone" || bye?.left === true;
 const set = (node, text) => {
   if (node.textContent !== String(text)) node.textContent = text;
 };
@@ -160,6 +169,7 @@ function holdUp(name) {
   if (canvas.style.cursor !== cursors[name]) canvas.style.cursor = cursors[name];
 }
 function pick(to) {
+  if (bye?.left) to = "hand";
   // What was being painted ends here, with the tool that it began with, and the press that goes on does nothing more.
   endStroke();
   grab = null;
@@ -298,7 +308,7 @@ const story = chronicles({
   },
   mark(family) {
     const from = before();
-    if (mine.forbids("mark", { family })) return;
+    if (bye?.left || mine.forbids("mark", { family })) return;
     mine.use("mark", { family });
     did(`Pôs a sua marca em ${called(family)}.`, from);
   },
@@ -418,6 +428,7 @@ const danger = () =>
   mine.state.crows.some((c) => c.gone !== null || c.prey !== null || mine.state.dwellers.some(mine.outside));
 /** A crow is quick. Time slows down while there is something to do about it, and then goes back to what it was. */
 function watch(came) {
+  if (bye?.left) return;
   const { crows } = mine.state;
   const chosen = crows.filter((c) => c.gone === null && c.prey !== null).map((c) => c.id);
   const dives = chosen.some((id) => !dived.has(id)) || (story.danger() && !hunted); // society
@@ -751,7 +762,7 @@ canvas.addEventListener("pointerdown", (e) => {
   const p = point(e);
   const tile = meant(p);
   pan = { x: e.clientX, y: e.clientY, moved: false, only: e.button > 0 };
-  if (pan.only || layer === "alone" || held) return;
+  if (pan.only || handless() || held) return;
   // A finger that waits aims: it is told who is under it, and it can go to another one before it lets the power fall.
   if (TOOLS[tool].power && e.pointerType === "touch") {
     const press = pan;
@@ -871,7 +882,7 @@ function slide(e, was) {
 }
 /** Say what is under the pointer, and what the tool would do there. */
 function hint(e, p = point(e), tile = meant(p)) {
-  aim = (tool === "hand" || TOOLS[tool].power) && layer !== "alone" ? whom(p, e) : null;
+  aim = (tool === "hand" || TOOLS[tool].power) && !handless() ? whom(p, e) : null;
   if (TOOLS[tool].power) {
     const why = (tile || aim !== null) && mine.forbids(tool, target(tile, aim));
     if (tool === "rock" && stage.crowAt(p.x, p.y, mine.state.crows) !== null) tip(e, "Pedra: corvo");
@@ -880,8 +891,8 @@ function hint(e, p = point(e), tile = meant(p)) {
   } else if (tool === "hand") {
     const cloud = stage.cloudAt(p.x, p.y);
     if (cloud) aim = null;
-    const ruin = !cloud && layer !== "alone" && stage.ruinAt(p.x, p.y, mine.state.things);
-    if (cloud) tip(e, cloud.moved ? `Puxar de novo: ${mine.fare(cloud)} de orvalho` : "Arraste a nuvem");
+    const ruin = !cloud && !handless() && stage.ruinAt(p.x, p.y, mine.state.things);
+    if (cloud && !handless()) tip(e, cloud.moved ? `Puxar de novo: ${mine.fare(cloud)} de orvalho` : "Arraste a nuvem");
     else tip(e, aim !== null ? `${called(aim)}: arraste para pegar` : ruin ? thing(ruin, mine)[0] : "");
   } else if (tile) {
     const why = mine.refusal(tool, tile.x, tile.y);
@@ -1059,6 +1070,7 @@ addEventListener("keydown", (e) => {
     if (Math.abs(p.x - cam.x) > eyes.size.w * 0.35) cam.x = p.x;
     if (Math.abs(p.y - cam.y) > eyes.size.h * 0.3) cam.y = p.y;
   }
+  if (e.key === "Enter" && hover && bye?.left) return inspect(hover, project(hover.x, hover.y));
   if (e.key === "Enter" && hover && layer !== "alone") {
     e.preventDefault();
     if (held) return drop();
@@ -1117,6 +1129,7 @@ $("open-works").addEventListener("click", () => {
   else pick("hand");
 });
 function undo() {
+  if (bye?.left) return;
   // Only what has been painted so far, if the press goes on.
   endStroke();
   if (gestures.length) back(gestures.length - 1);
@@ -1155,6 +1168,7 @@ $("home-screen").hidden =
   navigator.maxTouchPoints < 2 ||
   /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
 $("open-menu").addEventListener("click", async () => {
+  $("open-farewell").hidden = !bye || !grown(mine.state);
   only($("menu").hidden ? "menu" : null);
   if ($("menu").hidden) return;
   // The file is made before it is asked for: Safari sends one only right after a touch.
@@ -1191,7 +1205,7 @@ function look(to) {
     [...$("layers").children].find((b) => b.dataset.layer === layer),
   );
   pick("hand");
-  document.body.classList.toggle("twin", layer === "alone");
+  document.body.classList.toggle("twin", handless());
   $("leave-twin").hidden = layer !== "alone";
   if (was === "alone" || layer === "alone") {
     stage.forget();
@@ -1322,12 +1336,13 @@ $("mini").addEventListener("pointerdown", (e) => {
 });
 /** Who reads that someone is hungry or afraid comforts them from there, with the cost and the reasons of the tool. */
 $("card-care").addEventListener("click", () => {
-  if (chosen?.family === undefined || layer === "alone") return;
+  if (chosen?.family === undefined || handless()) return;
   const why = wield({ family: chosen.family }, "care");
   if (why) say(REFUSAL[why]);
 });
 $("card-do").addEventListener("click", () => {
-  if (chosen?.family !== undefined && layer !== "alone") {
+  if (handless()) return;
+  if (chosen?.family !== undefined) {
     // From here the next press, or Enter, says where.
     pick("hand");
     take(chosen.family, project(...Object.values(hover ?? map.home).slice(0, 2)));
@@ -1336,14 +1351,14 @@ $("card-do").addEventListener("click", () => {
   }
   if (chosen?.tree) {
     const from = before();
-    if (layer === "alone" || !mine.pick()) return;
+    if (!mine.pick()) return;
     did("Colheu o fruto do saber.", from);
     sound.play("step");
     return;
   }
   const found = mine.state.things[chosen?.thing];
   const offer = found && action(found);
-  if (!offer || layer === "alone") return;
+  if (!offer) return;
   const from = before();
   if (!(found.fixed ? mine.turn(found.id) : mine.fix(found.id))) return;
   did(offer.did, from);
@@ -1497,9 +1512,11 @@ function words() {
     $("advice"),
     layer === "alone"
       ? "O mesmo vale, com a mesma sorte, sem nenhum gesto seu."
-      : speaks
-        ? said.text
-        : advice(mine, { held, tool, lifted, room: hints.length > 0 }, name),
+      : bye?.left
+        ? "O vale segue sem a sua mão."
+        : speaks
+          ? said.text
+          : advice(mine, { held, tool, lifted, room: hints.length > 0 }, name),
   );
 
   heart.update(shown()); // hearts
@@ -1514,7 +1531,7 @@ function words() {
     set($("card-name"), "A macieira do jardim");
     lines = garden(shown());
     pen.drawImage(picture(ICONS.tree), 0, 0);
-    if (layer !== "alone" && state.fruit) offers = { text: "Colher o fruto", cost: 0 };
+    if (!handless() && state.fruit) offers = { text: "Colher o fruto", cost: 0 };
   } else if (chosen.thing !== undefined) {
     const t = shown().state.things[chosen.thing];
     if (!t) {
@@ -1525,7 +1542,7 @@ function words() {
     set($("card-name"), title);
     lines = text;
     pen.drawImage(picture(ICONS[t.kind]), 0, 0);
-    offers = layer === "alone" ? null : action(t);
+    offers = handless() ? null : action(t);
   } else {
     const d = shown().state.dwellers[chosen.family];
     if (!d) {
@@ -1541,9 +1558,8 @@ function words() {
     if (d.state === "dead" || isLit(d)) [lines, why] = [[...lines, ...why], []];
     why.push(...heart.causes(shown(), d));
     [one, past] = [d, roots(d, now, called)];
-    if (layer !== "alone" && stage.someoneIs(d.family) && d.state !== "dead")
-      offers = { text: "Pegar na mão", cost: 0 };
-    cares = layer !== "alone" && d.state !== "dead";
+    if (!handless() && stage.someoneIs(d.family) && d.state !== "dead") offers = { text: "Pegar na mão", cost: 0 };
+    cares = !handless() && d.state !== "dead";
     heart.paint($("card-face"), shown().state, d, stage.faceOf(d.family)); // hearts: the same body as in the list
   }
   $("card-do").hidden = !offers;
@@ -1566,7 +1582,7 @@ function words() {
 }
 
 function yearEnds() {
-  if (!$("stop").checked) return;
+  if (!$("stop").checked || bye?.left) return;
   pace(0);
   empty();
   endStroke();
@@ -1596,7 +1612,7 @@ const tab = device({
   read() {
     if (!mine || !$("intro").hidden) return null;
     twin();
-    return { mine: mine.state, alone: alone.state, track };
+    return { mine: mine.state, alone: alone.state, track, bye };
   },
   say,
   lost: elsewhere,
@@ -1722,11 +1738,7 @@ function frame(now) {
       : null;
   // They look at the hand that is over them.
   const at =
-    layer === "alone" || held || !$("intro").hidden
-      ? null
-      : pointer
-        ? point(pointer)
-        : hover && project(hover.x, hover.y);
+    handless() || held || !$("intro").hidden ? null : pointer ? point(pointer) : hover && project(hover.x, hover.y);
   const shot = {
     view,
     size: eyes.size,
@@ -1749,7 +1761,7 @@ function frame(now) {
     refusal: why,
     hints,
     lead:
-      !lifted && $("intro").hidden && !held && tool === "hand" && layer !== "alone"
+      !lifted && $("intro").hidden && !held && tool === "hand" && !handless()
         ? (mine.state.dwellers.find((d) => stage.someoneIs(d.family))?.family ?? null)
         : null,
     layer,
@@ -1766,6 +1778,7 @@ function frame(now) {
   const over = genesis.over(mine.state);
   if (over && !ended && !film.playing && $("intro").hidden) finale();
   ended = over;
+  if (!bye && !over && calls(passed)) parting();
   sound.around(light(mine.state).night);
   calm(now);
   const silent = layer === "alone" || held !== null || !$("intro").hidden;
@@ -1815,6 +1828,7 @@ async function enter(fresh) {
   document.body.classList.remove("before");
   Object.assign(cam, project(map.home.x, map.home.y));
   eyes.fit();
+  if (fresh) handed();
   if (fresh && !genesis.seen()) await opening(mine.state);
   else film.cancel();
   sound.start();
@@ -1837,9 +1851,65 @@ async function finale() {
   empty();
   only(null);
   if (layer === "alone") look("alone");
-  const next = await film.close({ cam, state: mine.state });
+  const next = await film.close({ cam, state: mine.state, left: bye?.left });
   if (next === "again") location.search = `?seed=${seed + 1}`;
 }
+/** The goodbye waits for a quiet moment: time goes on, and for some seconds nothing else is on the screen or in the hand. */
+let waited = 0;
+function calls(passed) {
+  const free =
+    speed &&
+    !held &&
+    !pan &&
+    !film.playing &&
+    layer !== "alone" &&
+    $("intro").hidden &&
+    $("age").hidden &&
+    $("news").hidden &&
+    !WINDOWS.some((id) => !$(id).hidden) &&
+    !story.danger() &&
+    quiet(mine.state);
+  waited = free ? waited + passed : 0;
+  return waited > 2.5;
+}
+/** The last age, and a god who is not needed any more. Who goes can come back: what changes is only if there is a hand. */
+async function parting() {
+  const was = usual;
+  pace(0);
+  empty();
+  only(null);
+  if (layer === "alone") look("alone");
+  twin();
+  bye ??= { at: mine.state.now, left: false };
+  const where = (d) => alone.spot(d) ?? (d.world && alone.where(d));
+  const what = await film.part({ cam, state: mine.state, alone: alone.state, where });
+  bye = { ...bye, left: what === "go" };
+  handed();
+  tab.now();
+  canvas.focus();
+  pace(was);
+}
+/** What the page shows to who only watches. */
+function handed() {
+  const left = bye?.left === true;
+  pick("hand");
+  document.body.classList.toggle("twin", handless());
+  document.body.classList.toggle("left", left);
+  for (const id of ["come-back", "go-on-island"]) $(id).hidden = !left;
+  if (left) remember("valley-left", String(seed));
+  else if (setting("valley-left") === String(seed)) remember("valley-left", "");
+}
+$("open-farewell").addEventListener("click", parting);
+$("come-back").addEventListener("click", () => {
+  bye = { ...bye, left: false };
+  handed();
+  tab.now();
+  say("Você voltou ao vale.");
+});
+$("go-on-island").addEventListener("click", async () => {
+  await save();
+  location.search = `?seed=${seed + 1}`;
+});
 $("open-film").addEventListener("click", async () => {
   const was = speed;
   pace(0);
@@ -1898,6 +1968,17 @@ $("bring").addEventListener("click", async () => {
     $("sure").hidden = false;
   }
 });
+/** The way back to the last valley that was left alone. */
+const alive = Number(setting("valley-left")) || seed;
+if (alive !== seed)
+  newest(alive)
+    .then((kept) => {
+      $("visit-left").hidden = !kept;
+    })
+    .catch(() => {});
+$("visit-left").addEventListener("click", () => {
+  location.search = `?seed=${alive}`;
+});
 $("other").addEventListener("click", () => {
   location.search = `?seed=${seed + 1}`;
 });
@@ -1934,6 +2015,8 @@ if (old) {
     mine.load(old.mine);
     alone.load(old.alone);
     track = old.track ?? [];
+    bye = old.bye ?? null;
+    handed();
     seen = old.mine.told;
     for (const f of old.mine.facts) bruise(f);
     believed();

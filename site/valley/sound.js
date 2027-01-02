@@ -117,13 +117,16 @@ export function toggle() {
   if (wanted) start();
   else rest();
 }
-/** Where the film of the beginning sounds, or null. Until it is done the valley makes room for it. */
-export function screen() {
+/** Where a film sounds, or null. Until it is done the valley makes room for it: all of it, or in the goodbye ("farewell")
+ * all but those who sing. */
+export function screen(name = "film") {
   if (!wanted) return null;
   open();
-  mixer.hold("film", true);
-  return { air, out: mixer.bus("film"), done: () => mixer.hold("film", false) };
+  mixer.hold(name, true);
+  return { air, out: mixer.bus("film"), done: () => mixer.hold(name, false) };
 }
+/** Someone sings a note of a film, `wait` seconds from now. */
+export const chant = (who, tone, wait) => wanted && voices?.sing(who, { ...tone, at: air.currentTime + wait });
 /** The mixer, for who measures it. */
 export const board = () => mixer;
 

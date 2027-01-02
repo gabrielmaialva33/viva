@@ -50,6 +50,8 @@ export const MOMENTS = {
   age: { cut: { music: -8, choir: -8, world: -5, ui: -3 }, in: 0.15, out: 1.2, long: 2.4 },
   poem: { cut: { music: -2, world: -7, effects: -4, ui: -4 }, in: 0.5, out: 1.2 },
   film: { cut: { music: -60, choir: -60, voices: -60, world: -60, effects: -12 }, in: 0.3, out: 1.4 },
+  // In the goodbye only the wind, a few notes and what the valley has learned to sing.
+  farewell: { cut: { music: -60, voices: -60, world: -60, effects: -12 }, in: 0.6, out: 2.4 },
 };
 /** What the player may choose, and the loudness of each one of the steps. */
 export const PARTS = ["music", "voices", "effects"];

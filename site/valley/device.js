@@ -40,11 +40,13 @@ export function create({ seed, shapes, read, say, lost, reload = () => location.
   let resting = false; // it had the valley when it went to sleep
   let saving = Promise.resolve();
 
+  let forced = false; // something else than the valley changed
   let last = { mine: null, done: null }; // the save that could not wait, which the page may ask for twice as it closes
   function write(now) {
     const valley = here ? read() : null;
-    if (!valley || kept === valley.mine) return Promise.resolve(true);
-    if (last.mine === valley.mine) return last.done;
+    if (!valley || (kept === valley.mine && !forced)) return Promise.resolve(true);
+    if (last.mine === valley.mine && !forced) return last.done;
+    forced = false;
     const done = keep(valley, now);
     if (now) last = { mine: valley.mine, done };
     return done;
@@ -188,6 +190,11 @@ export function create({ seed, shapes, read, say, lost, reload = () => location.
     save,
     /** After each gesture of the player. */
     soon,
+    /** What is kept with the valley changed, and the valley itself did not. */
+    now() {
+      forced = true;
+      return save();
+    },
     rest,
     /** The valley that was read is the one that is saved: nothing to do until it changes. */
     read: (mine) => (kept = mine),

@@ -984,6 +984,7 @@ export async function create(canvas, map, density = 1) {
     }
     const homes = [];
     const shut = (t) =>
+      film?.shut?.(t) ??
       state.dwellers.every(
         (d) =>
           d.home !== t.id ||
@@ -1326,7 +1327,13 @@ export async function create(canvas, map, density = 1) {
     alive.draw(brush, { time: still ? 0 : time, season, night: now.night, homes, wind: Math.max(1, wind) });
     const shines = (x, y, radius, colour, power) => lamp(x, y, radius, colour, power, 12);
     fx.draw({ ...brush, light: shines }, { time, season, night: now.night, wind: Math.max(1, wind), gore });
-    film?.paint({ ...brush, lamp, figure, shadow, place, emit: (kind, at) => fx.emit(kind, at, time), corner, size });
+    /** The whole island again, smaller, with its first corner at x, y. */
+    const again = (x, y, k) => {
+      pen.drawImage(ground(season), x, y, WIDTH * k, HEIGHT * k);
+      deep.drawImage(land, x, y, WIDTH * k, HEIGHT * k);
+    };
+    const lends = { lamp, figure, shadow, place, heap, island: again, emit: (kind, at) => fx.emit(kind, at, time) };
+    film?.paint({ ...brush, ...lends, corner, size });
     stand.sort((a, b) => a.depth - b.depth);
     for (const s of stand) s.draw();
 
