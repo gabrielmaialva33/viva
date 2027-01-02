@@ -66,7 +66,7 @@ const BEDS = {
   whistle: { of: "air", filter: ["bandpass", 640, 7], sways: [0.8, 0.113], loud: 0.22 },
   leaves: { of: "hiss", filter: ["bandpass", 4200, 0.6], sways: [0.7, 0.19], loud: 0.018 },
   rain: { of: "hiss", filter: ["bandpass", 2100, 0.45], sways: [0.12, 0.09], loud: 0.035 },
-  drops: { of: "drops", filter: ["highpass", 500, 0.5], sways: [0, 0.1], loud: 0.4 },
+  drops: { of: "drops", filter: ["highpass", 180, 0.5], sways: [0.25, 0.07], loud: 0.45 },
   rumble: { of: "air", filter: ["lowpass", 170, 0.5], sways: [0.5, 0.13], loud: 0.16 },
   river: { of: "brook", filter: ["lowpass", 2600, 0.5], sways: [0.15, 0.17], loud: 0.5 },
   crickets: { of: "crickets", filter: ["highpass", 2000, 0.5], sways: [0.4, 0.05], loud: 0.17 },
@@ -85,7 +85,7 @@ const MANY_FIRES = 8;
 /** The light of a storm comes once in `every` seconds (stage.js), and the thunder some time after it. */
 const THUNDER = { every: 6.5, after: [0.35, 1.5], loud: 1.1, skips: 0.25 };
 const WINGS = { strokes: [4, 7], apart: 0.17, rests: [0.9, 2.2], loud: 1.3 };
-const LONG = { air: 7, hiss: 5, drops: 6, brook: 7, crickets: 8, crackle: 9 }; // seconds of each noise before it repeats
+const LONG = { air: 7, hiss: 5, drops: 11, brook: 7, crickets: 8, crackle: 9 }; // seconds of each noise before it repeats
 
 const clamp = (x, least = 0, most = 1) => Math.min(most, Math.max(least, x));
 const between = ([least, most], roll) => least + (most - least) * roll();
@@ -142,12 +142,31 @@ const NOISES = {
       wave[at] = wave[at] * Math.sqrt(1 - k) + first[i] * Math.sqrt(k);
     }
   },
+  /** Rain on earth and puddles: dull pats that are no note, and now and then a low round drop. */
   drops(wave, rate, roll) {
-    for (let n = 0; n < (wave.length / rate) * 90; n++) {
-      const tone = (2 * Math.PI * (900 + 4200 * roll() ** 2)) / rate;
-      ring(wave, roll() * wave.length, rate * (0.004 + 0.01 * roll()), 0.35 * roll() ** 4 + 0.02, (i) =>
-        Math.sin(tone * i),
+    // Noise without its highs, from dull to less dull. The pats are pieces of it: to make each one anew is slow on a phone.
+    const soils = [0.06, 0.1, 0.15].map((soft) => {
+      let low = 0;
+      return Float32Array.from({ length: 8192 }, () => {
+        low += (roll() * 2 - 1 - low) * soft;
+        return low / Math.sqrt(soft);
+      });
+    });
+    for (let n = 0; n < (wave.length / rate) * 80; n++) {
+      const soil = soils[Math.floor(roll() * soils.length)];
+      const from = Math.floor(roll() * soil.length);
+      ring(
+        wave,
+        roll() * wave.length,
+        rate * (0.002 + 0.004 * roll()),
+        0.05 + 0.25 * roll() ** 3,
+        (i) => soil[(from + i) % 8192],
       );
+    }
+    for (let n = 0; n < (wave.length / rate) * 5; n++) {
+      const tone = (2 * Math.PI * (320 + 480 * roll())) / rate;
+      const long = rate * (0.01 + 0.012 * roll());
+      ring(wave, roll() * wave.length, long, 0.02 + 0.04 * roll(), (i) => Math.sin(tone * i * (1 + (0.1 * i) / long)));
     }
   },
   /** A river is many bubbles: each one is a short note that goes up. */
@@ -463,18 +482,21 @@ export function create(audio, out, { files = new URL("score/", import.meta.url).
   }
 
   // The weather.
-  const noises = new Map();
-  let made = 0; // one noise at a time: a slow phone must not stop for them
+  const noises = new Map(); // name → { buffer, sides: how many of its sides are made }
+  let made = 0; // one side of one noise at a time: a slow phone must not stop for them
   function noise(name) {
-    if (!noises.has(name) && made === 0) {
-      made += 1;
-      const rate = audio.sampleRate;
-      const buffer = audio.createBuffer(name === "crickets" ? 2 : 1, Math.round(LONG[name] * rate), rate);
-      for (let side = 0; side < buffer.numberOfChannels; side++)
-        NOISES[name](buffer.getChannelData(side), rate, luck("score", name, side), side);
-      noises.set(name, buffer);
+    const rate = audio.sampleRate;
+    if (!noises.has(name)) {
+      const sides = name === "crickets" || name === "drops" ? 2 : 1;
+      noises.set(name, { buffer: audio.createBuffer(sides, Math.round(LONG[name] * rate), rate), sides: 0 });
     }
-    return noises.get(name);
+    const one = noises.get(name);
+    if (one.sides < one.buffer.numberOfChannels && made === 0) {
+      made += 1;
+      NOISES[name](one.buffer.getChannelData(one.sides), rate, luck("score", name, one.sides), one.sides);
+      one.sides += 1;
+    }
+    return one.sides === one.buffer.numberOfChannels ? one.buffer : undefined;
   }
   const beds = new Map();
   function bed(name, level, now, long = 0.8) {
@@ -531,8 +553,8 @@ export function create(audio, out, { files = new URL("score/", import.meta.url).
     bed("wind", Math.max(year.wind, storm ? 1 : 0), now, 1.5);
     bed("whistle", Math.max(year.whistle, storm ? 0.8 : 0), now, 1.5);
     bed("leaves", clamp(year.leaves * (storm ? 1.5 : 1)), now, 1.5);
-    bed("rain", storm ? 1 : wet * 0.65, now);
-    bed("drops", storm ? 1 : wet * 0.8, now);
+    bed("rain", storm ? 1.8 : wet * 0.65, now); // a storm is more than many clouds
+    bed("drops", storm ? 1.4 : wet * 0.8, now);
     bed("rumble", storm ? 1 : 0, now, 2);
     bed("river", clamp(water) ** 1.5, now);
     bed("crickets", year.crickets * along([0.35, 0.8], view.night ?? 0) * (1 - wet) * (storm ? 0 : 1), now, 1.5);
