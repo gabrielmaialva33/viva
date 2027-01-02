@@ -9,7 +9,7 @@ const out = (t) => 1 - (1 - clamp(t)) ** 3;
 const arc = (t) => 4 * t * (1 - t);
 const turn = 2 * Math.PI;
 const life = {
-  step: 0.44,
+  step: 0.4,
   land: 0.8,
   splash: 1.24,
   crash: 1.55,
@@ -24,7 +24,14 @@ const life = {
   gore: 1.52,
   drown: 1.85,
   fall: 1.38,
+  smoulder: 1.3,
+  crumble: 0.9,
 };
+/** A fire needs this long to be as large as it gets, in seconds. */
+const CATCHES = 0.55;
+/** How high the light of the god is, and how long it needs to open, in seconds of the screen and not of the valley. */
+const BEAM = 150;
+const OPENS = 0.4;
 const ink = "#4a1241";
 const milk = "#fff4e2";
 const sun = "#ffd35c";
@@ -48,6 +55,27 @@ const shell = ["#80334a", "#e2a078", milk];
 const pollen = ["#d28d46", "#ffdc76", "#ffffd9"];
 const pulp = [claret, shine, milk];
 const sapMist = [claret, sap, red];
+/** Where a body burns, in the order in which it does: [x, y, width, height] from the middle of its feet. */
+const CHARS = [
+  ...[
+    [-5, -3, 3, 2],
+    [3, -4, 3, 3],
+    [-1, -2, 3, 1],
+    [-7, -6, 2, 3],
+    [5, -8, 2, 3],
+    [-6, -13, 3, 2],
+    [2, -14, 4, 2],
+  ],
+  ...[
+    [-2, -13, 3, 2],
+    [-7, -10, 1, 3],
+    [-3, -4, 3, 2],
+    [1, -3, 3, 2],
+    [6, -5, 1, 3],
+    [-4, -12, 2, 2],
+    [4, -12, 2, 2],
+  ],
+];
 const heart = [4, 6, 7, 7, 7, 6, 5, 4, 3, 2, 1];
 
 // A stone or a piece of shell jumps twice. The second jump is smaller, and ends on the same ground.
@@ -55,6 +83,19 @@ function flight(t) {
   if (t < 0.54) return arc(t / 0.54);
   if (t < 0.75) return arc((t - 0.54) / 0.21) * 0.16;
   return 0;
+}
+
+/** What cannot be drawn is left out, and the error is told once: one bad effect must never stop the picture. */
+const failed = new Set();
+export function attempt(draw) {
+  try {
+    draw();
+  } catch (error) {
+    const name = String(error?.message);
+    if (failed.has(name)) return;
+    failed.add(name);
+    globalThis.reportError?.(error);
+  }
 }
 
 /** Every shape is made of rows, so that each pixel of colour has its pixel of relief. */
@@ -65,11 +106,20 @@ export function create({ density = 1, still = false } = {}) {
   const frame = [];
   const stains = [];
   const kept = new Map();
+  /** The fires on the ground that were seen in the last picture, by their number: when each one began, and where. */
+  const fires = new Map();
   let round = 0;
 
   function emit(kind, at, time) {
     const continuous = kind === "burn";
     if (!continuous && !Object.hasOwn(life, kind)) return;
+    if (continuous && !at.person) {
+      const old = fires.get(at.id);
+      // What already burns when the valley is opened does not begin again.
+      const from = old?.from ?? (round && !still ? time : time - CATCHES);
+      fires.set(at.id, { ...at, from, round });
+      at = { ...at, grown: out((time - from) / CATCHES) };
+    }
     const list = continuous ? frame : live;
     if (list.length >= 192) {
       // Steps never push out a gesture of the player.
@@ -78,7 +128,9 @@ export function create({ density = 1, still = false } = {}) {
     }
     const place = Number.isFinite(at.id) ? at.id : at.x * 17 + at.y * 37;
     const seed = at.seed ?? scatter(place + (continuous || still ? 0 : time * 19)) * 1000;
-    list.push({ ...at, kind, time, seed });
+    const event = { ...at, kind, time, seed };
+    list.push(event);
+    return event;
   }
 
   function stain(x, y, { seed = 0, size = 10, kind = "sap", age = 0, depth } = {}) {
@@ -122,7 +174,7 @@ export function create({ density = 1, still = false } = {}) {
     if (!boxes.length) boxes.push([0, 0, 1, 1, "#0000", "none"]);
     const edge = (side, far) => boxes.reduce((most, box) => far(most, box[side]), boxes[0][side]);
     const [left, top] = [edge(0, Math.min), edge(1, Math.min)];
-    const size = { width: edge(2, Math.max) - left, height: edge(3, Math.max) - top };
+    const size = { width: edge(2, Math.max) - left || 1, height: edge(3, Math.max) - top || 1 };
     [drawing, relief] = [drawing, relief].map((c) => Object.assign(c ?? document.createElement("canvas"), size));
     const [pen, deep] = [pencil(drawing), pencil(relief)];
     for (const [x, y, right, bottom, colour, kind] of boxes) {
@@ -144,10 +196,16 @@ export function create({ density = 1, still = false } = {}) {
       const lights = density > 1 && age < 0.45 ? [3, 6].map((i) => shineOf(age, blotOf(seed, size, i))) : "";
       const same = `${size} ${kind} ${ages} ${lights} ${gore}`;
       const spill = () => keep(brush, `${x} ${y} ${seed}`, same, (dot) => ground(dot, mark, gore));
-      if (mark.depth === undefined) spill();
+      if (mark.depth === undefined) attempt(spill);
       else brush.put(mark.depth, spill);
     }
     stains.length = 0;
+    // A fire that is not there any more goes out, and does not only disappear.
+    for (const [id, f] of fires)
+      if (f.round < round - 1) {
+        fires.delete(id);
+        if (!still) emit("smoulder", { x: f.x, y: f.y, depth: f.depth, wet: f.wet, seed: id }, time);
+      }
     let count = 0;
     for (const event of live) {
       const age = (time - event.time) / life[event.kind];
@@ -168,6 +226,8 @@ export function create({ density = 1, still = false } = {}) {
 
   function clear() {
     kept.clear();
+    fires.clear();
+    round = 0;
     live.length = 0;
     frame.length = 0;
     stains.length = 0;
@@ -222,7 +282,7 @@ export function create({ density = 1, still = false } = {}) {
   function tuft(dot, x, y, r, tint, split, lean) {
     if (r < 0.45) return;
     const apart = (0.48 + split) * r;
-    if (density === 1 && r < 3.8) {
+    if (density === 1 && r < 1.9) {
       const w = Math.max(1, Math.round(r));
       dot(tint[0], x - w, y, 2 * w, w);
       dot(tint[1], x - apart - w, y - w + 1, w + 1, w);
@@ -281,7 +341,7 @@ export function create({ density = 1, still = false } = {}) {
       const v = (j + 0.5) / (rows + 1);
       const reach = size * Math.sqrt(1 - v * v);
       const edge = (side) =>
-        snap(reach * (0.74 + 0.16 * Math.sin(v * 4 + seed * side) + 0.1 * Math.sin(v * 9 - seed * 2 * side)));
+        snap(reach * (0.8 + 0.05 * Math.sin(v * 4 + seed * side) + 0.09 * Math.sin(v * 11 - seed * 2 * side)));
       const [left, right] = [edge(1), edge(-1)];
       const top = y + j * pixel;
       dot(dry[0], x - left, top, left + right, pixel);
@@ -436,6 +496,7 @@ export function create({ density = 1, still = false } = {}) {
     }
 
     function blaze(px, py, clock, size) {
+      if (size < 0.06) return;
       const phase = Math.floor(clock * 14) / 14 + seed;
       const wave = Math.sin(phase * 12);
       const height = Math.max(2, Math.round((21 + wave * 3) * size * density));
@@ -458,7 +519,10 @@ export function create({ density = 1, still = false } = {}) {
           const cx = px + (tongue * (5 + k) + bend) * size;
           const h = Math.min(step, rows - row) * pixel;
           const cy = py - row * pixel - h + pixel;
-          const radius = (tongue ? 3.5 : 6.2) * size * (1 - k) ** 0.8 * (0.88 + 0.21 * Math.sin(k * 10 - phase * 6));
+          // The foot is round: a flame stands on a point and not on a board.
+          const foot = Math.min(1, 0.62 + (row * pixel) / (5 * size));
+          const radius =
+            (tongue ? 3.5 : 6.2) * size * foot * (1 - k) ** 0.8 * (0.88 + 0.21 * Math.sin(k * 10 - phase * 6));
           dot("#e44627", cx - radius, cy, Math.max(pixel, snap(2 * radius)), h, "glows");
           if (k < 0.79) dot("#ff922f", cx - radius * 0.78, cy, Math.max(pixel, snap(1.54 * radius)), h, "glows");
           if (k < 0.5)
@@ -479,32 +543,77 @@ export function create({ density = 1, still = false } = {}) {
       }
     }
 
-    function husk(amount) {
-      const height = 1 + amount * 3.6;
-      oval(dot, "#371b3a", x, y - height + 1, 6.5, height);
-      oval(dot, "#613647", x - 1, y - height, 4.6, height * 0.78);
-      for (let i = 0; i < 3; i++) {
-        const px = x - 4 + i * 3;
-        dot("#251831", px, y - height * 1.55, 1, snap(height));
-        dot("#251831", px + 1, y - height, 1, snap(height));
-        if (amount > 0.35) bead(dot, px + 1, y - height * 1.35 + Math.sin(t * 18 + i), 0.94, true);
+    /** What the fire has already eaten of a body: it begins at the feet and at the head, and leaves the face for the end. */
+    function char(amount, top) {
+      const many = Math.round(CHARS.length * amount);
+      for (let i = 0; i < many; i++) {
+        const [px, py, w, h] = CHARS[i];
+        // What is over the face goes with the height of the body.
+        const at = top + py - (py < -9 ? (event.tall ?? 0) : 0);
+        dot(i % 3 ? "#371b3a" : "#251831", x + px, at, w, h);
+        if (density > 1 || i % 4 === 1) dot("#e44627", x + px, at, pixel, pixel, "glows");
       }
     }
 
-    if (kind === "burn") {
-      const size = person ? 0.57 : 1;
-      const base = person ? y - 7 : y;
+    if (kind === "burn" && person) {
+      // The fire is behind the body, and in front of it there are only the small flames at the feet: the face has to be seen.
+      if (event.part === "behind") {
+        // It stands on the back and goes up over the head.
+        const size = 0.5 + 0.65 * clamp(t * 4);
+        blaze(x, y - 7 * size, t, size);
+        return;
+      }
       for (let i = 0; i < 3; i++) {
         const k = (t * 0.72 + i / 3 + rand(6)) % 1;
-        vapour(x, base - 12 * size, k, 32 * size, 5.4 * size, k < 0.42 ? soot : ash, i % 2 ? 2 : -2);
+        vapour(x, y - 29, k, 15, 3.2, k < 0.42 ? soot : ash, i % 2 ? 2 : -2);
       }
-      if (person && gore) husk(0.22 + clamp(still ? 0.5 : (event.age ?? 0.6)) * 0.78);
-      if (person && !gore) {
+      const high = y - (event.lift ?? 0);
+      if (gore) char(0.15 + clamp(still ? 0.5 : (event.age ?? 0.6)) * 0.85, high);
+      else {
         const k = (t * 1.35 + rand(0)) % 1;
-        petal(dot, x + 5 + 6 * k * wind, base - 5 - k * 9, 1.9 * arc(k), honey, k * 7);
+        petal(dot, x + 5 + 6 * k * wind, y - 12 - k * 9, 1.9 * arc(k), honey, k * 7);
       }
-      blaze(x, base, t, size);
-      embers(x, base, t, size);
+      for (let side = -1; side <= 1; side += 2) {
+        const phase = Math.floor(t * 14) / 14 + seed + side;
+        tongues(dot, x + side * 5, y + 2, phase, Math.round((6 + 2 * Math.sin(phase * 11)) * density), 0.26);
+      }
+      // One on the head, which no tree hides, and which hides no face.
+      const crown = Math.floor(t * 14) / 14 + seed;
+      tongues(
+        dot,
+        x,
+        high - 14 - (event.tall ?? 0),
+        crown,
+        Math.round((13 + 3 * Math.sin(crown * 12)) * density * (0.4 + 0.6 * clamp(t * 4))),
+        0.5,
+      );
+      embers(x, y, t, 0.62);
+    } else if (kind === "burn") {
+      const size = event.grown ?? 1;
+      for (let i = 0; i < 3; i++) {
+        const k = (t * 0.72 + i / 3 + rand(6)) % 1;
+        vapour(x, y - 12 * size, k, 32, 5.4 * size, k < 0.42 ? soot : ash, i % 2 ? 2 : -2);
+      }
+      // It jumps up when it catches.
+      blaze(x, y, t, size < 1 ? size * (1 + 0.5 * arc(size)) : 1);
+      embers(x, y, t, size);
+    } else if (kind === "smoulder") {
+      const left = 1 - t / 0.34;
+      if (left > 0.1) blaze(x, y, t * life.smoulder, left);
+      const tint = event.wet ? steam : ash;
+      for (let i = 0; i < 5; i++) {
+        const k = (t - i * 0.08) / (0.55 + rand(i + 4) * 0.13);
+        const from = x + (rand(i) - 0.5) * 17;
+        vapour(from, y - 2, k, 19 + 11 * rand(i + 8), 4.6, k < 0.3 && !event.wet ? soot : tint, i % 2 ? 2 : -2);
+      }
+      for (let i = 0; i < 6; i++) {
+        if (t > 0.45 + rand(i + 3) * 0.5) continue;
+        dot(t < 0.5 ? "#ff922f" : "#e44627", x + (rand(i) - 0.5) * 20, y + (rand(i + 7) - 0.5) * 7, 1, 1, "glows");
+      }
+    } else if (kind === "crumble") {
+      // A rock that has fallen breaks where it lies.
+      dust(x, y - 8, t * 1.4, 15, 5, stone);
+      fragments(t, 21, 7, false);
     } else if (kind === "gore") {
       if (cause === "burned") vapour(x, y, t, 19, 4, soot, 2);
       if (cause === "drowned") ripple(dot, x, y, 14, t, foam, sky);
@@ -513,7 +622,7 @@ export function create({ density = 1, still = false } = {}) {
       const k = clamp(t / 0.71);
       const px = x + (event.dx ?? 1) * 7 * k;
       const py = y + k * k * (event.height ?? 46);
-      if (k < 1) {
+      if (k < 1 && !event.behind) {
         for (let i = 0; i < 4; i++) {
           const back = Math.max(0, k - i * 0.065);
           const left = px + Math.sin(i * 4) * (5 + i);
@@ -523,11 +632,12 @@ export function create({ density = 1, still = false } = {}) {
         }
       }
       dust(x, y, t * 1.5, 8, 3, earth);
-      if (t >= 0.71) dust(px, py, (t - 0.71) / 0.29, 11, 4, gore ? sapMist : earth);
+      if (t >= 0.71 && !event.behind) dust(px, py, (t - 0.71) / 0.29, 11, 4, gore ? sapMist : earth);
     } else if (kind === "crash" || kind === "build" || kind === "land" || kind === "step") {
       const hit = kind === "crash";
       const small = kind === "step";
-      const reach = hit ? 25 : small ? 6 : kind === "land" ? 11 : 17;
+      // A stone in the hand of a viva does not do what a rock from the sky does.
+      const reach = hit ? 9 + 16 * power : small ? 4 : kind === "land" ? 11 : 17;
       const age = (t - 0.04) / 0.96;
       if (event.wet && (small || kind === "land")) {
         ripple(dot, x, y, reach, t, foam, sky);
@@ -544,30 +654,32 @@ export function create({ density = 1, still = false } = {}) {
         burst(age, power * 0.86);
         if (gore) {
           const twitch = age < 0.54 ? Math.round(Math.max(0, Math.sin(age * 39)) * (1 - age) * 3) : 0;
-          oval(dot, claret, x, y + 4, 14 * out(age * 12), 2);
-          dot(ink, x + 11, y + 4, 5, 2);
+          oval(dot, claret, x, y + 4, 12 * out(age * 12), 2.6);
+          dot(ink, x + 10, y + 4, 6, 2);
           dot(ink, x + 15, y + 2 - twitch, 3, 4 + twitch);
           dot(milk, x + 15, y + 3 - twitch, 2, 1);
         }
       }
       if (hit && age < 0.023) {
         for (let side = -1; side <= 1; side += 2) {
-          for (let i = 0; i < 7; i++) {
-            const len = 24 - i * 2;
+          for (let i = 0; i < Math.round(reach / 3.6); i++) {
+            const len = Math.round(reach) - 1 - i * 2;
             dot(milk, x + (side > 0 ? 0 : -len), y - 1 + i, len, 1, "glows");
           }
-          glint(dot, x + side * 18, y - 3, 4);
+          glint(dot, x + side * reach * 0.72, y - 3, reach * 0.16);
         }
-        lit(x, y, 48, warm, 1.24);
+        lit(x, y, 2 * reach, warm, 1.24);
       }
       if (!small) ripple(dot, x, y, reach, age * 2.05, milk, "#e89b79");
-      if (!small || !event.grass)
-        dust(x, y, age, reach, hit && !person ? 5 : small ? 2 : 4, season === 3 ? steam : earth);
-      if (hit) fragments(age, reach, person ? 3 : 5, false);
+      // The dust stays low over who was hit: what happened to them is what has to be seen.
+      const clouds = small ? 1 : hit ? (person || power < 0.5 ? 3 : 5) : 4;
+      dust(x, y, age, hit && person ? reach * 0.7 : reach, clouds, season === 3 ? steam : earth);
+      if (hit && !event.breaks) fragments(age, reach, person ? 3 : 5, false);
       if (small || kind === "land") {
         for (let i = -1; i <= 1; i += 2) {
           const k = clamp(age * (i > 0 ? 1.18 : 1.36));
-          petal(dot, x + i * (5 + out(k) * reach * 0.6), y - flight(k) * 4, 2.1 * clamp(5 - 5 * k), leaf, i * k * 6);
+          const size = (small ? 1.25 : 2.1) * clamp(5 - 5 * k);
+          petal(dot, x + i * (5 + out(k) * reach * 0.6), y - flight(k) * (small ? 3 : 4), size, leaf, i * k * 6);
         }
       }
     } else if (kind === "splash") {
@@ -616,10 +728,13 @@ export function create({ density = 1, still = false } = {}) {
       }
       ripple(dot, x, y, 14, t, foam, sky);
     } else if (kind === "quench") {
-      ripple(dot, x, y, 12, t * 2, foam, sky);
+      // Steam where there was water, and only smoke where there was none.
+      const wet = event.wet ?? true;
+      if (wet) ripple(dot, x, y, 12, t * 2, foam, sky);
       for (let i = 0; i < 5; i++) {
         const k = (t - i * 0.064) / (0.59 + rand(i + 4) * 0.15);
-        vapour(x + (rand(i) - 0.5) * 15, y - 1, k, 21 + 9 * rand(i + 8), 5, steam, i % 2 ? 2 : -2);
+        const tint = wet ? steam : k < 0.35 ? soot : ash;
+        vapour(x + (rand(i) - 0.5) * 15, y - 1, k, 21 + 9 * rand(i + 8), wet ? 5 : 4, tint, i % 2 ? 2 : -2);
       }
     } else if (kind === "care" || kind === "healed" || kind === "born") {
       const healed = kind === "healed";
@@ -719,5 +834,74 @@ export function create({ density = 1, still = false } = {}) {
     }
   }
 
-  return { emit, draw, stain, clear };
+  /**
+   * The light of the god: it falls from the sky and opens around a place. `since`: seconds of the screen since it was first
+   * seen, so that it also opens while the time of the valley is stopped. `left`: how much of it is there, from 1 to 0.
+   * Its sides are bright and its middle is clear: who stands in it is not painted over.
+   */
+  function beam({ pen, dot, light }, x, y, since, left, time) {
+    const falls = still ? 1 : clamp(since / 0.16);
+    const wide = 17 * left * (still ? 1 : 0.3 + 0.7 * out((since - 0.1) / OPENS));
+    const [foot, top] = [Math.round(y), Math.round(y) - BEAM];
+    const end = falls < 1 ? top + Math.round(BEAM * falls) : foot + Math.round(wide * 0.42);
+    light?.(x, y - 10, 96 * left, [1, 0.8, 0.35], 1.5);
+    const shape = (row) => {
+      const k = (row - top) / BEAM;
+      // It ends on the ground as round as what it lights there.
+      const low = clamp((row + 1 - foot) / (wide * 0.42));
+      const half = Math.max(1, snap(wide * (0.5 + 0.5 * Math.min(1, k)) * Math.sqrt(1 - low * low)));
+      // Near the body only the sides are left.
+      return [half, Math.min(1, Math.floor(k * 12) / 4 + 0.1), row > foot - 22, row < foot];
+    };
+    // Rows that are the same are one rectangle.
+    for (let row = top, next = shape(top); row < end; ) {
+      const [now, from] = [next, row];
+      const [half, seen, body, over] = now;
+      do {
+        row += 2;
+        next = shape(row);
+      } while (row < end && next.every((v, i) => v === now[i]));
+      const high = row - from;
+      pen.fillStyle = "#ffcf4a";
+      pen.globalAlpha = seen * (body ? 0.16 : 0.46);
+      pen.fillRect(snap(x) - half, from, 2 * half, high);
+      if (!body) {
+        pen.fillStyle = "#fff3b8";
+        pen.globalAlpha = seen * 0.5;
+        const core = Math.max(1, snap(half * 0.42));
+        pen.fillRect(snap(x) - core, from, 2 * core, high);
+      }
+      if (!over) continue;
+      pen.globalAlpha = seen * 0.85;
+      for (const side of [-half, half - 2]) dot("#ffb52e", snap(x) + side, from, 2, high, "glows");
+      for (const side of [-half + 1, half - 2]) dot("#fff6c4", snap(x) + side, from, 1, high, "glows");
+    }
+    pen.globalAlpha = 1;
+    if (falls < 1) return;
+    // Gold goes up in it, never over the face.
+    for (let i = 0; i < 10; i++) {
+      const t = still ? i / 10 : (time * 0.3 + i * 0.37) % 1;
+      const side = Math.sin(i * 2.4 + (still ? 0 : time * 0.7)) * wide * 0.7;
+      const size = i % 3 ? 1 : 2;
+      dot(i % 2 ? "#ffffff" : "#ffb52e", x + side, foot - 24 - t * 100, size, size, "glows");
+    }
+  }
+  /** What it does on the ground, under the feet: a bright floor, a line around it, and one ring that goes out when it falls. */
+  function floor({ pen, dot }, x, y, since, left) {
+    const open = still ? 1 : out((since - 0.1) / OPENS);
+    if (open <= 0) return;
+    const wide = 19 * left * open;
+    const high = Math.round(wide * 0.42);
+    pen.fillStyle = "#ffe27a";
+    pen.globalAlpha = 0.7;
+    for (let row = -high; row < high; row++) {
+      const half = snap(wide * Math.sqrt(1 - ((row + 0.5) / high) ** 2));
+      pen.fillRect(snap(x) - half, Math.round(y) + row, 2 * half, 1);
+    }
+    pen.globalAlpha = 1;
+    ripple(dot, x, y, wide, 0.5, "#fff6c4", "#ffb52e");
+    if (!still) ripple(dot, x, y, 34, (since - 0.14) / 0.7, milk, sun);
+  }
+
+  return { emit, draw, stain, clear, beam, floor };
 }
