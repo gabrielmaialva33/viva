@@ -119,6 +119,7 @@ import {
   TEMPTED,
   TOLD,
   TRIP,
+  TRUSTS,
   WARY,
   WAX_BURNS,
   WIDE,
@@ -557,7 +558,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
       }
       hide(d, p);
     }
-    if (near.length) tell({ what: "saw", families: near.map((d) => d.family), x: p.x, y: p.y });
+    if (near.length) tell({ what: "saw", families: near.map((d) => d.family), x: p.x, y: p.y, ...(by && { by }) });
   }
   /** Destroy what stands on a tile. Roads, bridges and the old stone roofs resist. */
   function wreck(t) {
@@ -1140,13 +1141,19 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     const roof = roofOf(d);
     const here = map.side(roof.x, roof.y);
     const hungry = here === THORNS && view.satiety < HUNGRY;
-    const fed = hungry && state.things.some((t) => t.kind === "tree" && t.grown && far(t, roof) <= REACH);
+    const fed = hungry && !barren(roof);
     if (fed) d.world = soul.feed(d.world);
     if ((d.fears?.place !== here || (hungry && !fed)) && !wet(roof)) {
       if (d.fears?.place === here) note("hungry", d);
       walk(d, "back", roof, homeOf(d), null);
     }
   }
+
+  /** Is this a roof with nothing to eat? In the thorns there is only what an apple tree beside it gives. */
+  const barren = (t) =>
+    t.kind === "roof" &&
+    map.side(t.x, t.y) === THORNS &&
+    !state.things.some((o) => o.kind === "tree" && o.grown && far(o, t) <= REACH);
 
   /** What is left of a rain that was moved counts as one when it is as long as the shortest one. */
   const full = (c) => !c.cut || c.to - c.from >= RAIN[0];
@@ -1892,6 +1899,11 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     outside,
     buried,
     lacks,
+    barren,
+    /** Those that the player goes along with: [[family, life]]. It moves nobody: only the altar names them first. */
+    follows(dear) {
+      if (JSON.stringify(dear) !== JSON.stringify(state.dear ?? [])) state = { ...state, dear };
+    },
     /** trials: how much dew goes into the pantry now, and put it there. */
     puts: () => (only("pantry") ? asks.of.winter.puts() : 0),
     stock() {
@@ -1998,6 +2010,9 @@ export function tally(state) {
     peaceful: count("died", (f) => !f.left),
     afraid: count("died", (f) => f.left > 0) + count("lost", (f) => !f.by && f.cause !== "left"),
     slain: count("lost", (f) => f.by),
+    /** Who saw the player kill, each one once, and how many distrust or hate the player now. */
+    saw: new Set(facts.filter((f) => f.what === "saw" && f.by).flatMap((f) => f.families)).size,
+    feared: people(state).filter((d) => (d.faith ?? 0) <= -TRUSTS).length,
     earned,
     spent,
   };

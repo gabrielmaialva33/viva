@@ -34,6 +34,8 @@ export function altar(m, { own, set, turn }) {
   const price = () => CALL + CALLS * calls().many;
   const living = ({ who, life }) => settled().find((d) => d.family === who && d.life === life);
   const missed = ({ gone }) => gone.by.reduce((sum, w) => sum + w.worth, 0);
+  /** Who the god went along with comes before all others, and then who is missed the most. */
+  const first = (a, b) => Boolean(b.gone.dear) - Boolean(a.gone.dear) || missed(b) - missed(a) || b.gone.at - a.gone.at;
 
   /** Did this life of theirs end by the hand? The valley keeps it for the goodbye too. */
   const slain = (d) => (m.state.fallen ?? []).some((f) => f.family === d.family && f.life === d.life);
@@ -45,11 +47,12 @@ export function altar(m, { own, set, turn }) {
       .filter((w) => w !== d && m.isHere(w) && (tieTo(w, d)?.worth ?? 0) >= FRIEND)
       .map((w) => ({ who: w.family, life: w.life, worth: tieTo(w, d).worth }));
     const no = slain(d) ? "hand" : (d.faith ?? 0) <= -DEVOUT ? "hate" : undefined;
-    d.gone = { at: now(), by, ties: d.ties ?? [], ...(no ? { no } : { world: d.world }) };
+    const dear = (m.state.dear ?? []).some(([family, life]) => family === d.family && life === d.life);
+    d.gone = { at: now(), by, ties: d.ties ?? [], ...(dear && { dear }), ...(no ? { no } : { world: d.world }) };
     const souls = m.state.dwellers.filter((o) => o === d || (o.state === "dead" && o.gone?.world));
     for (const o of souls
       .filter((o) => o.gone.world)
-      .sort((a, b) => missed(b) - missed(a) || b.gone.at - a.gone.at)
+      .sort(first)
       .slice(SOULS))
       o.gone = { ...o.gone, world: undefined };
   }
@@ -59,7 +62,7 @@ export function altar(m, { own, set, turn }) {
       ? []
       : m.state.dwellers
           .filter((d) => d.state === "dead" && d.gone && now() - d.gone.at <= YEAR && (d.gone.world || d.gone.no))
-          .sort((a, b) => missed(b) - missed(a) || b.gone.at - a.gone.at)
+          .sort(first)
           .slice(0, SOULS);
   /** Those of them who did not say no yet. */
   const left = (open) => names().filter((d) => !open.refused.some((r) => r.who === d.family && r.life === d.life));
@@ -156,7 +159,8 @@ export function altar(m, { own, set, turn }) {
         bread: m.grinds() ? CROWD : null,
         names: left(open).map((d) => {
           const by = d.gone.by.filter(living).map(({ who, life }) => ({ who, life }));
-          return { who: d.family, life: d.life, cause: d.cause, starved: d.starved, hand: d.gone.no === "hand", by };
+          const { dear, no } = d.gone;
+          return { who: d.family, life: d.life, cause: d.cause, starved: d.starved, hand: no === "hand", dear, by };
         }),
       };
     },

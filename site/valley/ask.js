@@ -87,7 +87,7 @@ const WORDS = {
         pays: (q, name, n) => {
           const [other, by] = [q.names.find((o) => o !== n && o.by.length), n.by.length];
           return [
-            `${n.hand ? "Morreu pela sua mão" : `Morreu ${died(n)}`}${by ? `, e faz falta para ${by === 1 ? name(n.by[0].who, n.by[0].life) : `${by} vivas`}` : ""}.`,
+            `${n.dear ? "Você acompanhava. " : ""}${n.hand ? "Morreu pela sua mão" : `Morreu ${died(n)}`}${by ? `, e faz falta para ${by === 1 ? name(n.by[0].who, n.by[0].life) : `${by} vivas`}` : ""}.`,
             other ? `Quem sente falta de ${name(other.who, other.life)} terá inveja.` : "",
           ]
             .filter(Boolean)

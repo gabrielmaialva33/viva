@@ -150,6 +150,19 @@ b {
 #stats .more {
   grid-template-columns: auto;
 }
+#open-food,
+#open-twin {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+#open-food:hover,
+#open-twin:hover {
+  text-decoration: underline dotted;
+}
 #stats canvas {
   grid-row: span 2;
   width: 24px;
@@ -655,6 +668,20 @@ button.poor > canvas {
 #advice {
   text-wrap: pretty;
 }
+/* Nothing to say: the valley is seen instead. */
+#ticker:has(#advice:empty:not([hidden])):not(:has(button:not([hidden]))) {
+  visibility: hidden;
+}
+#gestures li:has(small) {
+  flex-wrap: wrap;
+}
+#gestures small {
+  flex: 1 0 100%;
+  color: #a81c3a;
+}
+#undo[aria-disabled="true"] {
+  opacity: 0.5;
+}
 #news {
   position: fixed;
   z-index: 2;
@@ -1016,6 +1043,15 @@ h3:first-child {
   max-height: calc(100dvh - 270px);
   overflow: hidden;
 }
+#meanings {
+  flex: none;
+  padding: 8px 10px 0;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+#meanings p {
+  margin: 0;
+}
 #hearts-filters {
   display: flex;
   flex: none;
@@ -1288,6 +1324,12 @@ li button {
   font-size: 1.375rem;
   font-weight: 700;
   line-height: 1.2;
+}
+#deeds {
+  border-left: 6px solid #a81c3a;
+  padding-left: 10px;
+  color: #a81c3a;
+  font-weight: 650;
 }
 #graph {
   display: block;

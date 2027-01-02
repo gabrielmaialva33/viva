@@ -30,6 +30,9 @@ export function broken(state) {
   if (![state.places, state.moved].every((n) => (n ?? null) === null || whole(n))) return "places";
   // The last apples from the hand. An older save has none.
   if (!(state.gifts ?? []).every((g) => number(g.at, g.x, g.y))) return "gifts";
+  // Those that the player goes along with. An older save has none.
+  const { dear = [] } = state;
+  if (!Array.isArray(dear) || !dear.every((p) => Array.isArray(p) && p.length === 2 && p.every(whole))) return "dear";
   const { society } = state;
   if (society && !Array.isArray(society.chronicle)) return "society";
   if (!asked(state.trials)) return "trials";
