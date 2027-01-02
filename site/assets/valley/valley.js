@@ -496,16 +496,17 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     // Who has decided to go still goes.
     if (d.state === "leaving") return;
     // Who ate the fruit knows who did this, and does not stay.
-    if (d.knows) return leave(d);
+    if (d.knows) return leave(d, "knows");
     if (d.path.length || d.state === "inside" || d.state === "out") walk(d, "back", where(d), homeOf(d), null); // routine: out
   }
-  /** Someone goes out of the garden by the gate, and does not come back. */
-  function leave(d) {
+  /** Someone goes out of the garden by the gate, and does not come back. `why`: they know what the player did ("knows"),
+   * "hunger", or the village wants it: "exile", "pushed", "offering". */
+  function leave(d, why) {
     if (d.state === "leaving") return;
     const from = where(d);
     if (!reaches(from, map.gate)) return;
-    Object.assign(d, { roof: null, home: null });
-    note("leaves", d);
+    Object.assign(d, { roof: null, home: null, goes: why });
+    note("leaves", d, { why });
     walk(d, "leaving", from, map.gate, null);
   }
   /** A blow in a place, for someone who may be in another one. */
@@ -816,7 +817,8 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     const [house] = free.sort((a, b) => liked(b) - liked(a) || far(a, map.home) - far(b, map.home) || a.id - b.id);
     settles(d, house);
     walk(d, "back", map.home, house, null);
-    d.moving = true;
+    // Who is beside it is already there.
+    d.moving = d.state === "back" || undefined;
     return true;
   }
   /** Someone in peace, with a house, makes another one: the soul that the next life would have, and a copy of the body. */
@@ -1025,7 +1027,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     if ((d.unfed ?? 0) < LEAN + ENDURES || d.state !== "home") return false;
     const view = soul.look(d.world);
     if (view.activity !== "awake" || luck(seed, "hunger", fate, d.family, state.now)() >= view.leaving) return false;
-    leave(d);
+    leave(d, "hunger");
     return true;
   }
   /** Someone got an apple from the hand. Who knows, and who learned to live without it, goes on as before. */

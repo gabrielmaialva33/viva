@@ -180,6 +180,13 @@ export function society(m) {
     const old = before.findLast(again);
     if (old) {
       const grown = { ...old, times: (old.times ?? 1) + 1 };
+      // What was true of the first theft may not be of the next one: somebody saw it, or it took something.
+      if (what === "theft")
+        Object.assign(grown, {
+          many: Math.max(old.many, more.many),
+          seen: old.seen || more.seen,
+          empty: (old.empty && more.empty) || undefined,
+        });
       set({ chronicle: before.map((e) => (e === old ? grown : e)) });
       const { n: story, at: _at, ...fact } = grown;
       tell({ ...fact, ...more, story });
@@ -463,11 +470,12 @@ export function society(m) {
     const p = m.where(o);
     const saw = beside(p).filter((w) => w !== d);
     const caught = saw.includes(o);
-    const many = caught && (o.guards >= turn() || m.keeps(o, d)) ? 0 : Math.min(2, o.has);
-    o.has -= many;
+    const many = caught && (o.guards >= turn() || m.keeps(o, d)) ? 0 : Math.min(2, o.has ?? 0);
+    const empty = !o.has || undefined; // nobody was on guard: there was nothing
+    o.has = (o.has ?? 0) - many;
     d.has = (d.has ?? 0) + many;
     if (many) d.bare = false;
-    const more = { cause: a.root ?? "hunger", because: a.n, many, seen: saw.length > 0, x: p.x, y: p.y };
+    const more = { cause: a.root ?? "hunger", because: a.n, many, empty, seen: saw.length > 0, x: p.x, y: p.y };
     const n = record("theft", d, o, more);
     tire(o, "theft");
     if (!saw.length) return;
@@ -674,7 +682,7 @@ export function society(m) {
       const out = go > stay;
       const n = record(out ? "exile" : "pardon", o, null, { because: o.mark.n, go, stay });
       o.mark = { ...o.mark, judged: true };
-      if (out) m.leave(o);
+      if (out) m.leave(o, "exile");
       else
         for (const d of all)
           d.ties = d.ties?.map((t) => (t.who === o.family && t.worth < 0 ? { ...t, worth: t.worth / 2, n } : t));
@@ -689,7 +697,7 @@ export function society(m) {
     const t = all.map((d) => tieTo(d, worst.o)).find((t) => t?.worth <= RIVAL);
     record("pushed", worst.o, null, { cause: t.root, because: t.n, many: worst.many });
     for (const d of all) if (worthOf(d, worst.o) >= FRIEND) tire(d, "pushed");
-    m.leave(worst.o);
+    m.leave(worst.o, "pushed");
   }
   /** Once a year, in autumn, they do something about the god: a feast for who is loved, and for who is feared, someone is
    * sent away to calm them. */
@@ -711,7 +719,7 @@ export function society(m) {
       // They think that they have paid.
       for (const d of all)
         if ((d.faith ?? 0) < 0) m.judge(d, 0.5, { what: "paid", family: goat.family, life: goat.life });
-      m.leave(goat);
+      m.leave(goat, "offering");
     }
   }
   function ages(all) {

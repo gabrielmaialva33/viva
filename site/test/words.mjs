@@ -2,8 +2,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { BRAMBLES, THORNS } from "../assets/places.js";
+import { BRAMBLES, FLOWERS, THORNS } from "../assets/places.js";
 import { SEEN_DEEDS } from "../assets/valley/rules.js";
+import { tells } from "../valley/chronicle.js";
 import { answer, creed, lack, news, outcome, person } from "../valley/words.js";
 
 const NAMES = ["Gil", "Maya", "Davi"];
@@ -90,4 +91,23 @@ test("they are called vivas, by age when it is known, and never people", () => {
   assert.equal(first({ home: null }), "Viva. Debaixo da macieira, onde mora.");
   assert.equal(first({ home: 3, state: "back", moving: true }), "Viva. De mudança para uma casa.");
   assert.match(news({ what: "born", family: 1, life: 2 }, name), /^Nasceu uma vivinha sem medo: Maya 2\.$/);
+});
+
+test("who leaves is said to leave for the true reason, and a card has a word for every place", () => {
+  const name = () => "Maya";
+  const said = (why) => news({ what: "leaves", family: 0, life: 1, why }, name);
+  const leaver = (goes) => person(someone({ state: "leaving", goes }), 100, name)[0];
+  assert.match(said("knows"), /sabe o que você fez/);
+  assert.match(said("hunger"), /comida/);
+  assert.match(leaver("hunger"), /comida/);
+  for (const why of ["hunger", "exile", "pushed", "offering", undefined])
+    for (const text of [said(why), leaver(why)]) assert.doesNotMatch(text, /sabe o que|escolha própria|undefined/);
+  // Under a roof, the fear may turn to the middle of the valley.
+  for (const state of ["inside", "going", "gathering"])
+    for (const side of [THORNS, BRAMBLES, FLOWERS])
+      assert.doesNotMatch(person(someone({ state, side }), 100, name).join(" "), /undefined/);
+  // The hunger of the whole village has no name in it.
+  assert.equal(news({ what: "hungry", many: 9 }, name), null);
+  assert.match(tells({ what: "theft", family: 0, with: 1, many: 0, empty: true, seen: true }, name), /não tinha nada/);
+  assert.match(tells({ what: "theft", family: 0, with: 1, many: 0, seen: true }, name), /de guarda/);
 });

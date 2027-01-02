@@ -84,7 +84,7 @@ export function tells(e, name) {
     case "quarrel":
       return `${who} empurrou ${other}${e.times > 1 ? ` ${e.times} vezes` : ""}${as}.`;
     case "theft": {
-      if (!e.many) return `${who} foi roubar ${other}, que estava de guarda${as}.`;
+      if (!e.many) return `${who} foi roubar ${other}, que ${e.empty ? "não tinha nada" : "estava de guarda"}${as}.`;
       const seen = e.seen ? "" : " Ninguém viu. Só você.";
       return `${who} pegou o orvalho de ${other}${as}.${seen}`;
     }

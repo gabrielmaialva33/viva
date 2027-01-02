@@ -323,7 +323,7 @@ export function routine(m) {
       .filter((d) => d.home !== null && d.craft?.why && !d.craft.told && many(d) >= 4)
       .filter((d) => {
         const house = all.filter((o) => o.home === d.home);
-        return house.length > 2 && many(d) * 2 >= house.reduce((n, o) => n + many(o), 0);
+        return house.length > 2 && many(d) * 2 > house.reduce((n, o) => n + many(o), 0);
       })
       .sort((a, b) => many(b) - many(a) || a.family - b.family)[0];
     if (!found) return;
@@ -637,7 +637,9 @@ export function routine(m) {
     for (const o of m.state.dwellers) {
       if (!m.isHere(o) || (o !== d && !o.path.length)) continue;
       const q = m.where(o);
-      if (Math.hypot(p.x - q.x, p.y - q.y) <= SAW_IT) craft(o).caught ??= Math.floor(now() / SEASON);
+      // A copy: the valley that was kept before this does not know of it.
+      if (Math.hypot(p.x - q.x, p.y - q.y) <= SAW_IT && craft(o).caught === null)
+        o.craft = { ...o.craft, caught: Math.floor(now() / SEASON) };
     }
   }
   /** A new life has its own days. */

@@ -131,6 +131,8 @@ export function verdict(state) {
   const count = (...minds) => all.filter((d) => minds.includes(belief(d))).length;
   const [loves, hates] = [count("worships", "trusts"), count("hates", "doubts") + slain / 2];
   if (left * 2 > all.length) return "left";
+  // Whoever they believed in, it was the player who ended them.
+  if (slain * 2 > all.length) return "hated";
   if (hates > loves && hates * 4 >= all.length) return "hated";
   return loves * 4 >= all.length ? "loved" : "absent";
 }
