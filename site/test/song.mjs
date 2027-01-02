@@ -33,6 +33,7 @@ import {
 import { CONCEPTS, compose, FORMS, formOf, LINE } from "../assets/valley/verses.js";
 import { luck } from "../assets/village/luck.js";
 import { create, reciting } from "../valley/choir.js";
+import { fader } from "../valley/score.js";
 
 const SEED = 52;
 const genes = { shell: 0, wax: 0, feet: 0, cork: 0, shoot: 0 };
@@ -534,4 +535,26 @@ test("a death by the player cuts a poem, and a pause near its beginning makes it
   assert.equal(two.choir.reciting, null);
   two.run(peace, 4);
   assert.ok(two.choir.reciting);
+});
+
+test("a fade that is asked late begins after the clock of the sound, and ends when it was asked to", () => {
+  const made = [];
+  const param = {
+    setValueAtTime: () => {},
+    cancelScheduledValues: (t) => made.push(["cancel", t]),
+    linearRampToValueAtTime: (level, t) => made.push([level, t]),
+  };
+  const clock = { currentTime: 10 };
+  const level = fader(param, clock);
+  level.move(1, 9.98, 0.5); // the page was busy since it read the clock
+  const [[, cancel], [was, begins], [to, ends]] = made;
+  assert.ok(cancel > 10.02 && begins === cancel, `${cancel} ${begins}`);
+  assert.deepEqual([was, to], [0, 1]);
+  assert.ok(Math.abs(ends - 10.48) < 1e-9, `${ends}`);
+  assert.equal(level.end, ends);
+  // And the next one goes on from where this one is.
+  made.length = 0;
+  clock.currentTime = 10.2;
+  level.move(0, 10.2, 0.5);
+  assert.ok(Math.abs(made[1][0] - level.at(made[1][1])) < 1e-9 && made[1][0] > 0.3 && made[1][0] < 0.6);
 });

@@ -148,7 +148,8 @@ export function create(audio, { levels = {} } = {}) {
   const steps = { music: 4, voices: 4, effects: 4, ...levels };
   const buses = {};
   for (const [name, { cut, air: sends }] of Object.entries(BUSES)) {
-    const input = gain(1);
+    // Two channels always: a filter that goes from two to one begins again from nothing, and that is a click.
+    const input = new GainNode(audio, { channelCount: 2, channelCountMode: "explicit" });
     const fader = gain(0, sum);
     let last = input;
     for (const [type, frequency, Q, much = 0] of cut)
