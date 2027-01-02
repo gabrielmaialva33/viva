@@ -241,3 +241,17 @@ test("the village is neither one body nor a crowd of strangers, and no meeting i
   assert.ok(mean > 0.3 && mean < 0.8, String(mean));
   assert.ok(most <= 9, String(most));
 });
+
+test("a kept valley stays as it was while the other one lives on, so that undo gives back the same one", () => {
+  const slim = (s) => JSON.stringify({ ...s, dwellers: s.dwellers.map((d) => ({ ...d, world: undefined })) });
+  // In both, the rain catches someone on the way in this time.
+  for (const seed of [9, 42]) {
+    const m = begin(soul, seed);
+    const kept = [];
+    for (let i = 0; i < 2400; i++) {
+      if (i % 50 === 0) kept.push([m.save(), slim(m.save())]);
+      m.second();
+    }
+    for (const [state, text] of kept) assert.equal(slim(state), text, `seed ${seed}, second ${state.now}`);
+  }
+});
