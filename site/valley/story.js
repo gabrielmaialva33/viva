@@ -25,7 +25,7 @@ const BEGAN = {
 /** How much each thing matters as news. From 7 on it is always told. The others wait, so that it is never a flood. */
 const MATTERS = {
   ...{ age: 9, murder: 9, stopped: 8, swears: 7, exile: 7, offering: 7, pushed: 7, attack: 7, blamed: 6, pardon: 6 },
-  ...{ marked: 6, ways: 6, forgave: 5, "let go": 5, feast: 5, hungry: 5, suspects: 4, murmur: 4 },
+  ...{ marked: 6, ways: 6, forgave: 5, "let go": 5, feast: 7, hungry: 5, suspects: 4, murmur: 7 },
   ...{ envy: 3, quarrel: 3, theft: 3, fed: 3 },
   ...{ two: 6, couple: 5, "empty place": 5, shut: 3, opened: 3, misread: 3, "sat beside": 3, no: 3, "no room": 3 },
 };
@@ -48,9 +48,12 @@ const set = (node, text) => {
 /**
  * `name(family, life)`. `go(family, card)`: the camera goes to someone, and their card opens if `card`. `look(x, y)`: it goes
  * to a tile. `on(family)`: where someone is on the screen, or null. `mark(family)`: the player puts a mark on someone.
- * `icon(name)`: a picture. `open()`: the window of the chronicle opens.
+ * `icon(name)`: a picture. `open()`: the window of the chronicle opens. `shows(e)`: the camera goes to see it, if there is
+ * something to see. `tree()`: it goes to the apple tree, where what is of all of them happens.
  */
-export function create({ $, name, go, look, on, mark, icon, open, hunted = () => {}, aged = () => {} }) {
+export function create(page) {
+  const { $, name, go, look, on, mark, icon, open, shows = () => false, tree = open } = page;
+  const { hunted = () => {}, aged = () => {} } = page;
   let told = null; // the last number of the chronicle that was seen
   let line = null; // the news of now: { text, until, entry }
   let quiet = 0; // since when there is no news
@@ -64,6 +67,7 @@ export function create({ $, name, go, look, on, mark, icon, open, hunted = () =>
   let next = null; // the age whose title waits for a danger to end
   const warned = new Set(); // who was heard when they began to hunt
   let valley = null;
+  let last = 0; // when `update` was last called
   let looked = 0; // when the chronicle and the goal were last read: a few times in a second is enough
 
   const alive = (m, family, life) => {
@@ -88,14 +92,18 @@ export function create({ $, name, go, look, on, mark, icon, open, hunted = () =>
   /** To who is still alive, or to where it was, or to its line in the chronicle. */
   function visit(e) {
     const m = valley;
+    if (shows(e)) return;
     if (e.what === "murder" && e.x !== undefined) return look(e.x, e.y);
     if (e.family !== undefined && alive(m, e.family, e.life)) return go(e.family, true);
     if (e.with !== undefined && alive(m, e.with, e.withLife)) return go(e.with, true);
     if (e.x !== undefined) return look(e.x, e.y);
+    if (e.family === undefined && !goesOn(e)) return tree();
     unfolded = e.n;
     shownList = "";
     open();
   }
+  /** An age is not in a place: the chronicle has what it says. */
+  const goesOn = (e) => e.what === "age";
 
   // --- The goal ---
   function aims(m) {
@@ -116,7 +124,7 @@ export function create({ $, name, go, look, on, mark, icon, open, hunted = () =>
     const done = g.have >= g.need;
     const left = Math.ceil(g.waits / SEASON);
     // An age turns with the season.
-    const soon = left ? `falta${left > 1 ? "m" : ""} ${plural(left, "estação", "estações")}` : "na próxima estação";
+    const soon = left ? `falta${left > 1 ? "m" : ""} ${plural(left, "estação", "estações")}` : "se seguirem assim";
     const text = done ? soon : ROADS[g.road][0](g.need);
     box.dataset.road = g.road;
     set(box.querySelector("b"), AGE[g.next][0]);
@@ -325,8 +333,11 @@ export function create({ $, name, go, look, on, mark, icon, open, hunted = () =>
 
   return {
     /** Once in each picture. `m`: the valley of the player. `d`: whose card is open, in the valley `of`. */
-    update(m, { of = m, d = null, hides = false }) {
+    update(m, { of = m, d = null, hides = false, waits = false }) {
       const now = performance.now();
+      // What is told waits while the camera is somewhere else.
+      if (waits && line) line.until += now - last;
+      last = now;
       hunts(m);
       if (m !== valley || now - looked > 200) {
         valley = m;
@@ -334,7 +345,7 @@ export function create({ $, name, go, look, on, mark, icon, open, hunted = () =>
         hears(m, now);
         aims(m);
         // Nobody reads a title while a life can be saved.
-        if (next && !hunter) {
+        if (next && !hunter && !hides) {
           turn(next);
           aged(next.road === "feared");
           next = null;
@@ -358,6 +369,8 @@ export function create({ $, name, go, look, on, mark, icon, open, hunted = () =>
     },
     /** Does someone go to kill now? Time goes slowly while there is something to do about it. */
     danger: () => Boolean(hunter),
+    /** Is the title of a new age on the screen, or about to be? */
+    titles: () => next !== null || performance.now() < turned,
     /** The ties of who has the card open, for the lines between them. */
     bonds: () => ($("card").hidden ? null : bonds),
     /** Time went back. */

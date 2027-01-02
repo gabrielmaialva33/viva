@@ -196,8 +196,12 @@ export function create({ seed, shapes, read, say, lost, reload = () => location.
       return save();
     },
     rest,
-    /** The valley that was read is the one that is saved: nothing to do until it changes. */
-    read: (mine) => (kept = mine),
+    /** The valley that was read is the one that is saved: nothing to do until it changes. With null, there is something
+     * beside it that has to be saved. */
+    read(mine) {
+      last = { mine: null, done: null };
+      kept = mine;
+    },
     get here() {
       return here;
     },

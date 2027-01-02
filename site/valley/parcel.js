@@ -9,6 +9,7 @@ import { broken } from "../assets/valley/check.js";
 import { VERSION, YEAR } from "../assets/valley/rules.js";
 import { begin, renew } from "../assets/valley/valley.js";
 import { taken } from "./device.js";
+import { admit as followed } from "./follow.js";
 import { newest, opened, store } from "./keep.js";
 
 const MARK = "jardim-viva 1";
@@ -49,8 +50,8 @@ const base64 = (blob) =>
   });
 
 /** A copy of keep.js as the text of a file. */
-export async function wrap(seed, { mine, alone, track = [], bye = null, version }) {
-  const plain = JSON.stringify({ seed, version, mine, alone, track, bye });
+export async function wrap(seed, { mine, alone, track = [], bye = null, follows = [], version }) {
+  const plain = JSON.stringify({ seed, version, mine, alone, track, bye, follows });
   const zipped = new Blob([plain]).stream().pipeThrough(new CompressionStream("gzip"));
   const body = await base64(await new Response(zipped).blob());
   return `${MARK} · VIVA: O Jardim, ano ${yearOf(mine.now)}. Abra este arquivo no jogo, em “Trazer um vale”.\n${body}\n`;
@@ -87,7 +88,7 @@ function rows(text) {
     refuse("hurt");
 }
 
-/** The text of a file as a valley that can be kept: { seed, mine, alone, track }. It throws, with `why` in the words of SAYS. */
+/** The text of a file as a valley that can be kept: { seed, mine, alone, track, follows }. It throws, with `why` in the words of SAYS. */
 export async function unwrap(text) {
   if (text.length > LARGEST) refuse("large");
   const start = text.indexOf(MARK);
@@ -102,7 +103,7 @@ export async function unwrap(text) {
   }
   const inside = await inflate(bytes);
   try {
-    const { seed, version, mine, alone, track, bye } = plain(inside);
+    const { seed, version, mine, alone, track, bye, follows } = plain(inside);
     if (!Number.isSafeInteger(seed) || seed === 0) refuse("strange");
     if (Number.isFinite(version) && version > VERSION) refuse("newer");
     for (const state of [mine, alone]) for (const d of state.dwellers) if (d.world) rows(d.world);
@@ -110,7 +111,14 @@ export async function unwrap(text) {
     const valley = opened({ version, mine, alone }, seed, soul.SHAPES, renew);
     rehearse(valley.mine, seed);
     rehearse(valley.alone, seed);
-    return { seed, mine: valley.mine, alone: valley.alone, track: good ? track : [], bye: farewell(bye) };
+    return {
+      seed,
+      mine: valley.mine,
+      alone: valley.alone,
+      track: good ? track : [],
+      bye: farewell(bye),
+      follows: followed(follows, valley.mine),
+    };
   } catch (error) {
     throw Object.assign(error, { why: error.why ?? error.fell?.replace("damaged", "hurt") ?? "hurt" });
   }

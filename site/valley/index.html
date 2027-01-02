@@ -55,6 +55,7 @@
   <button type="button" id="goal" aria-controls="chronicle"><b></b> <span></span> <small></small><em><i></i></em></button><!-- society -->
   <button type="button" id="news" hidden></button>
   <div id="age" role="status" hidden></div><!-- society -->
+  <div id="heirs" class="panel" role="status" hidden><p id="heirs-text"></p><div id="heirs-row" class="row"></div></div><!-- follow -->
 
   <div id="map" class="panel">
     <canvas id="mini" width="134" height="87" aria-hidden="true"></canvas>
@@ -90,7 +91,7 @@
   <p id="tip" hidden></p>
 
   <section id="card" class="window" aria-label="Inspeção" hidden>
-    <header><h2 id="card-name"></h2><button type="button" data-close="card" aria-label="Fechar">×</button></header>
+    <header><h2 id="card-name"></h2><button type="button" id="card-follow" aria-pressed="false" hidden><span>Acompanhar</span></button><button type="button" data-close="card" aria-label="Fechar">×</button></header>
     <div class="body"><canvas id="card-face" width="16" height="16" aria-hidden="true"></canvas><div id="card-text"></div>
       <ul id="heart" aria-label="O coração" hidden></ul><!-- hearts -->
       <div id="ties" hidden></div><!-- society -->
@@ -157,6 +158,11 @@
         <button type="button" id="open-film">O começo</button>
         <button type="button" id="open-farewell" hidden>O adeus</button>
         <button type="button" id="carry" hidden>Levar o vale</button>
+        <button type="button" id="again">Outra ilha</button>
+      </div>
+      <div id="sail" role="alertdialog" aria-labelledby="sail-asks" hidden>
+        <p id="sail-asks"></p>
+        <div class="row"><button type="button" id="sail-yes">Ir para outra</button><button type="button" id="sail-no">Ficar aqui</button></div>
       </div>
       <label><input type="checkbox" id="sound"> Som</label>
       <div class="levels">
@@ -167,6 +173,7 @@
       <label><input type="checkbox" id="blur" checked> Fundo desfocado de perto</label>
       <label><input type="checkbox" id="gore" checked> Sangue</label>
       <label id="buzzes" hidden><input type="checkbox" id="buzz" checked> Vibrar com pedras e mortes</label>
+      <label><input type="checkbox" id="scenes" checked> Ir ver as grandes histórias</label>
       <label><input type="checkbox" id="stop" checked> Parar no fim de cada ano</label>
       <p class="version">Demo v0.0.1</p>
     </div>
@@ -188,7 +195,7 @@
       <p id="drift"></p>
       <dl id="budget"></dl>
       <button type="button" id="go-on">Continuar</button>
-      <div class="row"><button type="button" id="rewind">Voltar a um gesto</button><button type="button" id="again">Outra ilha</button></div>
+      <div class="row"><button type="button" id="visit">Ver o vale sem você</button><button type="button" id="rewind">Voltar a um gesto</button></div>
     </div>
   </section>
 
@@ -203,8 +210,7 @@
       <button type="button" id="start" disabled>Chamando as almas</button>
       <p id="sure" role="alert" hidden></p>
       <button type="button" id="over" hidden>Apagar e começar de novo</button>
-      <button type="button" id="visit-left" hidden>Ver o vale que você deixou</button>
-      <div class="row"><button type="button" id="other">Outra ilha</button><button type="button" id="bring" hidden>Trazer um vale</button></div>
+      <div class="row"><button type="button" id="other">Outra ilha</button><button type="button" id="bring" hidden>Trazer um vale</button><button type="button" id="back-to" class="back" hidden></button><button type="button" id="visit-left" class="back" hidden>Ver o vale que você deixou</button></div>
       <div id="swap" role="alertdialog" aria-labelledby="swap-asks" hidden>
         <p id="swap-asks"></p>
         <div class="row"><button type="button" id="swap-yes">Trocar</button><button type="button" id="swap-no">Deixar como está</button></div>

@@ -10,6 +10,7 @@ import { create as camera } from "./camera.js";
 import { raise } from "./cover.js";
 import { create as device, offline, stay, TABS } from "./device.js";
 import { grown, quiet } from "./farewell.js";
+import { create as following } from "./follow.js";
 import * as genesis from "./genesis.js";
 import { create as hearts } from "./hearts.js"; // hearts
 import { branch, ICONS, OUTSIDE, picture } from "./icons.js";
@@ -18,6 +19,7 @@ import { beforeReload } from "./light.js";
 import { naming } from "./names.js";
 import * as parcel from "./parcel.js";
 import { report } from "./report.js";
+import { create as director } from "./scenes.js";
 import { YOUNG } from "./sheet.js";
 import * as sound from "./sound.js";
 import { CLOUD, create, light } from "./stage.js";
@@ -50,7 +52,7 @@ import {
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("view");
-const seed = Number(new URLSearchParams(location.search).get("seed") ?? 52) || 52;
+const seed = Number(new URLSearchParams(location.search).get("seed") ?? setting("valley-last")) || 52;
 const map = island(seed);
 /** 1 for everybody. Who has a good card can ask for two or three times the pixels in each thing. */
 const QUALITIES = [1, 2, 3];
@@ -64,7 +66,7 @@ try {
   stage = await create(canvas, map, 1);
 }
 const project = (x, y) => stage.project(x, y);
-const tileAt = (p) => stage.tileAt(p);
+const tileAt = (p) => stage.tileAt(p) ?? stage.footOf(p);
 /** The tile that is meant by who points there. A house is larger than its tile: its roof is the house, and not the water
  * behind it. Who builds means the ground. */
 const meant = (p) => {
@@ -82,6 +84,15 @@ const film = genesis.create({
   sings: (d, tone, wait, near) => sound.chant({ ...throat(d), feels: "even", near }, tone, wait),
 });
 if (!genesis.seen()) film.wait();
+/** The great stories, seen. The camera of the player stays where it is. */
+const scenes = director({
+  ...{ canvas, map, still, cam },
+  name: (family, life) => named(family, life),
+  stage: () => stage,
+  reading: (d) => reading(d),
+  on: () => $("scenes").checked,
+  follows: (family, life) => follow.has(family, life),
+});
 let ended = false; // has the last image of this valley been shown?
 /** The goodbye, once in a valley: { at, left }, and `left` when the player went away and only watches. */
 let bye = null;
@@ -261,12 +272,27 @@ function uncover() {
   if (p.x < box.left - FINGER || p.x > box.right + FINGER || p.y > box.bottom + 2 * FINGER) return;
   eyes.shift(p.x - (box.left > innerWidth - box.right ? box.left / 2 : (box.right + innerWidth) / 2), 0);
 }
+/** The few that the player goes along with. */
+const follow = following({
+  $,
+  name: (family, life) => named(family, life),
+  reading: (d) => reading(d),
+  tell: (text, family) => inform(text, family, true),
+  say: (text) => say(text),
+  icon: () => picture(ICONS.star),
+  changed() {
+    tab.read(null);
+    tab.soon();
+  },
+});
+document.documentElement.style.setProperty("--star", `url(${picture(ICONS.star).toDataURL()})`);
 /** hearts: everybody at once, and the way to one of them. What the garden asks for is there too. */
 const heart = hearts({
   $,
   reading,
   name: (family, life) => called(family, life),
   young: (d, state) => (d.parent !== undefined || d.life > 1) && isNew(d, state),
+  follows: (family, life) => layer !== "alone" && follow.has(family, life),
   go(family) {
     const m = shown();
     const d = m.state.dwellers[family];
@@ -302,6 +328,13 @@ const story = chronicles({
   },
   look(x, y) {
     Object.assign(cam, project(x, y));
+    keep();
+    eyes.rest();
+    only(null);
+  },
+  shows: (e) => layer !== "alone" && scenes.play(e, mine),
+  tree() {
+    Object.assign(cam, project(map.home.x, map.home.y));
     keep();
     eyes.rest();
     only(null);
@@ -356,6 +389,8 @@ function back(index) {
   moods.clear();
   stage.forget();
   story.forget(); // society
+  scenes.forget();
+  follow.forget();
   owed = 0;
   rush = 0;
   pace(0);
@@ -457,8 +492,8 @@ function isNew(d, { culture, now } = mine.state) {
 }
 /** How a point of the picture is heard: where it is on the screen. */
 function heard(p) {
-  const view = corner();
-  return p ? hearing(p.x - view.x, p.y - view.y, eyes.size.w, eyes.size.h) : { pan: 0, loud: 0.5 };
+  const { view, size } = scenes.view ?? { view: corner(), size: eyes.size };
+  return p ? hearing(p.x - view.x, p.y - view.y, size.w, size.h) : { pan: 0, loud: 0.5 };
 }
 /** The same for a tile, or for who is there. */
 const heardAt = ({ family, x, y }) => heard((family !== undefined && stage.whereIs(family)) || project(x, y));
@@ -1215,7 +1250,11 @@ function look(to) {
   say(LAYERS[layer]);
 }
 $("layers").addEventListener("click", (e) => e.target.dataset.layer && look(e.target.dataset.layer));
-$("leave-twin").addEventListener("click", () => look("alone"));
+$("leave-twin").addEventListener("click", () => {
+  look("alone");
+  if (visits) $("report").hidden = false;
+  visits = false;
+});
 
 /** Draw everything with more pixels, or with less. The game goes on from where it is. */
 let changing = false;
@@ -1301,7 +1340,7 @@ $("go-on").addEventListener("click", () => {
   pace(usual);
 });
 $("buzzes").hidden = !navigator.vibrate || !matchMedia("(pointer: coarse)").matches;
-for (const id of ["blur", "gore", "buzz"]) {
+for (const id of ["blur", "gore", "buzz", "scenes"]) {
   // The first window has the switch of the blood too.
   const both = [$(id), $(`${id}-first`)].filter(Boolean);
   for (const box of both) {
@@ -1318,9 +1357,32 @@ $("rewind").addEventListener("click", () => {
   $("report").hidden = true;
   $("diary").hidden = false;
 });
-$("again").addEventListener("click", async () => {
+/** To another island. This one stays as it was saved, and the first window has the way back. */
+function sail(to, played) {
+  if (played && to !== seed) remember("valley-before", `${seed} ${date(played.now).year}`);
+  remember("valley-last", String(to));
+  location.search = `?seed=${to}`;
+}
+$("again").addEventListener("click", () => {
+  set($("sail-asks"), `Esta ilha fica guardada no ano ${date(mine.state.now).year}, e você pode voltar a ela.`);
+  $("sail").hidden = false;
+  $("sail-no").focus();
+  $("sail").scrollIntoView({ block: "nearest" });
+});
+$("sail-no").addEventListener("click", () => {
+  $("sail").hidden = true;
+  $("again").focus();
+});
+$("sail-yes").addEventListener("click", async () => {
   await save();
-  location.search = `?seed=${seed + 1}`;
+  sail(seed + 1, mine.state);
+});
+/** The same valley without the hand, from the window of the year and back to it. */
+let visits = false;
+$("visit").addEventListener("click", () => {
+  $("report").hidden = true;
+  visits = true;
+  look("alone");
 });
 for (const b of document.querySelectorAll("[data-close]"))
   b.addEventListener("click", () => {
@@ -1365,6 +1427,9 @@ $("card-do").addEventListener("click", () => {
   sound.play(found.fixed ? "road" : "grow", heardAt(found));
   if (!found.fixed) stage.burst(found.x, found.y, performance.now() / 1000);
 });
+$("card-follow").addEventListener("click", () => {
+  if (chosen?.family !== undefined && layer !== "alone") follow.toggle(mine.state, chosen.family);
+});
 $("news").addEventListener("click", () => {
   const family = Number($("news").dataset.family);
   if (!Number.isInteger(family) || $("news").dataset.family === "") return;
@@ -1378,7 +1443,11 @@ function badge(button, count) {
   else delete button.dataset.count;
 }
 let read = 0; // when the news goes away
-function inform(text, family) {
+let theirs = 0; // until then it is of someone that the player goes along with, and nothing else takes its place
+function inform(text, family, star = false) {
+  if (!star && performance.now() < theirs && !$("news").hidden) return;
+  if (star) theirs = performance.now() + 5000;
+  $("news").classList.toggle("star", star);
   set($("news"), text);
   $("news").dataset.family = family ?? "";
   $("news").hidden = false;
@@ -1480,7 +1549,8 @@ function words() {
         sight?.startle?.(family, performance.now() / 1000);
       }
     const text = f.n >= hushed && news(f, named);
-    if (text) inform(f.what === "healed" && !f.wronged ? `${text} +${PEACE_SEEDS} de orvalho` : text, f.family);
+    const said = f.what === "healed" && !f.wronged ? `${text} +${PEACE_SEEDS} de orvalho` : text;
+    if (text) inform(said, f.family, follow.about(f));
   }
   if (fresh.length) {
     // A death, who saw it and what they make of it are one piece of news.
@@ -1492,16 +1562,16 @@ function words() {
         : "",
       many ? MOST_HATE : "",
     ];
-    if (text.some(Boolean))
-      inform(text.filter(Boolean).join(" "), (told.find((f) => f.what === "lost") ?? turns[0])?.family);
+    const of =
+      told.find((f) => f.what === "lost" && follow.about(f)) ?? told.find((f) => f.what === "lost") ?? turns[0];
+    if (text.some(Boolean)) inform(text.filter(Boolean).join(" "), of?.family, Boolean(of) && follow.about(of));
   }
   // society
   const open = !$("card").hidden && chosen?.family !== undefined ? shown().state.dwellers[chosen.family] : null;
-  story.update(mine, {
-    of: shown(),
-    d: open,
-    hides: layer === "alone" || held !== null || !$("intro").hidden || film.playing,
-  });
+  const covered = layer === "alone" || held !== null || !$("intro").hidden || Boolean(film.playing) || scenes.on;
+  story.update(mine, { of: shown(), d: open, hides: covered, waits: scenes.on });
+  follow.update(state, performance.now(), covered);
+  follow.card(layer === "alone" ? null : open);
   watch(fresh.some((f) => f.what === "crows"));
   seen = state.told;
   if (performance.now() > read || layer === "alone" || held) $("news").hidden = true;
@@ -1612,7 +1682,7 @@ const tab = device({
   read() {
     if (!mine || !$("intro").hidden) return null;
     twin();
-    return { mine: mine.state, alone: alone.state, track, bye };
+    return { mine: mine.state, alone: alone.state, track, bye, follows: follow.kept };
   },
   say,
   lost: elsewhere,
@@ -1697,10 +1767,28 @@ function soften(passed) {
 
 let drawn = 0;
 let away = 0; // for how long nothing was drawn: the opening goes on from where it was
-/** When the player last touched anything. */
+/** When the player last touched anything, and last pressed something. */
 let touched = 0;
+let pressed = 0;
 for (const kind of ["pointerdown", "pointermove", "keydown", "wheel"])
-  addEventListener(kind, () => (touched = performance.now()), { passive: true, capture: true });
+  addEventListener(
+    kind,
+    () => {
+      touched = performance.now();
+      if (kind !== "pointermove") pressed = touched;
+    },
+    { passive: true, capture: true },
+  );
+/** Has the player nothing in the hand, in mind or to save? Only then the camera may go to see something. */
+function free() {
+  const now = performance.now();
+  if (!speed || layer === "alone" || !tab.here || !$("intro").hidden || film.playing || document.hidden) return false;
+  if (held || grab !== null || pan || pinch || stroke || fingers.size || tool !== "hand" || !$("works").hidden)
+    return false;
+  if (now - pressed < 1500 || now - touched < 400 || story.titles() || !$("heirs").hidden) return false;
+  if (danger() || mine.state.dwellers.some(isLit)) return false;
+  return WINDOWS.every((id) => $(id).hidden) && !document.querySelector("dialog[open]");
+}
 /** On a phone, the least time between two pictures: a screen of 120 Hz gets 60 in a second, and the battery lasts. */
 const REST = matchMedia("(pointer: coarse)").matches ? 10 : 0;
 /** The same when the time is stopped and nobody touches anything: then half of the pictures are enough. */
@@ -1713,7 +1801,7 @@ function frame(now) {
   if (last !== null && now - last > 1000) away += now - last;
   last = now;
   twin();
-  if (speed && !held && $("intro").hidden && !film.playing) {
+  if (speed && !held && $("intro").hidden && !film.playing && !scenes.on) {
     owed += passed * speed;
     const until = performance.now() + 14;
     for (; owed >= 1 && speed; owed--) {
@@ -1768,8 +1856,9 @@ function frame(now) {
     still,
     blows,
     bonds: story.bonds(), // society
+    follows: layer === "alone" ? null : follow.has,
   };
-  stage.draw(...film.frame(shown(), shot, now - away));
+  stage.draw(...film.frame(shown(), scenes.frame(shot, now), now - away));
   magnify();
   backCloses();
   stayOn(now);
@@ -1778,7 +1867,8 @@ function frame(now) {
   const over = genesis.over(mine.state);
   if (over && !ended && !film.playing && $("intro").hidden) finale();
   ended = over;
-  if (!bye && !over && calls(passed)) parting();
+  if (!bye && !over && !scenes.on && calls(passed)) parting();
+  scenes.see(mine, now, free);
   sound.around(light(mine.state).night);
   calm(now);
   const silent = layer === "alone" || held !== null || !$("intro").hidden;
@@ -1793,12 +1883,17 @@ function frame(now) {
   if (now - drawn > 200) {
     drawn = now;
     bank = river();
-    stage.miniature($("mini"), shown(), {
-      left: view.x,
-      top: view.y,
-      right: view.x + eyes.size.w,
-      bottom: view.y + eyes.size.h,
-    });
+    stage.miniature(
+      $("mini"),
+      shown(),
+      {
+        left: view.x,
+        top: view.y,
+        right: view.x + eyes.size.w,
+        bottom: view.y + eyes.size.h,
+      },
+      layer === "alone" ? undefined : follow.has,
+    );
   }
 }
 
@@ -1852,7 +1947,7 @@ async function finale() {
   only(null);
   if (layer === "alone") look("alone");
   const next = await film.close({ cam, state: mine.state, left: bye?.left });
-  if (next === "again") location.search = `?seed=${seed + 1}`;
+  if (next === "again") sail(seed + 1);
 }
 /** The goodbye waits for a quiet moment: time goes on, and for some seconds no window is open and nobody is in the hand. */
 let waited = 0;
@@ -1909,7 +2004,7 @@ $("come-back").addEventListener("click", () => {
 });
 $("go-on-island").addEventListener("click", async () => {
   await save();
-  location.search = `?seed=${seed + 1}`;
+  sail(seed + 1, mine.state);
 });
 $("open-film").addEventListener("click", async () => {
   const was = speed;
@@ -1963,13 +2058,14 @@ const swap = ({ year, there }) =>
 $("bring").addEventListener("click", async () => {
   $("sure").hidden = true;
   const { seed: came, why } = await parcel.bring(swap);
-  if (came !== undefined) location.search = `?seed=${came}`;
+  if (came !== undefined) sail(came, old?.mine);
   else if (why) {
     set($("sure"), why);
     $("sure").hidden = false;
   }
 });
-/** The way back to the last valley that was left alone. */
+/** The ways back: to the island that was played before, and to the last valley that was left alone. */
+$("other").addEventListener("click", () => sail(seed + 1, old?.mine));
 const alive = Number(setting("valley-left")) || seed;
 if (alive !== seed)
   newest(alive)
@@ -1977,12 +2073,13 @@ if (alive !== seed)
       $("visit-left").hidden = !kept;
     })
     .catch(() => {});
-$("visit-left").addEventListener("click", () => {
-  location.search = `?seed=${alive}`;
-});
-$("other").addEventListener("click", () => {
-  location.search = `?seed=${seed + 1}`;
-});
+$("visit-left").addEventListener("click", () => sail(alive, old?.mine));
+const [isle, isleYear] = (setting("valley-before") ?? "").split(" ").map(Number);
+if (isle && isle !== seed && isle !== alive) {
+  set($("back-to"), `Voltar à ilha do ano ${isleYear}`);
+  $("back-to").hidden = false;
+  $("back-to").addEventListener("click", () => sail(isle, old?.mine));
+}
 eyes.fit();
 pick("hand");
 list();
@@ -2018,6 +2115,8 @@ if (old) {
     track = old.track ?? [];
     bye = old.bye ?? null;
     handed();
+    follow.load(old.follows, old.mine);
+    scenes.forget();
     seen = old.mine.told;
     for (const f of old.mine.facts) bruise(f);
     believed();
@@ -2033,6 +2132,8 @@ raise();
 /** For the tests, and for the curious: where a tile is on the screen, and the two valleys. */
 window.valley = {
   film,
+  scenes,
+  follow,
   get way() {
     return stage.way;
   },
@@ -2053,6 +2154,8 @@ window.valley = {
     const p = project(x, y);
     return eyes.onScreen({ x: p.x, y: p.y - up });
   },
+  /** The tile that a point of the screen means, or null for the air. */
+  under: (clientX, clientY) => tileAt(point({ clientX, clientY })),
   /** What is in the middle of the screen, in pixels of the drawing. */
   centre: () => ({ x: cam.x, y: cam.y, zoom: cam.to ?? cam.zoom }),
   /** The middle of someone on the screen, or null. */

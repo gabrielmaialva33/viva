@@ -1238,6 +1238,18 @@ h3:first-child {
   width: auto;
   margin-top: 0;
 }
+/* The way back to the other island has its own line upright, and stands beside the others when the phone lies. */
+#intro .row {
+  flex-wrap: wrap;
+}
+#intro .row .back {
+  flex-basis: 100%;
+}
+@media (orientation: landscape) and (max-height: 30rem) {
+  #intro .row .back {
+    flex-basis: 0;
+  }
+}
 #intro header small {
   padding-right: 8px;
   font-size: 0.875rem;
@@ -2290,4 +2302,125 @@ input[type="range"] {
 }
 #elsewhere button {
   min-height: 44px;
+}
+/* What can be touched says so: the line of news, and the news of someone. */
+#told::after,
+#news[data-family]:not([data-family=""])::after {
+  content: "Ver";
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 7px 1px;
+  border: 2px solid var(--ink);
+  background: #ffd35c;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-decoration: none;
+  vertical-align: 1px;
+}
+#told {
+  text-decoration: none;
+}
+@media (pointer: coarse) {
+  #ticker:has(#told:not([hidden])) {
+    position: relative;
+  }
+  /* The finger has the whole line, and a little around it. */
+  #told::before {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+}
+/* follow: the star of who the player goes along with. */
+.star::before,
+#heirs button > canvas,
+#card-follow > canvas {
+  flex: none;
+  width: 18px;
+  height: 20px;
+  image-rendering: pixelated;
+}
+.star::before {
+  content: "";
+  display: inline-block;
+  margin-right: 5px;
+  background: var(--star) center / 100% 100% no-repeat;
+  vertical-align: -4px;
+}
+.window header h2 {
+  min-width: 0;
+}
+#card header h2 {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#card-follow {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  margin-right: 6px;
+  border-width: 2px;
+  font-size: 0.875rem;
+}
+#card header #card-follow {
+  width: auto;
+  padding: 0 7px;
+  font-size: 0.875rem;
+}
+#card-follow > canvas {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+#card-follow[aria-pressed="true"] {
+  background: #ffd35c;
+}
+#card-follow[aria-pressed="true"] > canvas {
+  opacity: 1;
+  filter: none;
+}
+#heirs {
+  position: fixed;
+  z-index: 3;
+  top: calc(122px + env(safe-area-inset-top));
+  left: 50%;
+  width: min(24rem, calc(100vw - 2 * var(--gap)));
+  padding: 10px 12px 12px;
+  transform: translateX(-50%);
+  background: var(--shell);
+}
+#heirs .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+#heirs button {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.holding #heirs,
+.film #heirs,
+.twin #heirs {
+  visibility: hidden;
+}
+/* It says itself what has happened, so it takes the place of the news. */
+body:has(#heirs:not([hidden])) #news {
+  visibility: hidden;
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #heirs {
+    top: calc(100px + env(safe-area-inset-top));
+  }
+  body:has(.window:not([hidden], #intro)) #heirs {
+    left: calc((100vw + min(21rem, 44vw)) / 2);
+    width: calc(50vw - 2 * var(--gap));
+  }
 }
