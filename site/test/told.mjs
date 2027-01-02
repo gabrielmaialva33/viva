@@ -1,7 +1,8 @@
 // What the chronicle and the light say, against what happened: node --test site/test/told.mjs, after gleam build in site/live.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { YEAR } from "../assets/valley/rules.js";
+import { THORNS } from "../assets/places.js";
+import { CHRONICLE, YEAR } from "../assets/valley/rules.js";
 import { chronicle } from "../assets/valley/society.js";
 import { begin, people, tally } from "../assets/valley/valley.js";
 import * as soul from "../live/build/dev/javascript/viva_live/viva_live.mjs";
@@ -157,4 +158,41 @@ test("the chronicle opens with an entry that counts all of them", () => {
     assert.equal(e.rows, undefined);
     assert.ok(tells(e, name));
   }
+});
+
+test("in an old valley, what the people do against the god is still told", () => {
+  const m = begin(soul, 52);
+  while (m.state.now < 900) m.second();
+  // Sixty things that matter more than most, as after many years.
+  const old = Array.from({ length: CHRONICLE }, (_, n) => ({ n, at: n, what: "ways", way: "own" }));
+  m.load({ ...m.save(), society: { ...m.state.society, told: CHRONICLE, chronicle: old } });
+  const from = m.state.now;
+  while (m.state.now < 3 * YEAR && chronicle(m).filter((e) => e.n >= CHRONICLE).length < 3) {
+    const { told } = m.state.society;
+    m.second();
+    const now = m.state.society;
+    if (now.told > told)
+      assert.equal(now.chronicle.at(-1).n, now.told - 1, `${m.state.now}: nobody can read the last one`);
+  }
+  assert.ok(m.state.now > from);
+  assert.ok(m.state.society.chronicle.length <= CHRONICLE);
+});
+
+test("who leaves does not die of hunger on the way", () => {
+  const m = begin(soul, 52);
+  while (m.state.now < 900) m.second();
+  const { family, life } = people(m.state).find((d) => d.state === "home");
+  // They were in the thorns without food, and go with almost nothing in the body.
+  let world = soul.carry(m.state.dwellers[family].world, THORNS);
+  while (soul.look(world).satiety > 0.32) world = soul.second(world, true, true);
+  const s = m.save();
+  const path = Array.from({ length: 200 }, () => m.where(s.dwellers[family]));
+  const goes = { world, fears: null, state: "leaving", goes: "exile", path, from: path[0], step: 0, wait: 9 };
+  m.load({
+    ...s,
+    dwellers: s.dwellers.map((d) => (d.family === family ? { ...d, ...goes, roof: null, home: null } : d)),
+  });
+  while (m.state.now < 1300 && m.state.dwellers[family].state === "leaving") m.second();
+  const d = m.state.dwellers[family];
+  assert.ok(!d.starved && d.life === life && d.cause !== "body", `${d.state} ${d.cause}`);
 });

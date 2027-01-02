@@ -8,10 +8,10 @@ import { AGE, BOND, gathered, ROAD, tells, turns, when, why } from "./chronicle.
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 /** What is missing for the next age: short, for the line that is always there, and whole, for the chronicle. */
 const ROADS = {
-  housed: [(n) => `se ${n} tiverem casa`, (n) => `${n} vivas com casa.`],
-  loved: [(n) => `se ${n} confiarem em você`, (n) => `${n} vivas que confiam em você.`],
-  feared: [(n) => `se ${n} temerem você`, (n) => `${n} vivas que odeiam ou temem você.`],
-  peace: [(n) => `${n} estações sem se matarem`, (n) => `${n} estações seguidas sem que uma mate outra.`],
+  housed: [() => "se tiverem casa", (n) => `${n} vivas com casa.`],
+  loved: [() => "se confiarem em você", (n) => `${n} vivas que confiam em você.`],
+  feared: [() => "se temerem você", (n) => `${n} vivas que odeiam ou temem você.`],
+  peace: [() => "estações sem se matarem", (n) => `${n} estações seguidas sem que uma mate outra.`],
 };
 /** Where a good tie began: it comes after "porque". The bad ones are in chronicle.js. */
 const BEGAN = {
@@ -374,10 +374,10 @@ export function create(page) {
 
   return {
     /** Once in each picture. `m`: the valley of the player. `d`: whose card is open, in the valley `of`. */
-    update(m, { of = m, d = null, hides = false, waits = false }) {
+    update(m, { of = m, d = null, hides = false, waits = false, says = false }) {
       const now = performance.now();
-      // What is told waits while the camera is somewhere else.
-      if (waits && line) line.until += now - last;
+      // What is told waits while the camera is somewhere else, and while the page says what came of a gesture.
+      if ((waits || says) && line) line.until += now - last;
       last = now;
       hunts(m);
       if (m !== valley || now - looked > 200) {
@@ -396,7 +396,7 @@ export function create(page) {
       knots(of, d, of === m);
       points(hides);
       const urgent = Boolean(hunter);
-      const speaks = !hides && (urgent || (line && now < line.until));
+      const speaks = !hides && (urgent || (!says && Boolean(line) && now < line.until));
       if (line && now < line.until) quiet = now;
       else line = null;
       const box = $("told");

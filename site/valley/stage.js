@@ -572,7 +572,9 @@ export async function create(canvas, map, density = 1) {
   }
   const standing = (m, d, held) => {
     if (held?.family === d.family) return { x: held.px, y: held.py, under: true, held: true };
-    if (sheltered(m, d) || dry(m, d) || acts.within(d)) return refuge(m, d); // society: two who went in
+    // society: two who went in. Their house may be gone before they come out of the scene.
+    const inside = acts.within(d) && m.state.things.some((t) => t.id === d.home);
+    if (sheltered(m, d) || dry(m, d) || inside) return refuge(m, d);
     if (d.state === "inside") {
       const roof = m.spot(d);
       const floor = m.state.dwellers
@@ -1179,6 +1181,13 @@ export async function create(canvas, map, density = 1) {
     if (!film && layer !== "alone")
       for (const t of state.things)
         if (t.sick) put(988, () => bubble("sick", project(t.x, t.y).x - 6, project(t.x, t.y).y - 44));
+    // So are the tree that two houses want, and both houses.
+    const { open } = state.trials ?? {};
+    if (!film && layer !== "alone" && open?.what === "feud" && !open.answer) {
+      const homes = [open.who, open.with].map((who) => state.things.find((t) => t.id === state.dwellers[who].home));
+      for (const t of [open, ...homes.filter(Boolean)])
+        put(988, () => bubble("apple", project(t.x, t.y).x - 6, project(t.x, t.y).y - 52));
+    }
     let [flock, foes] = [0, 0];
     const sights = acts.read(m, time, feet, look); // society
     spirits.see(time, [

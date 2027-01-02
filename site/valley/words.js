@@ -753,7 +753,7 @@ export function advice(m, { held, tool, lifted, room, tip = (_, text) => text },
   // trials: the light can bring back who is led to the gate
   const goat = m.state.dwellers.find((d) => d.state === "leaving" && d.goes === "offering");
   if (goat && !m.forbids("sign", { family: goat.family }))
-    return `Levam ${name(goat.family, goat.life)} ao portão para acalmar você. Ponha o Sinal sobre ela, e ela volta.`;
+    return `Levam ${name(goat.family, goat.life)} ao portão para acalmar você. Toque no Sinal, que mostra onde ela está, e ponha a luz nela.`;
   const pray = m.state.dwellers.filter((d) => d.state !== "dead" && prayer(d));
   if (pray.length) {
     const wish = prayer(pray[0]);
@@ -830,7 +830,8 @@ export function meanings(m, twin) {
   const fits = m.food() - m.living();
   const { length } = people(twin.state);
   const room = fits > 0 ? `cabem mais ${fits}` : fits === 0 ? "não cabe mais nenhuma" : `falta para ${-fits}`;
-  const food = `Comida para ${m.food()} vivas, e são ${m.living()}: ${room}.`;
+  const way = m.living() - people(m.state).length;
+  const food = `Comida para ${m.food()} vivas, e são ${m.living()}${way > 0 ? `, com ${way} a caminho` : ""}: ${room}.`;
   return [food, `Sem você: ${calmOf(twin.state)} de ${length} em paz. É este vale sem nenhum gesto seu.`];
 }
 
@@ -928,7 +929,9 @@ function changed(facts, name) {
  * this one hiding? */
 export function outcome(facts, name, { ran = [], hides = () => false } = {}) {
   const lost = facts.filter((f) => f.what === "lost");
-  const saw = new Set([...ran, ...facts.filter((f) => f.what === "saw").flatMap((f) => f.families)]);
+  // Who whispers against the god warns the others: those hide, and saw nothing.
+  const warned = facts.some((f) => f.what === "warned");
+  const saw = new Set([...(warned ? [] : ran), ...facts.filter((f) => f.what === "saw").flatMap((f) => f.families)]);
   const fell = facts.find((f) => f.what === "wrecked");
   const words = [];
   if (lost.length === 1) words.push(news(lost[0], name));
@@ -940,6 +943,13 @@ export function outcome(facts, name, { ran = [], hides = () => false } = {}) {
     words.push(
       `${saw.size} vivas viram${hid === saw.size ? " e foram se esconder" : hid ? `, e ${hid} ${hid === 1 ? "foi" : "foram"} se esconder` : ""}.`,
     );
+  if (warned && ran.length)
+    words.push(
+      ran.length === 1 ? "Outra foi avisada, e se escondeu." : `Outras ${ran.length} foram avisadas, e se esconderam.`,
+    );
+  const gone = facts.filter((f) => f.what === "leaves" && f.why === "knows");
+  if (gone.length === 1) words.push(news(gone[0], name));
+  if (gone.length > 1) words.push(`${gone.length} sabem o que você fez, e vão embora.`);
   const heard = facts.filter((f) => f.what === "answered");
   if (heard.length === 1) words.push(news(heard[0], name));
   if (heard.length > 1) words.push(`Você atendeu ${heard.length} pedidos.`);

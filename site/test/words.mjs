@@ -75,6 +75,20 @@ test("a gesture says who died, who saw and who hates", () => {
     "Uma pedra esmagou Gil. 2 vivas viram, e 1 foi se esconder. Agora Maya odeia você.",
   );
 });
+test("who was warned did not see, and who goes because of it is counted", () => {
+  const facts = [
+    { what: "lost", family: 0, life: 1, cause: "crushed" },
+    { what: "warned", family: 4, life: 1, many: 3 },
+    { what: "saw", families: [1, 2] },
+  ];
+  const said = outcome(facts, name, { ran: [4, 5, 6] });
+  assert.match(said, /2 vivas viram\. Outras 3 foram avisadas, e se esconderam\./);
+  // Without the whisper, who ran did see the rock.
+  assert.match(outcome(facts.slice(2), name, { ran: [4, 5, 6] }), /^5 vivas viram/);
+  const goes = [1, 2].map((family) => ({ what: "leaves", family, life: 1, why: "knows" }));
+  assert.match(outcome([...facts, ...goes], name), /2 sabem o que você fez, e vão embora\./);
+  assert.match(outcome([...facts, goes[0]], name), /Maya sabe o que você fez, e vai embora\./);
+});
 test("a bud names the life of its parent, and a lack names its land", () => {
   assert.match(news({ what: "bud", family: 1, life: 1, parent: 0, parentLife: 3 }, name), /^Gil 3 brotou/);
   assert.equal(lack({ what: "roof", side: BRAMBLES }), "sem teto nas amoreiras");

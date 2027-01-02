@@ -551,7 +551,8 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     wrong(d);
   }
   /** `by`: the player did it. Nobody blames the player for a crow. */
-  function witness(p, by = true, victim = null) {
+  function witness(p, by = true, ...victims) {
+    const [victim] = victims;
     const near = by ? watching(p) : watching(p).filter((d) => far(where(d), p) <= CLAWS);
     for (const d of near) {
       (by ? scared : suffer)(d, p, soul.scare);
@@ -562,7 +563,7 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
       hide(d, p);
     }
     if (near.length) tell({ what: "saw", families: near.map((d) => d.family), x: p.x, y: p.y, ...(by && { by }) });
-    if (by && victim) folk.amend("died", victim, { seen: near.length });
+    if (by) for (const o of victims) folk.amend("died", o, { seen: near.length });
   }
   /** Destroy what stands on a tile. Roads, bridges and the old stone roofs resist. */
   function wreck(t) {
@@ -1117,6 +1118,8 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
     const dry = storm && d.genes.wax && luck(seed, "wax", d.family, state.now)() < RUNS_OFF * d.genes.wax;
     d.world = soul.second(d.world, true, !storm || dry);
     const view = soul.look(d.world);
+    // Who leaves eats what there is on the way: nobody who was told to have gone dies of hunger before the gate.
+    if (d.state === "leaving" && !view.dead && view.satiety < HUNGRY) d.world = soul.feed(d.world);
     // A body that gives out with nothing in it died of hunger: with food, it lives.
     if (view.dead) {
       const starved = view.cause === "body" && view.satiety < HUNGRY;
@@ -1840,8 +1843,8 @@ export function begin(soul, seed, { start = first(soul, seed), fate = 0 } = {}) 
         if (!atHome(p.x, p.y) && !at(p.x, p.y) && !map.water(p.x, p.y)) scar(p, "rock", broke);
         for (const who of held) hide(who, p);
         // A shell that held is a blow, and not a death.
-        const victim = under.find((who) => who.state === "dead");
-        if (victim) witness(p, true, victim);
+        const victims = under.filter((who) => who.state === "dead");
+        if (victims.length) witness(p, true, ...victims);
         else warn(p, held);
       });
       return true;
