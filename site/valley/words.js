@@ -549,7 +549,7 @@ export function news(fact, name) {
 
 /** What each power is, while it is chosen: the gesture, and a glimpse of its other side. What comes of it is theirs. */
 const POWERS = {
-  care: "Cuidar: maçã e companhia. Para todas juntas vale menos. Quem ganha sempre passa a esperar.",
+  care: "Cuidar: maçã e companhia. Para todas vale menos, e quem ganha sempre espera.",
   sow: `Brotar: ofereça ${SOW} de orvalho. Cada viva decide. Quem nasce também come.`,
   rock: "Pedra: esmaga onde cai. Depois fica ali, e há quem se abrigue nela.",
   fire: "Fogo: queima o que toca. Com o tempo, a terra queimada dá mais.",
