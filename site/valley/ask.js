@@ -419,7 +419,8 @@ export function create(page, words = WORDS) {
       if (words[q.what].quiet?.(q)) return;
       const { who, at, line } = words[q.what].opens(q, name);
       page.sound("asks");
-      stopped = page.stops();
+      // Somebody is judged for the first time: there is time to read what it is.
+      stopped = page.stops(q.what === "word");
       if (stopped) return stageIt(at ?? page.place(who), line);
       page.slow();
       page.say(line);

@@ -287,3 +287,12 @@ mesmas perguntas e ninguém responde.
 - **A Crônica guarda o que a sua mão fez:** quem você matou e quantas viram, o que você destruiu, o fogo, a casca que aguentou a pedra e quem
   você salvou do corvo. As mortes por sua mão são das últimas que ela esquece.
 - **A mesma briga o ano todo vira uma linha,** como "6 brigas no ano pelo último lugar no teto". Um toque mostra cada uma.
+
+## O segundo gamer, terceira leva: o que a Palavra promete aparece
+
+- **O roubo de quem passa fome, quando alguém vê, vira cena:** a câmera vai até lá e o tempo do vale espera. Um roubo que ninguém viu, ou que
+  não rendeu nada, continua só na Crônica.
+- **O veredito também vira cena,** com a conta dos votos: "O vale dá a palavra: Noel fica. 7 contra 2." Repetir a palavra já dada não para nada.
+- **Na primeira vez que o vale julga alguém, o tempo para** até você ler, mesmo com "Parar" desligado. Depois volta a ser a sua escolha.
+- **Quem volta pelo Altar tem a sua cena,** com quem sentia falta em volta.
+- **Mudar o jeito de dividir ganhou título na tela,** como as idades: "Tudo de todas" ou "Cada casa por si", e o motivo. Eram 4 segundos numa faixa.

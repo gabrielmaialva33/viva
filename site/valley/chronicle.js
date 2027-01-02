@@ -56,6 +56,11 @@ const WEARY = {
   carried: "umas carregam muito mais do que recebem",
   pushed: "mandaram embora quem tinha amizade aqui",
 };
+/** The title of a new way to share, and why it came. */
+export const turns = (e) => [
+  e.way === "band" ? "Tudo de todas" : "Cada casa por si",
+  `Agora ${WAY[e.way]}${WEARY[e.cause] ? `, porque ${WEARY[e.cause]}` : ""}.`,
+];
 /** What one did, for who does not trust all those of the same side since then. */
 const DID = { theft: "roubar", quarrel: "empurrar" };
 const SIDE = { west: "a oeste", east: "a leste" };

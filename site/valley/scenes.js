@@ -4,7 +4,10 @@
 import { tells, why } from "./chronicle.js";
 
 /** How great each story is. What is not here stays on the line of news. */
-export const GREAT = { feast: 9, murmur: 9, offering: 9, revenge: 9, exile: 8, pushed: 7, murder: 7, pardon: 6 };
+export const GREAT = {
+  ...{ feast: 9, murmur: 9, offering: 9, revenge: 9, exile: 8, pushed: 7, murder: 7, pardon: 6 },
+  ...{ word: 10, called: 10, theft: 6 }, // trials
+};
 /** With less than this, there is no crowd to see. */
 const CROWD = 6;
 /** Milliseconds of the clock on the wall. After a scene there is none for a good while, and a smaller one waits longer.
@@ -23,13 +26,16 @@ const SWALLOWS = 350;
 /** What has to be seen, in pixels of the picture: wide, high, and how far over the feet its middle is. */
 const ROOM = { feast: [236, 152, 16], murmur: [190, 120, -14], blow: [120, 76, 8], ring: [168, 104, 8] };
 
-const blow = (e) => e.what === "murder";
-export const kind = (e) => (blow(e) && e.revenge ? "revenge" : e.what);
+/** It happens now, in a place, between two of them. */
+const blow = (e) => e.what === "murder" || e.what === "theft";
+export const kind = (e) => (e.what === "murder" && e.revenge ? "revenge" : e.what);
 
 /** How great this story is for this player, or 0. Who the player follows makes it greater. */
 export function worth(e, follows = () => false) {
   const great = GREAT[kind(e)];
   if (!great || (e.what === "feast" && e.many < CROWD) || (e.what === "murmur" && e.many < CROWD)) return 0;
+  // Only who was caught with something: from that comes the word of the valley. And what it says again is known.
+  if ((e.what === "theft" && !(e.seen && e.many && e.cause === "hunger")) || (e.what === "word" && e.old)) return 0;
   const known = [
     [e.family, e.life],
     [e.with, e.withLife],
@@ -59,6 +65,15 @@ export function says(e, name, mark = null) {
       return `O vale manda ${who} embora: ${e.go} contra ${e.stay}.`;
     case "pushed":
       return `${e.many} vivas viram as costas para ${who}.`;
+    case "theft":
+      return `${who} rouba o orvalho de ${name(e.with, e.withLife)}, e alguém vê.`;
+    case "word": {
+      const sum = `${Math.max(e.go, e.stay)} contra ${Math.min(e.go, e.stay)}`;
+      if (e.says === "go") return `O vale dá a palavra: quem rouba vai embora. ${sum}.`;
+      return `O vale dá a palavra: ${who} fica. ${e.go === e.stay ? "Deu empate" : sum}.`;
+    }
+    case "called":
+      return `${who} volta do lugar de onde ninguém volta.`;
     case "pardon":
       return `O vale deixa ${who} ficar: ${e.stay} contra ${e.go}.`;
     case "murder": {
@@ -143,7 +158,9 @@ export function create({ canvas, still, name, stage, cam, map, reading, on, foll
     const at = where(e);
     if (!at) return false;
     // A crowd around the tree stands where there is room: the camera sees the two of them.
-    const crowd = blow(e) ? null : stage().plays(e, m, now / 1000, reading);
+    // Around who the valley judges, and around who came back, they stand as around who is sent away or may stay.
+    const like = { word: e.says === "go" ? "exile" : "pardon", called: "pardon" }[e.what];
+    const crowd = blow(e) ? null : stage().plays(like ? { ...e, what: like } : e, m, now / 1000, reading);
     const k = e.family === undefined ? 0.6 : 1;
     if (crowd) Object.assign(at, { x: at.x + (crowd.x - at.x) * k, y: at.y + (crowd.y - at.y) * k });
     const [wide, high, up] = ROOM[e.what] ?? (blow(e) ? ROOM.blow : ROOM.ring);

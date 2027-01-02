@@ -353,8 +353,10 @@ const trials = ask({
   say,
   sound: (name) => sound.play(name),
   /** Time waits for the first look at a question, if the player lets it stop. */
-  stops() {
-    if (!$("stop").checked || !speed) return false;
+  stops(once) {
+    const first = once && setting("valley-judged") !== "yes";
+    if (!speed || !(first || $("stop").checked)) return false;
+    if (first) remember("valley-judged", "yes");
     pace(0);
     halted = performance.now();
     return true;
