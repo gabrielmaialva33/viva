@@ -147,7 +147,7 @@ export function gathered(all) {
     if (!many || many.length < FEW) rows.push(e);
     else if (many.at(-1) === e) {
       const times = many.reduce((sum, o) => sum + (o.times ?? 1), 0);
-      rows.push({ key, at: e.at, all: many.toReversed(), text: `${times} brigas no ano ${ABOUT[e.cause]}.` });
+      rows.push({ key, at: e.at, rows: many.toReversed(), text: `${times} brigas no ano ${ABOUT[e.cause]}.` });
     }
   }
   return rows;

@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { YEAR } from "../assets/valley/rules.js";
 import { chronicle } from "../assets/valley/society.js";
-import { begin, people } from "../assets/valley/valley.js";
+import { begin, people, tally } from "../assets/valley/valley.js";
 import * as soul from "../live/build/dev/javascript/viva_live/viva_live.mjs";
-import { AGE, tells } from "../valley/chronicle.js";
+import { AGE, gathered, tells } from "../valley/chronicle.js";
+import { news } from "../valley/words.js";
 
 const name = (family, life) => `${family}.${life}`;
 
@@ -114,4 +115,46 @@ test("an effect that fails is left out, and told once", async () => {
   attempt(() => drawn++);
   globalThis.reportError = before;
   assert.deepEqual([told, drawn], [["no picture"], 1]);
+});
+
+test("a death is told once, and only old age is a death in peace", () => {
+  const deaths = { lost: 0, died: 0 };
+  for (const seed of [7, 52]) {
+    const m = begin(soul, seed);
+    const told = new Map();
+    let last = -1;
+    const read = () => {
+      for (const f of m.state.facts.filter((f) => f.n > last)) {
+        last = f.n;
+        if (f.what !== "lost" && f.what !== "died") continue;
+        deaths[f.what]++;
+        const who = name(f.family, f.life);
+        assert.ok(!told.has(who), `${who}: ${told.get(who)} and ${news(f, name)}`);
+        told.set(who, news(f, name));
+        assert.equal(/velhice/.test(told.get(who)), f.what === "died", told.get(who));
+      }
+    };
+    while (m.state.now < 2 * YEAR - 1) {
+      m.second();
+      if (m.state.now === 700) m.use("rock", { family: people(m.state).find((d) => d.state === "home").family });
+      read();
+    }
+    const { facts } = m.state;
+    const old = facts.filter((f) => f.what === "died").length;
+    const lost = facts.filter((f) => f.what === "lost" && f.cause !== "left" && !f.by).length;
+    const { peaceful, afraid } = tally(m.state);
+    assert.equal(peaceful + afraid, old + lost);
+  }
+  assert.ok(deaths.lost > 2, JSON.stringify(deaths));
+});
+
+test("the chronicle opens with an entry that counts all of them", () => {
+  const all = [
+    { n: 0, at: 1, what: "hungry", many: 2, all: 9 },
+    { n: 1, at: 2, what: "plots", family: 1, life: 1, many: 4, all: 9 },
+  ];
+  for (const e of gathered(all)) {
+    assert.equal(e.rows, undefined);
+    assert.ok(tells(e, name));
+  }
 });
