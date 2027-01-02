@@ -2,6 +2,7 @@
 // node --test site/test/scenes.mjs (no kernel and no browser are needed).
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { turns } from "../valley/chronicle.js";
 import { cast, centre, places, sides } from "../valley/crowd.js";
 import { admit, children, happened, MOST, perils } from "../valley/follow.js";
 import { create, GREAT, greatest, kind, RESTS, rested, says, TAKES, WAITS, worth } from "../valley/scenes.js";
@@ -243,4 +244,31 @@ test("news of them: danger, hunger, a child and a death among many", () => {
   assert.equal(happened([{ ...bud, parentLife: 2 }], has, name), null);
   const lost = (family) => ({ n: 2, what: "lost", family, life: 1, cause: "eaten", left: 0 });
   assert.match(happened([lost(3), lost(0)], has, name).text, /V0\.1/);
+});
+
+test("a theft that was seen, the word of the valley and who comes back are on the stage", () => {
+  const theft = { what: "theft", family: 1, life: 1, with: 2, withLife: 3, cause: "hunger", many: 2, seen: true };
+  assert.ok(worth(theft) > 0);
+  for (const less of [{ seen: false }, { many: 0 }, { cause: "more" }]) assert.equal(worth({ ...theft, ...less }), 0);
+  assert.equal(says(theft, name), "V1.1 rouba o orvalho de V2.3, e alguém vê.");
+  const word = { what: "word", family: 1, life: 1, with: 2, withLife: 3, go: 7, stay: 2, says: "go" };
+  assert.ok(worth(word) > worth(feast), "it is greater than a feast");
+  assert.equal(worth({ what: "word", family: 1, life: 1, says: "go", old: true }), 0, "what was said before is known");
+  assert.equal(says(word, name), "O vale dá a palavra: quem rouba vai embora. 7 contra 2.");
+  assert.equal(says({ ...word, says: "stay", go: 2, stay: 5 }, name), "O vale dá a palavra: V1.1 fica. 5 contra 2.");
+  assert.equal(says({ ...word, says: "stay", go: 2, stay: 2 }, name), "O vale dá a palavra: V1.1 fica. Deu empate.");
+  const back = { what: "called", family: 4, life: 2, before: 1 };
+  assert.ok(worth(back) > worth(feast));
+  assert.match(says(back, name), /^V4\.2 volta/);
+});
+
+test("a new way to share has a title, and says why it came", () => {
+  assert.deepEqual(turns({ way: "band", cause: "theft" }), [
+    "Tudo de todas",
+    "Agora tudo vai para um monte só, porque roubaram muito.",
+  ]);
+  assert.deepEqual(turns({ way: "own", cause: "friends" }), [
+    "Cada casa por si",
+    "Agora cada casa guarda o que colhe.",
+  ]);
 });

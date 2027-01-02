@@ -3,7 +3,7 @@
 // society.js keeps all of it, and chronicle.js has the words. play.js calls this at a few places, marked "society".
 import { AGES, GOALS, SEASON } from "../assets/valley/rules.js";
 import { chain, chronicle, goal, ties } from "../assets/valley/society.js";
-import { AGE, BOND, gathered, ROAD, tells, when, why } from "./chronicle.js";
+import { AGE, BOND, gathered, ROAD, tells, turns, when, why } from "./chronicle.js";
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 /** What is missing for the next age: short, for the line that is always there, and whole, for the chronicle. */
@@ -28,7 +28,7 @@ const BEGAN = {
 /** How much each thing matters as news. From 7 on it is always told. The others wait, so that it is never a flood. */
 const MATTERS = {
   ...{ age: 9, murder: 9, stopped: 8, swears: 7, exile: 7, offering: 7, pushed: 7, attack: 7, blamed: 6, pardon: 6 },
-  ...{ marked: 6, ways: 6, forgave: 5, "let go": 5, feast: 7, hungry: 5, suspects: 4, murmur: 7 },
+  ...{ marked: 6, ways: 8, forgave: 5, "let go": 5, feast: 7, hungry: 5, suspects: 4, murmur: 7 },
   ...{ winter: 7, word: 8, called: 9, "stays gone": 7, spared: 8 }, // trials
   ...{ envy: 3, quarrel: 3, theft: 3, fed: 3 },
   ...{ two: 6, couple: 5, "empty place": 5, shut: 3, opened: 3, misread: 3, "sat beside": 3, no: 3, "no room": 3 },
@@ -36,7 +36,7 @@ const MATTERS = {
 const ALWAYS = 7;
 /** Milliseconds without news before something that matters less is told. */
 const WAITS = { 5: 14000, 3: 40000 };
-/** How long the change of an age is on the screen. */
+/** How long the change of an age is on the screen, and of the way to share. */
 const TURNS = 7000;
 const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
@@ -151,10 +151,8 @@ export function create(page) {
     turned = performance.now() + TURNS;
     const box = $("age");
     box.dataset.road = e.road ?? "";
-    box.replaceChildren(
-      element("h2", { textContent: AGE[e.age][0] }),
-      element("p", { textContent: AGE[e.age].slice(1).join(" ") }),
-    );
+    const [title, text] = e.what === "ways" ? turns(e) : [AGE[e.age][0], AGE[e.age].slice(1).join(" ")];
+    box.replaceChildren(element("h2", { textContent: title }), element("p", { textContent: text }));
     box.hidden = true;
     void box.offsetWidth; // the movement begins again
     box.hidden = false;
@@ -171,8 +169,9 @@ export function create(page) {
     let best = null;
     for (let i = all.length - 1; i >= 0 && all[i].n >= told; i--) {
       const e = all[i];
-      if (e.what === "age") {
-        next ??= e; // the newest comes first
+      if (e.what === "age" || e.what === "ways") {
+        // The newest comes first, and an age is more than a way to share.
+        if (!next || (next.what === "ways" && e.what === "age")) next = e;
         continue; // it has a title, see `turn`
       }
       const worth = MATTERS[e.what] ?? 0;
@@ -387,7 +386,7 @@ export function create(page) {
         // Nobody reads a title while a life can be saved.
         if (next && !hunter && !hides) {
           turn(next);
-          aged(next.road === "feared");
+          if (next.what === "age") aged(next.road === "feared");
           next = null;
         }
       }
