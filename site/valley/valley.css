@@ -675,6 +675,9 @@ button.poor > canvas {
   display: none;
 }
 /* Who left the valley only watches it. */
+#leave-twin:not([hidden]) ~ button {
+  display: none;
+}
 #come-back,
 #go-on-island {
   flex: none;

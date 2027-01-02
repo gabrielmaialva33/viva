@@ -236,7 +236,7 @@ function wind({ air, out: speaker, done = () => {} }) {
     },
     looks: () => [294, 440, 587, 740].forEach((f, i) => note(f, i * 0.12, 2.8, 0.035)),
     stone: () => note(196, 0, 0.3, 0.07, 110),
-    // The goodbye. Who looks away, a ring for each age, what was built, and the light that goes.
+    // The goodbye. The wind makes room for the song. Who looks away, a ring for each age, what was built, and the light that goes.
     away: (i) => note([587, 494, 440, 370, 294][i % 5], 0, 0.9, 0.022, [587, 494, 440, 370, 294][i % 5] * 0.94),
     ring: (i) =>
       [147, 220, 294, 370].forEach((f, n) => note(f * [1, 1.122, 1.26, 1.498, 1.682][i % 5], n * 0.12, 2.4, 0.03)),
@@ -244,6 +244,7 @@ function wind({ air, out: speaker, done = () => {} }) {
       [147, 175, 220].forEach((f, n) => note(f * [1, 0.944, 0.891, 0.794, 0.75][i % 5], n * 0.16, 2.6, 0.035)),
     hides: (i) => note(165, 0, 0.18, 0.05 / (1 + (i % 4) * 0.2), 82),
     builds: (i) => note([294, 330, 370, 440, 494][i % 5], 0, 0.14, 0.018),
+    song: (few) => blows.gain.setTargetAtTime(few ? 0.22 : 0.11, air.currentTime, 1.2),
     leaves: () => [1175, 880, 740, 587, 440, 294].forEach((f, i) => note(f, i * 0.28, 2.4, 0.026)),
     last: () => [294, 349, 440].forEach((f, i) => note(f, i * 0.4, 4, 0.035)),
   };
@@ -895,7 +896,10 @@ export function create({
           box.classList.add("shut");
           setTimeout(
             () => {
-              if (what === "stay") over_();
+              if (what === "stay") {
+                box.classList.remove("shut");
+                over_();
+              }
               gone(what);
             },
             still ? 60 : 320,
@@ -925,6 +929,7 @@ export function create({
           setTimeout(
             () => {
               parts.clear();
+              box.classList.remove("shut");
               over_();
               gone(what);
             },
@@ -1180,6 +1185,12 @@ export function create({
       }
     }
     pen.globalCompositeOperation = "source-over";
+    if (!leaves()) return;
+    for (const [colour, x, y, w = 1, h = 1] of parts.shine) {
+      const [px, py] = spot([Math.round(x), Math.round(y)]);
+      pen.fillStyle = colour;
+      pen.fillRect(px, py, w * last.zoom, h * last.zoom);
+    }
   }
   return film;
 }

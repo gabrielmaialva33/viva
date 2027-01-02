@@ -115,3 +115,27 @@ e ela aceita ou recusa, porque odeia você, porque não se dá com quem mora lá
 | com mudança | 78% | 69% | 33 | 2 de 6 |
 
 Quem tem uma favorita vê menos brigas do que antes. Se o vale parecer calmo demais, é aqui que se começa a olhar.
+
+## O adeus, quando o vale não olha mais para cima
+
+**No jogo.** O caminho bom tem um final à altura do final em que todas morrem. Uma vez por vale, no primeiro momento calmo da Idade
+sem Céu, a luz do começo desce até a macieira. Quem confia em você olha para ela por um fio de luz. Uma por uma, elas soltam o fio,
+se viram para quem gostam e cantam a música que este vale aprendeu, com cada nota subindo na tela. Depois o vale é contado de novo
+desde o primeiro dia: as casas voltam na ordem certa, cada idade é um anel do tamanho do tempo que durou, e cada uma que já viveu
+aqui vira uma luz com nome. As que a sua mão matou ficam no chão, vermelhas (um vale
+de antes desta versão sabe quantas foram, mas não quem). No fim aparece a ilha sem você ao lado da sua.
+
+**A regra.** Nada é inventado para a cena, e quem chegou por medo vê outra:
+
+- **Amor:** nenhuma idade veio por medo, e a mão matou menos de três.
+- **Pedras:** chegaram confiando, mas a mão matou três ou mais, ou uma idade veio por medo. O canto é o mesmo, e a última frase não.
+- **Medo:** a última idade veio por medo e ainda há quem odeie ou duvide, ou essas são mais do que as que confiam. Ninguém canta para
+  você: elas se enterram, as casas se apagam, e só saem quando a sua luz vai embora.
+
+**A escolha.** "Ir embora" deixa o vale viver sem a mão: dá para olhar, voltar quando quiser ou começar outra ilha, que mostra o
+caminho de volta. "Ficar" não muda nada. O vale guardado continua lá nos dois casos, e o adeus pode ser visto de novo no menu.
+
+**O que as medidas disseram:** quem joga com carinho chega no ano 5, e quem é cruel também chega, entre os anos 5 e 7. Quem só constrói, sem
+dar carinho a ninguém, não chegou em nove anos nas duas sementes medidas. O momento calmo vem em 2 a 15 segundos.
+
+**Para depois.** Um vale deixado só continua quando alguém abre a página dele. Ele poderia viver também enquanto você cuida do outro.

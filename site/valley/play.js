@@ -1854,7 +1854,7 @@ async function finale() {
   const next = await film.close({ cam, state: mine.state, left: bye?.left });
   if (next === "again") location.search = `?seed=${seed + 1}`;
 }
-/** The goodbye waits for a quiet moment: time goes on, and for some seconds nothing else is on the screen or in the hand. */
+/** The goodbye waits for a quiet moment: time goes on, and for some seconds no window is open and nobody is in the hand. */
 let waited = 0;
 function calls(passed) {
   const free =
@@ -1865,7 +1865,7 @@ function calls(passed) {
     layer !== "alone" &&
     $("intro").hidden &&
     $("age").hidden &&
-    $("news").hidden &&
+    performance.now() - died > 4000 &&
     !WINDOWS.some((id) => !$(id).hidden) &&
     !story.danger() &&
     quiet(mine.state);
@@ -1880,6 +1880,7 @@ async function parting() {
   only(null);
   if (layer === "alone") look("alone");
   twin();
+  $("news").hidden = true;
   bye ??= { at: mine.state.now, left: false };
   const where = (d) => alone.spot(d) ?? (d.world && alone.where(d));
   const what = await film.part({ cam, state: mine.state, alone: alone.state, where });

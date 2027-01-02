@@ -205,6 +205,7 @@ export function create(kit) {
   let built = { many: -1 };
   let last = null;
   let happened = new Set();
+  let shine = []; // the lights of this frame
 
   /** Something that happens once. Who skipped what is between has not heard it. */
   function once(key, at, act) {
@@ -365,10 +366,10 @@ export function create(kit) {
   function lamps() {
     const all = told.lives.map((l) => ({ ...l, who: name(l.family, l.life) }));
     // A valley from before it kept who they were only knows how many, in which year.
-    let known = all.filter((l) => l.by).length;
+    let unknown = told.slain - all.filter((l) => l.by).length;
     for (const [i, y] of [...state.years, tally(state)].entries())
       for (let n = 0; n < (y.slain ?? 0); n++) {
-        if (known-- > 0) continue;
+        if (unknown-- <= 0) break;
         const at = Math.min(state.now, (i + (n + 1) / (y.slain + 1)) * YEAR);
         // She is one of those who were here, so there is not one light more.
         const ups = all.filter((l) => !l.by).sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at));
@@ -420,6 +421,7 @@ export function create(kit) {
     const from = sounds();
     const cycle = Math.floor((t + AHEAD - from) / long);
     if (cycle < 0 || cycle <= given || goes) return;
+    if (given < 0) kit.tells("song", told.kind === "fear" ? 1 : 0);
     given = cycle;
     const at = from + cycle * long;
     const by = new Map(cast.map((a) => [a.d.family, a]));
@@ -430,7 +432,7 @@ export function create(kit) {
       notes.push(note);
       const wait = note.at - t;
       if (wait < -0.1) continue;
-      const near = { pan: clamp((a.x - house.x) / 260, -0.7, 0.7), loud: mix(0.95, 0.7, part(t, T.back, T.now)) };
+      const near = { pan: clamp((a.x - house.x) / 260, -0.7, 0.7), loud: mix(1.5, 1.25, part(t, T.back, T.now)) };
       kit.sings(a.d, { note: e.note, long: note.long, vowel: e.vowel, loud: e.loud }, Math.max(0, wait), near);
     }
     notes = notes.filter((n) => n.at + n.long + RINGS_ON > t);
@@ -841,13 +843,23 @@ export function create(kit) {
       const near = 1 - part(t, T.back, T.now);
       return [x, y + 30 * near, mix(70, 26, near), (0.3 + 0.24 * near) * power()];
     },
+    get shine() {
+      return shine;
+    },
     /** Is the light out in this house? Who hides puts it out, and it comes back when the player is far. */
     shut: (thing) => told.kind === "fear" && t < T.out + scatter(thing.id) * 3.4,
     get focus() {
       return 0.6 * (1 - part(t, T.back - 1, T.back + 3));
     },
-    paint(b, time, seen) {
+    paint(brush, time, seen) {
       t = time;
+      // Without a graphics card the night is laid over the picture, and the lights again over the night.
+      shine = [];
+      const dot = (...what) => {
+        brush.dot(...what);
+        if (what[5] === "glows") shine.push(what);
+      };
+      const b = brush.sheets ? { ...brush, dot } : brush;
       last = { ...last, ...seen };
       if (!cast.length && !lights.length) return;
       sing();
